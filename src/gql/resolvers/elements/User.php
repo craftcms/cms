@@ -17,7 +17,6 @@ use craft\enums\CmsEdition;
 use craft\gql\base\ElementResolver;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Gql as GqlHelper;
-use yii\base\UnknownMethodException;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -74,15 +73,7 @@ class User extends ElementResolver
             $query->groupId = $query->groupId ? array_intersect($allowedGroupIds, (array)$query->groupId) : $allowedGroupIds;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (UnknownMethodException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
-            }
-        }
+        static::applyArguments($query, $arguments);
 
         if (!GqlHelper::canQueryUsers()) {
             return ElementCollection::empty();

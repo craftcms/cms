@@ -97,8 +97,11 @@ class MoneyHelper
 
         $locale = $formatLocale ?? Craft::$app->getFormattingLocale()->id;
 
+        // Don't format it as a currency, since some locales have different separators for currencies than for numbers
         $numberFormatter = new NumberFormatter($locale, NumberFormatter::DECIMAL);
-        return (new IntlMoneyFormatter($numberFormatter, self::_getIsoCurrencies()))->format($value);
+        $numberFormatter->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, self::_getIsoCurrencies()->subunitFor($value->getCurrency()));
+
+        return $numberFormatter->format((float)self::toDecimal($value));
     }
 
     /**

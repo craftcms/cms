@@ -405,7 +405,7 @@ abstract class Controller extends \yii\web\Controller
 
         $data += [
             'modelName' => $modelName,
-            $modelName => $model->toArray(),
+            $modelName => $this->_modelResponseData($model),
             'errors' => $model->getErrors(),
         ];
 
@@ -432,18 +432,10 @@ abstract class Controller extends \yii\web\Controller
         array $data = [],
         ?string $redirect = null,
     ): YiiResponse {
-        $modelData = $model->toArray();
-
-        $isCpRequest = $this->request->getIsCpRequest();
-
-        if (!$isCpRequest && !static::currentUser()?->can('accessCp')) {
-            unset($modelData['cpEditUrl']);
-        }
-
         $data += [
             'modelName' => $modelName,
             'modelClass' => $model::class,
-            ($modelName ?? 'model') => $modelData,
+            ($modelName ?? 'model') => $this->_modelResponseData($model),
         ];
 
         if ($model instanceof Identifiable) {
@@ -451,7 +443,7 @@ abstract class Controller extends \yii\web\Controller
         }
 
         $notificationSettings = [];
-        if ($isCpRequest && $model instanceof Chippable) {
+        if ($this->request->getIsCpRequest() && $model instanceof Chippable) {
             $notificationSettings['details'] = Cp::chipHtml($model);
         }
 
@@ -461,6 +453,17 @@ abstract class Controller extends \yii\web\Controller
             $redirect ?? $this->getPostedRedirectUrl($model),
             $notificationSettings,
         );
+    }
+
+    private function _modelResponseData(Model|ModelInterface $model): array
+    {
+        $data = $model->toArray();
+
+        if (array_key_exists('cpEditUrl', $data) && !$this->request->getIsCpRequest() && !static::currentUser()?->can('accessCp')) {
+            unset($data['cpEditUrl']);
+        }
+
+        return $data;
     }
 
     /**
@@ -574,6 +577,37 @@ abstract class Controller extends \yii\web\Controller
         if (!$this->request->getAcceptsJson() && !$this->request->getIsOptions()) {
             throw new BadRequestHttpException('Request must accept JSON in response');
         }
+    }
+
+    /**
+     * Returns whether the request authenticates with the session, as a request from a first-party front end listed in
+     * the <config5:statefulDomains> config setting, for actions whose clients otherwise send tokens.
+     *
+     * Those actions disable CSRF validation, as token requests can’t send a CSRF token. Requests from stateful domains
+     * that don’t send a bearer token use the session instead, so their CSRF token is validated, as it is for any other
+     * session request that changes data. Guests that send no CSRF token are treated like any other request.
+     *
+     * @throws BadRequestHttpException if the CSRF token is invalid
+     * @since 5.13.0
+     */
+    public function authenticateStatefulRequest(): bool
+    {
+        if ($this->request->getBearerToken() !== null || !$this->request->getIsFromStatefulDomain()) {
+            return false;
+        }
+
+        // Guests that send no CSRF token, such as cookie-less public requests, are treated like any other request
+        $sentToken = $this->request->getCsrfTokenFromHeader() !== null ||
+            $this->request->getBodyParam($this->request->csrfParam) !== null;
+        if (!static::currentUser() && !$sentToken) {
+            return false;
+        }
+
+        if (!$this->request->validateCsrfToken()) {
+            throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'));
+        }
+
+        return true;
     }
 
     /**

@@ -796,6 +796,9 @@ class AssetsController extends Controller
                 $this->requirePeerVolumePermissionByAsset('deletePeerAssets', $conflictingAsset);
 
                 Craft::$app->getElements()->mergeElementsByIds($conflictingAsset->id, $asset->id);
+
+                // A restricted Assets field may have moved and renamed the asset while the merge resaved its owner.
+                $asset = $assetsService->getAssetById($assetId) ?? throw new BadRequestHttpException('The Asset cannot be found');
             } elseif ($folder->id !== $asset->folderId || $asset->conflictingFilename !== $asset->getFilename()) {
                 $volume = $folder->getVolume();
                 $volume->deleteFile(rtrim($folder->path, '/') . '/' . $asset->conflictingFilename);

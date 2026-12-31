@@ -31,6 +31,7 @@ use yii\base\InvalidArgumentException;
 use yii\caching\TagDependency;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
+use yii\web\MethodNotAllowedHttpException;
 use yii\web\Response;
 
 class UtilitiesController extends Controller
@@ -218,6 +219,8 @@ class UtilitiesController extends Controller
      */
     public function actionDbBackupPerformAction(): ?Response
     {
+        $this->requirePostRequest();
+
         try {
             $backupPath = Craft::$app->getDb()->backup();
         } catch (Throwable $e) {
@@ -264,9 +267,12 @@ class UtilitiesController extends Controller
      * Applies new migrations
      *
      * @throws ForbiddenHttpException if the user doesn’t have access to the Migrations utility
+     * @throws MethodNotAllowedHttpException if the request isn’t a POST request
      */
     public function actionApplyNewMigrations(): Response
     {
+        $this->requirePostRequest();
+
         $migrator = Craft::$app->getContentMigrator();
 
         try {

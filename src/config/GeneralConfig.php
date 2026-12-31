@@ -2087,8 +2087,9 @@ class GeneralConfig extends BaseConfig
     public bool $omitScriptNameInUrls = false;
 
     /**
-     * @var bool Whether Craft should optimize images for reduced file sizes without noticeably reducing image quality. (Only supported when
-     * ImageMagick is used.)
+     * @var bool Whether Craft should optimize images for reduced file sizes without noticeably reducing image quality.
+     *
+     * When enabled, PNG images are saved with the highest compression level. Other optimizations are only supported when ImageMagick is used.
      *
      * ::: code
      * ```php Static Config
@@ -2369,6 +2370,9 @@ class GeneralConfig extends BaseConfig
      * @var bool Whether the EXIF data should be preserved when manipulating and uploading images.
      *
      * Setting this to `true` will result in larger image file sizes.
+     *
+     * If <config5:rotateImagesOnUploadByExifData> is disabled, uploaded images will also keep their EXIF orientation,
+     * so browsers or image services can rotate them instead.
      *
      * This will only have effect if ImageMagick is in use.
      *
@@ -2727,6 +2731,8 @@ class GeneralConfig extends BaseConfig
 
     /**
      * @var bool Whether Craft should rotate images according to their EXIF data on upload.
+     *
+     * When disabled, Craft removes the EXIF orientation from uploaded images, unless <config5:preserveExifData> is enabled.
      *
      * ::: code
      * ```php Static Config
@@ -3108,6 +3114,9 @@ class GeneralConfig extends BaseConfig
      * registrable domain with Craft, such as `shop.example.com` and `cms.example.com`.
      *
      * Craft sends these domains CORS headers that allow credentials, and answers their preflight requests.
+     *
+     * Plugin actions whose clients send tokens can let these requests use the session too, with
+     * [[\craft\web\Controller::authenticateStatefulRequest()]].
      *
      * Each domain is a host name, plus the port if it isn’t the default. Domains can contain `*` wildcards, and a
      * scheme is ignored. Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.

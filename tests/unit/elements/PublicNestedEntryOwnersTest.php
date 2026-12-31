@@ -133,6 +133,57 @@ class PublicNestedEntryOwnersTest extends TestCase
         self::assertNotContains($disabled, $this->gqlIds(['elements.drafts:read']));
     }
 
+    /**
+     * A field that wasn’t eager-loaded and doesn’t query nested entries, such as a CKEditor field’s `entries`, can
+     * return the schema’s sections’ entries, and the nested entries of public owners in those sections, but not
+     * other nested entries, whatever the arguments are.
+     */
+    public function testGqlFieldEntriesIncludeNestedEntriesOfOwnersInSchemaSections(): void
+    {
+        $owner = $this->makeOwner('Live', inner: true);
+        $live = $this->nestedIds($owner)[0];
+        $doublyNested = $this->nestedIds(Entry::find()->id($live)->one())[0];
+        [, $draftOnly] = $this->editInDraft($this->makeOwner('Published'));
+        $disabled = $this->nestedIds($this->makeOwner('Disabled', ['enabled' => false]))[0];
+
+        $otherSectionOwner = new Entry([
+            'sectionId' => 3001,
+            'typeId' => 3002,
+            'siteId' => 1,
+            'title' => 'Other section owner ' . mt_rand(),
+        ]);
+        $otherSectionOwner->setFieldValue('nemPropagatingMatrix', [
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Other section']],
+        ]);
+        if (!Craft::$app->getElements()->saveElement($otherSectionOwner)) {
+            throw new InvalidElementException($otherSectionOwner);
+        }
+        $otherSectionNested = $this->nestedIds($otherSectionOwner)[0];
+
+        Craft::$app->getGql()->setActiveSchema(new GqlSchema([
+            'name' => 'One section',
+            'scope' => ['sections.nem-section----------------------uid:read'],
+        ]));
+        $ids = [$owner->id, $live, $doublyNested, $draftOnly, $disabled, $otherSectionOwner->id, $otherSectionNested];
+
+        foreach ([[], ['id' => null, 'fieldId' => null, 'ownerId' => [$otherSectionOwner->id]]] as $arguments) {
+            $result = array_map(intval(...), EntryResolver::prepareQuery((object)[
+                'field' => Entry::find()->id($ids)->status(null)->drafts(null)->revisions(null),
+            ], $arguments, 'field')->ids());
+            $message = json_encode($arguments);
+
+            if ($arguments === []) {
+                self::assertContains($owner->id, $result, $message);
+                self::assertContains($live, $result, $message);
+                self::assertContains($doublyNested, $result, $message);
+            }
+            self::assertNotContains($draftOnly, $result, $message);
+            self::assertNotContains($disabled, $result, $message);
+            self::assertNotContains($otherSectionOwner->id, $result, $message);
+            self::assertNotContains($otherSectionNested, $result, $message);
+        }
+    }
+
     /** @return list<int> */
     private function mcpIds(array $settings): array
     {

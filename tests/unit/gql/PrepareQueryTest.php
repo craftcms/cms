@@ -10,8 +10,21 @@ namespace crafttests\unit\gql;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\ElementInterface;
 use craft\db\Table;
+use craft\elements\Address as AddressElement;
+use craft\elements\Asset as AssetElement;
+use craft\elements\Category as CategoryElement;
+use craft\elements\ContentBlock as ContentBlockElement;
+use craft\elements\Entry as EntryElement;
+use craft\elements\GlobalSet as GlobalSetElement;
+use craft\elements\Tag as TagElement;
+use craft\elements\User as UserElement;
 use craft\enums\PropagationMethod;
+use craft\errors\GqlException;
+use craft\gql\ArgumentManager;
+use craft\gql\base\ElementResolver;
+use craft\gql\resolvers\elements\Address as AddressResolver;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
@@ -32,7 +45,10 @@ use craft\records\UserGroup;
 use craft\records\Volume;
 use craft\services\Entries;
 use craft\test\TestCase;
+use ReflectionClass;
+use ReflectionMethod;
 use UnitTester;
+use yii\db\Query as YiiQuery;
 
 class PrepareQueryTest extends TestCase
 {
@@ -123,6 +139,172 @@ class PrepareQueryTest extends TestCase
         self::assertTrue($testFunction($result));
     }
 
+    /**
+     * Entries from a field that wasn’t eager-loaded are limited to the schema’s sections (or nested entries within
+     * them), whatever the arguments are.
+     */
+    public function testFieldEntriesAreLimitedToSchemaSections(): void
+    {
+        $section = Craft::$app->getEntries()->getSectionByUid(self::SECTION_UID);
+        $result = EntryResolver::prepareQuery((object)['field' => EntryElement::find()], ['fieldId' => 5], 'field');
+
+        self::assertSame('or', $result->where[0]);
+        self::assertEquals(['in', 'entries.sectionId', [$section->id]], $result->where[1]);
+    }
+
+    /**
+     * A field’s nested entries aren’t, as they don’t belong to a section.
+     */
+    public function testNestedFieldEntriesAreNotLimitedToSchemaSections(): void
+    {
+        $result = EntryResolver::prepareQuery((object)['field' => EntryElement::find()->fieldId(5)], ['fieldId' => null], 'field');
+
+        self::assertNull($result->where);
+    }
+
+    /**
+     * Arguments can only set query params, whichever resolver applies them and wherever they came from.
+     */
+    #[DataProvider('illegalArgumentProvider')]
+    public function testArgumentsOnlySetParams(string $resolverClass, string $argument, mixed $value): void
+    {
+        $this->expectException(GqlException::class);
+        $resolverClass::prepareRootQuery([$argument => $value]);
+    }
+
+    public static function illegalArgumentProvider(): array
+    {
+        $arguments = [
+            'query builder method' => ['andWhere', '1=0'],
+            'query builder method in another case' => ['ANDWHERE', '1=0'],
+            'Yii query method' => ['addOrderBy', 'id'],
+            'execution method' => ['count', 'id'],
+            'element query execution method' => ['ids', 'db'],
+            'element query method that isn’t a param' => ['setCachedResult', []],
+            'component method' => ['attachBehaviors', ['foo' => ['class' => 'yii\\base\\Behavior']]],
+            'behavior method' => ['attach', 'foo'],
+            'magic method' => ['__construct', 'foo'],
+            'eager-loading param' => ['with', 'foo'],
+            'eager-loading method' => ['andWith', 'foo'],
+            'unsafe orderBy' => ['orderBy', '(SELECT 1)'],
+            'unsafe orderBy in another case' => ['OrderBy', '(SELECT 1)'],
+        ];
+
+        $cases = [];
+
+        foreach (self::_elementResolverClasses() as $type => $resolverClass) {
+            foreach ($arguments as $name => [$argument, $value]) {
+                $cases["$type: $name"] = [$resolverClass, $argument, $value];
+            }
+        }
+
+        // The name entry queries give `NestedElementQueryTrait::__set()`, which requires a property name and a value
+        $cases['entry: method that requires two values'] = [EntryResolver::class, 'nestedTraitSet', 'foo'];
+
+        return $cases;
+    }
+
+    /**
+     * The illegal arguments are tried on every element resolver in `src/gql/resolvers/elements/`, so make sure that
+     * finds the resolvers it’s known to have.
+     */
+    public function testEveryElementResolverIsFound(): void
+    {
+        self::assertSame([], array_diff([
+            AddressResolver::class,
+            AssetResolver::class,
+            CategoryResolver::class,
+            EntryResolver::class,
+            GlobalSetResolver::class,
+            TagResolver::class,
+            UserResolver::class,
+        ], self::_elementResolverClasses()));
+    }
+
+    /**
+     * Arguments can call an element query’s public methods that return the query, or that don’t declare a return
+     * type, unless Yii’s query class has them too or they require more than one value. Most of those are params.
+     * This pins the rest, for each core element query:
+     *
+     * - `limit()`, `offset()` and `orderBy()` are the only methods of Yii’s query class that arguments can call.
+     * - `extraFields()` and `toArray()` don’t declare a return type. They come from Yii’s `ArrayableTrait`, and are
+     *   harmless, as they only read the query.
+     *
+     * If a new method shows up here, decide whether arguments should be able to call it before adding it to the list.
+     *
+     * @param class-string<ElementInterface> $elementType
+     * @param string[] $expectedUntypedMethods The methods without a return type that arguments can call
+     */
+    #[DataProvider('elementTypeProvider')]
+    public function testArgumentsOnlyCallKnownMethods(string $elementType, array $expectedUntypedMethods): void
+    {
+        $query = $elementType::find();
+        $paramName = new ReflectionMethod(ElementResolver::class, 'paramName');
+        $yiiMethods = [];
+        $untypedMethods = [];
+
+        foreach ((new ReflectionClass($query))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            $name = $paramName->invoke(null, $query, $method->getName());
+
+            if ($name === null) {
+                continue;
+            }
+
+            if (method_exists(YiiQuery::class, $name)) {
+                $yiiMethods[] = $name;
+            } elseif (!$method->hasReturnType()) {
+                $untypedMethods[] = $name;
+            }
+        }
+
+        sort($yiiMethods);
+        sort($untypedMethods);
+
+        self::assertSame(['limit', 'offset', 'orderBy'], $yiiMethods);
+        self::assertSame($expectedUntypedMethods, $untypedMethods);
+    }
+
+    public static function elementTypeProvider(): array
+    {
+        return [
+            'address' => [AddressElement::class, ['extraFields', 'toArray']],
+            'asset' => [AssetElement::class, ['extraFields', 'toArray']],
+            'category' => [CategoryElement::class, ['extraFields', 'toArray']],
+            'content block' => [ContentBlockElement::class, ['extraFields', 'toArray']],
+            'entry' => [EntryElement::class, ['extraFields', 'toArray']],
+            'global set' => [GlobalSetElement::class, ['extraFields', 'toArray']],
+            'tag' => [TagElement::class, ['extraFields', 'toArray']],
+            'user' => [UserElement::class, ['extraFields', 'toArray']],
+        ];
+    }
+
+    /**
+     * Relation arguments only pass their resolver the criteria that their input type defines. A resolver would refuse
+     * `andWhere` rather than ignore it, and without either check the query would fail.
+     */
+    #[DataProvider('relationArgumentProvider')]
+    public function testRelationCriteriaOnlySetParams(string $argument): void
+    {
+        $arguments = (new ArgumentManager())->prepareArguments([
+            $argument => [['andWhere' => 'not valid SQL (', 'limit' => 1]],
+        ]);
+
+        self::assertArrayNotHasKey($argument, $arguments);
+        self::assertSame('and', $arguments['relatedTo'][0]);
+        self::assertIsArray($arguments['relatedTo'][1]['element']);
+    }
+
+    public static function relationArgumentProvider(): array
+    {
+        return [
+            ['relatedToAssets'],
+            ['relatedToCategories'],
+            ['relatedToEntries'],
+            ['relatedToTags'],
+            ['relatedToUsers'],
+        ];
+    }
+
     public static function relationalFieldQueryPreparationProvider(): array
     {
         /**
@@ -174,6 +356,11 @@ class PrepareQueryTest extends TestCase
                 GlobalSetResolver::class, [null, ['handle' => 'foo']], fn ($result): bool => $result->handle == 'foo',
             ],
             [
+                GlobalSetResolver::class,
+                [null, ['limit' => 1, 'orderBy' => 'dateCreated desc', 'notAParam' => null]],
+                fn ($result): bool => $result->limit === 1 && $result->orderBy === ['dateCreated' => SORT_DESC],
+            ],
+            [
                 GlobalSetResolver::class, [null, []], fn ($result): bool => $result->where[0] === 'in' && !empty($result->where[2]),
             ],
 
@@ -196,6 +383,32 @@ class PrepareQueryTest extends TestCase
                 UserResolver::class, [null, []], fn ($result): bool => !empty($result->groupId),
             ],
         ];
+    }
+
+    /**
+     * Returns the element resolver classes in `src/gql/resolvers/elements/`, indexed by a readable name such as
+     * `global set`.
+     *
+     * Data providers can run before the app is bootstrapped, so the directory is found from a class’s file.
+     *
+     * @return array<string,string>
+     */
+    private static function _elementResolverClasses(): array
+    {
+        $dir = dirname((new ReflectionClass(ElementResolver::class))->getFileName(), 2) . '/resolvers/elements';
+        $resolverClasses = [];
+
+        foreach (glob("$dir/*.php") ?: [] as $file) {
+            $name = basename($file, '.php');
+            $resolverClass = "craft\\gql\\resolvers\\elements\\$name";
+
+            // Resolvers that aren’t for element queries, such as `ContentBlock`, don’t apply arguments
+            if (is_subclass_of($resolverClass, ElementResolver::class)) {
+                $resolverClasses[strtolower(preg_replace('/(?<!^)[A-Z]/', ' $0', $name))] = $resolverClass;
+            }
+        }
+
+        return $resolverClasses;
     }
 
     private function _setupAssets(): void

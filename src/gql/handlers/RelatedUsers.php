@@ -11,6 +11,8 @@ namespace craft\gql\handlers;
 use craft\elements\User;
 use craft\gql\base\RelationArgumentHandler;
 use craft\gql\resolvers\elements\User as UserResolver;
+use craft\gql\types\input\criteria\UserRelation;
+use GraphQL\Type\Definition\InputObjectType;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -29,5 +31,10 @@ class RelatedUsers extends RelationArgumentHandler
     protected function elementResolverClass(): ?string
     {
         return UserResolver::class;
+    }
+
+    protected function criteriaType(): ?InputObjectType
+    {
+        return UserRelation::getType();
     }
 }

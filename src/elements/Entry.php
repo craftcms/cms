@@ -2619,9 +2619,12 @@ JS;
     }
 
     /**
-     * Returns whether the current user has permission to change this entry’s author.
+     * Returns whether a user has permission to change this entry’s authors.
+     *
+     * @param User|null $user The user to check. Defaults to the current user.
+     * @since 5.12.9
      */
-    private function canChangeAuthor(?User $user = null): bool
+    public function canChangeAuthor(?User $user = null): bool
     {
         if (!$user) {
             $user = Craft::$app->getUser()->getIdentity();

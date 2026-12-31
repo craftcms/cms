@@ -24,7 +24,7 @@ class DefineGqlValidationRulesEvent extends Event
     public array $validationRules = [];
 
     /**
-     * @var bool Whether debug rules should be allowed
+     * @var bool Whether the query is being executed in debug mode
      */
     public bool $debug = false;
 }

@@ -137,6 +137,44 @@ class ImagesTest extends TestCase
     /**
      * @throws Exception
      */
+    #[DataProvider('cleanImageExifOrientationDataProvider')]
+    public function testCleanImageExifOrientation(?int $expected, bool $rotate, bool $preserveExifData): void
+    {
+        $this->_skipIfNoExif();
+        $this->_skipIfNoImagick();
+
+        $config = Craft::$app->getConfig()->getGeneral();
+        $config->rotateImagesOnUploadByExifData = $rotate;
+        $config->preserveExifData = $preserveExifData;
+
+        $path = $this->sandboxPath . 'image-rotated-180.jpg';
+        file_put_contents($path, '<?php echo 1; ?>', FILE_APPEND);
+
+        try {
+            $this->images->cleanImage($path);
+        } finally {
+            $config->rotateImagesOnUploadByExifData = true;
+            $config->preserveExifData = false;
+        }
+
+        // The image is always re-saved, so any embedded code is cleaned
+        self::assertStringNotContainsString('<?php', (string) file_get_contents($path));
+        self::assertSame($expected, $this->images->getExifData($path)['ifd0.Orientation'] ?? null);
+    }
+
+    public static function cleanImageExifOrientationDataProvider(): array
+    {
+        return [
+            'rotate, strip' => [null, true, false],
+            'rotate, preserve' => [0, true, true], // Imagick::ORIENTATION_UNDEFINED
+            'no rotate, strip' => [null, false, false],
+            'no rotate, preserve' => [4, false, true],
+        ];
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testCleanImageKeepsIndexedPngPixels(): void
     {
         $this->_skipIfNoImagick();
@@ -196,6 +234,43 @@ class ImagesTest extends TestCase
         self::assertContains($pngInfo['color'], [0, 4]);
         self::assertSame($height, $source->getImageColors());
         self::assertSame($levels($source), $levels($cleaned));
+    }
+
+    /**
+     * @param 'gd'|'imagick' $driver
+     */
+    #[DataProvider('imageDriverDataProvider')]
+    public function testPngsGetMaxCompression(string $driver): void
+    {
+        if ($driver === 'imagick' && !$this->images->getCanUseImagick()) {
+            $this->markTestSkipped('Need Imagick to test this function.');
+        }
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $originalDriver = $generalConfig->imageDriver;
+        $generalConfig->imageDriver = $driver;
+        $this->images->init();
+
+        try {
+            // Imagick resizes already get the highest compression level from smartResize(), so don't resize
+            $path = $this->sandboxPath . 'saved.png';
+            $this->images->loadImage($this->path . 'google.png')->saveAs($path);
+        } finally {
+            $generalConfig->imageDriver = $originalDriver;
+            $this->images->init();
+        }
+
+        // The FLEVEL bits of the zlib header are 3 for compression levels 7-9
+        $png = file_get_contents($path);
+        self::assertSame(3, ord($png[strpos($png, 'IDAT') + 5]) >> 6);
+    }
+
+    public static function imageDriverDataProvider(): array
+    {
+        return [
+            ['gd'],
+            ['imagick'],
+        ];
     }
 
     /**

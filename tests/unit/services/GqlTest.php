@@ -225,6 +225,27 @@ class GqlTest extends TestCase
         self::assertEquals($cache[$cacheKey], $result);
     }
 
+    public function testDisablingIntrospectionRejectsCachedQueries(): void
+    {
+        $config = Craft::$app->getConfig()->getGeneral();
+        $config->enableGraphqlCaching = true;
+        $gql = Craft::$app->getGql();
+        $schema = $gql->getPublicSchema();
+        $query = '{ __schema { queryType { name } } }';
+
+        $result = $gql->executeQuery($schema, $query);
+        self::assertSame('Query', $result['data']['__schema']['queryType']['name']);
+
+        $config->enableGraphqlIntrospection = false;
+        try {
+            $result = $gql->executeQuery($schema, $query);
+            self::assertArrayNotHasKey('data', $result);
+            self::assertStringContainsString('introspection is not allowed', (string) $result['errors'][0]['message']);
+        } finally {
+            $config->enableGraphqlIntrospection = true;
+        }
+    }
+
     /**
      * Test that results for session schemas are neither read from nor written to the cache
      */

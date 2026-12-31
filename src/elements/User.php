@@ -2342,10 +2342,12 @@ JS, [
                 return $formatter->asDatetime($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             Craft::t('app', 'Login fail count') => function () use ($formatter) {
-                if (!$this->locked) {
+                // Locking the account resets the counter, so show the limit that triggered the lockout.
+                $maxInvalidLogins = Craft::$app->getConfig()->getGeneral()->maxInvalidLogins;
+                if (!$this->locked || !$maxInvalidLogins) {
                     return false;
                 }
-                return $formatter->asDecimal($this->invalidLoginCount, 0);
+                return $formatter->asDecimal($maxInvalidLogins, 0);
             },
         ];
     }

@@ -86,6 +86,16 @@ class ElementSerializerTest extends TestCase
         self::assertSame(['url' => 'https://cdn.test/a.png'], $serializer->serialize($element, data: ['url' => 'https://cdn.test/a.png'], fields: []));
     }
 
+    public function testPublicOutputOmitsTheControlPanelEditUrl(): void
+    {
+        $element = new TestEntry(1, [], []);
+        $data = ['id' => 1, 'cpEditUrl' => 'https://site.test/admin/entries/news/1'];
+        $serializer = $this->serializer();
+
+        self::assertSame(['id' => 1], $serializer->serialize($element, data: $data, public: true, fields: []));
+        self::assertSame($data, $serializer->serialize($element, data: $data, fields: []));
+    }
+
     public function testElementsReturnedByFieldsAreExpandedAsNestedElements(): void
     {
         $element = $this->element(

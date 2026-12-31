@@ -11,6 +11,7 @@ namespace crafttests\unit\web;
 use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
+use craft\elements\User;
 use craft\filters\ConditionalFilterTrait;
 use craft\test\mockclasses\controllers\TestController;
 use craft\test\TestCase;
@@ -44,6 +45,8 @@ class ControllerTest extends TestCase
     protected UnitTester $tester;
 
     private TestController $controller;
+
+    private ?string $requestMethod = null;
 
     public static function invalidRedirectParams(): array
     {
@@ -623,6 +626,65 @@ class ControllerTest extends TestCase
             500,
             $this->controller->redirect('https://craftcms.com', 500)->statusCode
         );
+    }
+
+    public static function statefulRequestData(): array
+    {
+        return [
+            'CSRF token from a stateful domain' => [true, ['Origin' => 'https://spa.example.com'], true, true],
+            'bearer token from a stateful domain' => [true, ['Origin' => 'https://spa.example.com', 'Authorization' => 'Bearer token'], false, false],
+            'guest without a CSRF token' => [false, ['Origin' => 'https://spa.example.com'], false, false],
+            'other domain' => [true, ['Origin' => 'https://evil.example.com'], true, false],
+        ];
+    }
+
+    #[DataProvider('statefulRequestData')]
+    public function testAuthenticateStatefulRequest(bool $signedIn, array $headers, bool $sendCsrfToken, bool $expected): void
+    {
+        $this->prepareStatefulRequest($signedIn, $headers, $sendCsrfToken ? Craft::$app->getRequest()->getCsrfToken() : null);
+
+        self::assertSame($expected, $this->controller->authenticateStatefulRequest());
+    }
+
+    public function testAuthenticateStatefulRequestValidatesCsrfTokens(): void
+    {
+        $this->prepareStatefulRequest(true, ['Origin' => 'https://spa.example.com'], 'nope');
+
+        $this->expectException(BadRequestHttpException::class);
+        $this->controller->authenticateStatefulRequest();
+    }
+
+    private function prepareStatefulRequest(bool $signedIn, array $headers, ?string $csrfToken): void
+    {
+        Craft::$app->getConfig()->getGeneral()->statefulDomains = ['spa.example.com'];
+        $this->requestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+
+        if ($signedIn) {
+            Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+        }
+
+        $requestHeaders = Craft::$app->getRequest()->getHeaders();
+        foreach ($headers as $name => $value) {
+            $requestHeaders->set($name, $value);
+        }
+        if ($csrfToken !== null) {
+            $requestHeaders->set('X-CSRF-Token', $csrfToken);
+        }
+    }
+
+    protected function _after(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->statefulDomains = [];
+        Craft::$app->getUser()->setIdentity(null);
+        Craft::$app->getRequest()->getHeaders()->removeAll();
+        if ($this->requestMethod !== null) {
+            $_SERVER['REQUEST_METHOD'] = $this->requestMethod;
+        } else {
+            unset($_SERVER['REQUEST_METHOD']);
+        }
+
+        parent::_after();
     }
 
     protected function _before(): void

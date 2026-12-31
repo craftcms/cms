@@ -363,27 +363,15 @@ class GraphqlController extends Controller
      */
     private function _sessionSchema(GqlService $gqlService): ?GqlSchema
     {
-        $headers = $this->request->getHeaders();
         if (
             !$this->request->getIsPost() ||
-            $headers->has('x-craft-gql-token') ||
-            $this->request->getBearerToken() !== null ||
-            !$this->request->getIsFromStatefulDomain()
+            $this->request->getHeaders()->has('x-craft-gql-token') ||
+            !$this->authenticateStatefulRequest()
         ) {
             return null;
         }
 
-        // Guests that send no CSRF token, such as cookie-less public queries, are treated like any other request
         $user = static::currentUser();
-        $sentToken = $this->request->getCsrfTokenFromHeader() !== null ||
-            $this->request->getBodyParam($this->request->csrfParam) !== null;
-        if (!$user && !$sentToken) {
-            return null;
-        }
-
-        if (!$this->request->validateCsrfToken()) {
-            throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'));
-        }
 
         if ($user?->can('accessGraphql')) {
             $schema = $gqlService->getSchemaForUser($user);

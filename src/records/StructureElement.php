@@ -89,6 +89,22 @@ class StructureElement extends ActiveRecord
         return $behaviors;
     }
 
+    /**
+     * Reloads the record with a locking read, so its position is current even if another transaction has changed the
+     * structure since the active transaction’s snapshot was created.
+     *
+     * The nested sets behavior calls this for the target element before calculating the new positions.
+     */
+    public function refresh(): bool
+    {
+        $record = Craft::$app->getDb()->usePrimary(function (): ?static {
+            $command = static::find()->where($this->getPrimaryKey(true))->createCommand();
+            return static::findBySql("{$command->getSql()} FOR UPDATE", $command->params)->noCache()->one();
+        });
+
+        return $this->refreshInternal($record);
+    }
+
     public function transactions(): array
     {
         return [

@@ -970,6 +970,11 @@ class ExtensionTest extends TestCase
             'where comparing an array containing an object that can’t be a string with an array' => ["{{ [1]|where(v => [stringable], ['shh'])|length }}"],
             'contains comparing an object that can’t be a string with a string' => ["{{ [1]|contains(v => stringable, 'shh') ? 'y' : 'n' }}"],
             'filterByValue comparing an object that can’t be a string with a string' => ["{{ [1]|filterByValue(v => stringable, 'shh')|length }}"],
+            // Yii converts list items, and whatever the item formatter returns, to strings
+            'ul with an item that can’t be a string' => ['{{ ul([stringable]) }}'],
+            'ol with an item that can’t be a string' => ['{{ ol([stringable]) }}'],
+            'ul with an item formatter returning an object that can’t be a string' => ['{{ ul([1], {item: i => stringable}) }}'],
+            'ol with an item formatter returning an object that can’t be a string' => ['{{ ol([1], {item: i => stringable}) }}'],
             'group with a Twig tag in a control panel template' => ["{{ [{x: 1}]|group('x}{{ craft.app.config.general.securityKey }}{x')|keys|first }}", View::TEMPLATE_MODE_CP],
         ];
     }
@@ -984,6 +989,55 @@ class ExtensionTest extends TestCase
 
         $this->view->renderSandboxedString("{{ ['x', 'y']|multisort([targetClass, 'callableArrayTarget'])|length }}", ['targetClass' => self::class]);
         self::assertSame(0, self::$callableArrayTargetCalls);
+    }
+
+    /**
+     * ul() and ol() must only accept an arrow function for their `item` option in the sandbox, never a PHP function
+     * name or a callable array.
+     */
+    #[DataProvider('sandboxedListItemCallableDataProvider')]
+    public function testSandboxedListsRejectItemCallables(string $template): void
+    {
+        Craft::$app->getConfig()->getGeneral()->enableTwigSandbox = true;
+        self::$callableArrayTargetCalls = 0;
+
+        self::expectException(RuntimeError::class);
+        try {
+            $this->view->renderSandboxedString($template, ['targetClass' => self::class]);
+        } finally {
+            self::assertSame(0, self::$callableArrayTargetCalls);
+        }
+    }
+
+    public static function sandboxedListItemCallableDataProvider(): array
+    {
+        return [
+            // str_repeat() accepts the item and index that Yii passes, so it would run without erroring if allowed
+            'ul with a function name' => ["{{ ul(['x'], {item: 'str_repeat'}) }}"],
+            'ol with a function name' => ["{{ ol(['x'], {item: 'str_repeat'}) }}"],
+            'ul with a callable array' => ["{{ ul(['x'], {item: [targetClass, 'callableArrayTarget']}) }}"],
+            'ol with a callable array' => ["{{ ol(['x'], {item: [targetClass, 'callableArrayTarget']}) }}"],
+        ];
+    }
+
+    /**
+     * ul() and ol() must keep working in and out of the sandbox, including with an arrow function as the `item` option.
+     */
+    public function testListFunctions(): void
+    {
+        $expectedUl = "<ul>\n<li>a &amp; b</li>\n<li>c</li>\n</ul>";
+        $expectedOl = "<ol>\n<li>0: a</li>\n<li>1: c</li>\n</ol>";
+        $ul = "{{ ul(['a & b', 'c']) }}";
+        $ol = "{{ ol(['a', 'c'], {item: (item, index) => '<li>' ~ index ~ ': ' ~ item ~ '</li>'}) }}";
+
+        self::assertSame($expectedUl, $this->view->renderString($ul));
+        self::assertSame($expectedOl, $this->view->renderString($ol));
+        // Outside the sandbox, any callable still works
+        self::assertSame("<ul>\nx\n</ul>", $this->view->renderString("{{ ul(['x'], {item: 'sprintf'}) }}"));
+
+        Craft::$app->getConfig()->getGeneral()->enableTwigSandbox = true;
+        self::assertSame($expectedUl, $this->view->renderSandboxedString($ul));
+        self::assertSame($expectedOl, $this->view->renderSandboxedString($ol));
     }
 
     private static int $callableArrayTargetCalls = 0;
@@ -1217,6 +1271,10 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '\\*foo\\*',
             '{{ "*foo*"|literal }}'
+        );
+        $this->testRenderResult(
+            '\\Or Jazz',
+            '{{ "Or Jazz"|literal }}'
         );
     }
 

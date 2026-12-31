@@ -6,6 +6,7 @@ namespace craft\mcp;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\elements\db\ElementQuery;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\Component as ComponentHelper;
 use craft\helpers\Db;
@@ -168,8 +169,25 @@ class ElementQueryCriteria
 
         // Drop query builder properties such as `select` and `where`, and `on X`/`as X` keys
         $criteria = ComponentHelper::cleanseConfig(ElementHelper::cleanseQueryCriteria($criteria));
-        $criteria['limit'] = $this->limit($criteria['limit'] ?? self::DefaultLimit);
-        $criteria['offset'] = $this->offset($criteria['offset'] ?? 0);
+        $limit = $this->limit($criteria['limit'] ?? self::DefaultLimit);
+        $offset = $this->offset($criteria['offset'] ?? 0);
+
+        // Drop the query’s other properties and setters that aren’t criteria, such as `elementType` and
+        // `queryCacheDuration`. Names that are neither, such as `section` and custom field handles, are kept.
+        if ($query instanceof ElementQuery) {
+            $criteriaAttributes = array_flip($query->criteriaAttributes());
+            $criteria = array_filter(
+                $criteria,
+                fn (int|string $name): bool => isset($criteriaAttributes[$name]) || (
+                    !property_exists($query, (string)$name) &&
+                    !method_exists($query, "set$name")
+                ),
+                ARRAY_FILTER_USE_KEY,
+            );
+        }
+
+        $criteria['limit'] = $limit;
+        $criteria['offset'] = $offset;
 
         if ($orderBy !== null) {
             if (!Db::isSafeOrderBy($orderBy)) {

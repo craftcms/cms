@@ -60,6 +60,67 @@ class FieldValueTest extends TestCase
         self::assertSame('Teal', $input->filter('input[checked] + label')->text());
     }
 
+    #[DataProvider('radioButtonsExistingValues')]
+    public function testRadioButtonsDefaultOnExistingElements(mixed $storedValue, ?string $default, bool $customOptions, ?string $checked, bool $modified): void
+    {
+        $options = [
+            ['label' => 'Scarlet', 'value' => 'red'],
+            ['label' => 'Teal', 'value' => 'teal'],
+        ];
+        if ($default !== null && !in_array($default, ['red', 'teal'], true)) {
+            $options[] = ['label' => $default === '' ? 'None' : 'Odd', 'value' => $default];
+        }
+        $field = new RadioButtons([
+            'handle' => 'ink',
+            'customOptions' => $customOptions,
+            'options' => array_map(fn (array $option): array => $option + ['default' => $option['value'] === $default], $options),
+        ]);
+        $entry = $this->make(Entry::class, [
+            'getIsFresh' => false,
+            'isFieldModified' => false,
+            'isFieldOutdated' => false,
+        ]);
+        $value = $field->normalizeValue($storedValue, $entry);
+        $entry = $this->make(Entry::class, [
+            'getFieldValue' => $value,
+            'isFieldModified' => false,
+            'isFieldOutdated' => false,
+        ]);
+        $view = Craft::$app->getView();
+        $view->setIsDeltaRegistrationActive(true);
+        $view->setInitialDeltaValue('ink', 'unchanged');
+
+        try {
+            $input = new Crawler($field->getInputHtml($value, null));
+        } finally {
+            $view->setIsDeltaRegistrationActive(false);
+        }
+        $checkedLabels = $input->filter('input[type=radio][checked] + label')->each(fn (Crawler $node): string => $node->text());
+        self::assertSame($checked !== null ? [$checked] : [], $checkedLabels);
+        self::assertSame($modified, $field->getStatus($entry) !== null);
+        if ($modified) {
+            // the default gets posted when the element is saved, as it differs from the stored value
+            self::assertSame($storedValue, $view->getInitialDeltaValues()['ink']);
+        }
+    }
+
+    public static function radioButtonsExistingValues(): array
+    {
+        return [
+            'empty, with default' => [null, 'teal', false, 'Teal', true],
+            'empty, without default' => [null, null, false, null, false],
+            'removed option, with default' => ['gone', 'teal', false, 'Teal', true],
+            'removed option, with blank default' => ['gone', '', false, 'None', true],
+            'empty, with blank default' => [null, '', false, 'None', false],
+            'empty, with JSON-like default' => [null, '[1,2]', false, 'Odd', true],
+            'selected option, with default' => ['red', 'teal', false, 'Scarlet', false],
+            'empty, with default and custom options' => [null, 'teal', true, 'Teal', true],
+            'empty, with blank default and custom options' => [null, '', true, 'None', false],
+            'empty, without default, with custom options' => [null, null, true, null, false],
+            'custom value, with default' => ['Mauve', 'teal', true, 'Other:', false],
+        ];
+    }
+
     #[DataProvider('invalidValues')]
     public function testInvalidValues(string $type, array $value, array $settings = []): void
     {

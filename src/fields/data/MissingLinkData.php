@@ -11,7 +11,7 @@ use craft\web\twig\AllowedInSandbox;
  * Preserves a saved link without rendering a URL while its plugin is unavailable.
  *
  * @internal
- * @since 5.12.9
+ * @since 5.12.10
  */
 class MissingLinkData extends LinkData
 {

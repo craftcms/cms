@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\fields;
 
+use craft\elements\Entry;
 use craft\fields\Range;
 use craft\test\TestCase;
 
@@ -22,6 +23,13 @@ class RangeTest extends TestCase
     public function testValuesSavedByNumberFieldsThatShowedAUnitKeepTheirNumber(): void
     {
         self::assertSame(42, (new Range())->normalizeValue(['value' => 42, 'unit' => 'meter'], null));
+    }
+
+    public function testPreviewHtmlShowsSuffixAsText(): void
+    {
+        $field = new Range(['suffix' => '<i>s</i>']);
+
+        self::assertSame('5&lt;i&gt;s&lt;/i&gt;', $field->getPreviewHtml(5, new Entry()));
     }
 
     public function testPreviewPlaceholderHtmlWithNegativeStep(): void

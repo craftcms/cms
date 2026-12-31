@@ -23,10 +23,14 @@
 - Asset indexes, Assets fields and the “Replace file” action upload files this way for volumes whose filesystem implements `craft\base\TemporaryUploadUrlInterface`.
 - Front-end forms can upload files the same way by registering the `craft\web\assets\uploads\UploadsAsset` asset bundle and adding a `data-upload-session` attribute to file inputs. Chosen files are uploaded right away and replaced with hidden inputs holding the new asset IDs.
 - Guests can upload assets when a `craft\services\Uploads::EVENT_AUTHORIZE_UPLOAD` event handler allows them. Guests can start 60 uploads per minute per IP address, unless the `defaultRateLimit` config setting is disabled.
+- Asset indexes’ “Search in subfolders” checkbox is now shown when filters are applied, so filters can include files in subfolders. ([#12875](https://github.com/craftcms/cms/issues/12875), [#22328](https://github.com/craftcms/cms/pull/22328))
+- PNG image transforms now get the highest compression level when GD is used and the `optimizeImageFilesize` config setting is enabled, like they do with Imagick. ([#22315](https://github.com/craftcms/cms/pull/22315))
+- Uploaded images now keep their EXIF orientation when `preserveExifData` is enabled and `rotateImagesOnUploadByExifData` is disabled. ([#6947](https://github.com/craftcms/cms/issues/6947))
 
 ### Control Panel
 
 - Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
+- Radio Buttons fields now select their default option for existing elements without a valid value, like Dropdown fields. ([#13689](https://github.com/craftcms/cms/issues/13689))
 - Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21943](https://github.com/craftcms/cms/pull/21943))
 - Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22263](https://github.com/craftcms/cms/pull/22263))
 - Condition rules’ operator menus are now only as wide as the selected operator. ([#22263](https://github.com/craftcms/cms/pull/22263))
@@ -48,6 +52,7 @@
 - Added the `craftCommand()` Twig function. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added the `output` argument to the `@formatDateTime` GraphQL directive. It can be set to `date` or `time` to output only the date or time, using the locale’s date or time format for `short`, `medium`, `long`, and `full`. ([#21084](https://github.com/craftcms/cms/pull/21084))
 - GraphQL API requests can now pass a GraphQL token via an `X-Craft-Gql-Token` header. When the `Authorization` header also contains a user’s OAuth access token or personal access token, the GraphQL token determines the schema, and the user is logged in for the request, so queries with `withProvisionalDrafts` swap in their provisional drafts. ([#20587](https://github.com/craftcms/cms/issues/20587))
+- GraphQL queries are no longer validated more strictly when `devMode` is enabled, so fields defined by an interface’s implementing types can be selected without inline fragments in both modes. ([#7165](https://github.com/craftcms/cms/issues/7165))
 - The authenticated MCP server now supports HTTP basic auth. When a `craft\filters\BasicHttpAuthLogin` filter applies to it, either site-wide or via `filters` in `config/mcp.php`, clients authenticate with a username and password instead of an access token. ([#20844](https://github.com/craftcms/cms/issues/20844))
 - OAuth clients, such as MCP clients, can now register as confidential clients, which authenticate with a client secret. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21759](https://github.com/craftcms/cms/pull/21759))
 - Added the `serverInstructions` MCP config setting, for short instructions the authenticated and stdio MCP servers send every client when it connects. ([#21175](https://github.com/craftcms/cms/discussions/21175), [#21270](https://github.com/craftcms/cms/pull/21270))
@@ -79,6 +84,7 @@
 - Added `craft\config\GeneralConfig::$statefulDomains` and `statefulDomains()`. ([#21627](https://github.com/craftcms/cms/pull/21627))
 - Added `craft\models\GqlSchema::$session`. ([#21627](https://github.com/craftcms/cms/pull/21627))
 - Added `craft\web\Request::getIsFromStatefulDomain()`. ([#21627](https://github.com/craftcms/cms/pull/21627))
+- Added `craft\web\Controller::authenticateStatefulRequest()`, which lets plugin actions authenticate requests from domains listed in the `statefulDomains` config setting with the session. ([#22327](https://github.com/craftcms/cms/pull/22327))
 - Added `craft\gql\resolvers\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
 - Added `craft\helpers\App::composerCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\App::craftCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
@@ -153,17 +159,21 @@
 - Added `craft\base\conditions\BaseCondition::resolveSelectableConditionRuleTypes()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - Added `craft\base\conditions\BaseCondition::selectableConditionRuleTypesFor()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - `craft\elements\db\ElementQuery::criteriaAttributes()` and `getCriteria()` no longer include custom field handles that match the query’s own properties. ([#19640](https://github.com/craftcms/cms/pull/19640))
+- Control panel forms can now have a `data-allow-resubmit` attribute, which lets them be submitted again while a previous submission is loading, such as forms that download a file. ([#1972](https://github.com/craftcms/cms/issues/1972))
 
 ### Performance
 
 - Improved the performance of Plain Text and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22171](https://github.com/craftcms/cms/pull/22171))
 - Craft no longer writes to the `resourcepaths` table for every published asset bundle on each request. ([#9847](https://github.com/craftcms/cms/issues/9847), [#21992](https://github.com/craftcms/cms/pull/21992))
 - Improved the performance of image transform URLs. ([#17653](https://github.com/craftcms/cms/issues/17653), [#21975](https://github.com/craftcms/cms/pull/21975))
+- Improved the performance of the `svg()` Twig function and `craft\helpers\Html::svg()` for file paths. ([#22347](https://github.com/craftcms/cms/issues/22347))
 - Improved the performance of element queries that use `relatedTo()`. ([#22234](https://github.com/craftcms/cms/pull/22234))
+- Improved the performance of creating revisions for elements with many nested elements. ([#22349](https://github.com/craftcms/cms/issues/22349))
 - Improved the performance of address queries filtered by owner on PostgreSQL. ([#20834](https://github.com/craftcms/cms/issues/20834))
 - Improved the performance of element queries that use `unique()` on PostgreSQL. ([#20675](https://github.com/craftcms/cms/pull/20675))
 - Improved the performance of wildcard, exact, and excluded search terms on PostgreSQL. Craft now adds a trigram index to the search index when the `pg_trgm` extension is installed or can be installed, database backups include the extension, and database restores install it first. ([#21609](https://github.com/craftcms/cms/pull/21609))
 - Requests now read only the parts of the project config they use from the cache, rather than the whole config, which cuts cache traffic on sites with a networked cache such as Redis or Valkey. After a project config change, only one request rewrites the cached config. ([#20809](https://github.com/craftcms/cms/pull/20809))
+- Improved the performance of registering and resolving aliases that share a root alias, such as the `@appicons/*` aliases that are registered on every request. ([#22345](https://github.com/craftcms/cms/issues/22345))
 - `craft\helpers\HtmlPurifier::process()` now caches HTML Purifier’s HTML definition when it’s passed a config array or no config, rather than rebuilding it on every call. HTML Purifier’s definition caches are now stored in `storage/runtime/htmlpurifier/`. ([#20847](https://github.com/craftcms/cms/issues/20847))
 - Link fields now fetch the linked elements for all elements in a query at once. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20842](https://github.com/craftcms/cms/pull/20842))
 - `craft\services\UserGroups::getAllGroups()` now only queries the user groups once per request, for Craft Pro and Enterprise. ([#21993](https://github.com/craftcms/cms/pull/21993))
@@ -210,3 +220,4 @@
 - Fixed a bug where JavaScript and CSS registered by templates could be output twice when `head()` or `endBody()` was called from an included template. ([#11533](https://github.com/craftcms/cms/issues/11533))
 - Fixed a bug where indexing remote images left temporary files behind, and downloaded TIFF files in full to read their dimensions. ([#6784](https://github.com/craftcms/cms/issues/6784), [#7212](https://github.com/craftcms/cms/issues/7212), [#22270](https://github.com/craftcms/cms/pull/22270))
 - Fixed a bug where asset folders and files couldn’t be renamed when only the case of their name changed. ([#2641](https://github.com/craftcms/cms/issues/2641), [#22282](https://github.com/craftcms/cms/pull/22282))
+- Fixed a bug where control panel forms could be submitted again while the previous submission was still loading. ([#1972](https://github.com/craftcms/cms/issues/1972))
