@@ -66,7 +66,7 @@ readonly class MarkdownResponses
     {
         $path = $this->sites->getRequestPath($request);
 
-        return array_any(Cms::config()->markdownResponses->excludedUriPatterns, fn ($pattern) => Str::is(trim($pattern, '/'), $path));
+        return array_any(Cms::config()->markdownResponses->excludedUriPatterns, fn (string $pattern) => Str::is(trim($pattern, '/'), $path));
     }
 
     public function wantsMarkdownViaAcceptHeader(Request $request): bool
@@ -83,7 +83,7 @@ readonly class MarkdownResponses
             return false;
         }
 
-        return array_any(Cms::config()->markdownResponses->detectViaUserAgents, fn ($pattern) => $pattern !== '' && str_contains($userAgent, strtolower($pattern)));
+        return array_any(Cms::config()->markdownResponses->detectViaUserAgents, fn (string $pattern): bool => $pattern !== '' && str_contains($userAgent, strtolower($pattern)));
     }
 
     public function cacheKey(Request $request): string
