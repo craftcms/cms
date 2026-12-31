@@ -20,6 +20,7 @@ use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\UiContext;
 use InvalidArgumentException;
 use Override;
+use WeakMap;
 
 use function CraftCms\Cms\t;
 
@@ -61,6 +62,9 @@ class LayoutGroup extends BaseUiElement
      * @var self::COLLAPSIBLE_*|null How the group starts out, if it can be collapsed
      */
     public ?string $collapsible = null;
+
+    /** @var WeakMap<UiContext, bool>|null */
+    private static ?WeakMap $experimentInstalled = null;
 
     public static function make(string $label = ''): static
     {
@@ -181,7 +185,7 @@ class LayoutGroup extends BaseUiElement
         }
 
         // Its fields show ungrouped, as they do in Craft CMS
-        if (! app(Experiments::class)->isInstalled('layoutGroups')) {
+        if (! self::experimentInstalled($context->ui)) {
             return null;
         }
 
@@ -195,6 +199,17 @@ class LayoutGroup extends BaseUiElement
         return $this->collapsible === null
             ? $group
             : $group->collapsible()->expanded($this->collapsible === self::COLLAPSIBLE_OPEN);
+    }
+
+    /**
+     * Checks the experiment once per field layout compilation, which shares one UI context with all its groups.
+     */
+    private static function experimentInstalled(UiContext $ui): bool
+    {
+        // Weak keys, so each answer goes with its compilation
+        self::$experimentInstalled ??= new WeakMap;
+
+        return self::$experimentInstalled[$ui] ??= app(Experiments::class)->isInstalled('layoutGroups');
     }
 
     /** A collapsible group needs something to click. */
