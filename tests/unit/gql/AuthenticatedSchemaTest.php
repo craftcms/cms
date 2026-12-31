@@ -185,13 +185,29 @@ class AuthenticatedSchemaTest extends TestCase
             }
         }
 
+        // Drafts follow draft permissions, even when the user can view the canonical entry
+        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
+            'accessCp',
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            'viewEntries:' . self::OWN_ONLY_SECTION,
+            'viewEntries:' . self::PEER_SECTION,
+            'viewPeerEntries:' . self::PEER_SECTION,
+        ]);
+        $drafts = Craft::$app->getDrafts();
+        foreach (['my draft' => [$this->ownEntry, $this->user->id], "Peer's draft" => [$owners['Peer'], $otherUser->id]] as $title => [$canonical, $creatorId]) {
+            $draft = $drafts->createDraft($canonical, $creatorId);
+            $nested = new Entry(['fieldId' => $field->id, 'ownerId' => $draft->id, 'typeId' => 1000, 'title' => "In $title"]);
+            $elements->saveElement($nested, false);
+            $nestedIds[$nested->title] = $nested->id;
+        }
+
         // Only primary owners count, not other owners the user can view
         foreach (['In Hidden' => $this->ownEntry->id, 'Doubly in Hidden' => $nestedIds['In Peer']] as $title => $ownerId) {
             Db::insert(Table::ELEMENTS_OWNERS, ['elementId' => $nestedIds[$title], 'ownerId' => $ownerId, 'sortOrder' => 2]);
         }
 
         $schema = Craft::$app->getGql()->getSchemaForUser($this->user);
-        $expected = ['Doubly in Peer', 'In Mine', 'In Peer'];
+        $expected = ['Doubly in Peer', 'In Mine', 'In Peer', 'In my draft'];
 
         Craft::$app->getGql()->setActiveSchema($schema);
         $query = EntryResolver::prepareQuery((object)['entries' => Entry::find()->id(array_values($nestedIds))->status(null)], [], 'entries');
