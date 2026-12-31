@@ -95,8 +95,13 @@ readonly class Sitemaps
      *
      * Returns `null` when sitemaps are turned off, `disallowRobots` is on, the site has no URLs, or there’s no such
      * file. If a {@see SitemapRendering} listener sets a response, this returns that response’s content.
+     *
+     * Pass `$siteIds` to limit the index and the files it serves to those sites, such as the sites a GraphQL schema
+     * can query.
+     *
+     * @param  list<int>|null  $siteIds
      */
-    public function xml(Site $site, string $file, Request $request): ?string
+    public function xml(Site $site, string $file, Request $request, ?array $siteIds = null): ?string
     {
         if (! $this->served() || ! $site->hasUrls) {
             return null;
@@ -104,6 +109,12 @@ readonly class Sitemaps
 
         $url = parse_url(Url::siteUrl(siteId: $site->id));
         $host = isset($url['host']) ? $this->host($url['host'], $url['scheme'] ?? 'https') : null;
+
+        if ($host !== null && $siteIds !== null) {
+            $host['sites'] = array_values(array_filter($host['sites'], fn (Site $hostSite): bool => in_array($hostSite->id, $siteIds, true)));
+            $host['sitePaths'] = array_intersect_key($host['sitePaths'], array_flip($siteIds));
+        }
+
         $sitemap = $host !== null ? $this->file($request, $host, $file) : null;
 
         return match (true) {
