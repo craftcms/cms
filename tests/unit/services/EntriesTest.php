@@ -104,6 +104,7 @@ class EntriesTest extends TestCase
                 self::assertTrue($fieldsService->saveField($field));
 
                 $entryType = $this->entries->getEntryTypeById(1000);
+                self::assertInstanceOf(EntryType::class, $entryType);
                 $fieldLayout = $entryType->getFieldLayout();
                 $tab = $fieldLayout->getTabs()[0] ?? new FieldLayoutTab(['layout' => $fieldLayout, 'name' => 'Content']);
                 $tab->setElements([...$tab->getElements(), new CustomField($field)]);
