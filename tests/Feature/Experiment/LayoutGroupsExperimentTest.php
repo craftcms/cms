@@ -96,8 +96,9 @@ it('takes layout groups out of every field layout when it’s uninstalled, leavi
             ->and($projectConfig->get('entryTypes.test-type.fieldLayouts.test-layout.tabs.1.elements'))->toBe($plain)
             ->and($blockSettings['fieldLayouts']['block-layout']['tabs'][0]['elements'])->toBe($ungrouped)
             ->and($projectConfig->get('plugins.test-plugin.settings'))->toBe(['note' => $group])
-            ->and(array_column($storedTabs, 'elements'))->toBe([$ungrouped, $plain])
-            ->and($storedBlockSettings['fieldLayouts']['block-layout']['tabs'][0]['elements'])->toBe($ungrouped);
+            // Postgres can reorder the keys of stored JSON
+            ->and(array_column($storedTabs, 'elements'))->toEqual([$ungrouped, $plain])
+            ->and($storedBlockSettings['fieldLayouts']['block-layout']['tabs'][0]['elements'])->toEqual($ungrouped);
     } finally {
         $projectConfig->muteEvents = false;
         $projectConfig->readOnly = false;
