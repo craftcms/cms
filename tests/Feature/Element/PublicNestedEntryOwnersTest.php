@@ -243,6 +243,12 @@ it('lets schemas tied to a user return nested entries within entries the user ca
     $doublyInHidden = $doublyNested($inHidden);
     $ids = [$inPeer, $inOwn, $inPeerInOwnOnly, $inHidden, $doublyInPeer, $doublyInPeerInOwnOnly, $doublyInHidden];
 
+    // Only primary owners count, not other owners the user can view
+    $ownOwnerId = EntryElement::find()->id($inOwn)->status(null)->one()->getPrimaryOwnerId();
+    foreach ([$inHidden => $ownOwnerId, $doublyInHidden => $inPeer] as $nestedId => $ownerId) {
+        DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nestedId, 'ownerId' => $ownerId, 'sortOrder' => 2]);
+    }
+
     actingAs(UserModel::findOrFail($user->id));
     $gql = app(Gql::class);
     $gql->flushCaches();
