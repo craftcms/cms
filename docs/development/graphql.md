@@ -231,6 +231,7 @@ curl \
 Craft constructs the schema for an authorized request based on that user’s [permissions](../system/user-management.md#permissions) (and the token’s scopes), rather than a [predefined](#define-your-schemas) one.
 For example: entries in a section are only queryable if the user has the corresponding `viewEntries:{uuid}` permission; drafts, revisions, and disabled elements are only available to users with control panel access.
 The request runs as that user, so queries only return elements they can view, and mutations are only allowed if they can save, delete, or create drafts of the element in question.
+Nested entries, like those in Matrix and CKEditor fields, are returned when the user can view the entry they ultimately belong to. <Since ver="5.13.0" feature="Nested entries in authenticated GraphQL requests following their owners’ permissions" />
 
 ::: warning
 Category, tag, and global sets are not accessible via authenticated requests.

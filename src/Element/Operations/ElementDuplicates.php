@@ -112,7 +112,7 @@ readonly class ElementDuplicates
         }
         $mainClone->setDirtyFields($dirtyFields, false);
 
-        if ($checkAuthorization && ! (Gate::check('duplicate', $mainClone) && Gate::check('save', $mainClone))) {
+        if ($checkAuthorization && ! (Gate::check($asUnpublishedDraft ? 'duplicateAsDraft' : 'duplicate', $mainClone) && Gate::check('save', $mainClone))) {
             abort(403, 'User not authorized to duplicate this element.');
         }
 
