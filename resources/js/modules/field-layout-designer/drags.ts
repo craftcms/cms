@@ -492,6 +492,8 @@ export class ElementDrag extends BaseDrag {
   draggingField = false;
   draggingMultiInstanceElement = false;
   originalTab: any = null;
+  /** Where the dragged element was, for a layout group's elements to stay. */
+  $origin: Comment | null = null;
 
   /**
    * On Drag Start
@@ -525,6 +527,8 @@ export class ElementDrag extends BaseDrag {
     if (!this.draggingLibraryElement) {
       const tabEl = $draggee.closest('.fld-tab');
       this.originalTab = tabEl ? fldTabData.get(tabEl) : null;
+      this.$origin = document.createComment('');
+      $draggee.before(this.$origin);
       this.swapDraggeeWithInsertion();
     } else {
       this.originalTab = null;
@@ -660,12 +664,22 @@ export class ElementDrag extends BaseDrag {
         $libraryElement.closest('.fld-field-group')?.classList.remove('hidden');
       }
 
-      // Destroy the original element
-      fldElementData.get($draggee)?.destroy();
+      // Destroy the original element, leaving a layout group's elements where
+      // it was
+      const element = fldElementData.get($draggee);
+      if (element?.isGroup) {
+        this.$origin?.before(
+          ...element.childElements.map((child) => child.$container)
+        );
+      }
+      element?.destroy();
 
       // Set this.$draggee to the library element, as if we were dragging that all along
       this.$draggee = $libraryElement ? [$libraryElement] : [];
     }
+
+    this.$origin?.remove();
+    this.$origin = null;
 
     super.onDragStop();
 

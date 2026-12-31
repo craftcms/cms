@@ -255,8 +255,9 @@ export class Element extends Base {
 
       const prev = this.$container.previousElementSibling;
       const next = this.$container.nextElementSibling;
-      const hasPrev = !!(prev && prev.matches('.fld-element'));
-      const hasNext = !!(next && next.matches('.fld-element'));
+      // Elements in a layout group's box can also move out of it.
+      const hasPrev = !!(prev?.matches('.fld-element') || this.$parentGroup);
+      const hasNext = !!(next?.matches('.fld-element') || this.$parentGroup);
 
       if (hasPrev || hasNext) {
         if (items.length) {
@@ -401,20 +402,56 @@ export class Element extends Base {
     });
   }
 
-  moveUp(): void {
-    const $prev = this.$container.previousElementSibling;
-    if ($prev && $prev.matches('.fld-element')) {
-      $prev.before(this.$container);
-      this.updatePositionInConfig();
-    }
+  /** The layout group whose box this is in, if any. */
+  private get $parentGroup(): HTMLElement | null {
+    return this.$container.parentElement?.classList.contains('fld-group__body')
+      ? this.$container.parentElement.parentElement
+      : null;
   }
 
+  /** The layout group box this would step into from the given sibling. */
+  private boxOf($sibling: globalThis.Element | null): HTMLElement | null {
+    return !this.endsGroup && $sibling?.matches('.fld-group')
+      ? (fldElementData.get($sibling)?.$body ?? null)
+      : null;
+  }
+
+  /**
+   * Moves the element up, into the end of a layout group's box above it, or
+   * out of the top of the box it's in.
+   */
+  moveUp(): void {
+    const $prev = this.$container.previousElementSibling;
+    const $box = this.boxOf($prev);
+    if ($box) {
+      $box.append(this.$container);
+    } else if ($prev?.matches('.fld-element')) {
+      $prev.before(this.$container);
+    } else if (this.$parentGroup) {
+      this.$parentGroup.before(this.$container);
+    } else {
+      return;
+    }
+    this.updatePositionInConfig();
+  }
+
+  /**
+   * Moves the element down, into the start of a layout group's box below it,
+   * or out of the bottom of the box it's in.
+   */
   moveDown(): void {
     const $next = this.$container.nextElementSibling;
-    if ($next && $next.matches('.fld-element')) {
+    const $box = this.boxOf($next);
+    if ($box) {
+      $box.prepend(this.$container);
+    } else if ($next?.matches('.fld-element')) {
       $next.after(this.$container);
-      this.updatePositionInConfig();
+    } else if (this.$parentGroup) {
+      this.$parentGroup.after(this.$container);
+    } else {
+      return;
     }
+    this.updatePositionInConfig();
   }
 
   async applyConfig(
