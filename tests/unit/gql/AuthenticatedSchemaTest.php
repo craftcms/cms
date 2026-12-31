@@ -10,11 +10,13 @@ namespace crafttests\unit\gql;
 
 use Craft;
 use craft\behaviors\DraftBehavior;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\fields\Matrix;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
+use craft\helpers\Db;
 use craft\helpers\Gql;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
@@ -173,21 +175,26 @@ class AuthenticatedSchemaTest extends TestCase
         foreach ($owners as $title => $owner) {
             $nested = new Entry(['fieldId' => $field->id, 'ownerId' => $owner->id, 'typeId' => 1000, 'title' => "In $title"]);
             $elements->saveElement($nested, false);
-            $nestedIds[] = $nested->id;
+            $nestedIds[$nested->title] = $nested->id;
 
             // Nested entries within nested entries follow the same outermost owners
             if ($title !== 'Mine') {
                 $doublyNested = new Entry(['fieldId' => $field->id, 'ownerId' => $nested->id, 'typeId' => 1000, 'title' => "Doubly in $title"]);
                 $elements->saveElement($doublyNested, false);
-                $nestedIds[] = $doublyNested->id;
+                $nestedIds[$doublyNested->title] = $doublyNested->id;
             }
+        }
+
+        // Only primary owners count, not other owners the user can view
+        foreach (['In Hidden' => $this->ownEntry->id, 'Doubly in Hidden' => $nestedIds['In Peer']] as $title => $ownerId) {
+            Db::insert(Table::ELEMENTS_OWNERS, ['elementId' => $nestedIds[$title], 'ownerId' => $ownerId, 'sortOrder' => 2]);
         }
 
         $schema = Craft::$app->getGql()->getSchemaForUser($this->user);
         $expected = ['Doubly in Peer', 'In Mine', 'In Peer'];
 
         Craft::$app->getGql()->setActiveSchema($schema);
-        $query = EntryResolver::prepareQuery((object)['entries' => Entry::find()->id($nestedIds)->status(null)], [], 'entries');
+        $query = EntryResolver::prepareQuery((object)['entries' => Entry::find()->id(array_values($nestedIds))->status(null)], [], 'entries');
         $titles = $query->select(['title'])->column();
         sort($titles);
         self::assertSame($expected, $titles);
