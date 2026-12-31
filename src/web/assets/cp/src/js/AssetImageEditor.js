@@ -1304,7 +1304,7 @@ Craft.AssetImageEditor = Garnish.Modal.extend(
         }
 
         var viewportProperties = {
-          angle: degrees === 90 ? '+=90' : '-=90',
+          angle: this.viewport.angle + degrees,
         };
 
         var imageProperties = {
@@ -2217,6 +2217,8 @@ Craft.AssetImageEditor = Garnish.Modal.extend(
         this.croppingCanvas.remove(this.cropperGrid);
         this.croppingCanvas.remove(this.croppingRectangle);
 
+        // Fabric can’t set up a new canvas on the element until this one is disposed
+        this.croppingCanvas.dispose();
         this.croppingCanvas = null;
         this.renderCropper = null;
       }
@@ -2539,15 +2541,7 @@ Craft.AssetImageEditor = Garnish.Modal.extend(
         ...rectangleOptions,
       });
 
-      const group = new fabric.Group(
-        [outerOutline, innerOutline, cropperRectangle],
-        {
-          originX: 'center',
-          originY: 'center',
-          left: this.clipper.left,
-          top: this.clipper.top,
-        }
-      );
+      const objects = [outerOutline, innerOutline, cropperRectangle];
 
       if (this.cropperPickedUp || this._getRectangleButtonIsFocused()) {
         this.rectangleHasFocusOutline = true;
@@ -2570,12 +2564,32 @@ Craft.AssetImageEditor = Garnish.Modal.extend(
             originX: 'center',
             originY: 'center',
           });
-          group.add(moveIconBackground);
-          group.add(this.moveIcon);
+          objects.push(moveIconBackground, this._getMoveIcon());
         }
       }
 
-      return group;
+      return new fabric.Group(objects, {
+        originX: 'center',
+        originY: 'center',
+        left: this.clipper.left,
+        top: this.clipper.top,
+      });
+    },
+
+    /**
+     * Returns the move icon, positioned for the center of a new group.
+     *
+     * Objects have to be passed to the group’s constructor, as `add()` expects
+     * positions on the canvas rather than within the group.
+     *
+     * @returns {fabric.FabricObject}
+     */
+    _getMoveIcon: function () {
+      // The icon gets a position on the canvas when it leaves its previous group
+      this.moveIcon.group?.remove(this.moveIcon);
+      this.moveIcon.set({left: 0, top: 0});
+
+      return this.moveIcon;
     },
 
     /**
@@ -2624,22 +2638,21 @@ Craft.AssetImageEditor = Garnish.Modal.extend(
         ...commonProps,
       });
 
-      const focusRing = new fabric.Group([outerRing, centerRing, innerRing], {
+      const objects = [outerRing, centerRing, innerRing];
+
+      if (this.handlePicked) {
+        outerRing.set({
+          fill: this.settings.colors.transparentBlack,
+        });
+        objects.push(this._getMoveIcon());
+      }
+
+      return new fabric.Group(objects, {
         originX: 'center',
         originY: 'center',
         left: handleCoordinates.x,
         top: handleCoordinates.y,
       });
-
-      if (this.handlePicked) {
-        focusRing.add(this.moveIcon);
-
-        focusRing.item(0).set({
-          fill: this.settings.colors.transparentBlack,
-        });
-      }
-
-      return focusRing;
     },
 
     /**
