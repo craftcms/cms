@@ -187,6 +187,8 @@ module.exports = {
         'development/element-queries',
         'development/eager-loading',
         'development/image-transforms',
+        'development/json-ld',
+        'development/open-graph',
         'development/forms',
         'development/accessibility',
         'development/graphql',

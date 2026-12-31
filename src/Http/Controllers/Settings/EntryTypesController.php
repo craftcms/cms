@@ -21,6 +21,7 @@ use CraftCms\Cms\Http\Requests\TableRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Http\ViewModels\EntryTypeEditViewModel;
+use CraftCms\Cms\PageMeta\Data\EntryTypeSchema;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\InputNamespace;
@@ -204,6 +205,10 @@ class EntryTypesController
             'values.showStatusField' => ['required', 'boolean'],
             'values.showPostDateField' => ['required', 'boolean'],
             'values.showExpiryDateField' => ['required', 'boolean'],
+            'values.schema' => ['sometimes', 'array'],
+            'values.schema.properties' => ['nullable', 'array'],
+            'values.schema.properties.*' => ['array'],
+            'values.schema.properties.*.property' => ['nullable', 'string'],
             'values.fieldLayout' => ['present', 'array'],
             'scope' => ['present', 'array', 'size:0'],
         ]);
@@ -223,6 +228,12 @@ class EntryTypesController
     public function store(Request $request): Response
     {
         $request->validate([
+            'schema' => ['sometimes', 'array'],
+            'schema.type' => ['nullable', 'string'],
+            'schema.properties' => ['nullable', 'array'],
+            'schema.properties.*.property' => ['nullable', 'string'],
+            'schema.properties.*.field' => ['nullable', 'string'],
+            'schema.authors' => ['nullable', 'boolean'],
             'color' => ['nullable', Rule::when($request->input('color') !== '__blank__', [Rule::enum(Color::class)])],
         ]);
 
@@ -261,6 +272,10 @@ class EntryTypesController
         $entryType->showStatusField = $request->boolean('showStatusField', $entryType->showStatusField);
         $entryType->showPostDateField = $request->boolean('showPostDateField', $entryType->showPostDateField);
         $entryType->showExpiryDateField = $request->boolean('showExpiryDateField', $entryType->showExpiryDateField);
+
+        if (is_array($schema = $request->input('schema'))) {
+            $entryType->schema = self::postedSchema($schema);
+        }
 
         // If we're duplicating the entry type and the handle hasn't changed, find a unique one
         if ($saveAsNew && $entryType->handle === ($originalEntryType->handle ?? null)) {
@@ -419,6 +434,27 @@ class EntryTypesController
                 'description' => $entryType->description,
             ],
             'chipHtml' => $chipHtml,
+        ]);
+    }
+
+    /**
+     * Converts the posted JSON-LD settings to their stored form, which maps each property to a field. Incomplete rows
+     * and default values are dropped. `EntryTypeRules` validates the type and properties.
+     *
+     * @param  array{type?: ?string, properties?: ?list<array{property?: ?string, field?: ?string}>, authors?: mixed}  $posted
+     * @return array{type?: string, properties?: array<string, string>, authors?: true}
+     */
+    private static function postedSchema(array $posted): array
+    {
+        $properties = collect($posted['properties'] ?? [])
+            ->filter(fn (array $row): bool => filled($row['property'] ?? null) && filled($row['field'] ?? null))
+            ->mapWithKeys(fn (array $row): array => [$row['property'] => $row['field']])
+            ->all();
+
+        return array_filter([
+            'type' => ($posted['type'] ?? null) !== EntryTypeSchema::DEFAULT_TYPE ? ($posted['type'] ?? null) : null,
+            'properties' => $properties ?: null,
+            'authors' => filter_var($posted['authors'] ?? false, FILTER_VALIDATE_BOOLEAN) ?: null,
         ]);
     }
 
