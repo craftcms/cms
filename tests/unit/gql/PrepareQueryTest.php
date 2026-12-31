@@ -140,14 +140,16 @@ class PrepareQueryTest extends TestCase
     }
 
     /**
-     * Entries from a field that wasn’t eager-loaded are limited to the schema’s sections, whatever the arguments are.
+     * Entries from a field that wasn’t eager-loaded are limited to the schema’s sections (or nested entries within
+     * them), whatever the arguments are.
      */
     public function testFieldEntriesAreLimitedToSchemaSections(): void
     {
         $section = Craft::$app->getEntries()->getSectionByUid(self::SECTION_UID);
         $result = EntryResolver::prepareQuery((object)['field' => EntryElement::find()], ['fieldId' => 5], 'field');
 
-        self::assertEquals(['in', 'entries.sectionId', [$section->id]], $result->where);
+        self::assertSame('or', $result->where[0]);
+        self::assertEquals(['in', 'entries.sectionId', [$section->id]], $result->where[1]);
     }
 
     /**
