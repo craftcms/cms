@@ -139,6 +139,14 @@ describe('acceptsValue', () => {
         unit: 'mile',
       })
     ).toBe(true);
+    // Raw numbers without a unit get the control's first unit.
+    expect(takes(withUnits, {value: '5'})).toBe(true);
+    expect(takes(withUnits, {value: '11'})).toBe(false);
+    expect(
+      takes(control('craft:number', {units, locale: 'de-DE'}), {
+        value: '1234.5',
+      })
+    ).toBe(true);
     // A native number input can't hold a formatted number.
     expect(
       takes(control('craft:number', {}), {value: '1,999', locale: 'en-US'})

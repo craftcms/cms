@@ -206,9 +206,14 @@ const number: UiValueAcceptor = (control, snapshot) => {
     return false;
   }
 
-  // Raw numbers held with a unit, which NumberControl keeps raw, even in the
-  // controls that format numbers for a locale
-  if (isRecord(value) && value.locale === undefined && 'unit' in value) {
+  // Raw numbers held with a unit, or without one in a control that offers
+  // units, which NumberControl keeps raw, even in the controls that format
+  // numbers for a locale
+  if (
+    isRecord(value) &&
+    value.locale === undefined &&
+    ('unit' in value || Array.isArray(units))
+  ) {
     return (
       isBlank(value.value) ||
       (isNumeric(value.value) &&
