@@ -139,6 +139,24 @@ it('keeps an unindexed target file when renaming the source asset fails', functi
         ->and(Asset::findOne($this->source->id)->getFilename())->toBe('document_1.txt');
 });
 
+it('keeps an unindexed file whose name differs from the cleaned target filename', function (string $sourceFilename, int $status) {
+    Storage::disk('upload-conflicts')->move('document_1.txt', $sourceFilename);
+    AssetModel::whereKey($this->source->id)->update(['filename' => $sourceFilename]);
+    Storage::disk('upload-conflicts')->put('In Progress.txt', 'unindexed');
+
+    postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'targetFilename' => 'In Progress.txt',
+    ])->assertStatus($status);
+
+    expect(Asset::findOne($this->source->id)->getFilename())->toBe('In-Progress.txt')
+        ->and(Storage::disk('upload-conflicts')->get('In-Progress.txt'))->toBe('replacement')
+        ->and(Storage::disk('upload-conflicts')->get('In Progress.txt'))->toBe('unindexed');
+})->with([
+    'source has the cleaned name' => ['In-Progress.txt', 422],
+    'source has another name' => ['document_1.txt', 200],
+]);
+
 it('rejects a folder as the target', function () {
     Storage::disk('upload-conflicts')->delete('document.txt');
     Storage::disk('upload-conflicts')->put('document.txt/child.txt', 'child');

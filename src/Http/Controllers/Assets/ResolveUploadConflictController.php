@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Assets;
 
 use CraftCms\Cms\Asset\Assets;
+use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetUploadHandler;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -46,6 +47,8 @@ readonly class ResolveUploadConflictController
             abort_unless($assetToReplace !== null, 404, 'Asset not found.');
         } else {
             abort_if(str_contains($targetFilename, '/') || str_contains($targetFilename, '\\'), 422, 'Invalid filename.');
+            // Clean it up the way saving the asset will, so the file moved aside is the one the asset replaces
+            $targetFilename = AssetsHelper::prepareAssetName($targetFilename);
             abort_unless(pathinfo($targetFilename, PATHINFO_EXTENSION) === $sourceAsset->getExtension(), 422, 'The filename must retain the original file extension.');
 
             $assetToReplace = $this->assets->findAcrossSites()
