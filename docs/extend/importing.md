@@ -65,6 +65,8 @@ Model importers don’t read the attribute. They offer the model’s database co
 
 Custom field types decide how they accept imported values by overriding `normalizeValueForImport()`, and can add settings to their mapping row with `importMappingSettings()`.
 
+Imports usually run without a user, so relation field lookups treat condition rules on the current user, such as **Viewable**, as met. Mark your own rules like that with `CraftCms\Cms\Element\Conditions\Contracts\CurrentUserConditionRuleInterface`. To query the same way, set `$currentUserRulesMet` on your `ElementCondition`.
+
 To change how an existing field type is imported without touching the field type itself, register a field import handler. Handlers implement `CraftCms\Cms\Import\FieldHandlers\FieldImportHandlerInterface`, and are keyed by the field class they return from `fieldClass()`:
 
 ```php

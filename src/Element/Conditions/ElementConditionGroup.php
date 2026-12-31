@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Conditions;
 
 use CraftCms\Cms\Condition\BaseConditionGroup;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
+use CraftCms\Cms\Element\Conditions\Contracts\CurrentUserConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -27,6 +28,13 @@ class ElementConditionGroup extends BaseConditionGroup
 
         foreach ($this->getRules() as $rule) {
             $query->{$method}(function (Builder $query) use ($elementQuery, $rule): void {
+                if ($this->currentUserRulesMet() && $rule instanceof CurrentUserConditionRuleInterface) {
+                    // keep the rule, so an `or` group still matches
+                    $query->whereRaw('1 = 1');
+
+                    return;
+                }
+
                 try {
                     /** @var self|ElementQueryConditionRuleInterface $rule */
                     $rule->modifyQuery($query, $elementQuery);
@@ -41,6 +49,13 @@ class ElementConditionGroup extends BaseConditionGroup
     {
         $method = $this->operator === GroupOperator::And ? 'array_all' : 'array_any';
 
-        return $method($this->getRules(), fn (self|ElementConditionRuleInterface $rule): bool => $rule->matchElement($element));
+        return $method($this->getRules(), fn (self|ElementConditionRuleInterface $rule): bool => ($this->currentUserRulesMet() && $rule instanceof CurrentUserConditionRuleInterface) || $rule->matchElement($element));
+    }
+
+    private function currentUserRulesMet(): bool
+    {
+        $condition = $this->getCondition();
+
+        return $condition instanceof ElementCondition && $condition->currentUserRulesMet;
     }
 }
