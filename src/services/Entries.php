@@ -1728,8 +1728,7 @@ SQL)->execute();
         }
 
         // Clear caches, including the sections’ entry type assignments
-        $this->_entryTypes = null;
-        $this->_sectionEntryTypes = null;
+        $this->refreshEntryTypes();
 
         if ($wasTrashed) {
             // Restore the entries at the end of the request in case the section isn't restored yet
@@ -1918,8 +1917,7 @@ SQL)->execute();
         }
 
         // Clear caches, including the sections’ entry type assignments
-        $this->_entryTypes = null;
-        $this->_sectionEntryTypes = null;
+        $this->refreshEntryTypes();
 
         // Fire an 'afterDeleteEntryType' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DELETE_ENTRY_TYPE)) {
@@ -1941,6 +1939,9 @@ SQL)->execute();
     {
         $this->_entryTypes = null;
         $this->_sectionEntryTypes = null;
+
+        // Sections cache their entry types too
+        $this->_sections = null;
     }
 
     /**
