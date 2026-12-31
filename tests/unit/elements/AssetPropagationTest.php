@@ -10,6 +10,7 @@ namespace crafttests\unit\elements;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\Field;
 use craft\controllers\ElementsController;
 use craft\db\Query;
 use craft\db\Table;
@@ -68,6 +69,8 @@ class AssetPropagationTest extends TestCase
     protected function _after(): void
     {
         $this->volume->propagationMethod = PropagationMethod::All;
+        $this->volume->altTranslationMethod = Field::TRANSLATION_METHOD_NONE;
+        $this->volume->altTranslationKeyFormat = null;
         $this->customVolume->propagationMethod = PropagationMethod::All;
         parent::_after();
     }
@@ -172,6 +175,95 @@ class AssetPropagationTest extends TestCase
 
         self::assertContains($site->id, $this->siteIdsForAsset($allAsset));
         self::assertSame([$primarySiteId], $this->siteIdsForAsset($customAsset));
+    }
+
+    /**
+     * @param int[] $changedSiteIds The sites that should get the new alternative text after it’s changed for site 1001
+     * @see https://github.com/craftcms/cms/issues/22427
+     */
+    #[DataProvider('altTranslationMethodProvider')]
+    public function testAltTextIsCopiedToNewSites(string $translationMethod, ?string $translationKeyFormat, array $changedSiteIds): void
+    {
+        $this->volume->propagationMethod = PropagationMethod::Custom;
+        $this->volume->altTranslationMethod = $translationMethod;
+        $this->volume->altTranslationKeyFormat = $translationKeyFormat;
+        $asset = $this->createAsset(1000);
+        $this->saveAsset($asset->id, 1000, ['alt' => 'Alt text']);
+
+        $this->addToSites($asset->id, 1000, [1001, 1002]);
+        $altTexts = [1000 => 'Alt text', 1001 => 'Alt text', 1002 => 'Alt text'];
+        self::assertSame($altTexts, $this->altTexts($asset->id));
+
+        // Saving something else for one of the new sites shouldn’t affect it
+        $this->saveAsset($asset->id, 1001, ['title' => 'New title']);
+        self::assertSame($altTexts, $this->altTexts($asset->id));
+
+        // From here on, the translation method should be respected
+        $this->saveAsset($asset->id, 1001, ['alt' => 'New alt text']);
+        self::assertSame(array_replace($altTexts, array_fill_keys($changedSiteIds, 'New alt text')), $this->altTexts($asset->id));
+    }
+
+    public static function altTranslationMethodProvider(): array
+    {
+        return [
+            'none' => [Field::TRANSLATION_METHOD_NONE, null, [1000, 1001, 1002]],
+            'site' => [Field::TRANSLATION_METHOD_SITE, null, [1001]],
+            'site group' => [Field::TRANSLATION_METHOD_SITE_GROUP, null, [1000, 1001, 1002]],
+            'language' => [Field::TRANSLATION_METHOD_LANGUAGE, null, [1001, 1002]],
+            'custom' => [Field::TRANSLATION_METHOD_CUSTOM, '{site.handle}', [1001]],
+        ];
+    }
+
+    /**
+     * Alternative text should only be copied to sites the asset is new for, not when it’s filled in later.
+     *
+     * @see https://github.com/craftcms/cms/issues/19052
+     */
+    public function testFirstAltTextRespectsTranslationMethod(): void
+    {
+        $this->volume->propagationMethod = PropagationMethod::Custom;
+        $this->volume->altTranslationMethod = Field::TRANSLATION_METHOD_LANGUAGE;
+        $asset = $this->createAsset(1000);
+
+        $this->addToSites($asset->id, 1000, [1001, 1002]);
+        self::assertSame([1000 => null, 1001 => null, 1002 => null], $this->altTexts($asset->id));
+
+        $this->saveAsset($asset->id, 1001, ['alt' => 'Alt text']);
+        self::assertSame([1000 => null, 1001 => 'Alt text', 1002 => 'Alt text'], $this->altTexts($asset->id));
+    }
+
+    public function testAltTextAfterChangingPropagationMethod(): void
+    {
+        $this->volume->propagationMethod = PropagationMethod::Custom;
+        $asset = $this->createAsset(1000);
+        $this->saveAsset($asset->id, 1000, ['alt' => 'Alt text']);
+
+        // Changing the propagation method to “all” resaves the assets
+        $this->volume->propagationMethod = PropagationMethod::All;
+        Craft::$app->getElements()->resaveElements(Asset::find()->id($asset->id)->siteId(1000)->status(null));
+        self::assertSame(
+            array_fill_keys(Craft::$app->getSites()->getAllSiteIds(), 'Alt text'),
+            $this->altTexts($asset->id),
+        );
+
+        // New sites are handled by propagateElements()
+        $siteId = $this->createSite(1)->id;
+        Craft::$app->getElements()->propagateElements(Asset::find()->id($asset->id)->siteId(1000)->status(null), $siteId);
+        self::assertSame('Alt text', $this->altTexts($asset->id)[$siteId]);
+    }
+
+    public function testDuplicatedAssetKeepsAltTexts(): void
+    {
+        $this->volume->propagationMethod = PropagationMethod::Custom;
+        $this->volume->altTranslationMethod = Field::TRANSLATION_METHOD_SITE;
+        $asset = $this->createAsset(1000);
+        $this->addToSites($asset->id, 1000, [1001]);
+        $this->saveAsset($asset->id, 1000, ['alt' => 'Alt text 1']);
+        $this->saveAsset($asset->id, 1001, ['alt' => 'Alt text 2']);
+
+        $asset = Craft::$app->getAssets()->getAssetById($asset->id, 1000);
+        $duplicate = Craft::$app->getElements()->duplicateElement($asset);
+        self::assertSame([1000 => 'Alt text 1', 1001 => 'Alt text 2'], $this->altTexts($duplicate->id));
     }
 
     /**
@@ -473,6 +565,40 @@ class AssetPropagationTest extends TestCase
         self::assertTrue(Craft::$app->getElements()->saveElement($asset), implode(', ', $asset->getFirstErrors()));
 
         return $asset;
+    }
+
+    private function saveAsset(int $assetId, int $siteId, array $attributes): void
+    {
+        $asset = Craft::$app->getAssets()->getAssetById($assetId, $siteId);
+        self::assertInstanceOf(Asset::class, $asset);
+        Craft::configure($asset, $attributes);
+        self::assertTrue(Craft::$app->getElements()->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+    }
+
+    /**
+     * @param int[] $newSiteIds
+     */
+    private function addToSites(int $assetId, int $siteId, array $newSiteIds): void
+    {
+        $asset = Craft::$app->getAssets()->getAssetById($assetId, $siteId);
+        self::assertInstanceOf(Asset::class, $asset);
+        $asset->setEnabledForSite(array_fill_keys([$siteId, ...$newSiteIds], true));
+        self::assertTrue(Craft::$app->getElements()->saveElement($asset), implode(', ', $asset->getFirstErrors()));
+    }
+
+    /**
+     * @return array<int,string|null>
+     */
+    private function altTexts(int $assetId): array
+    {
+        return Asset::find()
+            ->id($assetId)
+            ->site('*')
+            ->status(null)
+            ->orderBy(['elements_sites.siteId' => SORT_ASC])
+            ->collect()
+            ->mapWithKeys(fn (Asset $asset): array => [$asset->siteId => $asset->alt])
+            ->all();
     }
 
     private function siteIdsForAsset(Asset $asset): array
