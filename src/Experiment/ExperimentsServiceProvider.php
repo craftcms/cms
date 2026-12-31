@@ -45,6 +45,7 @@ class ExperimentsServiceProvider extends ServiceProvider
             description: 'Serve front-end pages as Markdown at their `.md` URLs, to `Accept: text/markdown` requests, and to AI crawlers. Turn it on with the `markdownResponses` config setting, such as `CRAFT_MARKDOWN_RESPONSES_ENABLED=true`.',
             links: [
                 'Documentation' => 'https://github.com/craftcms/cms/blob/feature/markdown-responses/docs/development/markdown-responses.md',
+                'Share feedback' => 'https://github.com/craftcms/cms/pull/22430',
             ],
         ));
     }
