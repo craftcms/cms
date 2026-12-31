@@ -2509,6 +2509,7 @@ return [
     'Markdown Extra' => 'Markdown Extra',
     'Markdown Flavor' => 'Markdown Flavor',
     'Markdown Guide' => 'Markdown Guide',
+    'Markdown responses' => 'Markdown responses',
     'Markdown' => 'Markdown',
     'Match' => 'Match',
     'Match only' => 'Match only',
