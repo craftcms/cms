@@ -1323,8 +1323,20 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             return '';
         }
 
-        // See if there are any provisional changes we should show
-        ElementHelper::loadProvisionalChanges($elements);
+        if ($variables['inlineEditing']) {
+            // Edits should be saved to the provisional drafts, so show those instead of their canonical elements,
+            // with any recent canonical changes merged in
+            ElementHelper::swapInProvisionalDrafts($elements);
+
+            foreach ($elements as $element) {
+                if ($element->isProvisionalDraft && $element::trackChanges() && ElementHelper::isOutdated($element)) {
+                    Craft::$app->getElements()->mergeCanonicalChanges($element);
+                }
+            }
+        } else {
+            // See if there are any provisional changes we should show
+            ElementHelper::loadProvisionalChanges($elements);
+        }
 
         if ($request->getParam('prevalidate')) {
             foreach ($elements as $element) {

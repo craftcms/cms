@@ -34,6 +34,10 @@ use craft\models\Section_SiteSettings;
 use craft\services\ElementSources;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
+use DateTime;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use yii\base\Event;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -48,6 +52,7 @@ use yii\web\Response;
 class ElementIndexesControllerTest extends TestCase
 {
     private ?string $originalRequestMethod = null;
+    private array $sections = [];
 
     public function _fixtures(): array
     {
@@ -87,6 +92,76 @@ class ElementIndexesControllerTest extends TestCase
         $html = $table(true);
         self::assertStringContainsString($entry->title, $html);
         self::assertStringNotContainsString($name, $html);
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/22442
+     */
+    public function testInlineEditsAreSavedToProvisionalDraft(): void
+    {
+        [$entry, $summary, $text] = $this->entryWithTexts('Live summary', 'Live text');
+        $draft = $this->provisionalDraft($entry, [$summary => 'Unfinished summary']);
+        $this->saveFieldValues($entry, [$text => 'Newer text']);
+
+        // Both the unsaved changes and the latest live values are shown, whether the index is being edited or not
+        $html = $this->tableHtml($entry, ['slug', $summary, $text], false);
+        self::assertStringContainsString('Unfinished summary', $html);
+        self::assertStringContainsString('Newer text', $html);
+
+        $html = $this->tableHtml($entry, ['slug', $summary, $text], true);
+        self::assertStringContainsString(sprintf('data-id="%s"', $entry->id), $html);
+        self::assertStringContainsString(sprintf('data-input-id="%s"', $draft->id), $html);
+        $data = $this->inputValues($html);
+        self::assertSame(["element-$draft->id"], array_keys($data));
+        self::assertSame([$summary => 'Unfinished summary', $text => 'Newer text'], $data["element-$draft->id"]['fields']);
+
+        // The live entry gets changed once more before the inline edit is saved.
+        // (Merge dates only have seconds, so pretend that the last merge was a while ago.)
+        Db::update(Table::ELEMENTS, ['dateLastMerged' => Db::prepareDateForDb(new DateTime('-1 minute'))], ['id' => $draft->id]);
+        $this->saveFieldValues($entry, [$text => 'Newest text']);
+        $data["element-$draft->id"]['slug'] = 'new-slug';
+        $response = $this->saveElements($data);
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+
+        $live = Entry::find()->id($entry->id)->one();
+        self::assertSame($entry->slug, $live->slug);
+        self::assertSame('Live summary', $live->getFieldValue($summary));
+        self::assertSame('Newest text', $live->getFieldValue($text));
+
+        $draft = Entry::find()->draftOf($entry)->provisionalDrafts()->status(null)->one();
+        self::assertSame('new-slug', $draft->slug);
+        self::assertSame('Unfinished summary', $draft->getFieldValue($summary));
+        // The other field was posted too, but it wasn’t changed
+        self::assertSame([$summary], $draft->getModifiedFields());
+
+        Craft::$app->getDrafts()->applyDraft($draft);
+        $live = Entry::find()->id($entry->id)->one();
+        self::assertSame('new-slug', $live->slug);
+        self::assertSame('Unfinished summary', $live->getFieldValue($summary));
+        self::assertSame('Newest text', $live->getFieldValue($text));
+    }
+
+    public function testInlineEditingIgnoresOtherUsersProvisionalDrafts(): void
+    {
+        [$entry, $summary] = $this->entryWithTexts('Live summary', 'Live text');
+        $user = new User(['username' => 'colleague', 'email' => 'colleague@example.com']);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user), json_encode($user->getErrors()));
+        $this->provisionalDraft($entry, [$summary => 'Unfinished summary'], $user);
+
+        $data = $this->inputValues($this->tableHtml($entry, [$summary], true));
+        self::assertSame(["element-$entry->id" => ['fields' => [$summary => 'Live summary']]], $data);
+    }
+
+    public function testSaveElementsWithInvalidProvisionalDraft(): void
+    {
+        [$entry, $summary] = $this->entryWithTexts('Live summary', 'Live text');
+        $draft = $this->provisionalDraft($entry, [$summary => 'Unfinished summary']);
+
+        $response = $this->saveElements(["element-$draft->id" => ['title' => str_repeat('a', 256)]]);
+
+        // Table rows are identified by the canonical ID
+        self::assertSame([$entry->id], array_keys($response->data['errors']));
+        self::assertArrayHasKey('title', $response->data['errors'][$entry->id]);
     }
 
     #[DataProvider('forgedIdDataProvider')]
@@ -313,6 +388,13 @@ class ElementIndexesControllerTest extends TestCase
 
     protected function _after(): void
     {
+        foreach ($this->sections as $config) {
+            Craft::$app->getEntries()->deleteSection($config['section']);
+            Craft::$app->getEntries()->deleteEntryType($config['entryType']);
+            Craft::$app->getFields()->deleteField($config['field']);
+            Craft::$app->getFields()->deleteField($config['sharedField']);
+        }
+        $this->sections = [];
         Craft::$app->getUser()->logout(false);
         Craft::$app->getRequest()->setIsCpRequest(null);
         if ($this->originalRequestMethod === null) {
@@ -345,6 +427,88 @@ class ElementIndexesControllerTest extends TestCase
         $controller->enableCsrfValidation = false;
         self::assertTrue($controller->beforeAction($controller->createAction('save-elements')));
         return $controller->actionSaveElements();
+    }
+
+    /**
+     * Saves an entry with two Plain Text fields.
+     *
+     * @return array{Entry, string, string} The entry and the fields’ handles
+     */
+    private function entryWithTexts(string $summary, string $text): array
+    {
+        $sharedField = new PlainText(['name' => 'Shared', 'handle' => 'sharedField']);
+        self::assertTrue(Craft::$app->getFields()->saveField($sharedField), json_encode($sharedField->getErrors()));
+        $config = $this->sectionWithField('Summary', $sharedField);
+        $this->sections[] = [...$config, 'sharedField' => $sharedField];
+
+        $entry = new Entry([
+            'sectionId' => $config['section']->id,
+            'typeId' => $config['entryType']->id,
+            'title' => 'Entry with texts',
+        ]);
+        $entry->setFieldValues(['summaryField' => $summary, 'sharedText' => $text]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
+
+        return [$entry, 'summaryField', 'sharedText'];
+    }
+
+    private function saveFieldValues(Entry $entry, array $values): void
+    {
+        $entry = Entry::find()->id($entry->id)->one();
+        $entry->setFieldValues($values);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), json_encode($entry->getErrors()));
+    }
+
+    private function provisionalDraft(Entry $entry, array $values, ?User $creator = null): Entry
+    {
+        $creatorId = $creator->id ?? Craft::$app->getUser()->getId();
+        $draft = Craft::$app->getDrafts()->createDraft($entry, $creatorId, provisional: true);
+        $draft->setFieldValues($values);
+        self::assertTrue(Craft::$app->getElements()->saveElement($draft), json_encode($draft->getErrors()));
+        return $draft;
+    }
+
+    /**
+     * Returns the element index table for an entry.
+     *
+     * @param string[] $columns Attribute names or field handles
+     */
+    private function tableHtml(Entry $entry, array $columns, bool $inlineEditing): string
+    {
+        Craft::$app->getRequest()->setIsCpRequest(true);
+        $fieldLayout = $entry->getFieldLayout();
+        $tableColumns = array_map(function (string $column) use ($fieldLayout): string {
+            $field = $fieldLayout->getFieldByHandle($column);
+            return match (true) {
+                $field === null => $column,
+                isset($field->layoutElement->handle) => "fieldInstance:{$field->layoutElement->uid}",
+                default => "field:$field->uid",
+            };
+        }, $columns);
+
+        return Entry::indexHtml(
+            Entry::find()->id($entry->id)->status(null),
+            [],
+            ['mode' => 'table', 'tableColumns' => $tableColumns, 'inlineEditing' => $inlineEditing, 'nestedInputNamespace' => 'ns'],
+            '*', 'index', true, true, false,
+        );
+    }
+
+    /**
+     * Returns the values that would be posted for a table’s inputs.
+     */
+    private function inputValues(string $html): array
+    {
+        $dom = new DOMDocument();
+        @$dom->loadHTML($html);
+        $params = [];
+        foreach ((new DOMXPath($dom))->query('//input[@name]|//textarea[@name]') as $input) {
+            /** @var DOMElement $input */
+            $value = $input->nodeName === 'textarea' ? $input->textContent : $input->getAttribute('value');
+            $params[] = urlencode($input->getAttribute('name')) . '=' . urlencode($value);
+        }
+        parse_str(implode('&', $params), $values);
+        return $values['ns'] ?? [];
     }
 
     /**
