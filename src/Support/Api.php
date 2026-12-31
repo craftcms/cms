@@ -144,6 +144,8 @@ class Api
             'Accept' => 'application/json',
             'X-Craft-Env' => $this->app->environment(),
             'X-Craft-System' => sprintf('craft:%s;%s', Cms::VERSION, Edition::get()->handle()),
+            // Craft CMS Canary only. X-Craft-System keeps the base release, which licensing and plugin compatibility go by.
+            'X-Craft-Canary' => 'craft:'.Cms::CANARY_VERSION,
         ];
 
         // platform

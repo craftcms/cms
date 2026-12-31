@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Providers;
 use CraftCms\Cms\Ai\AiServiceProvider;
 use CraftCms\Cms\Asset\AssetServiceProvider;
 use CraftCms\Cms\Auth\AuthServiceProvider;
+use CraftCms\Cms\Canary\CanaryServiceProvider;
 use CraftCms\Cms\Config\ConfigServiceProvider;
 use CraftCms\Cms\Console\ConsoleServiceProvider;
 use CraftCms\Cms\Database\DatabaseServiceProvider;
@@ -15,9 +16,11 @@ use CraftCms\Cms\Deprecator\DeprecatorServiceProvider;
 use CraftCms\Cms\Element\ElementServiceProvider;
 use CraftCms\Cms\Email\EmailServiceProvider;
 use CraftCms\Cms\Entry\EntryServiceProvider;
+use CraftCms\Cms\Experiment\ExperimentsServiceProvider;
 use CraftCms\Cms\Field\FieldsServiceProvider;
 use CraftCms\Cms\FieldLayout\FieldLayoutServiceProvider;
 use CraftCms\Cms\Gql\GqlServiceProvider;
+use CraftCms\Cms\Import\ImportServiceProvider;
 use CraftCms\Cms\Mcp\McpServiceProvider;
 use CraftCms\Cms\Plugin\PluginServiceProvider;
 use CraftCms\Cms\ProjectConfig\ProjectConfigServiceProvider;
@@ -67,6 +70,8 @@ class CraftServiceProvider extends AggregateServiceProvider
         PluginServiceProvider::class,
         AssetServiceProvider::class,
         UpdatesServiceProvider::class,
+        CanaryServiceProvider::class,
+        ExperimentsServiceProvider::class,
         UserServiceProvider::class,
         FieldsServiceProvider::class,
         FieldLayoutServiceProvider::class,
@@ -76,5 +81,6 @@ class CraftServiceProvider extends AggregateServiceProvider
         UserReviewServiceProvider::class,
         StructureServiceProvider::class,
         QueueServiceProvider::class,
+        ImportServiceProvider::class,
     ];
 }

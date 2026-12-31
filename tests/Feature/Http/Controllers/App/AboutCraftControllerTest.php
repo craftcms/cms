@@ -15,7 +15,7 @@ it('returns Craft’s version, edition, trials, and updates', function () {
     actingAs(User::find()->one());
 
     getJson(action(AboutCraftController::class))
-        ->assertJsonPath('version', Cms::VERSION)
+        ->assertJsonPath('version', Cms::CANARY_VERSION)
         ->assertJsonPath('edition', Edition::get()->name)
         ->assertJsonPath('trial', null)
         ->assertJsonStructure(['updates' => ['cached', 'total', 'dateFetched']]);

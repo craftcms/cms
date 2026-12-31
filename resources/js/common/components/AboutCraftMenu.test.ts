@@ -19,6 +19,7 @@ vi.mock('@/common/composables/useCraftData', async () => {
     default: () => ({
       app: ref({
         version: '6.0.0',
+        canaryVersion: '6.1.0-alpha-20261219.2',
         edition: {name: 'Pro'},
         needsAttention: needsAttention.value,
       }),

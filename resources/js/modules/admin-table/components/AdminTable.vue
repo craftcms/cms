@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="TData extends Record<string, any>">
-  import type {ColumnDef, Table} from '@tanstack/vue-table';
+  import type {ColumnDef, Row, Table} from '@tanstack/vue-table';
+  import type {HTMLAttributes} from 'vue';
   import type {CraftTableFeatures} from '@/common/table/craftTable';
   import type {BulkAction} from '@/modules/elements/types/actions';
   import AdminTableBulkActionsBar from './AdminTableBulkActionsBar.vue';
@@ -49,12 +50,16 @@
       searchPlaceholder?: string | null;
       statusFilterOptions?: AdminTableStatusOption[];
       columnsToggleable?: boolean;
+      /** Offers a Sort menu, for a table with sortable columns that can't be shown or hidden. */
+      sortable?: boolean;
       hiddenColumnsByDefault?: string[];
       getSearchText?: AdminTableDataOptions<TData>['getSearchText'];
       getRowStatus?: AdminTableDataOptions<TData>['getRowStatus'];
       getSortValue?: AdminTableDataOptions<TData>['getSortValue'];
       canSelectRow?: AdminTableDataOptions<TData>['canSelectRow'];
       getRowLabel?: (row: TData) => string;
+      /** Attributes for each row's `<tr>`, such as a class for rows that need setting apart. */
+      rowAttributes?: (row: Row<CraftTableFeatures, TData>) => HTMLAttributes;
       reorderRows?: (move: AdminTableReorder<TData>) => Promise<void>;
       moveToPage?: (
         id: string | number,
@@ -78,6 +83,8 @@
       context?: string;
       readOnly?: boolean;
       loading?: boolean;
+      /** See `DataTable`'s `placeholderRows`. */
+      placeholderRows?: number;
       interactionsDisabled?: boolean;
       layout?: 'auto' | 'fixed';
       spacing?: TableSpacingValue;
@@ -181,6 +188,8 @@
       (props.searchable ||
         props.statusFilterOptions.length ||
         props.columnsToggleable ||
+        props.sortable ||
+        slots.filters ||
         props.createUrl ||
         props.createMenuItems?.length)
   );
@@ -322,6 +331,7 @@
           :search-placeholder="searchPlaceholder"
           :status-filter-options="statusFilterOptions"
           :columns-toggleable="columnsToggleable"
+          :sortable="sortable"
           :view-column-options="managed.viewColumnOptions.value"
           :view-sort-options="managed.viewSortOptions.value"
           :view-customized="managed.viewCustomized.value"
@@ -330,7 +340,11 @@
           :create-menu-items="createMenuItems"
           @reorder-columns="managed.onColumnsReorder"
           @use-default-view="managed.resetView"
-        />
+        >
+          <template v-if="$slots.filters" #filters>
+            <slot name="filters"></slot>
+          </template>
+        </AdminTableControls>
       </slot>
     </div>
     <div
@@ -345,6 +359,7 @@
         :can-reorder-row="canReorderRow"
         :read-only="readOnly"
         :loading="loading"
+        :placeholder-rows="placeholderRows"
         :layout="layout"
         :spacing="spacing"
         :appearance="
@@ -356,6 +371,7 @@
         :empty-row="!showEmptyState"
         :selection="selection"
         :get-row-label="getRowLabel"
+        :row-attributes="rowAttributes"
         :interactions-disabled="interactionsDisabled || loading"
         @reorder="onReorder"
       >

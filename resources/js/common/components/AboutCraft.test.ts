@@ -57,9 +57,10 @@ it('shows Craft’s edition and version', () => {
     host.querySelector('.about-craft__edition [aria-hidden="true"]')!
       .textContent
   ).toBe('Pro');
-  expect(host.querySelector('.about-craft__version')!.textContent).toBe(
-    '6.0.0'
-  );
+  const version = host.querySelector('.about-craft__version')!;
+  expect(version.textContent!.trim()).toBe('6.0.0 (Canary)');
+  // The product's name, so it isn't translated
+  expect(version.querySelector('[lang="en"]')!.textContent).toBe('Canary');
   // Nothing to report below them
   expect(host.querySelector('.about-craft__section')).toBeNull();
 });

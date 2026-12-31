@@ -11,6 +11,7 @@ use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Cp\Settings;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Plugin\Plugin;
 use CraftCms\Cms\Plugin\Plugins;
@@ -34,6 +35,7 @@ function cpSettings(): Settings
     return new Settings(
         Cms::config(),
         Mockery::mock(Plugins::class, ['getAllPlugins' => []]),
+        Mockery::mock(Experiments::class, ['all' => []]),
     );
 }
 

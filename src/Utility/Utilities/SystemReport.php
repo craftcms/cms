@@ -191,6 +191,7 @@ class SystemReport extends Utility
             'Database driver & version' => self::dbDriver(),
             'Image driver & version' => self::imageDriver(),
             'Craft edition & version' => sprintf('Craft %s %s', Edition::get()->name, Cms::VERSION),
+            'Craft CMS Canary version' => Cms::CANARY_VERSION,
         ];
 
         if (! class_exists(InstalledVersions::class, false)) {

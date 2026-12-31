@@ -165,10 +165,7 @@ class UpdaterController extends BaseUpdaterController
         }
 
         // Are there any migrations to run?
-        $installedHandles = array_keys($this->data['install']);
-        $pendingHandles = $this->updates->pendingMigrationHandles();
-
-        if (! empty(array_intersect($pendingHandles, $installedHandles))) {
+        if (! empty(array_intersect($this->updates->pendingMigrationHandles(), $this->installedHandles()))) {
             $backup = $this->generalConfig->backups->shouldBackUpOnUpdate();
 
             return $this->sendNextAction($backup ? self::ACTION_BACKUP : self::ACTION_MIGRATE);
@@ -178,10 +175,29 @@ class UpdaterController extends BaseUpdaterController
         return $this->sendFinished();
     }
 
+    /**
+     * Returns the handles of what the update installed, followed by the tracks of installed experiments with pending
+     * migrations, which ship with Craft or a plugin but aren’t packages of their own.
+     *
+     * @return string[]
+     */
+    private function installedHandles(): array
+    {
+        $handles = array_keys($this->data['install']);
+
+        foreach ($this->updates->pendingMigrationHandles() as $handle) {
+            if (str_starts_with($handle, 'experiment:')) {
+                $handles[] = $handle;
+            }
+        }
+
+        return $handles;
+    }
+
     public function migrate(): Response
     {
         if (! empty($this->data['install'])) {
-            $handles = array_keys($this->data['install']);
+            $handles = $this->installedHandles();
         } else {
             $handles = array_merge($this->data['migrate']);
         }

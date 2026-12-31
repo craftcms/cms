@@ -73,6 +73,8 @@ readonly class Table
 
     public const string ENTRYTYPES = 'entrytypes';
 
+    public const string EXPERIMENTS = 'experiments';
+
     public const string FIELDLAYOUTS = 'fieldlayouts';
 
     public const string FIELDREFERENCES = 'fieldreferences';
@@ -88,6 +90,12 @@ readonly class Table
     public const string IMAGETRANSFORMINDEX = 'imagetransformindex';
 
     public const string IMAGETRANSFORMS = 'imagetransforms';
+
+    public const string IMPORT_PLANS = 'import_plans';
+
+    public const string IMPORT_RUNS = 'import_runs';
+
+    public const string IMPORT_RUN_ITEMS = 'import_run_items';
 
     public const string INFO = 'info';
 

@@ -11,7 +11,7 @@ import {
   type UploadDuplicate,
   UploadDuplicatesNotificationElement,
 } from './upload-duplicates-notification.ce';
-import {showNotice, type MessageType} from '@/modules/messages/messages';
+import {showPersistentNotice} from '@/modules/messages/messages';
 
 /** Uses the existing CP notification for per-file upload controls. */
 export function createFileUploadNotification(
@@ -63,7 +63,7 @@ export function createFileUploadNotification(
 
   // Not announced as it appears, nor as its progress changes: only failures,
   // and what its uploader says matters, such as an upload being held
-  const {close, retitle, announce, retype, doneWaiting} = createUploadNotice(
+  const {close, retitle, announce, retype, doneWaiting} = showPersistentNotice(
     file.name,
     container,
     {announce: false}
@@ -147,7 +147,7 @@ export function createUploadCompleteNotification(
     router.visit(destination.url)
   );
 
-  const {close} = createUploadNotice(t('Upload complete.'), details, {
+  const {close} = showPersistentNotice(t('Upload complete.'), details, {
     onClose,
   });
 
@@ -170,7 +170,7 @@ export function showUploadDuplicates(
   duplicates: UploadDuplicate[],
   navigate?: (url: string) => void
 ): () => void {
-  return createUploadNotice(
+  return showPersistentNotice(
     uploadDuplicatesMessage(filename, duplicates.length),
     createDuplicateList(duplicates, navigate),
     {onClose: () => {}}
@@ -270,71 +270,4 @@ function createDuplicateList(
     });
   }
   return list;
-}
-
-/**
- * CP notices appear asynchronously, so a close request may precede the show
- * event. `retitle()` replaces the message shown as the notice's title, without
- * announcing it; `announce()` announces text for screen readers.
- */
-function createUploadNotice(
-  message: string,
-  details: HTMLElement,
-  {onClose, announce = true}: {onClose?: () => void; announce?: boolean} = {}
-): {
-  close: () => void;
-  retitle: (title: string) => void;
-  announce: (text: string, options?: {action?: boolean}) => void;
-  retype: (type: MessageType) => Promise<void>;
-  doneWaiting: () => void;
-} {
-  let shown = false;
-  let finished = false;
-  const notification = showNotice(message, {
-    details,
-    persist: true,
-    announce,
-  });
-  if (!notification) {
-    return {
-      close: () => onClose?.(),
-      retitle: () => {},
-      announce: () => {},
-      retype: async () => {},
-      doneWaiting: () => {},
-    };
-  }
-  notification.on('show', () => {
-    shown = true;
-    if (onClose) {
-      notification.closeButton?.addEventListener('click', onClose);
-    } else {
-      notification.closeButton?.setAttribute('hidden', '');
-    }
-    if (finished) {
-      notification.close();
-    }
-  });
-
-  return {
-    close: () => {
-      finished = true;
-      onClose?.();
-      if (shown) {
-        notification.close();
-      }
-    },
-    retitle: (title) => {
-      if (notification.message !== title) {
-        notification.updateMessage?.(title, {announce: false});
-      }
-    },
-    announce: (text, options) => notification.announce?.(text, options),
-    retype: async (type) => {
-      if (notification.type !== type) {
-        await notification.setType?.(type);
-      }
-    },
-    doneWaiting: () => notification.doneWaiting?.(),
-  };
 }

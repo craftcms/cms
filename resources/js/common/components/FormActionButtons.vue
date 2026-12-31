@@ -5,6 +5,7 @@
    */
   import {ButtonVariant} from '@craftcms/ui';
   import type {InertiaForm} from '@inertiajs/vue3';
+  import ActionMenu from '@/common/components/ActionMenu.vue';
   import {useFormSubmitter} from '@/common/composables/useFormSubmitter';
   import type {ActionItemButton} from '@/common/types';
 
@@ -29,7 +30,12 @@
 </script>
 
 <template>
-  <template v-for="(button, index) in buttons" :key="button.label">
+  <component
+    :is="button.menu?.length ? 'craft-button-group' : 'div'"
+    v-for="(button, index) in buttons"
+    :key="button.label"
+    :class="{contents: !button.menu?.length}"
+  >
     <craft-button
       :id="
         button.disabled && button.disabledReason
@@ -54,11 +60,24 @@
       ></craft-icon>
       {{ button.label }}
     </craft-button>
+    <ActionMenu v-if="button.menu?.length" :actions="button.menu">
+      <template #invoker="{label}">
+        <craft-button
+          slot="invoker"
+          :variant="button.variant ?? ButtonVariant.Solid"
+          type="button"
+          icon
+          .disabled="form.processing"
+        >
+          <craft-icon name="chevron-down" :label="label"></craft-icon>
+        </craft-button>
+      </template>
+    </ActionMenu>
     <craft-tooltip
       v-if="button.disabled && button.disabledReason"
       :for="`disabled-form-action-${index}`"
     >
       {{ button.disabledReason }}
     </craft-tooltip>
-  </template>
+  </component>
 </template>

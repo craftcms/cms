@@ -36,6 +36,10 @@ test('migration handles exceptions', function () {
     mock(Migrator::class, function (MockInterface $migrator) {
         $migrator->expects('track')->with('content')->andReturnSelf();
         $migrator->expects('run')->andThrow(new RuntimeException('Migration failed'));
+        // the update check reads installed experiments’ migration tracks first
+        $migrator->allows('track')->andReturnSelf();
+        $migrator->allows('setPaths')->andReturnSelf();
+        $migrator->allows('getPendingMigrations')->andReturn([]);
     });
 
     post(action(MigrationsController::class))
@@ -48,6 +52,10 @@ test('a JSON request gets the migration’s outcome in the response', function (
     mock(Migrator::class, function (MockInterface $migrator) {
         $migrator->expects('track')->with('content')->andReturnSelf();
         $migrator->expects('run')->andThrow(new RuntimeException('Migration failed'));
+        // the update check reads installed experiments’ migration tracks first
+        $migrator->allows('track')->andReturnSelf();
+        $migrator->allows('setPaths')->andReturnSelf();
+        $migrator->allows('getPendingMigrations')->andReturn([]);
     });
 
     postJson(action(MigrationsController::class))->assertBadRequest()

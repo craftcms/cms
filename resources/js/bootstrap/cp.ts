@@ -26,6 +26,8 @@ import {installElementIndexViewStateSync} from '@/modules/elements/index/view-st
 import {installElementInstanceRefresh} from '@/modules/elements/element-instances';
 import {installFieldValueClipboard} from '@/modules/ui/copiedFieldValue';
 import {installAnnouncer} from '@/common/announcer';
+import {startCanaryAutoUpdates} from '@/modules/canary/auto-update';
+import type {CraftData} from '@/common/composables/useCraftData';
 import {installNavigationProgress} from '@/modules/navigation/progress';
 import {observeFieldToggles} from '@/modules/field-toggle/observe';
 import {answerElevatedSessionRequests} from '@/modules/auth/elevated-session';
@@ -43,6 +45,7 @@ import {
 } from './element-details-panels.js';
 import type {ScreenPageProps} from '@/common/composables/screen';
 import {setUpInertiaMessages} from '@/modules/messages/inertia';
+import {setUpImportRunNotifications} from '@/modules/import/run/run-notifications';
 import {installUnsavedChangesHistoryGuard} from '@/common/composables/useUnsavedChangesGuard';
 import {trackScrollbarWidth} from '@/common/utils/scrollbarWidth';
 import {registerSubmitShortcut} from '@/common/utils/submitShortcut';
@@ -202,6 +205,7 @@ const Cp = {
 
     // Before the app mounts, so the first page's messages have somewhere to go.
     setUpInertiaMessages();
+    setUpImportRunNotifications();
     relayPageBroadcasts();
 
     // Before Inertia starts, so its history listener runs after this one's.
@@ -239,6 +243,12 @@ const Cp = {
     installNavigationProgress();
     registerSlideoutGlobals();
     registerSubmitShortcut();
+
+    // Craft CMS Canary shows admins its updates, and checks for them if the scheduler isn't
+    const craftApp = (usePage()?.props?.craft as CraftData | undefined)?.app;
+    if (craftApp?.canaryUpdate) {
+      startCanaryAutoUpdates(craftApp.canaryUpdate, craftApp.canaryVersion);
+    }
 
     bootedCallbacks.forEach((callback) => callback(this));
     bootedCallbacks = [];

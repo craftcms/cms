@@ -29,6 +29,8 @@ it('can get headers', function () {
     expect($headers['Accept'])->toBe('application/json');
     expect($headers['X-Craft-Env'])->toBe(config('app.env'));
     expect($headers['X-Craft-System'])->toBe(sprintf('craft:%s;%s', Cms::VERSION, Edition::get()->handle()));
+    // Craft CMS Canary identifies its build separately, so Craftnet can tell it apart from the base release
+    expect($headers['X-Craft-Canary'])->toBe('craft:'.Cms::CANARY_VERSION);
     expect($headers['X-Craft-Platform'])->toContain('php:', 'ext-');
 });
 

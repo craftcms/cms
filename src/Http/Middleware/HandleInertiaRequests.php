@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Canary\AutoUpdater;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\AboutCraft;
@@ -21,6 +22,8 @@ use CraftCms\Cms\Cp\SiteSwitcher;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementIndexViewStates;
+use CraftCms\Cms\Experiment\Experiments;
+use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\QueueState;
@@ -227,6 +230,12 @@ class HandleInertiaRequests extends Middleware
                 'hasReservedJobs' => false,
                 'hasWaitingJobs' => false,
             ],
+            // so a run's progress can be followed from any page, not just its own
+            'runningImports' => fn () => ! $updatePending
+                && $request->user()?->can('viewImportPlans')
+                && app(Experiments::class)->isInstalled('import')
+                ? app(Import::class)->runningImports()
+                : [],
             'isMultiSite' => fn () => Sites::isMultiSite(),
             // Disabling admin changes locks settings, not content, so only
             // settings screens are read-only for it. Other screens that can be
@@ -256,6 +265,10 @@ class HandleInertiaRequests extends Middleware
                 ],
                 'app' => [
                     'version' => Cms::VERSION,
+                    'canaryVersion' => Cms::CANARY_VERSION,
+                    'canaryUpdate' => $currentUser?->admin && $request->isCpRequest()
+                        ? app(AutoUpdater::class)->pageData()
+                        : null,
                     'edition' => Edition::get()->toArray(),
                     'needsAttention' => app(AboutCraft::class)->needsAttention(),
                 ],
