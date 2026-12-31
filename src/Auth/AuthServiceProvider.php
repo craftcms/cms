@@ -202,12 +202,14 @@ class AuthServiceProvider extends ServiceProvider
 
             // Passport’s own authorization route can’t grant an OAuth resource’s scopes. Only the resource’s route
             // checks its permissions and access levels, and keeps its tokens from carrying other resources’ scopes.
-            // League grants the default scopes when the request doesn’t name any.
+            // League grants the default scopes when the request’s scope is missing or blank.
             if (! isset($event->route->defaults['oauthResource'])) {
-                $scope = $event->request->query('scope', Passport::$defaultScope);
+                $scope = $event->request->query('scope');
+                $scope = is_scalar($scope) ? trim((string) $scope) : '';
+                $scope = $scope !== '' ? $scope : trim(Passport::$defaultScope);
                 $resources = $this->app->make(OAuthResources::class);
 
-                foreach (is_string($scope) ? explode(' ', $scope) : [] as $identifier) {
+                foreach (explode(' ', $scope) as $identifier) {
                     if ($identifier !== '' && $resources->reserves($identifier)) {
                         throw new OAuthServerException(LeagueException::invalidScope($identifier));
                     }

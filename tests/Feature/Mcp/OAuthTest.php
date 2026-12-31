@@ -22,6 +22,8 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\Tests\TestCase;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
@@ -620,6 +622,8 @@ it('keeps resource scopes out of Passport’s own authorization route', function
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
 
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    // Apps without these middleware keep blank scopes, which League replaces with the default scopes
+    $this->withoutMiddleware([TrimStrings::class, ConvertEmptyStringsToNull::class]);
 
     try {
         $response = $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId, ['scope' => $scope])));
@@ -633,6 +637,7 @@ it('keeps resource scopes out of Passport’s own authorization route', function
     'a resource’s scope' => ['app:read mcp:read', null, false],
     'a turned-off resource’s scope' => ['app:read graphql:read', null, false],
     'a resource’s default scope' => [null, 'mcp:read', false],
+    'a resource’s default scope, for a blank scope' => ['  ', 'mcp:read', false],
 ]);
 
 it('only approves authorization requests through the route that started them', function (string $approveRoute): void {
