@@ -91,13 +91,7 @@ class OAuthResources
      */
     public function reserves(string $scope): bool
     {
-        foreach ($this->factories as $handle => $factory) {
-            if (str_starts_with($scope, "$handle:") || $factory()?->owns($scope)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->factories, fn (Closure $factory, string $handle): bool => str_starts_with($scope, "$handle:") || $factory()?->owns($scope));
     }
 
     /** The resource whose OAuth routes are handling the request. */
