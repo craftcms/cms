@@ -184,6 +184,64 @@ class PublicNestedEntryOwnersTest extends TestCase
         }
     }
 
+    /**
+     * Only a nested entry’s primary owner (or a draft or revision of it) decides whether it’s public, not other
+     * owners it was added to.
+     */
+    public function testOnlyPrimaryOwnersCount(): void
+    {
+        $liveOwner = $this->makeOwner('Live');
+        $disabled = $this->nestedIds($this->makeOwner('Disabled', ['enabled' => false]))[0];
+
+        $otherSectionOwner = new Entry([
+            'sectionId' => 3001,
+            'typeId' => 3002,
+            'siteId' => 1,
+            'title' => 'Other section owner ' . mt_rand(),
+        ]);
+        $otherSectionOwner->setFieldValue('nemPropagatingMatrix', [
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Other section']],
+        ]);
+        if (!Craft::$app->getElements()->saveElement($otherSectionOwner)) {
+            throw new InvalidElementException($otherSectionOwner);
+        }
+        $otherSectionNested = $this->nestedIds($otherSectionOwner)[0];
+
+        foreach ([$disabled, $otherSectionNested] as $i => $nestedId) {
+            Db::insert(Table::ELEMENTS_OWNERS, [
+                'elementId' => $nestedId,
+                'ownerId' => $liveOwner->id,
+                'sortOrder' => $i + 2,
+            ]);
+        }
+
+        self::assertNotContains($disabled, $this->mcpIds([]));
+        self::assertNotContains($disabled, $this->gqlIds([]));
+
+        Craft::$app->getGql()->setActiveSchema(new GqlSchema([
+            'name' => 'One section',
+            'scope' => ['sections.nem-section----------------------uid:read'],
+        ]));
+        $result = array_map(intval(...), EntryResolver::prepareQuery((object)[
+            'field' => Entry::find()->id([$disabled, $otherSectionNested])->status(null),
+        ], [], 'field')->ids());
+        self::assertSame([], $result);
+
+        // A revision of an owner reuses the revisions of nested entries that haven’t changed since the last one,
+        // whose primary owner is the earlier (here disabled) revision
+        $owner = $this->makeOwner('Revised', ['enabled' => false]);
+        $revisionsService = Craft::$app->getRevisions();
+        $revisionsService->createRevision($owner, force: true);
+        $owner->enabled = true;
+        if (!Craft::$app->getElements()->saveElement($owner)) {
+            throw new InvalidElementException($owner);
+        }
+        $revisionId = $revisionsService->createRevision($owner, force: true);
+        $nestedRevisionId = Entry::find()->ownerId($revisionId)->revisions()->status(null)->ids()[0];
+        self::assertNotEquals($revisionId, Entry::find()->id($nestedRevisionId)->revisions()->status(null)->one()->primaryOwnerId);
+        self::assertContains((int)$nestedRevisionId, $this->gqlIds(['elements.revisions:read'], ['revisions' => true]));
+    }
+
     /** @return list<int> */
     private function mcpIds(array $settings): array
     {
