@@ -35,6 +35,7 @@ readonly class OAuthResource
      * @param  (Closure(CraftUser): list<string>)|null  $userLevels  Returns the scopes a user may grant. All of them by default.
      * @param  string  $routeName  The prefix for the OAuth route names.
      * @param  list<string>  $permissions  The permissions users need to use the resource. Admins have them all.
+     * @param  list<string>  $additionalResourceUrls  Other URLs that serve the same API. Each gets its own protected resource metadata, which clients that connect to it can discover.
      */
     public function __construct(
         public string $handle,
@@ -45,6 +46,7 @@ readonly class OAuthResource
         public ?Closure $userLevels = null,
         public string $routeName = '',
         public array $permissions = [],
+        public array $additionalResourceUrls = [],
     ) {}
 
     /** Whether the user has the permissions the resource requires. */
@@ -165,9 +167,39 @@ readonly class OAuthResource
         return rtrim($this->baseUrl, '/').'/'.ltrim($path, '/');
     }
 
-    public function resourceMetadataUrl(): string
+    /**
+     * The URLs of the protected API: `$resourceUrl` and the additional ones.
+     *
+     * @return list<string>
+     *
+     * @since 6.0.0
+     */
+    public function resourceUrls(): array
     {
-        return $this->wellKnownUrl('oauth-protected-resource', $this->resourceUrl);
+        return array_values(array_unique([$this->resourceUrl, ...$this->additionalResourceUrls]));
+    }
+
+    /**
+     * The resource URL with the same path as `$url`, such as the URL of a request, or `$resourceUrl` if none has it.
+     *
+     * Clients require the resource in the metadata a challenge names to be the URL they requested.
+     *
+     * @since 6.0.0
+     */
+    public function resourceUrlFor(string $url): string
+    {
+        $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
+
+        return array_find(
+            $this->resourceUrls(),
+            fn (string $resourceUrl): bool => trim((string) parse_url($resourceUrl, PHP_URL_PATH), '/') === $path,
+        ) ?? $this->resourceUrl;
+    }
+
+    /** The URL of the protected resource metadata for `$resourceUrl`, or for the resource’s `$resourceUrl` property. */
+    public function resourceMetadataUrl(?string $resourceUrl = null): string
+    {
+        return $this->wellKnownUrl('oauth-protected-resource', $resourceUrl ?? $this->resourceUrl);
     }
 
     public function authorizationServerMetadataUrl(): string
@@ -175,22 +207,29 @@ readonly class OAuthResource
         return $this->wellKnownUrl('oauth-authorization-server', $this->issuer());
     }
 
-    /** The `WWW-Authenticate` header for requests without a valid access token. */
-    public function challenge(?string $error = null): string
+    /**
+     * The `WWW-Authenticate` header for requests without a valid access token.
+     *
+     * @param  string|null  $resourceUrl  The resource URL whose metadata to name, which should be the one requested. The resource’s `$resourceUrl` property by default.
+     */
+    public function challenge(?string $error = null, ?string $resourceUrl = null): string
     {
         return sprintf(
             'Bearer %sresource_metadata="%s", scope="%s"',
             $error !== null ? "error=\"$error\", " : '',
-            $this->resourceMetadataUrl(),
+            $this->resourceMetadataUrl($resourceUrl),
             implode(' ', $this->scopes()),
         );
     }
 
-    /** @return array<string, mixed> */
-    public function protectedResourceMetadata(): array
+    /**
+     * @param  string|null  $resourceUrl  The resource URL the metadata describes. The resource’s `$resourceUrl` property by default.
+     * @return array<string, mixed>
+     */
+    public function protectedResourceMetadata(?string $resourceUrl = null): array
     {
         return [
-            'resource' => $this->resourceUrl,
+            'resource' => $resourceUrl ?? $this->resourceUrl,
             'authorization_servers' => [$this->issuer()],
             'scopes_supported' => $this->scopes(),
             'bearer_methods_supported' => ['header'],

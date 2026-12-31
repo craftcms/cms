@@ -95,7 +95,7 @@ it('discovers and completes dynamic client registration and authorization', func
 
     $resource = $this->getJson($match[1])
         ->assertOk()
-        ->assertJsonPath('resource', route('craft.mcp.authorization'))
+        ->assertJsonPath('resource', $endpoint)
         ->assertJsonPath('scopes_supported', ['mcp:read', 'mcp:write', 'mcp:admin'])
         ->json();
     $issuer = $resource['authorization_servers'][0];
@@ -159,6 +159,23 @@ it('discovers and completes dynamic client registration and authorization', func
     'JSON preferred' => [['HTTP_ACCEPT' => 'application/json']],
     'event stream preferred' => [['HTTP_ACCEPT' => 'text/event-stream, application/json']],
     'unspecified acceptance' => [['HTTP_ACCEPT' => null]],
+]);
+
+it('names the requested endpoint as the resource in its challenge’s metadata', function (string $routeName): void {
+    $endpoint = route($routeName);
+    $challenge = $this->postJson($endpoint, McpRequest::payload('initialize'), McpRequest::headers('initialize'))
+        ->assertUnauthorized()
+        ->headers->get('WWW-Authenticate');
+    preg_match('/resource_metadata="([^"]+)"/', (string) $challenge, $match);
+
+    // RFC 9728 requires clients to reject metadata whose resource isn’t the URL they requested
+    $this->getJson($match[1])
+        ->assertOk()
+        ->assertJsonPath('resource', $endpoint)
+        ->assertJsonPath('authorization_servers.0', route('craft.mcp.authorization'));
+})->with([
+    'endpoint' => ['craft.mcp.server'],
+    'authorization endpoint' => ['craft.mcp.authorization'],
 ]);
 
 it('keeps the Passport consent page out of frames', function (): void {

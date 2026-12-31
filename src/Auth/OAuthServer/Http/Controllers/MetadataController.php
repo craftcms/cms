@@ -16,7 +16,9 @@ readonly class MetadataController
 
     public function resource(Request $request): JsonResponse
     {
-        return new JsonResponse($this->resourceFor($request)->protectedResourceMetadata());
+        $resourceUrl = $request->route()?->defaults['oauthResourceUrl'] ?? null;
+
+        return new JsonResponse($this->resourceFor($request)->protectedResourceMetadata(is_string($resourceUrl) ? $resourceUrl : null));
     }
 
     public function authorizationServer(Request $request): JsonResponse

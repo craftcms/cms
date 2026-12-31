@@ -101,9 +101,15 @@ class OAuthResources
         // Without a control panel trigger, every request is a control panel request
         $cp = $this->isCpPath($resource->authorizationRoute) || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
-        $this->router->name("$resource->routeName.resource")->get($this->wellKnownPath($resource->resourceMetadataUrl()), [MetadataController::class, 'resource'])
-            ->middleware(EnsureInstalled::class)
-            ->defaults('oauthResource', $handle);
+        // Each resource URL gets its own metadata, which names it as the resource
+        foreach ($resource->resourceUrls() as $index => $resourceUrl) {
+            $this->router->name($index === 0 ? "$resource->routeName.resource" : "$resource->routeName.resource.$index")
+                ->get($this->wellKnownPath($resource->resourceMetadataUrl($resourceUrl)), [MetadataController::class, 'resource'])
+                ->middleware(EnsureInstalled::class)
+                ->defaults('oauthResource', $handle)
+                ->defaults('oauthResourceUrl', $resourceUrl);
+        }
+
         $this->router->name("$resource->routeName.authorization-server")->get($this->wellKnownPath($resource->authorizationServerMetadataUrl()), [MetadataController::class, 'authorizationServer'])
             ->middleware(EnsureInstalled::class)
             ->defaults('oauthResource', $handle);
@@ -139,8 +145,13 @@ class OAuthResources
     public function conflict(OAuthResource $resource, ?string $marker = null): ?string
     {
         $prefix = trim($resource->authorizationRoute, '/').'/oauth';
-        $paths = [
-            $this->wellKnownPath($resource->resourceMetadataUrl()) => ['GET', 'HEAD'],
+        $paths = [];
+
+        foreach ($resource->resourceUrls() as $resourceUrl) {
+            $paths[$this->wellKnownPath($resource->resourceMetadataUrl($resourceUrl))] = ['GET', 'HEAD'];
+        }
+
+        $paths += [
             $this->wellKnownPath($resource->authorizationServerMetadataUrl()) => ['GET', 'HEAD'],
             "$prefix/register" => ['POST'],
             "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
