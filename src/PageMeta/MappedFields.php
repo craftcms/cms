@@ -44,10 +44,13 @@ class MappedFields
 
         $schema = EntryTypeSchema::forEntryType($element->getType());
         $fieldLayout = $element->getFieldLayout();
+        $access = app(PageMetaAccess::class);
         $values = [];
 
         foreach ($schema->properties as $property => $handle) {
-            if ($fieldLayout?->getFieldByHandle($handle) === null) {
+            $field = $fieldLayout?->getFieldByHandle($handle);
+
+            if ($field === null || ! $access->allowsField($element, $field)) {
                 continue;
             }
 
@@ -82,6 +85,11 @@ class MappedFields
                 1 => $list[0],
                 default => $list,
             };
+        }
+
+        // GraphQL leaves out elements its schema can't query
+        if ($value instanceof ElementInterface && ! app(PageMetaAccess::class)->allowsElement($value)) {
+            return null;
         }
 
         return match (true) {

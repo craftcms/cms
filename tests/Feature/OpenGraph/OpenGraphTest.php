@@ -72,16 +72,16 @@ function ogHeadTags(string $html): array
 }
 
 /**
- * Creates a 1200×800 image asset on a volume whose root-relative URL is `/uploads`.
+ * Creates a 1200×800 image asset on a volume whose root-relative URL is `/uploads`, or without public URLs.
  */
-function ogImage(): Asset
+function ogImage(bool $public = true): Asset
 {
     config()->set('filesystems.disks.og-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/open-graph'),
         'url' => '/uploads',
     ]);
-    $volume = Volume::factory()->create(['disk' => 'og-disk', 'hasUrls' => true]);
+    $volume = Volume::factory()->create(['disk' => 'og-disk', 'hasUrls' => $public]);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
 
     $asset = AssetModel::factory()->createElement([
@@ -171,6 +171,19 @@ it('gives asset images an absolute, transformed URL with their size, type and al
             'og:image:width' => ['1200'],
             'og:image:height' => ['800'],
         ]);
+});
+
+it('leaves out images without public URLs', function () {
+    $asset = ogImage(public: false);
+    ogTemplates([
+        '_layout.twig' => OG_LAYOUT,
+        'private.twig' => '{% extends "_layout" %}{% block body %}{% do og.set({title: "Private", image: craft.assets.id('.$asset->id.').one()}) %}{% endblock %}',
+    ]);
+
+    $tags = ogHeadTags(ogGet('/private'));
+
+    expect($tags['og:title'])->toBe(['Private'])
+        ->and($tags)->not->toHaveKey('og:image');
 });
 
 it('fills tags from the entry type’s mapped fields and its Article schema type', function () {
