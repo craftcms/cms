@@ -40,6 +40,16 @@ class ExperimentsServiceProvider extends ServiceProvider
         ));
 
         $experiments->register(new Experiment(
+            handle: 'layoutGroups',
+            name: 'Layout groups',
+            description: 'Group fields in field layouts with the new Layout Group element.',
+            migrationsPath: __DIR__.'/Migrations/LayoutGroups',
+            links: [
+                'Share feedback' => 'https://github.com/craftcms/cms/pull/22411',
+            ],
+        ));
+
+        $experiments->register(new Experiment(
             handle: 'markdownResponses',
             name: 'Markdown responses',
             description: 'Serve front-end pages as Markdown at their `.md` URLs, to `Accept: text/markdown` requests, and to AI crawlers. Turn it on with the `markdownResponses` config setting, such as `CRAFT_MARKDOWN_RESPONSES_ENABLED=true`.',

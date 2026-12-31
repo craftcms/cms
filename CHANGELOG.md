@@ -4,10 +4,28 @@
 
 - Added the `markdownResponses` config setting for serving Markdown versions of front-end pages, configured with `CraftCms\Cms\Config\MarkdownResponsesConfig`. When enabled, `.md` URLs return pages as Markdown, with `index.md` for the home page. Requests with an `Accept: text/markdown` header receive Markdown at the page’s URL. Craft redirects user agents matching `detectViaUserAgents` to the `.md` URL, advertises it on HTML responses with a `Link` header, and caches converted Markdown for guests until it expires or an element on the page changes. The “Markdown responses” option in Utilities → Clear Caches clears the cache, and templates can return their own Markdown by setting a `text/markdown` content type.
 - Added the `|markdownUrl` Twig filter, which returns a page’s `.md` URL, or `null` when `.md` URLs are disabled.
+- Field layouts can now have Layout Group elements, which hold the fields dragged into them in a column, box, or pane, and can let authors collapse them. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\MarkdownResponses\MarkdownConverters`. Plugins can register HTML-to-Markdown converter drivers with its `extend()` method.
 - Added the `CraftCms\Cms\MarkdownResponses\Events\MarkdownConverting` and `MarkdownConverted` events.
+- Added `CraftCms\Cms\FieldLayout\FieldLayoutTab::layoutGroup()`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\Ui\Nodes\Group::headingLevel()`, `labelHidden()`, and `viewMode()`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\Shared\Enums\ModelIdentifier`.
+- Added `CraftCms\Cms\Validation\Rules\ModelReferenceRule`.
+- Added `CraftCms\Cms\Asset\Validation\Rules\VolumeRule`.
+- Added `CraftCms\Cms\Entry\Validation\Rules\EntryTypeRule`.
+- Added `CraftCms\Cms\Section\Validation\Rules\SectionRule`.
+- Added `CraftCms\Cms\Site\Validation\Rules\SiteRule`.
+- Added `CraftCms\Cms\User\Validation\Rules\UserGroupRule`.
+- Added `CraftCms\Cms\Asset\Volumes::resolveVolume()`.
+- Added `CraftCms\Cms\Entry\EntryTypes::resolveEntryType()`.
+- Added `CraftCms\Cms\Section\Sections::resolveSection()`.
+- Added `CraftCms\Cms\Site\Sites::resolveSite()`.
+- `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
+- Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))
@@ -26,6 +44,7 @@
 - Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
 - Fixed a bug where messages that Yii-based plugins logged in queue jobs weren’t saved when the control panel ran the jobs. ([#22402](https://github.com/craftcms/cms/issues/22402))
 - Fixed a bug where the stdio MCP server rejected every configuration change after another process changed the project config. ([#22401](https://github.com/craftcms/cms/issues/22401))
+- Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
@@ -1497,18 +1516,6 @@
 - Fixed a bug where queue jobs whose worker died stayed reserved. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where one failed queue job stopped control panel requests from running the queue. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms, search index updates, and asset indexing entries were never finished if their worker died. ([#20792](https://github.com/craftcms/cms/pull/20792))
-- Added `CraftCms\Cms\Shared\Enums\ModelIdentifier`.
-- Added `CraftCms\Cms\Validation\Rules\ModelReferenceRule`.
-- Added `CraftCms\Cms\Asset\Validation\Rules\VolumeRule`.
-- Added `CraftCms\Cms\Entry\Validation\Rules\EntryTypeRule`.
-- Added `CraftCms\Cms\Section\Validation\Rules\SectionRule`.
-- Added `CraftCms\Cms\Site\Validation\Rules\SiteRule`.
-- Added `CraftCms\Cms\User\Validation\Rules\UserGroupRule`.
-- Added `CraftCms\Cms\Asset\Volumes::resolveVolume()`.
-- Added `CraftCms\Cms\Entry\EntryTypes::resolveEntryType()`.
-- Added `CraftCms\Cms\Section\Sections::resolveSection()`.
-- Added `CraftCms\Cms\Site\Sites::resolveSite()`.
-- `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
 - Fixed a bug where two requests could generate the same image transform at once. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms that failed once kept their error after they were generated. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where a late progress update could mark a finished queue job as running again. ([#20792](https://github.com/craftcms/cms/pull/20792))

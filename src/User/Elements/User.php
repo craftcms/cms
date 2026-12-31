@@ -1044,7 +1044,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $values['verificationCodeIssuedDate'],
         );
 
-        if (array_key_exists('username', $values) && ! Gate::check('changeUsername', $this)) {
+        // Imports can run without a signed-in user, so let them set new users’ usernames
+        $isNewImport = $this->importing && ! $this->id;
+
+        if (array_key_exists('username', $values) && ! $isNewImport && ! Gate::check('changeUsername', $this)) {
             unset($values['username']);
         }
 

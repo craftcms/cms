@@ -136,6 +136,8 @@ return RectorConfig::configure()
             __DIR__.'/src/Console/PromptTask.php',
             // The keys are mcp/sdk 0.9 class names, which only exist as the aliases this file registers
             __DIR__.'/src/Mcp/legacy-sdk-aliases.php',
+            // A cancelled experiment's cleanup still runs these after the classes they name are gone
+            __DIR__.'/src/Experiment/Migrations',
         ],
     ])
     ->withSkipPath(__DIR__.'/tests/Fixtures/Import/*')
