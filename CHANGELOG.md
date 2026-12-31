@@ -18,6 +18,7 @@
 - Fixed an error that occurred when moving an asset to replace one selected in an Assets field restricted to the destination folder. ([#22390](https://github.com/craftcms/cms/pull/22390))
 - Fixed an error that occurred when loading conditions with a User Group or Author Group rule after every user group was deleted. ([#22385](https://github.com/craftcms/cms/pull/22385))
 - Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
+- Fixed a bug where messages that Yii-based plugins logged in queue jobs weren’t saved when the control panel ran the jobs. ([#22402](https://github.com/craftcms/cms/issues/22402))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
