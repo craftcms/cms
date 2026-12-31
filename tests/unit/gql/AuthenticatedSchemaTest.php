@@ -10,9 +10,13 @@ namespace crafttests\unit\gql;
 
 use Craft;
 use craft\behaviors\DraftBehavior;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\fields\Matrix;
+use craft\gql\resolvers\elements\Entry as EntryResolver;
+use craft\helpers\Db;
 use craft\helpers\Gql;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
@@ -137,6 +141,100 @@ class AuthenticatedSchemaTest extends TestCase
         $titles = array_column($result['data']['entries'], 'title');
         sort($titles);
         self::assertSame(['Mine', 'Pending 1', 'Pending 2', 'With URL 1', 'With URL 2'], $titles);
+    }
+
+    /**
+     * Nested entries follow their outermost owners’ permissions, including when a field queries them by ID, as a
+     * CKEditor field’s `entries` does.
+     */
+    public function testNestedEntriesFollowTheirOwnersPermissions(): void
+    {
+        $elements = Craft::$app->getElements();
+        $field = new Matrix([
+            'name' => 'Nested',
+            'handle' => 'nested' . StringHelper::randomString(6),
+            'entryTypes' => [Craft::$app->getEntries()->getEntryTypeById(1000)],
+        ]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+
+        $otherUser = new User([
+            'username' => 'gql-' . StringHelper::randomString(6),
+            'email' => 'gql-' . StringHelper::randomString(6) . '@example.com',
+            'active' => true,
+        ]);
+        $elements->saveElement($otherUser, false);
+
+        $owners = ['Mine' => $this->ownEntry];
+        foreach (['Peer' => 1003, 'Peer in own-only section' => 1000, 'Hidden' => 1004] as $title => $sectionId) {
+            $owners[$title] = new Entry(['sectionId' => $sectionId, 'typeId' => 1000, 'title' => $title]);
+            $owners[$title]->setAuthorIds([$otherUser->id]);
+            $elements->saveElement($owners[$title], false);
+        }
+
+        $nestedIds = [];
+        foreach ($owners as $title => $owner) {
+            $nested = new Entry(['fieldId' => $field->id, 'ownerId' => $owner->id, 'typeId' => 1000, 'title' => "In $title"]);
+            $elements->saveElement($nested, false);
+            $nestedIds[$nested->title] = $nested->id;
+
+            // Nested entries within nested entries follow the same outermost owners
+            if ($title !== 'Mine') {
+                $doublyNested = new Entry(['fieldId' => $field->id, 'ownerId' => $nested->id, 'typeId' => 1000, 'title' => "Doubly in $title"]);
+                $elements->saveElement($doublyNested, false);
+                $nestedIds[$doublyNested->title] = $doublyNested->id;
+            }
+        }
+
+        // Drafts follow draft permissions, even when the user can view the canonical entry
+        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
+            'accessCp',
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            'viewEntries:' . self::OWN_ONLY_SECTION,
+            'viewEntries:' . self::PEER_SECTION,
+            'viewPeerEntries:' . self::PEER_SECTION,
+        ]);
+        $drafts = Craft::$app->getDrafts();
+        foreach (['my draft' => [$this->ownEntry, $this->user->id], "Peer's draft" => [$owners['Peer'], $otherUser->id]] as $title => [$canonical, $creatorId]) {
+            $draft = $drafts->createDraft($canonical, $creatorId);
+            $nested = new Entry(['fieldId' => $field->id, 'ownerId' => $draft->id, 'typeId' => 1000, 'title' => "In $title"]);
+            $elements->saveElement($nested, false);
+            $nestedIds[$nested->title] = $nested->id;
+        }
+
+        // Only primary owners count, not other owners the user can view
+        foreach (['In Hidden' => $this->ownEntry->id, 'Doubly in Hidden' => $nestedIds['In Peer']] as $title => $ownerId) {
+            Db::insert(Table::ELEMENTS_OWNERS, ['elementId' => $nestedIds[$title], 'ownerId' => $ownerId, 'sortOrder' => 2]);
+        }
+
+        $schema = Craft::$app->getGql()->getSchemaForUser($this->user);
+        $expected = ['Doubly in Peer', 'In Mine', 'In Peer', 'In my draft'];
+
+        Craft::$app->getGql()->setActiveSchema($schema);
+        $query = EntryResolver::prepareQuery((object)['entries' => Entry::find()->id(array_values($nestedIds))->status(null)], [], 'entries');
+        $titles = $query->select(['title'])->column();
+        sort($titles);
+        self::assertSame($expected, $titles);
+
+        $result = $this->execute($schema, '{ entries(id: [' . implode(', ', $nestedIds) . ']) { title } }');
+        $titles = array_column($result['data']['entries'], 'title');
+        sort($titles);
+        self::assertSame($expected, $titles);
+    }
+
+    public function testArchivedEntriesTheUserCanViewCanBeQueried(): void
+    {
+        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
+            'accessCp',
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            'viewEntries:' . self::OWN_ONLY_SECTION,
+        ]);
+        $this->user = Craft::$app->getUsers()->getUserById($this->user->id);
+        Craft::$app->getUser()->setIdentity($this->user);
+        $this->ownEntry->archived = true;
+        Craft::$app->getElements()->saveElement($this->ownEntry, false);
+
+        $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user), "{ entries(id: {$this->ownEntry->id}, archived: true) { title } }");
+        self::assertSame([['title' => 'Mine']], $result['data']['entries']);
     }
 
     public function testParseRefsOnlyResolvesElementsTheUserCanView(): void
