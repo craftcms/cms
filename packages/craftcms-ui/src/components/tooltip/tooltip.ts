@@ -89,19 +89,22 @@ export default class CraftTooltip extends LitElement {
   @property({reflect: true}) trigger = 'hover focus';
 
   /**
-   * Whether the tooltip describes its invoker (`description`, the default) or
-   * names it (`label`), for an invoker with no text of its own.
+   * Whether the tooltip describes its invoker (`description`, the default),
+   * names it (`label`), for an invoker with no text of its own, or does
+   * neither (`none`), for a toggletip that announces its text another way.
+   * With `none`, the content has no `tooltip` role.
    */
   @property({attribute: 'invoker-relation'}) invokerRelation:
     | 'description'
-    | 'label' = 'description';
+    | 'label'
+    | 'none' = 'description';
 
   #contentWrapper: HTMLElement | null = null;
 
   #contentId = uniqueId('tooltip');
 
   /** The invoker the tooltip is bound to, and the reference it added. */
-  #invoker: {node: HTMLElement; attribute: string} | null = null;
+  #invoker: {node: HTMLElement; attribute: string | null} | null = null;
 
   #hover: HoverWatcher | null = null;
 
@@ -355,8 +358,8 @@ export default class CraftTooltip extends LitElement {
 
     wrapper.id ||= this.#contentId;
     this.#contentId = wrapper.id;
-    wrapper.setAttribute('role', 'tooltip');
     this.#contentWrapper = wrapper;
+    this.#syncContentRole();
     wrapper.addEventListener('keydown', this.#claimEscape, true);
     wrapper.addEventListener('keyup', this.#onEscape, true);
   }
@@ -374,10 +377,14 @@ export default class CraftTooltip extends LitElement {
       return;
     }
 
-    const attribute =
-      this.invokerRelation === 'label' ? 'aria-labelledby' : 'aria-describedby';
+    const attribute = {
+      description: 'aria-describedby',
+      label: 'aria-labelledby',
+      none: null,
+    }[this.invokerRelation];
     this.#invoker = {node, attribute};
     this.#addReference(node, attribute);
+    this.#syncContentRole();
 
     // Captured, so it runs before a popover sharing the invoker closes on the
     // same press.
@@ -424,7 +431,20 @@ export default class CraftTooltip extends LitElement {
     this.#invoker = null;
   }
 
-  #addReference(node: HTMLElement, attribute: string): void {
+  /** A tooltip that neither names nor describes its invoker isn't one to assistive tech. */
+  #syncContentRole(): void {
+    if (this.invokerRelation === 'none') {
+      this.#contentWrapper?.removeAttribute('role');
+    } else {
+      this.#contentWrapper?.setAttribute('role', 'tooltip');
+    }
+  }
+
+  #addReference(node: HTMLElement, attribute: string | null): void {
+    if (!attribute) {
+      return;
+    }
+
     const ids = (node.getAttribute(attribute) ?? '').split(/\s+/);
 
     if (!ids.includes(this.#contentId)) {
@@ -435,7 +455,11 @@ export default class CraftTooltip extends LitElement {
     }
   }
 
-  #removeReference(node: HTMLElement, attribute: string): void {
+  #removeReference(node: HTMLElement, attribute: string | null): void {
+    if (!attribute) {
+      return;
+    }
+
     const ids = (node.getAttribute(attribute) ?? '')
       .split(/\s+/)
       .filter((id) => id && id !== this.#contentId);

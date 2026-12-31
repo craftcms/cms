@@ -101,7 +101,8 @@ describe('label', function () {
     });
 
     it('renders an icon chip with a color tint', function () {
-        $html = Checkbox::make()->id('cb')->label('Red')->icon('circle')->color('red')->toHtml();
+        // A custom icon, since CI installs cms-assets without the Font Awesome icons.
+        $html = Checkbox::make()->id('cb')->label('Red')->icon('craft-cms')->color('red')->toHtml();
 
         expect($html)->toContainTag('craft-icon', ['style' => 'color: red;'])
             ->and($html)->toContain('<svg')

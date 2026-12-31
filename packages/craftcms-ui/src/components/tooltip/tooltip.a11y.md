@@ -1,21 +1,22 @@
 # `craft-tooltip` accessibility
 
-Follows the WAI-ARIA APG [Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/) pattern.
+Follows [Tooltips & Toggletips](https://inclusive-components.design/tooltips-toggletips/) (Heydon Pickering, Inclusive Components). A tooltip names an icon-only control or describes a control with visible text, and shows on hover and keyboard focus. The WAI-ARIA APG [Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/) pattern covers the same roles and keys.
 
 **Not for** (use another component instead):
 
 - Content with links, buttons, form controls or anything else focusable. A tooltip's content can't take focus (→ `craft-popover`).
 - Information someone needs to complete a task, which a touch user can't hover to find (→ visible help text, such as `craft-field`'s instructions, or `craft-info-icon`).
-- Extra detail opened by pressing a button and kept open until dismissed (→ `craft-info-icon`, which drives `craft-tooltip` with `trigger="click"`).
+- Extra detail opened by pressing a button and kept open until dismissed: a toggletip (→ `craft-info-icon`).
 - A label or description on an element that can't take keyboard focus. Keyboard users never see it.
 
-A change that needs any of these is a different pattern. Don't add a mode to `craft-tooltip` for it.
+A change that needs any of these is a different pattern. Don't add a mode to `craft-tooltip` for it. The one exception is `invoker-relation="none"` with `trigger="manual"`, which exist only so `craft-info-icon` can draw its toggletip's bubble. Nothing else uses them.
 
 ## Requirements
 
 ### Semantics
 
 - [x] The content carries `role="tooltip"`, and the invoker references it with `aria-describedby` (or `aria-labelledby` when `invoker-relation="label"`). Per WCAG 4.1.2 (Name, Role, Value). Both are added to any references the invoker already has. Verified by `gives its content the tooltip role and points the invoker at it`, `names the invoker instead with invoker-relation="label"` and `keeps the invoker's own description alongside its own` in `tooltip.test.ts`.
+- [x] With `invoker-relation="none"`, the content neither names nor describes the invoker and has no `tooltip` role. It's for `craft-info-icon`, a toggletip that announces its text from its own status region; anything else uses `description` or `label`. Verified by `neither names nor describes the invoker with invoker-relation="none"` in `tooltip.test.ts`.
 - [x] The wiring follows a `for` change to a new invoker, and is removed from the old one. Per WCAG 4.1.2 (Name, Role, Value). Verified by `moves its wiring and click toggle to the new invoker when for changes` in `tooltip.browser.test.ts`.
 
 ### Keyboard and pointer

@@ -248,8 +248,16 @@ export default class CraftFieldGroup extends LitElement {
           > craft-field-group
           craft-field[required]
           > [slot='label']
-          > [data-craft-field-decoration]:not(:has(craft-info-icon)) {
+          > [data-craft-field-decoration] {
           display: contents !important;
+        }
+
+        /* With the asterisk gone, the translation icon takes the gap after the label text. */
+        craft-field[fieldset][required]
+          > craft-field-group
+          craft-field[required]
+          > craft-info-icon[slot='translation-indicator'] {
+          margin-inline-start: var(--_label-text-bearing);
         }
 
         craft-field[fieldset][required]

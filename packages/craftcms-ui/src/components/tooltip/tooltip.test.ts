@@ -60,6 +60,23 @@ describe('craft-tooltip', () => {
     expect(button.hasAttribute('aria-describedby')).toBe(false);
   });
 
+  it('neither names nor describes the invoker with invoker-relation="none"', async () => {
+    const {tooltip, button} = await createFixture({
+      'invoker-relation': 'none',
+    });
+    const content = tooltip.querySelector('[slot="content"]')!;
+
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+    expect(button.hasAttribute('aria-labelledby')).toBe(false);
+    expect(content.hasAttribute('role')).toBe(false);
+
+    tooltip.setAttribute('invoker-relation', 'description');
+    await tooltip.updateComplete;
+
+    expect(button.getAttribute('aria-describedby')).toBe(content.id);
+    expect(content.getAttribute('role')).toBe('tooltip');
+  });
+
   it("keeps the invoker's own description alongside its own", async () => {
     const button = document.createElement('button');
     button.id = 'described';

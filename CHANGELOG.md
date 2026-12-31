@@ -7,6 +7,8 @@
 - Server-rendered `CraftCms\Cms\Ui\Controls\Choice` radios now show their options’ `info` and `helpText`. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - `craft-checkbox-select` options’ `info` is now shown in a toggletip beside the label, and options can have `helpText` to show below the label instead. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - Added `CraftCms\Cms\Cp\Components\Checkbox::helpText()`. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- Info icons’ text is now announced to screen readers when the icon is pressed, rather than read whenever it’s focused. ([#21984](https://github.com/craftcms/cms/pull/21984))
+- Fixed a bug where fields’ translation descriptions were included in their inputs’ accessible names. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - Fixed a bug where pressing an info icon in a checkbox’s or radio’s label also toggled it. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - Fixed a bug where screen readers read the hidden help text of radios drawn as buttons or cards. ([#21984](https://github.com/craftcms/cms/pull/21984))
 - Fixed a bug where screen readers didn’t read radios’ help text that was added after the radio rendered. ([#21984](https://github.com/craftcms/cms/pull/21984))

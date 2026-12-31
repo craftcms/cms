@@ -238,6 +238,41 @@ it('drops a required sub-field’s asterisk in a required fieldset, leaving no g
   expect(actionsOffset(required!)).toBeCloseTo(actionsOffset(optional!), 0);
 });
 
+it('keeps a required sub-field’s translation icon off its label in a required fieldset', async () => {
+  await import('../../styles/cp.css');
+  await import('../field/field.js');
+  document.body.innerHTML = `
+    <craft-field fieldset required label="Address">
+      <craft-field-group slot="input">
+        <craft-field required translatable label="Street"><input slot="input"></craft-field>
+        <craft-field translatable label="City"><input slot="input"></craft-field>
+      </craft-field-group>
+    </craft-field>
+  `;
+  const [outer, required, optional] = [
+    ...document.querySelectorAll('craft-field'),
+  ];
+  for (const field of [outer!, required!, optional!]) {
+    await field.updateComplete;
+  }
+
+  const iconOffset = (field: Element) => {
+    const label = field.querySelector(':scope > [slot="label"]')!;
+    const range = document.createRange();
+    range.selectNodeContents(label.firstChild!);
+    const icon = field.querySelector(
+      ':scope > craft-info-icon[slot="translation-indicator"]'
+    )!;
+
+    return (
+      icon.getBoundingClientRect().left - range.getBoundingClientRect().right
+    );
+  };
+
+  expect(iconOffset(optional!)).toBeGreaterThan(0);
+  expect(iconOffset(required!)).toBeCloseTo(iconOffset(optional!), 0);
+});
+
 it('draws a modified indicator on the hairline before a field that follows another in its row', async () => {
   await import('../field/field.js');
   const container = document.createElement('div');
