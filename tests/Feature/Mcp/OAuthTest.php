@@ -161,9 +161,10 @@ it('discovers and completes dynamic client registration and authorization', func
     'unspecified acceptance' => [['HTTP_ACCEPT' => null]],
 ]);
 
-it('names the requested endpoint as the resource in its challenge’s metadata', function (string $routeName): void {
+it('names the requested endpoint as the resource in its challenge’s metadata', function (string $routeName, array $settings, array $headers): void {
+    enableMcp($settings);
     $endpoint = route($routeName);
-    $challenge = $this->postJson($endpoint, McpRequest::payload('initialize'), McpRequest::headers('initialize'))
+    $challenge = $this->postJson($endpoint, McpRequest::payload('initialize'), [...McpRequest::headers('initialize'), ...$headers])
         ->assertUnauthorized()
         ->headers->get('WWW-Authenticate');
     preg_match('/resource_metadata="([^"]+)"/', (string) $challenge, $match);
@@ -174,9 +175,21 @@ it('names the requested endpoint as the resource in its challenge’s metadata',
         ->assertJsonPath('resource', $endpoint)
         ->assertJsonPath('authorization_servers.0', route('craft.mcp.authorization'));
 })->with([
-    'endpoint' => ['craft.mcp.server'],
-    'authorization endpoint' => ['craft.mcp.authorization'],
+    'endpoint shared with the public server, with an invalid token' => ['craft.mcp.server', ['publicEnabled' => true, 'publicRoute' => '/mcp'], ['Authorization' => 'Bearer invalid.access.token']],
+    'authorization endpoint' => ['craft.mcp.authorization', [], []],
 ]);
+
+it('keeps the control panel trigger out of a site endpoint’s challenge', function (): void {
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+    enableMcp(['route' => '/mcp', 'authorizationRoute' => "/$cpTrigger/mcp/auth"]);
+
+    $challenge = $this->postJson(route('craft.mcp.server'), McpRequest::payload('initialize'), McpRequest::headers('initialize'))
+        ->assertUnauthorized()
+        ->headers->get('WWW-Authenticate');
+
+    $this->getJson('/.well-known/oauth-protected-resource/mcp')->assertNotFound();
+    expect($challenge)->not->toContain('oauth-protected-resource/mcp"');
+});
 
 it('keeps the Passport consent page out of frames', function (): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');

@@ -148,8 +148,9 @@ class Settings extends Component
             userLevels: fn (CraftUser $user): array => $user->isAdmin() ? McpScope::values() : [McpScope::Read->value, McpScope::Write->value],
             routeName: 'craft.mcp.oauth',
             permissions: ['accessMcp'],
-            // Clients that connect to the endpoint itself can discover how to sign in there, too
-            additionalResourceUrls: [$this->url($this->route)],
+            // Clients that connect to the endpoint itself can discover how to sign in there, too, unless its metadata would
+            // reveal the control panel trigger on the front end
+            additionalResourceUrls: $this->isCpRoute($this->authorizationRoute) && ! $this->isCpRoute($this->route) ? [] : [$this->url($this->route)],
         );
     }
 

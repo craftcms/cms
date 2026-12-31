@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Auth\OAuthServer\Http\Controllers;
 
 use CraftCms\Cms\Auth\OAuthServer\OAuthResource;
 use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,9 +17,11 @@ readonly class MetadataController
 
     public function resource(Request $request): JsonResponse
     {
-        $resourceUrl = $request->route()?->defaults['oauthResourceUrl'] ?? null;
+        $resource = $this->resourceFor($request);
+        // Matched by the metadata URL's path, so the resource comes from the current settings, even with cached routes
+        $resourceUrl = $resource->resourceUrlFor(Str::after($request->path(), 'oauth-protected-resource'));
 
-        return new JsonResponse($this->resourceFor($request)->protectedResourceMetadata(is_string($resourceUrl) ? $resourceUrl : null));
+        return new JsonResponse($resource->protectedResourceMetadataFor($resourceUrl));
     }
 
     public function authorizationServer(Request $request): JsonResponse

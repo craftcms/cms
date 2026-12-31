@@ -59,7 +59,7 @@ public function boot(OAuthResources $oauthResources): void
 | `userLevels` | A closure (`function(User $user, array $scopes): array`) that returns which of the given scopes a user may grant. You can still check an authorized user’s permissions in middleware or a controller; this just narrows what a user is shown on the consent screen, and helps prevent pre-granting unnecessary scopes. |
 | `routeName` | An optional identifier for the bundle of discovery and authorization routes Craft registers. |
 | `permissions` | Permissions the user must have to authorize and use the resource. Use `userLevels` to set specific scope policies. |
-| `additionalResourceUrls` | Other absolute URLs that serve the same API. Craft publishes protected resource metadata for each one, and the `AddOAuthChallenge` middleware’s challenge names the URL the client requested, which [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728#section-3.3) requires. |
+| `additionalResourceUrls` | Other absolute URLs that serve the same API, each with a distinct path. Craft publishes protected resource metadata for each one, and the `AddOAuthChallenge` middleware’s challenge names the URL the client requested, which [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728#section-3.3) requires. |
 
 ::: tip
 If your resource is only useful to users with control panel access, add `accessCp` to the `permissions` array, as a baseline.
