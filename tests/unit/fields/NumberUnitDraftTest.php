@@ -159,6 +159,34 @@ class NumberUnitDraftTest extends TestCase
         ];
     }
 
+    #[DataProvider('foreignUnitProvider')]
+    public function testSubmittedUnitsThatArentOfTheUnitTypeAreRejected(string $unit): void
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'title' => 'Test Entry',
+        ]);
+        $field = $entry->getFieldLayout()->getFieldByHandle('testDistance');
+        self::assertInstanceOf(Number::class, $field);
+        $field->units = ['kilometer'];
+
+        $entry->setFieldValueFromRequest('testDistance', ['value' => '5', 'unit' => $unit]);
+        $entry->validate();
+
+        self::assertSame(['Distance unit is invalid.'], $entry->getErrors('testDistance'));
+        // Stored values are read in the default unit
+        self::assertEquals(new NumberData(5, 'kilometer'), $field->normalizeValue(['value' => 5, 'unit' => $unit], null));
+    }
+
+    public static function foreignUnitProvider(): array
+    {
+        return [
+            'another type’s unit' => ['pound'],
+            'an unknown unit' => ['parsec'],
+        ];
+    }
+
     public static function unitProvider(): array
     {
         return [

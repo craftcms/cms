@@ -338,6 +338,26 @@ class Number extends Field implements
         return new NumberData($value, $unit);
     }
 
+    public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
+    {
+        $normalized = $this->normalizeValue($value, $element);
+
+        // Submitted units that aren’t the type’s are kept, so validation rejects them instead of reading the number in
+        // the default unit. Stored ones fall back to it, as they can be from before the unit type changed.
+        if (
+            $this->showUnit &&
+            is_array($value) &&
+            is_string($value['unit'] ?? null) &&
+            $value['unit'] !== '' &&
+            !$this->isUnitOfType($value['unit']) &&
+            $normalized !== null
+        ) {
+            return ['value' => $this->splitUnit($normalized)[0], 'unit' => $value['unit']];
+        }
+
+        return $normalized;
+    }
+
     /**
      * Splits a value into its number and unit: a [[NumberData]] object, input that isn’t a number kept with its unit,
      * or a number without one.
