@@ -328,6 +328,24 @@ it('names the translation help by a slotted label’s own text, as the control p
     .toHaveAccessibleName('More info about Summary translation');
 });
 
+it('renames the translation help when a slotted label’s text changes, keeping the same icon', async () => {
+  document.body.innerHTML = `<craft-field translatable required><label slot="label">Summary</label><input slot="input" type="text"></craft-field>`;
+  const field = document.querySelector<CraftField>('craft-field')!;
+  await field.updateComplete;
+  const infoIcon = field.querySelector('craft-info-icon')!;
+  const label = field.querySelector('label')!;
+
+  label.firstChild!.textContent = 'Headline';
+
+  await expect
+    .element(page.getByRole('textbox'))
+    .toHaveAccessibleName('Headline Required');
+  await expect
+    .element(page.getByRole('button'))
+    .toHaveAccessibleName('More info about Headline translation');
+  expect(field.querySelector('craft-info-icon')).toBe(infoIcon);
+});
+
 it('gives the translation help a target of at least 24×24 CSS px beside its label', async () => {
   await import('../../styles/cp.css');
   document.body.innerHTML = `<craft-field label="Title" translatable required><input slot="input" type="text"></craft-field>`;

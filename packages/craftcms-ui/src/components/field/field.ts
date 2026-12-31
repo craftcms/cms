@@ -143,6 +143,17 @@ export default class CraftField extends FormControl(LitElement) {
   /** The slotted control the field last wired up. */
   private __enhancedInput: HTMLElement | null = null;
 
+  /**
+   * The child list observer doesn't see text changing inside the label, so
+   * this one renames the translation icon when it does.
+   */
+  private __labelTextObserver = new MutationObserver(() =>
+    this.__syncTranslationIndicator()
+  );
+
+  /** The label node `__labelTextObserver` watches. */
+  private __observedLabel: Element | null = null;
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.__enhancedInput = this._control ?? null;
@@ -204,6 +215,8 @@ export default class CraftField extends FormControl(LitElement) {
     super.disconnectedCallback();
     this.__lightDomObserver.disconnect();
     this.__controlWidthObserver.disconnect();
+    this.__labelTextObserver.disconnect();
+    this.__observedLabel = null;
   }
 
   override updated(changedProperties: PropertyValues): void {
@@ -807,7 +820,23 @@ export default class CraftField extends FormControl(LitElement) {
 
     if (!this.label || !this.translatable) {
       infoIcon?.remove();
+      this.__labelTextObserver.disconnect();
+      this.__observedLabel = null;
       return;
+    }
+
+    // The icon is the label's sibling, so renaming it doesn't set this off again.
+    const labelNode = this._labelNode ?? null;
+    if (labelNode !== this.__observedLabel) {
+      this.__labelTextObserver.disconnect();
+      this.__observedLabel = labelNode;
+      if (labelNode) {
+        this.__labelTextObserver.observe(labelNode, {
+          characterData: true,
+          childList: true,
+          subtree: true,
+        });
+      }
     }
 
     if (!infoIcon) {
