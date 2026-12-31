@@ -9,6 +9,7 @@
 - Fixed an error that occurred when moving an asset to replace one selected in an Assets field restricted to the destination folder. ([#22391](https://github.com/craftcms/cms/pull/22391))
 - Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section. ([#22376](https://github.com/craftcms/cms/pull/22376))
 - Fixed a bug where entries could be placed under the wrong parent, and structures could become corrupted, when entries in the same structure were saved at the same time. ([#22368](https://github.com/craftcms/cms/issues/22368))
+- Fixed a bug where entries could lose new fields’ values when saved in the same process that changed their entry type’s field layout. ([#22403](https://github.com/craftcms/cms/issues/22403))
 
 ## 5.12.10 - 2026-12-30
 
