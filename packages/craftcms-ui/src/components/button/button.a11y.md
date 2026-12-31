@@ -59,5 +59,5 @@ Follows the WAI-ARIA APG [Button](https://www.w3.org/WAI/ARIA/apg/patterns/butto
 - 1.1.1 (Non-text Content): slot a labeled icon, or add `sr-only` text, when the icon means something the label doesn't. See [Accessibility](./Button.mdx#accessibility).
 - 1.4.1 (Use of Color): say what a `danger` button does in its label, not only with its color. See [Accessibility](./Button.mdx#accessibility).
 - 2.5.8 (Target Size (Minimum)): use `xsmall` only where nothing else can come within 12px of its center, since its hit area spills past the visible box. Beside another target, use `small` or larger. See [Accessibility](./Button.mdx#accessibility).
-- 2.5.8 (Target Size (Minimum)): set `flush` only on a side with no other target beside it. It pulls the button outward by its padding, over whatever sits on that side, which leaves both buttons under 24×24 of their own.
+- 2.5.8 (Target Size (Minimum)): set `flush` only on a side with no other target beside it. See [Accessibility](./Button.mdx#accessibility).
 - 4.1.2 (Name, Role, Value): use `href` for anything that goes to a URL, not a click handler. See [Accessibility](./Button.mdx#accessibility).

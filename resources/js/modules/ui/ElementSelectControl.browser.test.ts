@@ -6,7 +6,7 @@ import '@craftcms/ui/components/checkbox/checkbox';
 import '@craftcms/ui/components/chip/chip';
 import '@craftcms/ui/components/reorder-button/reorder-button';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
-import {createApp, h, nextTick, type App} from 'vue';
+import {createApp, h, nextTick, ref, type App} from 'vue';
 import {ConfigService} from '@craftcms/ui/services/Config';
 import {expectOwnTarget} from '@/test/expect-own-target';
 import type {UiControlPayload} from './types';
@@ -54,7 +54,11 @@ afterEach(() => {
   ConfigService.resetInstance();
 });
 
-async function mount(viewMode: 'cards' | 'thumbs', ids: number[]) {
+async function mount(
+  viewMode: 'cards' | 'thumbs',
+  ids: number[],
+  value = ref(ids)
+) {
   const container = document.createElement('div');
   container.style.width = '380px';
   document.body.append(container);
@@ -86,7 +90,7 @@ async function mount(viewMode: 'cards' | 'thumbs', ids: number[]) {
           mode: 'editable',
           deltaGroup: ['related'],
         } as UiControlPayload<any>,
-        value: ids,
+        value: value.value,
         editable: true,
       }),
   });
@@ -97,6 +101,11 @@ async function mount(viewMode: 'cards' | 'thumbs', ids: number[]) {
   await new Promise(requestAnimationFrame);
 
   return container;
+}
+
+async function settle(): Promise<void> {
+  await nextTick();
+  await new Promise(requestAnimationFrame);
 }
 
 /**
@@ -136,6 +145,22 @@ describe('ElementSelectControl', () => {
         expect(targets).toHaveLength(count);
         targets.forEach((target) => expectOwnTarget(target));
       }
+    }
+  );
+
+  it.each(['cards', 'thumbs'] as const)(
+    'keeps the first %s header’s buttons apart once a second relation adds a drag handle',
+    async (viewMode) => {
+      const value = ref([5]);
+      const root = await mount(viewMode, [5, 6], value);
+
+      value.value = [5, 6];
+      await settle();
+
+      const first = root.querySelector('.elements-stage li')!;
+      const targets = await headerTargets(first);
+      expect(targets).toHaveLength(viewMode === 'cards' ? 3 : 2);
+      targets.forEach((target) => expectOwnTarget(target));
     }
   );
 });
