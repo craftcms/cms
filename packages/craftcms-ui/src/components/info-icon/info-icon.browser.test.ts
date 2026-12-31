@@ -1,6 +1,10 @@
-import {afterEach, beforeEach, describe, expect, it} from 'vite-plus/test';
+import {html} from 'lit';
+import {unsafeSVG} from 'lit/directives/unsafe-svg.js';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {contrast, isPainted} from '../../../test/contrast';
 import {deepActiveElement} from '../../../test/deep-active';
+import {pixels} from '../../../test/pixels';
+import {defaultIconResolver, setIconResolver} from '../../utilities/icons.js';
 import type CraftTooltip from '../tooltip/tooltip.js';
 import type CraftInfoIcon from './info-icon.js';
 import './info-icon.js';
@@ -12,6 +16,7 @@ beforeEach(() => {
 afterEach(async () => {
   const {cdp} = await import('vite-plus/test/browser');
   await cdp().send('Emulation.setEmulatedMedia', {features: []});
+  setIconResolver(defaultIconResolver);
 });
 
 it('hides its tooltip on a click outside it, but not on one inside it', async () => {
@@ -312,8 +317,17 @@ const surfaces = [
 
 /** An info icon on `surface`, after a button to Tab from. */
 async function onSurface(theme: string, surface = '--c-surface-default') {
-  const {userEvent} = await import('vite-plus/test/browser');
+  const {page, userEvent} = await import('vite-plus/test/browser');
+  await page.viewport(414, 720);
   await import('../../styles/cp.css');
+  // Tests can't fetch the icon set, so this stands in for the glyph. It's
+  // filled with the icon's color, as fetched icons are.
+  setIconResolver(
+    () =>
+      html`${unsafeSVG(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" part="svg"><rect width="16" height="16"/></svg>'
+      )}`
+  );
   document.body.innerHTML = `
     <div data-theme="${theme}" style="background-color: var(${surface}); padding: 2rem">
       <button type="button">Before</button>
@@ -330,6 +344,33 @@ async function onSurface(theme: string, surface = '--c-surface-default') {
   expect(isPainted(background), surface).toBe(true);
 
   return {userEvent, element, button, background};
+}
+
+/**
+ * The contrast of the glyph as painted, between the pixel at its center and
+ * one beside it inside its button, once its SVG has loaded and drawn.
+ */
+async function paintedContrast(element: CraftInfoIcon): Promise<number> {
+  const icon = element.shadowRoot!.querySelector('craft-icon')!;
+  await vi.waitFor(() => {
+    const svg = icon.shadowRoot?.querySelector('svg');
+    expect(svg?.getBoundingClientRect().width).toBeGreaterThan(0);
+  });
+  const button = element.shadowRoot!.querySelector('craft-button')!;
+  const glyph = icon.shadowRoot!.querySelector('svg')!.getBoundingClientRect();
+  const box = button.getBoundingClientRect();
+  const image = await pixels(button);
+  const center = image.atPoint(
+    glyph.left + glyph.width / 2,
+    glyph.top + glyph.height / 2
+  );
+  // Between the button's edge and the glyph, clear of a forced-colors border.
+  const beside = image.atPoint(
+    (box.left + glyph.left) / 2 + 1,
+    glyph.top + glyph.height / 2
+  );
+
+  return contrast(center, beside);
 }
 
 describe.each(['light', 'dark'])('in the %s theme', (theme) => {
@@ -351,13 +392,10 @@ describe.each(['light', 'dark'])('in the %s theme', (theme) => {
     }
   );
 
-  it.for(surfaces)('draws its icon at 3:1 on %s', async (surface) => {
-    const {element, background} = await onSurface(theme, surface);
-    const icon = element.shadowRoot!.querySelector('craft-icon')!;
+  it.for(surfaces)('paints its icon at 3:1 on %s', async (surface) => {
+    const {element} = await onSurface(theme, surface);
 
-    expect(
-      contrast(getComputedStyle(icon).color, background)
-    ).toBeGreaterThanOrEqual(3);
+    expect(await paintedContrast(element)).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -371,12 +409,12 @@ it('keeps its icon and focus ring visible in forced colors mode', async () => {
   document.querySelector<HTMLElement>('button')!.focus();
   await userEvent.keyboard('{Tab}');
   const ring = getComputedStyle(button);
-  const icon = getComputedStyle(
-    element.shadowRoot!.querySelector('craft-icon')!
-  );
 
   expect(matchMedia('(forced-colors: active)').matches).toBe(true);
   expect(ring.outlineStyle).not.toBe('none');
   expect(contrast(ring.outlineColor, background)).toBeGreaterThanOrEqual(3);
-  expect(contrast(icon.color, background)).toBeGreaterThanOrEqual(3);
+
+  // Blurred, so the ring isn't drawn over what's measured.
+  (deepActiveElement() as HTMLElement | null)?.blur();
+  expect(await paintedContrast(element)).toBeGreaterThanOrEqual(3);
 });
