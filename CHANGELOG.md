@@ -4,6 +4,7 @@
 
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
+- Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))
