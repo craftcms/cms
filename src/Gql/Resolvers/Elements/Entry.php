@@ -124,9 +124,40 @@ class Entry extends ElementResolver
 
         static::applyArguments($query, $arguments);
 
-        // Limit authenticated queries to entries the user can view
+        // Limit authenticated queries to entries the user can view, and nested entries to those within them
         if (GqlHelper::getSchemaUser() && $query instanceof EntryQuery && ! $nested) {
-            $query->editable();
+            $sectionIds = self::sectionIds(GqlHelper::extractAllowedEntitiesFromSchema('read'));
+
+            if ($sectionIds === []) {
+                return ElementCollection::empty();
+            }
+
+            $viewableIds = EntryElement::find()
+                ->sectionId($sectionIds)
+                ->editable()
+                ->site('*')
+                ->status(null)
+                ->drafts(null)
+                ->provisionalDrafts(null)
+                ->revisions(null)
+                ->trashed(null)
+                ->toBase()
+                ->cloneWithout(['columns', 'orders', 'limit', 'offset'])
+                ->cloneWithoutBindings(['select', 'order'])
+                ->select('elements.id');
+
+            $query->where(fn (Builder $query) => $query
+                ->whereIn('elements.id', $viewableIds)
+                ->orWhere(fn (Builder $query) => $query
+                    ->whereNotNull('entries.fieldId')
+                    ->whereExists(ElementHelper::publicOwnerQuery(
+                        'elements.id',
+                        GqlHelper::canQueryDrafts(),
+                        GqlHelper::canQueryRevisions(),
+                        GqlHelper::canQueryInactiveElements(),
+                        sectionIds: $sectionIds,
+                        ownerIds: $viewableIds,
+                    ))));
         }
 
         return $query;

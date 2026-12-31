@@ -1191,7 +1191,7 @@ class ElementHelper
      * owner that is public: not trashed, not a draft or revision unless allowed, and unless inactive owners are
      * allowed, enabled, not archived, enabled in the queried site and (for entries) live. An owner that's nested
      * itself needs a public owner too. If `$sectionIds` is set, the outermost owner must be an entry in one of those
-     * sections.
+     * sections, and if `$ownerIds` is set, it must be one of the elements that query selects.
      *
      * The query refers to the element query's `elements_sites.siteId` column.
      *
@@ -1200,6 +1200,7 @@ class ElementHelper
      * @param  bool  $allowRevisions  Whether owners may be revisions
      * @param  bool  $allowInactive  Whether owners may be disabled, archived, pending or expired
      * @param  list<int>|null  $sectionIds  The sections the outermost owner must be an entry in, if any
+     * @param  Builder|null  $ownerIds  A query selecting the IDs the outermost owner must be among, if any
      *
      * @internal
      */
@@ -1210,6 +1211,7 @@ class ElementHelper
         bool $allowInactive,
         int $depth = 1,
         ?array $sectionIds = null,
+        ?Builder $ownerIds = null,
     ): Builder {
         $ownership = "public_owners_$depth";
         $owners = "public_owner_elements_$depth";
@@ -1261,12 +1263,13 @@ class ElementHelper
                     ->selectRaw('1')
                     ->whereColumn("public_owner_section_entries_$depth.id", "$owners.id")
                     ->whereIn("public_owner_section_entries_$depth.sectionId", $sectionIds),
-            ));
+            ))
+            ->when($ownerIds !== null, fn (Builder $query) => $query->whereIn("$owners.id", $ownerIds));
 
         if ($depth < self::PUBLIC_OWNER_MAX_DEPTH) {
             $query->where(fn (Builder $query) => $query
                 ->where($outermostOwner)
-                ->orWhereExists(self::publicOwnerQuery("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1, $sectionIds)));
+                ->orWhereExists(self::publicOwnerQuery("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1, $sectionIds, $ownerIds)));
         } else {
             $query->where($outermostOwner);
         }
