@@ -27,8 +27,6 @@ return new class extends Migration
         'CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd',
     ];
 
-    public function up(): void {}
-
     public function down(): void
     {
         foreach (DB::table(Table::FIELDLAYOUTS)->whereNotNull('config')->lazyById() as $layout) {
@@ -66,7 +64,7 @@ return new class extends Migration
         }
 
         if ($key === 'elements' && array_is_list($config)) {
-            return array_values(array_filter($config, fn ($element) => ! in_array($this->type($element), self::TYPES, true)));
+            return array_values(array_filter($config, fn ($element): bool => ! in_array($this->type($element), self::TYPES, true)));
         }
 
         if (isset($config[ProjectConfig::ASSOC_KEY])) {

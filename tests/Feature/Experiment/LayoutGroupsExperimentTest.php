@@ -5,9 +5,13 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Experiment\Experiments;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\FieldLayout\FieldLayoutElement;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Json;
@@ -18,7 +22,7 @@ it('only offers layout groups, and only groups their fields, while it’s instal
     $experiments = app(Experiments::class);
     $offered = fn (): bool => array_any(
         FieldLayout::make(Entry::class)->getAvailableUiElements(),
-        fn ($element) => $element instanceof LayoutGroup,
+        fn (FieldLayoutElement $element): bool => $element instanceof LayoutGroup,
     );
     $group = LayoutGroup::make('Dates');
     $group->uid = 'group';
@@ -39,9 +43,9 @@ it('only offers layout groups, and only groups their fields, while it’s instal
 });
 
 it('takes layout groups out of every field layout when it’s uninstalled, leaving their fields where they were', function () {
-    $group = ['type' => 'CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup', 'uid' => 'group'];
-    $end = ['type' => 'CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd', 'uid' => 'end'];
-    $field = fn (string $uid): array => ['type' => 'CraftCms\Cms\FieldLayout\LayoutElements\CustomField', 'uid' => $uid];
+    $group = ['type' => LayoutGroup::class, 'uid' => 'group'];
+    $end = ['type' => LayoutGroupEnd::class, 'uid' => 'end'];
+    $field = fn (string $uid): array => ['type' => CustomField::class, 'uid' => $uid];
     $grouped = [$field('a'), $group, $field('b'), $field('c'), $end, $field('d')];
     $ungrouped = [$field('a'), $field('b'), $field('c'), $field('d')];
     $plain = [$field('e'), $field('f')];
@@ -56,7 +60,7 @@ it('takes layout groups out of every field layout when it’s uninstalled, leavi
         ]);
         // Content Block fields keep their layout in their settings, which are packed
         $projectConfig->set('fields.test-block', [
-            'type' => 'CraftCms\Cms\Field\ContentBlock',
+            'type' => ContentBlock::class,
             'settings' => ProjectConfigHelper::packAssociativeArrays([
                 'fieldLayouts' => ['block-layout' => ['tabs' => [['name' => 'Content', 'uid' => 'tab-3', 'elements' => $grouped]]]],
             ]),
