@@ -1992,8 +1992,11 @@ class Elements extends Component
         $mainClone->setDirtyFields($dirtyFields, false);
 
         // Check authorization?
-        if ($checkAuthorization && (!$this->canDuplicate($mainClone) || !$this->canSave($mainClone))) {
-            throw new ForbiddenHttpException('User not authorized to duplicate this element.');
+        if ($checkAuthorization) {
+            $canDuplicate = $asUnpublishedDraft ? $this->canDuplicateAsDraft($mainClone) : $this->canDuplicate($mainClone);
+            if (!$canDuplicate || !$this->canSave($mainClone)) {
+                throw new ForbiddenHttpException('User not authorized to duplicate this element.');
+            }
         }
 
         // If we are duplicating a draft as another draft, create a new draft row

@@ -1775,11 +1775,20 @@ JS, [
                         }
                     }
 
+                    // Keep drafts as drafts, unless they’re getting an owner, whose nested elements shouldn’t be drafts themselves.
+                    // This excludes provisional drafts, because duplicateElement() would delete the original.
+                    $asUnpublishedDraft = (
+                        $element->getIsDraft() &&
+                        !$element->isProvisionalDraft &&
+                        !isset($safeNewAttributes['ownerId'])
+                    );
+
                     try {
                         $newElement = $elementsService->duplicateElement(
                             $element,
                             $safeNewAttributes + $element::baseBulkDuplicateAttributes(),
                             false,
+                            asUnpublishedDraft: $asUnpublishedDraft,
                             checkAuthorization: true,
                         );
                     } catch (InvalidElementException $e) {
