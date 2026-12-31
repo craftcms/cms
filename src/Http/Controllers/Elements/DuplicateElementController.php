@@ -142,6 +142,10 @@ readonly class DuplicateElementController
                         $element,
                         $safeNewAttributes + $element::baseBulkDuplicateAttributes(),
                         false,
+                        // Copies of drafts should be drafts too, unless they're pasted into a nested element field,
+                        // where the owner decides whether they're published. Provisional drafts are left out,
+                        // because duplicating one as an unpublished draft deletes it.
+                        asUnpublishedDraft: $element->getIsDraft() && ! $element->isProvisionalDraft && ! isset($safeNewAttributes['ownerId']),
                         checkAuthorization: true,
                     );
 
