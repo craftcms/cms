@@ -1541,10 +1541,9 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     /**
      * Returns the lowest ID of the selectable elements whose attribute matches each value, keyed by lowercased value.
      *
-     * Elements are queried much as the field’s element selector lists them: from the field’s configured sources, with
-     * its selection condition and criteria, in its target site, as canonical elements and unpublished drafts. Rules
-     * on the current user, in the selection condition and the sources’ own conditions, are treated as met (see
-     * `ElementConditionGroup::withCurrentUserRulesMet()`), for the reason `importSourceKeys()` gives.
+     * Elements are queried as the field’s element selector lists them: from the field’s input sources, with its
+     * selection condition and criteria, in its target site, as canonical elements and unpublished drafts.
+     * Rules on the current user count as met, for the reason `importSourceKeys()` gives.
      *
      * @param  list<string>  $values
      * @return array<string, int>
@@ -1587,7 +1586,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 ? $query->whereParam('elements.uid', $param, caseInsensitive: true)
                 : $query->{$attribute}($param);
 
-            // the conditions are applied when the query runs
+            // conditions apply when the query runs
             $elements = ElementConditionGroup::withCurrentUserRulesMet(fn () => $query
                 ->reorder()
                 ->orderBy('elements.id')

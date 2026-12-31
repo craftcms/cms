@@ -55,7 +55,7 @@ Choose **Use template** to build a value from several columns with an [object te
 
 Matrix, Addresses, and other fields that hold nested content show a **Map field** button instead, which opens the same table for the nested content. Nested content can go as deep as your field layouts do. Each nested mapping has a **Keep existing nested elements missing from the imported data** option; without it, nested elements that aren’t in the incoming data are removed.
 
-Relation fields can match related elements by something other than their ID, such as an entry’s slug or a user’s email, with the field’s **Match related elements by** setting. Values that don’t match anything are skipped and logged. Related elements are looked up in all of the field’s sources, and the field’s selection condition and custom sources’ conditions apply except for rules about the current user, such as **Viewable**, since imports usually run without one.
+Relation fields can match related elements by something other than their ID, such as an entry’s slug or a user’s email, with the field’s **Match related elements by** setting. Values that don’t match anything are skipped and logged. Rules about the current user, such as **Viewable**, are ignored, since imports usually run without one.
 
 ### Matching Existing Content
 

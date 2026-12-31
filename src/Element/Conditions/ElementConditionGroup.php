@@ -26,10 +26,7 @@ class ElementConditionGroup extends BaseConditionGroup
     private static bool $currentUserRulesMet = false;
 
     /**
-     * Calls the callback with every rule that implements `CurrentUserConditionRuleInterface` treated as met, in queries
-     * it runs and elements it matches, and returns what the callback returns.
-     *
-     * Imports use this when looking up related elements, as they usually run without a user.
+     * Runs the callback with `CurrentUserConditionRuleInterface` rules treated as met.
      *
      * @template T
      *
@@ -55,7 +52,7 @@ class ElementConditionGroup extends BaseConditionGroup
         foreach ($this->getRules() as $rule) {
             $query->{$method}(function (Builder $query) use ($elementQuery, $rule): void {
                 if (self::$currentUserRulesMet && $rule instanceof CurrentUserConditionRuleInterface) {
-                    // a met rule must still count in an `or` group, so it can't just be left out
+                    // keep the rule, so an `or` group still matches
                     $query->whereRaw('1 = 1');
 
                     return;
