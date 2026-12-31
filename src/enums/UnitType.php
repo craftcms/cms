@@ -103,6 +103,24 @@ enum UnitType : string
             $decimals = max(0, min($decimals, self::MAX_DECIMALS));
         }
 
+        // MessageFormatter reads numbers as floats, so integers too large for one to hold exactly are formatted with
+        // NumberFormatter, in place of a stand-in with the same last digits, which has the same plural form
+        if (is_int($number) && ($number > 2 ** 53 || $number < -(2 ** 53)) && self::formatter($unit, 'unit-width-short') !== null) {
+            $standIn = ($number < 0 ? -1 : 1) * (abs($number % 1000000) + 1000000);
+            $digits = new NumberFormatter(Craft::$app->getFormattingLocale()->id, NumberFormatter::DECIMAL);
+
+            if ($decimals !== null) {
+                $digits->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, $decimals);
+                $digits->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, $decimals);
+            }
+
+            return str_replace(
+                (string)$digits->format($standIn, NumberFormatter::TYPE_INT64),
+                (string)$digits->format($number, NumberFormatter::TYPE_INT64),
+                self::format($standIn, $unit, $decimals),
+            );
+        }
+
         $precision = match (true) {
             $decimals === null => ' precision-unlimited',
             $decimals === 0 => ' precision-integer',

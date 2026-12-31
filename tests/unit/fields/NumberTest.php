@@ -211,6 +211,9 @@ class NumberTest extends TestCase
             self::assertSame('2 hr', (new NumberData(2, 'hour'))->format());
             self::assertSame('Hour', UnitType::unitName('hour'));
             self::assertSame(UnitType::Duration, (new NumberData(2, 'hour'))->getUnitType());
+            // Integers too large for a float to hold exactly aren’t rounded
+            self::assertSame('9,007,199,254,740,993 m', (new NumberData(9007199254740993, 'meter'))->format());
+            self::assertSame('-9,223,372,036,854,775,807.0 m', (new NumberData(-9223372036854775807, 'meter'))->format(1));
         });
     }
 
