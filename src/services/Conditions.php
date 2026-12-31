@@ -84,7 +84,7 @@ class Conditions extends Component
      *
      * @param array|string $config The signed condition config, or an unsigned condition class or configuration array
      * @throws InvalidArgumentException if the condition is invalid, or an unsigned config has element IDs set to a template
-     * @since 5.12.7
+     * @since 5.12.8
      */
     public function createConditionFromRequest(array|string $config): ConditionInterface
     {
@@ -116,7 +116,7 @@ class Conditions extends Component
      * Twig template or environment variable, which would be evaluated.
      *
      * @throws InvalidArgumentException if an element select rule has its element IDs set to a template
-     * @since 5.12.7
+     * @since 5.12.8
      */
     public function requireNoElementIdTemplates(ConditionInterface $condition): void
     {

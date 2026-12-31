@@ -1336,6 +1336,11 @@ class ElementHelper
      * owner doesn't make it public. Nested elements whose primary owner isn't known (ones that aren't entries,
      * content blocks or addresses) may have any owner.
      *
+     * Only the nested element's primary owner counts as an owner, along with drafts and revisions of it (or of its
+     * canonical element), which share its nested elements. Other owners don't, so adding a nested element to another
+     * owner doesn't make it public. Nested elements whose primary owner isn't known (ones that aren't entries,
+     * content blocks or addresses) may have any owner.
+     *
      * The condition refers to the element query's `elements_sites.siteId` column, so add it with `andWhere()`.
      *
      * @param string $elementIdColumn The column with the nested element's ID
