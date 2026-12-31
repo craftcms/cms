@@ -647,8 +647,12 @@ body:not(.dragging) .fld-element {
   gap: var(--c-spacing-xs);
 }
 
+/* Centered on the label's first line. The glyph is centered in the box with
+   flex, since as inline content it would sit on the baseline, below center. */
 .fld-element-icon {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   align-self: start;
   position: relative;
   inset-block-start: calc((1lh - 1em) / 2);

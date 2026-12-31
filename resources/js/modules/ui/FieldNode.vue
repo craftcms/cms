@@ -197,7 +197,9 @@
    * value it can take.
    */
   const actions = computed(() => {
-    const children = resolvedNode.value.children ?? [];
+    const children = (resolvedNode.value.children ?? []).filter(
+      (child) => child.component !== 'craft:action'
+    );
 
     return children.flatMap((child) => {
       if (child.component !== 'craft:action-menu') {
@@ -241,6 +243,13 @@
         : [{...child, props: {...child.props, items: filtered}}];
     });
   });
+
+  /** Controls in the field's heading, such as a “Hide” checkbox, which sit at its end. */
+  const endActions = computed(() =>
+    (resolvedNode.value.children ?? []).filter(
+      (child) => child.component === 'craft:action'
+    )
+  );
 
   // A nested UI's fields stay in its control, even when they share layout UIDs
   // with the form's own fields.
@@ -659,6 +668,18 @@
       <UiNodeList
         layout="none"
         :nodes="actions"
+        :values="values"
+        :errors="errors"
+        :touched-paths="touchedPaths"
+        :scope="scope"
+        :refreshable="props.refreshable"
+        @change="onChange"
+      />
+    </div>
+    <div v-if="endActions.length" slot="end-actions">
+      <UiNodeList
+        layout="none"
+        :nodes="endActions"
         :values="values"
         :errors="errors"
         :touched-paths="touchedPaths"

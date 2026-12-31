@@ -57,13 +57,17 @@ class Field implements FieldGridItem
             (bool) ($node->props['required'] ?? false),
         );
 
-        $actions = $node->children ?? [];
+        // Controls, such as a “Hide” checkbox, sit at the end of the heading.
+        $children = $node->children ?? [];
+        $actions = array_values(array_filter($children, fn (NodePayload $child): bool => $child->component !== 'craft:action'));
+        $endActions = array_values(array_filter($children, fn (NodePayload $child): bool => $child->component === 'craft:action'));
 
         return self::fieldComponent($node->props)
             // Derived from the control's path, the same path the input's
             // name comes from. The input sits inside on `{$id}-input`.
             ->id($id)
             ->actions($actions === [] ? null : new HtmlString($renderer->renderNodes($actions, $payload)))
+            ->endActions($endActions === [] ? null : new HtmlString($renderer->renderNodes($endActions, $payload)))
             ->fieldset((bool) ($node->props['fieldset'] ?? false))
             ->readOnly($control->mode === ControlMode::ReadOnly)
             ->disabled($control->mode === ControlMode::Disabled)
@@ -116,8 +120,9 @@ class Field implements FieldGridItem
     }
 
     /**
-     * Nodes rendered into the field heading's `actions` slot — hide-label
-     * toggles, copy-value buttons, field settings menus.
+     * Nodes rendered in the field heading: copy-value buttons and field
+     * settings menus beside the label, and [[Action]] controls, such as
+     * hide-label toggles, at the end of the heading.
      */
     public function actions(Node ...$actions): static
     {
