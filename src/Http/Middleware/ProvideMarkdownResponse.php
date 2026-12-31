@@ -211,7 +211,7 @@ readonly class ProvideMarkdownResponse
 
         if ($signals !== []) {
             $response->headers->set('Content-Signal', collect($signals)
-                ->map(fn (string $value, string $key) => "$key=$value")
+                ->map(fn (string $value, string $key): string => "$key=$value")
                 ->implode(', '));
         }
 
