@@ -210,6 +210,9 @@ When the field [shows a unit](#units), post the number as `value` and the unit a
 <input
   type="number"
   name="fields[myFieldHandle][value]"
+  min="{{ field.min }}"
+  max="{{ field.max }}"
+  step="{{ field.step }}"
   value="{{ value.value ?? value }}">
 
 <select name="fields[myFieldHandle][unit]">
