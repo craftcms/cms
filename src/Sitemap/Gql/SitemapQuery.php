@@ -59,12 +59,13 @@ class SitemapQuery extends Query
     private static function xml(string $file, ?string $siteHandle): ?string
     {
         $site = $siteHandle !== null ? Sites::getSiteByHandle($siteHandle) : Sites::getCurrentSite();
-        $allowed = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
+        $allowed = array_map(fn (Site $site): int => (int) $site->id, GqlHelper::getAllowedSites());
 
         if ($site === null || ! in_array($site->id, $allowed, true)) {
             return null;
         }
 
-        return app(Sitemaps::class)->xml($site, $file, request());
+        // Limit the index and its files to the schema's sites, so `file` can't name another site on the same host
+        return app(Sitemaps::class)->xml($site, $file, request(), $allowed);
     }
 }

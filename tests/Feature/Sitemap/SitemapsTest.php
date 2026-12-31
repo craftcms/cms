@@ -632,7 +632,9 @@ it('rejects a sitemap condition for another element type', function () {
 
 it('returns sitemaps through the sitemap GraphQL query in headless mode, to schemas that can query them', function () {
     Cms::config()->headlessMode = true;
-    $section = sitemapSection();
+    $fr = Site::factory()->create(['handle' => 'fr', 'baseUrl' => 'https://localhost/fr/', 'enabled' => true, 'groupId' => Sites::getPrimarySite()->groupId, 'hasUrls' => true, 'language' => 'fr-FR']);
+    Sites::refreshSites();
+    $section = sitemapSection([$fr]);
     $entry = sitemapEntry($section, 'post');
     $site = Sites::getPrimarySite();
     $gql = app(Gql::class);
@@ -642,6 +644,7 @@ it('returns sitemaps through the sitemap GraphQL query in headless mode, to sche
     $index = $query($schema, 'sitemap.xml')['data']['sitemap'];
     $page = $query($schema, "sitemap-defaultSite-entries-$section->handle-1.xml")['data']['sitemap'];
     $missing = $query($schema, 'sitemap-defaultSite-entries-noSuchSection-1.xml')['data']['sitemap'];
+    $otherSite = $query($schema, "sitemap-fr-entries-$section->handle-1.xml")['data']['sitemap'];
     $gql->flushCaches();
     $withoutPermission = $gql->executeQuery(new GqlSchema(['scope' => ["sites.$site->uid:read"]]), '{ sitemap }');
 
@@ -649,6 +652,7 @@ it('returns sitemaps through the sitemap GraphQL query in headless mode, to sche
     expect(sitemapLocs($index))->toBe(["https://localhost/sitemap-defaultSite-entries-$section->handle-1.xml"])
         ->and(sitemapLocs($page))->toBe([$entry->getUrl()])
         ->and($missing)->toBeNull()
+        ->and($otherSite)->toBeNull()
         ->and($withoutPermission['data'] ?? [])->not->toHaveKey('sitemap');
 });
 
