@@ -221,7 +221,7 @@ it('copies the alt text to new sites when a volume is switched to save assets to
     VolumeModel::whereKey($volume->id)->update(['propagationMethod' => PropagationMethod::All->value]);
     app(Volumes::class)->reset();
     Elements::resaveElements(Asset::find()->id($asset->id)->siteId($this->primarySite->id)->status(null));
-    expect(assetPropagationAltTexts($asset->id))->toBe(array_fill_keys(Sites::getAllSiteIds()->all(), 'Alt text'));
+    expect(assetPropagationAltTexts($asset->id))->toBe(array_fill_keys(Sites::getAllSiteIds()->sort()->values()->all(), 'Alt text'));
 
     $site = Site::factory()->create(['handle' => 'third', 'name' => 'Third Site']);
     Sites::refreshSites();
