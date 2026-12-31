@@ -189,4 +189,24 @@ it('saves a layout group’s elements, then its end, after it as they move', () 
   expect(uids(two)).toEqual(['c', 'group', 'b', 'end']);
   expect(group.tab).toBe(two);
   expect(b!.tab).toBe(two);
+
+  // Removed, leaving its elements where it was
+  Object.assign(designer, {
+    settings: {},
+    elementDrag: {removeItems: vi.fn()},
+    $uiLibraryElements: [],
+  });
+  two.$addBtn = document.createElement('button');
+  // Garnish's own teardown, which `makeElement()` doesn't set up
+  const baseDestroy = vi
+    .spyOn(Object.getPrototypeOf(Element.prototype), 'destroy')
+    .mockImplementation(() => {});
+  group.destroy();
+  baseDestroy.mockRestore();
+  expect(uids(two)).toEqual(['c', 'b']);
+  expect(
+    Array.from(two.$tabContent.children).map(
+      (el) => (el as HTMLElement).dataset.uid
+    )
+  ).toEqual(['c', 'b']);
 });

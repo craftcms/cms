@@ -121,6 +121,14 @@ export class Element extends Base {
     this.$body.className = 'fld-group__body';
     this.$body.dataset.empty = t('Drag fields here');
 
+    // Named by its label, so screen readers say which group a field is in.
+    const $label = $head.querySelector('.fld-element-label h4');
+    if ($label) {
+      $label.id ||= `fld-group-label-${this.uid}`;
+      this.$container.setAttribute('role', 'group');
+      this.$container.setAttribute('aria-labelledby', $label.id);
+    }
+
     this.$container.classList.add('fld-group');
     this.$container.append($head, this.$body);
 
@@ -625,7 +633,8 @@ export class Element extends Base {
       }
     }
 
-    // A layout group's elements stay in the layout, where the group was.
+    // A layout group's elements stay in the layout, where the group was. The
+    // config already has them there, between the group and its end.
     const children = this.childElements;
     if (children.length) {
       this.$container.before(...children.map((child) => child.$container));
@@ -637,10 +646,6 @@ export class Element extends Base {
       );
       return config;
     });
-
-    if (children.length) {
-      this.tab.syncElementOrder();
-    }
 
     // Set focus to the closest element's first focusable element
     const $focusElement = firstFocusableInSiblings(this.$container);
