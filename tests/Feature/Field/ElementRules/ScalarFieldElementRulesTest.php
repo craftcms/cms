@@ -174,6 +174,22 @@ test('Number fields only accept units removed from their settings on values that
     'a removed unit on a new value' => [true, ['value' => 8, 'unit' => 'mile'], false],
 ]);
 
+test('Number fields reject submitted units that aren’t of their unit type, but read stored ones in the default unit', function (string $unit) {
+    $result = EntryModel::factory()
+        ->withField('distance', Number::class, ['showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer']])
+        ->createElementWithFields(save: false);
+    $element = $result->element;
+
+    $element->setFieldValueFromRequest('distance', ['value' => '5', 'unit' => $unit]);
+    $element->validate();
+
+    expect($element->errors()->get('distance'))->toBe(['Distance unit is invalid.'])
+        ->and($element->getFieldLayout()->getFieldByHandle('distance')->normalizeValue(['value' => 5, 'unit' => $unit], null))->toEqual(new NumberData(5, 'kilometer'));
+})->with([
+    'another type’s unit' => ['pound'],
+    'an unknown unit' => ['parsec'],
+]);
+
 test('archived elements keep a unit removed from the settings', function (bool $unarchive) {
     $result = EntryModel::factory()
         ->withField('distance', Number::class, ['showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer', 'mile']], value: new NumberData(5, 'mile'))
