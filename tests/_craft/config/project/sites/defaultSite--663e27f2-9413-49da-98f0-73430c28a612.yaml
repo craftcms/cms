@@ -1,0 +1,9 @@
+baseUrl: 'https://test.craftcms.test/'
+enabled: true
+handle: defaultSite
+hasUrls: true
+language: en-US
+name: 'Craft test site'
+primary: true
+siteGroup: 4b66a132-f56a-4763-84d9-7daf6af9918a # Craft test site
+sortOrder: 1

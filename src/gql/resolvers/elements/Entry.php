@@ -9,6 +9,7 @@
 namespace craft\gql\resolvers\elements;
 
 use Craft;
+use craft\db\QueryAbortedException;
 use craft\elements\db\ElementQuery;
 use craft\elements\db\EntryQuery;
 use craft\elements\ElementCollection;
@@ -116,9 +117,43 @@ class Entry extends ElementResolver
 
         static::applyArguments($query, $arguments);
 
-        // Limit authenticated queries to entries the user can view
+        // Limit authenticated queries to entries the user can view, and nested entries to those within them
         if (GqlHelper::getSchemaUser() && $query instanceof EntryQuery && !$nested) {
-            $query->editable();
+            $sectionIds = self::sectionIds(GqlHelper::extractAllowedEntitiesFromSchema('read'));
+            if ($sectionIds === []) {
+                return ElementCollection::empty();
+            }
+
+            try {
+                $viewableIds = EntryElement::find()
+                    ->sectionId($sectionIds)
+                    ->editable()
+                    ->site('*')
+                    ->status(null)
+                    ->drafts(null)
+                    ->provisionalDrafts(null)
+                    ->revisions(null)
+                    ->trashed(null)
+                    ->prepareSubquery()
+                    ->select(['elements.id'])
+                    ->orderBy(null)
+                    ->limit(null)
+                    ->offset(null);
+            } catch (QueryAbortedException) {
+                return ElementCollection::empty();
+            }
+
+            $query->andWhere(['or',
+                ['in', 'elements.id', $viewableIds],
+                ['and', ['not', ['entries.fieldId' => null]], ElementHelper::publicOwnerCondition(
+                    'elements.id',
+                    GqlHelper::canQueryDrafts(),
+                    GqlHelper::canQueryRevisions(),
+                    GqlHelper::canQueryInactiveElements(),
+                    sectionIds: $sectionIds,
+                    ownerIds: $viewableIds,
+                )],
+            ]);
         }
 
         return $query;

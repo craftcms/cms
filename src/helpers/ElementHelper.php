@@ -1328,7 +1328,8 @@ class ElementHelper
      * Returns an element query condition that the nested element in `$elementIdColumn` has at least one owner that
      * is public: not trashed, not a draft or revision unless allowed, and unless inactive owners are allowed,
      * enabled, not archived, enabled in the queried site and (for entries) live. An owner that's nested itself
-     * needs a public owner too. If `$sectionIds` is set, the outermost owner must be an entry in one of those sections.
+     * needs a public owner too. If `$sectionIds` is set, the outermost owner must be an entry in one of those sections,
+     * and if `$ownerIds` is set, it must be one of the elements that query selects.
      *
      * The condition refers to the element query's `elements_sites.siteId` column, so add it with `andWhere()`.
      *
@@ -1337,6 +1338,7 @@ class ElementHelper
      * @param bool $allowRevisions Whether owners may be revisions
      * @param bool $allowInactive Whether owners may be disabled, archived, pending or expired
      * @param int[]|null $sectionIds The sections the outermost owner must be an entry in, if any
+     * @param Query|null $ownerIds A query selecting the IDs the outermost owner must be among, if any
      * @return array{string, Query}
      * @internal
      */
@@ -1347,6 +1349,7 @@ class ElementHelper
         bool $allowInactive,
         int $depth = 1,
         ?array $sectionIds = null,
+        ?Query $ownerIds = null,
     ): array {
         $ownership = "public_owners_$depth";
         $owners = "public_owner_elements_$depth";
@@ -1406,8 +1409,12 @@ class ElementHelper
             ]];
         }
 
+        if ($ownerIds !== null) {
+            $outermostOwner = ['and', $outermostOwner, ['in', "$owners.id", $ownerIds]];
+        }
+
         $query->andWhere($depth < self::PUBLIC_OWNER_MAX_DEPTH
-            ? ['or', $outermostOwner, self::publicOwnerCondition("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1, $sectionIds)]
+            ? ['or', $outermostOwner, self::publicOwnerCondition("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1, $sectionIds, $ownerIds)]
             : $outermostOwner);
 
         return ['exists', $query];

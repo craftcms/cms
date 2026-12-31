@@ -13,6 +13,8 @@ use craft\behaviors\DraftBehavior;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\fields\Matrix;
+use craft\gql\resolvers\elements\Entry as EntryResolver;
 use craft\helpers\Gql;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
@@ -137,6 +139,56 @@ class AuthenticatedSchemaTest extends TestCase
         $titles = array_column($result['data']['entries'], 'title');
         sort($titles);
         self::assertSame(['Mine', 'Pending 1', 'Pending 2', 'With URL 1', 'With URL 2'], $titles);
+    }
+
+    /**
+     * Nested entries follow their outermost owners’ permissions, including when a field queries them by ID, as a
+     * CKEditor field’s `entries` does.
+     */
+    public function testNestedEntriesFollowTheirOwnersPermissions(): void
+    {
+        $elements = Craft::$app->getElements();
+        $field = new Matrix([
+            'name' => 'Nested',
+            'handle' => 'nested' . StringHelper::randomString(6),
+            'entryTypes' => [Craft::$app->getEntries()->getEntryTypeById(1000)],
+        ]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+
+        $otherUser = new User([
+            'username' => 'gql-' . StringHelper::randomString(6),
+            'email' => 'gql-' . StringHelper::randomString(6) . '@example.com',
+            'active' => true,
+        ]);
+        $elements->saveElement($otherUser, false);
+
+        $owners = ['Mine' => $this->ownEntry];
+        foreach (['Peer' => 1003, 'Peer in own-only section' => 1000, 'Hidden' => 1004] as $title => $sectionId) {
+            $owners[$title] = new Entry(['sectionId' => $sectionId, 'typeId' => 1000, 'title' => $title]);
+            $owners[$title]->setAuthorIds([$otherUser->id]);
+            $elements->saveElement($owners[$title], false);
+        }
+
+        $nestedIds = [];
+        foreach ($owners as $title => $owner) {
+            $nested = new Entry(['fieldId' => $field->id, 'ownerId' => $owner->id, 'typeId' => 1000, 'title' => "In $title"]);
+            $elements->saveElement($nested, false);
+            $nestedIds[] = $nested->id;
+        }
+
+        $schema = Craft::$app->getGql()->getSchemaForUser($this->user);
+        $expected = ['In Mine', 'In Peer'];
+
+        Craft::$app->getGql()->setActiveSchema($schema);
+        $query = EntryResolver::prepareQuery((object)['entries' => Entry::find()->id($nestedIds)->status(null)], [], 'entries');
+        $titles = $query->select(['title'])->column();
+        sort($titles);
+        self::assertSame($expected, $titles);
+
+        $result = $this->execute($schema, '{ entries(id: [' . implode(', ', $nestedIds) . ']) { title } }');
+        $titles = array_column($result['data']['entries'], 'title');
+        sort($titles);
+        self::assertSame($expected, $titles);
     }
 
     public function testParseRefsOnlyResolvesElementsTheUserCanView(): void
