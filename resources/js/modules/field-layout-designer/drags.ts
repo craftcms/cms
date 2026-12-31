@@ -134,10 +134,19 @@ export class BaseDrag extends Drag {
         continue;
       }
 
+      // Skip the elements in a dragged layout group, which go with it.
+      if (!item.isConnected) {
+        midpointData.delete(item);
+        continue;
+      }
+
       // In page coordinates, like the pointer's, relative to the scroll
       // container's pointer-down scroll position. (getOffset() would add the
       // container's whole scroll offset, which the pointer doesn't have.)
-      const rect = item.getBoundingClientRect();
+      // A layout group by its header, so the elements in its box are closer.
+      const rect = (
+        item.querySelector(':scope > .fld-group__head') ?? item
+      ).getBoundingClientRect();
       midpointData.set(item, {
         left: rect.left + window.scrollX + this.scrollDeltaX + rect.width / 2,
         top: rect.top + window.scrollY + this.scrollDeltaY + rect.height / 2,
@@ -577,7 +586,36 @@ export class ElementDrag extends BaseDrag {
       $caboose.push($div);
     }
 
+    // The end of each layout group's box, unless what's dragged would end it
+    if (!hasAttr(this.$draggee[0]!, 'data-ends-group')) {
+      for (const $body of this.designer.$tabContainer.querySelectorAll(
+        '.fld-group__body'
+      )) {
+        const $div = document.createElement('div');
+        $div.className = 'fld-group__caboose';
+        $body.appendChild($div);
+        $caboose.push($div);
+      }
+    }
+
     return $caboose;
+  }
+
+  /** Keeps headings, horizontal rules, and layout groups out of layout groups. */
+  override checkForNewClosestItem(): void {
+    super.checkForNewClosestItem();
+
+    const $group = this.$insertion?.parentElement?.closest('.fld-group');
+    if ($group && hasAttr(this.$draggee[0]!, 'data-ends-group')) {
+      // Before or after the group, whichever half of it the pointer is over
+      const rect = $group.getBoundingClientRect();
+      if (this.mouseY! - window.scrollY > rect.top + rect.height / 2) {
+        $group.after(this.$insertion!);
+      } else {
+        $group.before(this.$insertion!);
+      }
+      this.setMidpoints();
+    }
   }
 
   /**
@@ -654,19 +692,7 @@ export class ElementDrag extends BaseDrag {
 
         // New tab?
         if (tab !== this.originalTab) {
-          const config = element.config;
-
-          this.originalTab.updateConfig((config: any) => {
-            const index = element.index;
-            if (index === -1) {
-              return false;
-            }
-            config.elements.splice(index, 1);
-            return config;
-          });
-
-          element.tab = tab;
-          element.config = config;
+          element.moveToTab(tab);
         }
       }
 

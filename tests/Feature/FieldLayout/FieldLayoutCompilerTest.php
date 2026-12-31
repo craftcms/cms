@@ -19,7 +19,8 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
-use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupMarker;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd;
 use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
 use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Tip;
@@ -278,7 +279,7 @@ it('renders a collapsible section open when a field in it has an error', functio
 
 it('puts what follows a layout group into it, inside the section it comes under', function () {
     $tip = fn (string $uid) => new Tip(['uid' => $uid, 'tip' => $uid]);
-    $group = fn (string $uid, array $config = []) => new LayoutGroupMarker(['uid' => $uid, ...$config]);
+    $group = fn (string $uid, array $config = []) => new LayoutGroup(['uid' => $uid, ...$config]);
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
             $group('first', ['label' => 'First', 'width' => 50]),
@@ -356,7 +357,7 @@ it('ends a layout group at what would end it, even when that is hidden', functio
     });
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
-            new LayoutGroupMarker(['uid' => 'shown']),
+            new LayoutGroup(['uid' => 'shown']),
             new Tip(['uid' => 'in-shown', 'tip' => 'Tip']),
             new $class(['uid' => 'hidden']),
             new Tip(['uid' => 'after-hidden', 'tip' => 'Tip']),
@@ -365,7 +366,7 @@ it('ends a layout group at what would end it, even when that is hidden', functio
     $children = app(FieldLayoutCompiler::class)->compile($layout)->nodes;
 
     expect(array_column($children, 'uid'))->toBe(['shown', 'after-hidden']);
-})->with([LayoutGroupMarker::class, Heading::class, HorizontalRule::class]);
+})->with([LayoutGroup::class, LayoutGroupEnd::class, Heading::class, HorizontalRule::class]);
 
 it('preserves missing persisted UI providers without submitting their values', function () {
     $missingNodeType = 'Acme\\Forms\\MissingLayoutElement';

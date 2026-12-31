@@ -23,12 +23,12 @@ use Override;
 use function CraftCms\Cms\t;
 
 /**
- * LayoutGroupMarker starts a layout group, which holds the elements after it in a field layout, up to the next layout group,
- * heading, or horizontal rule.
+ * LayoutGroup holds the field layout elements between it and its {@see LayoutGroupEnd}, which authors arrange by dragging
+ * them into its box in the field layout designer.
  *
  * @since 6.0.0
  */
-class LayoutGroupMarker extends BaseUiElement
+class LayoutGroup extends BaseUiElement
 {
     public const string VIEW_MODE_INLINE = 'inline';
 
@@ -108,7 +108,7 @@ class LayoutGroupMarker extends BaseUiElement
 
     protected function selectorLabel(): string
     {
-        return $this->displayLabel() ?: t('Layout Group Marker');
+        return $this->displayLabel() ?: t('Layout Group');
     }
 
     protected function selectorIcon(): ?string
@@ -160,7 +160,7 @@ class LayoutGroupMarker extends BaseUiElement
                     ['label' => t('Inline'), 'value' => self::VIEW_MODE_INLINE],
                 ]))
                 ->value($this->viewMode))
-                ->instructions(t('How everything up to the next layout group, heading, or horizontal rule should be presented.')),
+                ->instructions(t('How the fields in the group should be presented.')),
             Field::make(t('Collapsible'), Choice::make('collapsible')
                 ->options([
                     ['label' => t('No, always open'), 'value' => ''],
@@ -176,7 +176,7 @@ class LayoutGroupMarker extends BaseUiElement
     public function uiNode(FieldLayoutElementContext $context): ?Node
     {
         if (! $this->uid) {
-            throw new InvalidArgumentException('Persisted Layout Group Marker FieldLayout elements require stable UIDs.');
+            throw new InvalidArgumentException('Persisted Layout Group FieldLayout elements require stable UIDs.');
         }
 
         // FieldLayoutCompiler adds what follows to it.

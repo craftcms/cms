@@ -13,7 +13,7 @@ use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
-use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupMarker;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
 use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
 use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Template;
@@ -54,7 +54,7 @@ it('resolves, encodes and renders settings for every layout component', function
 })->with([
     'tab' => fn () => attachedTo(new FieldLayoutTab(['name' => 'Content', 'uid' => 'tab-uid'])),
     'heading' => fn () => attachedTo(new Heading(['heading' => 'Hi', 'uid' => 'heading-uid'])),
-    'layout group marker' => fn () => attachedTo(new LayoutGroupMarker(['label' => 'Hi', 'uid' => 'group-uid'])),
+    'layout group' => fn () => attachedTo(new LayoutGroup(['label' => 'Hi', 'uid' => 'group-uid'])),
     'markdown' => fn () => attachedTo(new Markdown(['content' => '# Hi', 'uid' => 'md-uid'])),
     'tip' => fn () => attachedTo(new Tip(['tip' => 'Careful.', 'uid' => 'tip-uid'])),
     'template' => fn () => attachedTo(new Template(['template' => '_foo', 'uid' => 'tpl-uid'])),
@@ -98,7 +98,7 @@ it('offers layout groups the same view modes as Content Block fields', function 
         ])->all()];
     };
 
-    $marker = attachedTo(new LayoutGroupMarker(['uid' => 'group-uid']));
+    $marker = attachedTo(new LayoutGroup(['uid' => 'group-uid']));
 
     expect($viewModes($marker->settingsUi($context)))
         ->toBe($viewModes((new ContentBlock)->settingsUi($context)));
@@ -200,7 +200,7 @@ it('offers every built-in UI element in the field layout designer', function () 
 
     expect($classes)->toBe([
         Heading::class,
-        LayoutGroupMarker::class,
+        LayoutGroup::class,
         Tip::class,
         Tip::class,
         Markdown::class,

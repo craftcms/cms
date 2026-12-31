@@ -15,7 +15,8 @@ use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
-use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupMarker;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd;
 use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
 use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Missing;
@@ -391,13 +392,26 @@ class FieldLayoutTab extends FieldLayoutComponent
         return $this->add($element);
     }
 
-    /** @param (Closure(LayoutGroupMarker): mixed)|null $configure */
-    public function layoutGroupMarker(string $label = '', ?Closure $configure = null): static
+    /**
+     * Adds a layout group, holding the elements that `$elements` adds to the tab.
+     *
+     * ```php
+     * $tab->layoutGroup('Dates', fn (FieldLayoutTab $tab) => $tab
+     *     ->field('startDate')
+     *     ->field('endDate'));
+     * ```
+     *
+     * @param  Closure(static): mixed  $elements
+     * @param  (Closure(LayoutGroup): mixed)|null  $configure
+     */
+    public function layoutGroup(string $label, Closure $elements, ?Closure $configure = null): static
     {
-        $element = LayoutGroupMarker::make($label);
-        $configure?->__invoke($element);
+        $group = LayoutGroup::make($label);
+        $configure?->__invoke($group);
+        $this->add($group);
+        $elements($this);
 
-        return $this->add($element);
+        return $this->add(LayoutGroupEnd::make());
     }
 
     /** @param (Closure(Tip): mixed)|null $configure */

@@ -12,6 +12,10 @@ use CraftCms\Cms\FieldLayout\FieldLayoutElement;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
+use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\InputNamespace;
@@ -75,7 +79,7 @@ class FieldLayoutDesigner
 
             $layoutElements = [];
 
-            foreach ($tab->getElements() as $layoutElement) {
+            foreach ($this->withLayoutGroupEnds($tab->getElements()) as $layoutElement) {
                 // If this is a custom field, make sure the field still exists
                 if ($layoutElement instanceof CustomField) {
                     try {
@@ -197,6 +201,11 @@ class FieldLayoutDesigner
             }
         }
 
+        // The designer nests a group's elements up to here, then removes it.
+        if ($element instanceof LayoutGroupEnd) {
+            return Html::tag('template', '', ['class' => 'fld-group-end', 'data' => ['uid' => $element->uid]]);
+        }
+
         if ($element instanceof BaseField) {
             $attributes = Arr::merge($attributes, [
                 'data' => [
@@ -224,6 +233,8 @@ class FieldLayoutDesigner
                 'is-multi-instance' => $element->isMultiInstance(),
                 'has-custom-width' => $element->hasCustomWidth(),
                 'has-settings' => $element->hasSettings(),
+                // The designer keeps these out of layout groups, which they would end.
+                'ends-group' => $element instanceof Heading || $element instanceof HorizontalRule || $element instanceof LayoutGroup,
             ],
         ]);
 
@@ -301,6 +312,46 @@ class FieldLayoutDesigner
             'id' => InputNamespace::namespaceId($config['id']),
             'data-payload' => JsonHelper::encode($payload),
         ]);
+    }
+
+    /**
+     * Gives each layout group an end element, so the designer can show which elements it holds.
+     *
+     * A group without one ends where the field layout form ends it: at the next group, heading, or horizontal rule.
+     *
+     * @param  FieldLayoutElement[]  $elements
+     * @return list<FieldLayoutElement>
+     */
+    private function withLayoutGroupEnds(array $elements): array
+    {
+        $result = [];
+        $inGroup = false;
+
+        foreach ($elements as $element) {
+            if ($element instanceof LayoutGroupEnd) {
+                // Drop any that no group needs.
+                if ($inGroup) {
+                    $result[] = $element;
+                    $inGroup = false;
+                }
+
+                continue;
+            }
+
+            if ($inGroup && ($element instanceof LayoutGroup || $element instanceof Heading || $element instanceof HorizontalRule)) {
+                $result[] = LayoutGroupEnd::make();
+                $inGroup = false;
+            }
+
+            $result[] = $element;
+            $inGroup = $inGroup || $element instanceof LayoutGroup;
+        }
+
+        if ($inGroup) {
+            $result[] = LayoutGroupEnd::make();
+        }
+
+        return $result;
     }
 
     /**

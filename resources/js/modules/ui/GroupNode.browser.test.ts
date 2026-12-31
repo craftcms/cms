@@ -235,7 +235,7 @@ it('spaces an open section as a plain heading and its fields', async () => {
   );
 });
 
-/** A group from a field layout's Layout Group Marker element. */
+/** A group from a field layout's Layout Group element. */
 const layoutGroup = (uid: string, props = {}): UiNodePayload => ({
   type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
   component: 'craft:group',
