@@ -33,7 +33,7 @@ class PreviewElementController
             return $element;
         }
 
-        abort_if(is_null($element), 400, 'No element was identified by the request.');
+        abort_if($element === null, 400, 'No element was identified by the request.');
 
         $response = app(EditElementController::class)->setElement($element)();
 

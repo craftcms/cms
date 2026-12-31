@@ -145,7 +145,7 @@ abstract class BatchedJob extends Job
             $total = $this->totalItems();
             $this->setProgress(
                 (int) (($step / $total) * 100),
-                I18N::prep('{step, number} of {total, number}', compact('step', 'total')),
+                I18N::prep('{step, number} of {total, number}', ['step' => $step, 'total' => $total]),
             );
 
             $this->processItem($item);

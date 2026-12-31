@@ -42,7 +42,7 @@ trait EditUserTrait
             ->status(null)
             ->first();
 
-        abort_if(is_null($user), 400, 'No user was identified by the request.');
+        abort_if($user === null, 400, 'No user was identified by the request.');
 
         if (! $user->getIsCurrent()) {
             // Make sure they have permission to view other users
@@ -121,7 +121,7 @@ trait EditUserTrait
 
         $currentPassword = $request->input('currentPassword') ?? $request->input('password');
 
-        if (is_null($currentPassword)) {
+        if ($currentPassword === null) {
             return false;
         }
 

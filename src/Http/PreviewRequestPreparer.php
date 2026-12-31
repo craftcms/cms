@@ -35,9 +35,9 @@ readonly class PreviewRequestPreparer
             ->status(null);
 
         $element = match (true) {
-            ! is_null($tokenData->draftId) => $query->draftId($tokenData->draftId)->one(),
-            ! is_null($tokenData->revisionId) => $query->revisionId($tokenData->revisionId)->one(),
-            ! is_null($tokenData->userId) => $this->userPreviewElement($query, $tokenData),
+            $tokenData->draftId !== null => $query->draftId($tokenData->draftId)->one(),
+            $tokenData->revisionId !== null => $query->revisionId($tokenData->revisionId)->one(),
+            $tokenData->userId !== null => $this->userPreviewElement($query, $tokenData),
             // Tokens without a user, such as from the elements_preview_url MCP tool, show the element as it’s saved
             default => $query->id($tokenData->getCanonicalId())->one(),
         };
@@ -46,7 +46,7 @@ readonly class PreviewRequestPreparer
             return;
         }
 
-        if (! is_null($tokenData->releaseId) && ! is_null($tokenData->userId)) {
+        if ($tokenData->releaseId !== null && $tokenData->userId !== null) {
             $this->setReleasePlaceholders($tokenData->releaseId, $tokenData->userId);
         }
 

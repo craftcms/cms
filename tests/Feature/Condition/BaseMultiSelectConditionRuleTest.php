@@ -95,7 +95,7 @@ describe('modifyQuery', function () {
 
         // Should exclude live entries, so count should differ
         $liveCount = Entry::find()->status('live')->count();
-        expect(count($results))->toBe($allCount - $liveCount);
+        expect($results)->toHaveCount($allCount - $liveCount);
 
         foreach ($results as $result) {
             expect($result->getStatus())->not()->toBe('live');

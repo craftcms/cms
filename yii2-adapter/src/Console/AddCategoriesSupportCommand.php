@@ -15,16 +15,19 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 class AddCategoriesSupportCommand extends Command
 {
     use ConfirmableTrait;
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:add-categories-support
         {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
+    #[Override]
     protected $description = 'Adds support for categories';
 
     public function handle(Migrator $migrator): int

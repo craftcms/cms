@@ -14,6 +14,7 @@ use craft\helpers\Db;
 use craft\services\Config;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\Config as ConfigFacade;
+use Override;
 use yii\base\InvalidConfigException;
 
 /**
@@ -34,6 +35,7 @@ class DbConfig extends BaseConfig
      */
     public const DRIVER_PGSQL = 'pgsql';
 
+    #[Override]
     protected ?string $filename = Config::CATEGORY_DB;
 
     /**

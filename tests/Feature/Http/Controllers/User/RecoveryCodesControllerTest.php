@@ -60,7 +60,7 @@ describe('generate', function () {
         $codes = $response['codes'];
         $uniqueCodes = array_unique($codes);
 
-        expect(count($codes))->toBe(count($uniqueCodes));
+        expect($codes)->toHaveCount(count($uniqueCodes));
     });
 
     it('encrypts recovery codes at rest', function () {

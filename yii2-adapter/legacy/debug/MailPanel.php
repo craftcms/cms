@@ -8,6 +8,7 @@
 
 namespace craft\debug;
 
+use Override;
 use yii\base\Event;
 use yii\mail\BaseMailer;
 use yii\mail\MailEvent;
@@ -21,12 +22,14 @@ use yii\mail\MessageInterface;
  */
 class MailPanel extends \yii\debug\panels\MailPanel
 {
+    #[Override]
     public $mailPath = null;
     private array $_messages = [];
 
     /**
      * @var Module
      */
+    #[Override]
     public $module;
 
     public function init(): void

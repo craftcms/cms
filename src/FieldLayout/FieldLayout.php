@@ -371,7 +371,7 @@ class FieldLayout extends Component
 
         $generatedFields = $this->getGeneratedFields();
 
-        if (empty($generatedFields)) {
+        if ($generatedFields === []) {
             return;
         }
 
@@ -552,7 +552,7 @@ class FieldLayout extends Component
         }
 
         // Point card view and thumbnail references to removed fields at the ones we kept
-        if (! empty($removedUidReplacements)) {
+        if ($removedUidReplacements !== []) {
             if (isset($this->_cardView)) {
                 $this->setCardView(array_values(array_unique(array_map(
                     fn (string $item): string => strtr($item, $removedUidReplacements),

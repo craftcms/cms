@@ -173,7 +173,7 @@ class LegacyMiddleware
             }
         }
 
-        if ($value !== '' || !is_null($request->get($key))) {
+        if ($value !== '' || $request->get($key) !== null) {
             return;
         }
 

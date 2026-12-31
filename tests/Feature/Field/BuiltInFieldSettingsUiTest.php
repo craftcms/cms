@@ -27,6 +27,7 @@ use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\Field\Time;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
@@ -85,7 +86,7 @@ it('lists allowed link types and advanced fields in their saved order, and lets 
     $field = Fields::createField(['type' => $type, ...$config]);
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
-    $controls = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $payload->nodes)))
+    $controls = collect(flattenUiNodes(array_map(fn (NodePayload $node): array => $node->jsonSerialize(), $payload->nodes)))
         ->pluck('control')->filter()->keyBy(fn (array $control): string => implode('.', $control['path']));
     $types = $controls["settings.{$path}types"];
     $advanced = $controls["settings.{$path}advancedFields"];
@@ -113,7 +114,7 @@ it('submits link settings together at the enclosing settings scope', function (s
     $field = Fields::createField($type);
     $context = new UiContext(namespace: 'settings', refreshable: true);
     $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
-    $controls = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $payload->nodes)))
+    $controls = collect(flattenUiNodes(array_map(fn (NodePayload $node): array => $node->jsonSerialize(), $payload->nodes)))
         ->pluck('control')->filter()->keyBy(fn (array $control): string => implode('.', $control['path']));
 
     expect($controls["settings.{$path}types"]['deltaGroup'])->toBe(['settings'])
@@ -135,7 +136,7 @@ it('leaves out the label field setting when the field does not support it', func
     };
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
-    $paths = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $payload->nodes)))
+    $paths = collect(flattenUiNodes(array_map(fn (NodePayload $node): array => $node->jsonSerialize(), $payload->nodes)))
         ->pluck('control')->filter()->map(fn (array $control): string => implode('.', $control['path']));
 
     expect($paths)->toContain('settings.types', 'settings.advancedFields')

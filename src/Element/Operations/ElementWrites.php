@@ -604,7 +604,7 @@ readonly class ElementWrites
                     $names = null;
                 }
 
-                if (($names === null || ! empty($names)) && ! $element->validate($names)) {
+                if (($names === null || $names !== []) && ! $element->validate($names)) {
                     Log::info('Element not saved due to validation error: '.print_r($element->errors()->all(), true), [__METHOD__]);
                     $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
@@ -674,7 +674,7 @@ readonly class ElementWrites
                     $saveContent = $saveContent || $element->isNewForSite;
                     $generatedFields = $fieldLayout?->getGeneratedFields() ?? [];
 
-                    if ($saveContent || ! empty($dirtyFields) || ! empty($generatedFields)) {
+                    if ($saveContent || $dirtyFields !== [] || $generatedFields !== []) {
                         $oldContent = $siteSettingsRecord->content ?? [];
                         if (is_string($oldContent)) {
                             $oldContent = $oldContent !== '' ? Json::decode($oldContent) : [];

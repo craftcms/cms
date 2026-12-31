@@ -18,7 +18,7 @@ class Kernel extends \Illuminate\Foundation\Console\Kernel
     #[Override]
     protected function getArtisan(): ConsoleApplication
     {
-        if (is_null($this->artisan)) {
+        if ($this->artisan === null) {
             $this->artisan = new Application($this->app, $this->events, '')
                 ->resolveCommands($this->commands)
                 ->setContainerCommandLoader();

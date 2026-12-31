@@ -34,7 +34,7 @@ function createEntryForTest(?string $title = null, ?string $slug = null): Entry
         $updates['slug'] = $slug;
     }
 
-    if ($updates) {
+    if ($updates !== []) {
         DB::table(Table::ELEMENTS_SITES)
             ->where('elementId', $model->id)
             ->update($updates);

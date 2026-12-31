@@ -4,6 +4,7 @@ namespace craft\debug;
 
 use Exception;
 use Illuminate\Support\Collection;
+use Override;
 use Throwable;
 use yii\debug\FlattenException;
 
@@ -18,6 +19,7 @@ class LogTarget extends \yii\debug\LogTarget
     /**
      * @var Module
      */
+    #[Override]
     public $module;
 
     public function export(): void

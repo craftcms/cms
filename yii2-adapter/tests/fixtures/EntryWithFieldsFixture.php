@@ -9,6 +9,7 @@
 namespace crafttests\fixtures;
 
 use craft\test\fixtures\elements\EntryFixture as BaseEntryFixture;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -17,7 +18,9 @@ use craft\test\fixtures\elements\EntryFixture as BaseEntryFixture;
  */
 class EntryWithFieldsFixture extends BaseEntryFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/entry-with-fields.php';
 
+    #[Override]
     public $depends = [FieldLayoutFixture::class, SectionsFixture::class];
 }

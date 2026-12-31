@@ -167,7 +167,7 @@ trait QueriesNestedElements
     /** @param AddressQuery|ContentBlockQuery|EntryQuery<Entry> $elementQuery */
     public static function applyFieldId(Builder $query, mixed $value, ElementQuery $elementQuery): void
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return;
         }
 

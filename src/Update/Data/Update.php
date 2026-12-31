@@ -33,7 +33,7 @@ readonly class Update implements Arrayable
 
     public function hasReleases(): bool
     {
-        return ! empty($this->releases);
+        return $this->releases !== [];
     }
 
     public function hasCritical(): bool

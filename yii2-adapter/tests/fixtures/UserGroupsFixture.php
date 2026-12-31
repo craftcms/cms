@@ -12,6 +12,7 @@ use Craft;
 use craft\records\UserGroup;
 use craft\services\UserGroups;
 use craft\test\ActiveFixture;
+use Override;
 use yii\base\Exception;
 
 /**
@@ -21,8 +22,10 @@ use yii\base\Exception;
  */
 class UserGroupsFixture extends ActiveFixture
 {
+    #[Override]
     public $modelClass = UserGroup::class;
 
+    #[Override]
     public $dataFile = __DIR__ . '/data/user-groups.php';
 
     /**

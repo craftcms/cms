@@ -6,6 +6,8 @@ namespace CraftCms\Cms\Gql\Handlers;
 
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
+use CraftCms\Cms\Gql\Types\Input\Criteria\EntryRelation;
+use GraphQL\Type\Definition\InputObjectType;
 use Override;
 
 /**
@@ -28,5 +30,11 @@ class RelatedEntries extends RelationArgumentHandler
     protected function elementResolverClass(): ?string
     {
         return EntryResolver::class;
+    }
+
+    #[Override]
+    protected function criteriaType(): InputObjectType
+    {
+        return EntryRelation::getType();
     }
 }

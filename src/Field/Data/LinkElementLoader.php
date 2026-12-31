@@ -39,7 +39,7 @@ class LinkElementLoader
             }
         }
 
-        if (! $links) {
+        if ($links === []) {
             return;
         }
 

@@ -8,6 +8,7 @@
 
 namespace craft\web;
 
+use Override;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\BaseWriter;
 use PhpOffice\PhpSpreadsheet\Writer\Csv;
@@ -25,6 +26,7 @@ class CsvResponseFormatter extends BaseSpreadsheetResponseFormatter
     /**
      * @var string the Content-Type header for the response
      */
+    #[Override]
     public string $contentType = 'text/csv';
 
     /**

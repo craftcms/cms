@@ -1277,7 +1277,7 @@ readonly class Navigation
 
         return array_all(
             $params,
-            fn ($value, $name): bool => ! ($this->request->query($name) !== $value),
+            fn (array|string $value, $name): bool => ! ($this->request->query($name) !== $value),
         );
     }
 
