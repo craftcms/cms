@@ -17,7 +17,7 @@
   interface ExperimentInfo {
     handle: string;
     name: string;
-    description: string | null;
+    descriptionHtml: string | null;
     links: {label: string; url: string}[];
     hasMigrations: boolean;
     isInstalled: boolean;
@@ -107,8 +107,8 @@
           cell: ({row}) =>
             h('div', {class: 'experiment'}, [
               h('h2', row.original.name),
-              row.original.description
-                ? h('p', row.original.description)
+              row.original.descriptionHtml
+                ? h('p', {innerHTML: row.original.descriptionHtml})
                 : null,
               row.original.links.length
                 ? h(

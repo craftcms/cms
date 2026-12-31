@@ -11,6 +11,8 @@ use CraftCms\Cms\Experiment\Experiment;
 use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
+use CraftCms\Cms\Support\Facades\Markdown;
+use CraftCms\Cms\Support\Html;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -84,14 +86,17 @@ readonly class ExperimentsSettingsController
     }
 
     /**
-     * @return array{handle: string, name: string, description: string|null, links: list<array{label: string, url: string}>, hasMigrations: bool, isInstalled: bool}
+     * @return array{handle: string, name: string, descriptionHtml: string|null, links: list<array{label: string, url: string}>, hasMigrations: bool, isInstalled: bool}
      */
     private function info(Experiment $experiment): array
     {
         return [
             'handle' => $experiment->handle,
             'name' => $experiment->name,
-            'description' => $experiment->description,
+            // Encoded first so any HTML in it stays text, keeping only inline formatting
+            'descriptionHtml' => $experiment->description !== null
+                ? strip_tags(Html::decodeDoubles(Markdown::parseParagraph(Html::encode($experiment->description))), '<code><em><strong>')
+                : null,
             'links' => array_map(
                 fn (string $label, string $url): array => ['label' => $label, 'url' => $url],
                 array_keys($experiment->links),

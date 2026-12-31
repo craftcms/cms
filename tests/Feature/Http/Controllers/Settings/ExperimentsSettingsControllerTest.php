@@ -23,7 +23,7 @@ beforeEach(function () {
 
 function registerTestExperiments(Experiments $experiments): void
 {
-    $experiments->register(new Experiment('alpha', 'Alpha', description: 'Tries alpha.', links: [
+    $experiments->register(new Experiment('alpha', 'Alpha', description: 'Adds `<head>` tags, not <b>bold</b> ones, *alpha* style.', links: [
         'Docs' => 'https://example.com/alpha/docs',
         'Share feedback' => 'https://example.com/alpha',
     ]));
@@ -39,6 +39,8 @@ it('lists each experiment with whether it’s installed', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/Experiments')
             ->where('experiments.0.handle', 'alpha')
+            ->where('experiments.0.descriptionHtml', 'Adds <code>&lt;head&gt;</code> tags, not &lt;b&gt;bold&lt;/b&gt; ones, <em>alpha</em> style.')
+            ->where('experiments.1.descriptionHtml', null)
             ->where('experiments.0.links', [
                 ['label' => 'Docs', 'url' => 'https://example.com/alpha/docs'],
                 ['label' => 'Share feedback', 'url' => 'https://example.com/alpha'],

@@ -18,6 +18,8 @@ use InvalidArgumentException;
 readonly class Experiment
 {
     /**
+     * @param  string|null  $description  What the experiment does, as one paragraph of Markdown. Only inline code,
+     *                                    emphasis and bold are shown.
      * @param  array<string, string>  $links  Links shown with the experiment, such as to its documentation or where to
      *                                        share feedback, keyed by their labels.
      * @param  (Closure(): ?string)|null  $uninstallBlocker  Returns why the experiment can’t be uninstalled right now,
