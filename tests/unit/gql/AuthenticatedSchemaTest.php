@@ -174,10 +174,17 @@ class AuthenticatedSchemaTest extends TestCase
             $nested = new Entry(['fieldId' => $field->id, 'ownerId' => $owner->id, 'typeId' => 1000, 'title' => "In $title"]);
             $elements->saveElement($nested, false);
             $nestedIds[] = $nested->id;
+
+            // Nested entries within nested entries follow the same outermost owners
+            if ($title !== 'Mine') {
+                $doublyNested = new Entry(['fieldId' => $field->id, 'ownerId' => $nested->id, 'typeId' => 1000, 'title' => "Doubly in $title"]);
+                $elements->saveElement($doublyNested, false);
+                $nestedIds[] = $doublyNested->id;
+            }
         }
 
         $schema = Craft::$app->getGql()->getSchemaForUser($this->user);
-        $expected = ['In Mine', 'In Peer'];
+        $expected = ['Doubly in Peer', 'In Mine', 'In Peer'];
 
         Craft::$app->getGql()->setActiveSchema($schema);
         $query = EntryResolver::prepareQuery((object)['entries' => Entry::find()->id($nestedIds)->status(null)], [], 'entries');
