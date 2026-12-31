@@ -23,7 +23,7 @@ class MetaTag extends ObjectType implements SingularTypeInterface
 
     public static function getType(): Type
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn () => new self([
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn (): MetaTag => new self([
             'name' => self::getName(),
             'description' => 'The attributes of a `<meta>` tag. Open Graph tags have a `property` and X card tags a `name`.',
             'fields' => fn () => Gql::prepareFieldDefinitions([

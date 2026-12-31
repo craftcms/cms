@@ -470,7 +470,7 @@ readonly class SitesController
                 ->clearable()
                 ->showAllOnEmpty()
                 ->placeholder(SiteSchema::DEFAULT_TYPE)
-                ->options(array_map(fn (string $type) => ['label' => $type, 'value' => $type], array_values(array_unique([
+                ->options(array_map(fn (string $type): array => ['label' => $type, 'value' => $type], array_values(array_unique([
                     ...self::COMMON_SCHEMA_TYPES,
                     ...array_filter(app(Vocabulary::class)->types(), SiteSchema::isValidType(...)),
                 ])))))
@@ -505,7 +505,7 @@ readonly class SitesController
             'type' => $schema->type !== SiteSchema::DEFAULT_TYPE ? $schema->type : '',
             'name' => $schema->name ?? '',
             'logo' => $logo !== null ? [$logo->id] : [],
-            'sameAs' => array_map(fn (string $url) => ['url' => $url], $schema->sameAs),
+            'sameAs' => array_map(fn (string $url): array => ['url' => $url], $schema->sameAs),
         ];
     }
 

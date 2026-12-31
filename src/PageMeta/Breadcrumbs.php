@@ -61,7 +61,7 @@ readonly class Breadcrumbs
         if ($element->structureId && $element->level) {
             // Ancestor queries use their element type’s default status, so they only find live entries and enabled
             // elements
-            $ancestors = array_filter($element->getAncestors()->all(), fn (ElementInterface $item) => $item->getUrl() !== null);
+            $ancestors = array_filter($element->getAncestors()->all(), fn (ElementInterface $item): bool => $item->getUrl() !== null);
 
             if ($ancestors !== []) {
                 return array_values(array_map(self::crumb(...), $ancestors));
@@ -110,7 +110,7 @@ readonly class Breadcrumbs
     {
         $seen = [];
 
-        return array_values(array_filter($crumbs, function (array $crumb) use (&$seen) {
+        return array_values(array_filter($crumbs, function (array $crumb) use (&$seen): bool {
             $url = rtrim($crumb['url'], '/');
 
             if (isset($seen[$url])) {

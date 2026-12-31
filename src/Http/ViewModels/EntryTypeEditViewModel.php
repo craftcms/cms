@@ -252,7 +252,7 @@ class EntryTypeEditViewModel extends ViewModel
         $schemaType = is_string($schemaType) && $vocabulary->hasType($schemaType) ? $schemaType : EntryTypeSchema::DEFAULT_TYPE;
         $options = fn (iterable $names) => collect($names)
             ->unique()
-            ->map(fn (string $name) => ['label' => $name, 'value' => $name])
+            ->map(fn (string $name): array => ['label' => $name, 'value' => $name])
             ->values()
             ->all();
 
@@ -264,17 +264,17 @@ class EntryTypeEditViewModel extends ViewModel
             ->unique();
         $rows = Arr::get($values, 'schema.properties');
         $mapped = collect(is_array($rows) ? $rows : [])->map(fn (array $row) => $row['property'] ?? '');
-        $propertyControl = fn (Collection $exclude) => Combobox::make('property')
+        $propertyControl = fn (Collection $exclude): Combobox => Combobox::make('property')
             ->showAllOnEmpty()
             ->options($options($properties->diff($exclude)));
 
         // Each row lists the properties other rows haven’t mapped yet
         $cellOptions = $mapped
-            ->map(fn (string $property) => ['property' => ['control' => $propertyControl($mapped->diff([$property]))]])
+            ->map(fn (string $property): array => ['property' => ['control' => $propertyControl($mapped->diff([$property]))]])
             ->all();
 
         $fieldOptions = collect(self::fieldLayout($values, $this->entryType)->getCustomFields())
-            ->map(fn ($field) => ['label' => sprintf('%s (%s)', $field->name, $field->handle), 'value' => $field->handle])
+            ->map(fn ($field): array => ['label' => sprintf('%s (%s)', $field->name, $field->handle), 'value' => $field->handle])
             ->all();
 
         return Tab::make('structured-data', t('Structured Data'), [
@@ -329,11 +329,11 @@ class EntryTypeEditViewModel extends ViewModel
             'type' => $schema->type !== EntryTypeSchema::DEFAULT_TYPE ? $schema->type : '',
             'properties' => $schema->properties !== []
                 ? array_map(
-                    fn (string $property, string $field) => ['property' => $property, 'field' => $field],
+                    fn (string $property, string $field): array => ['property' => $property, 'field' => $field],
                     array_keys($schema->properties),
                     $schema->properties,
                 )
-                : array_map(fn (string $property) => ['property' => $property, 'field' => ''], self::DEFAULT_SCHEMA_PROPERTIES),
+                : array_map(fn (string $property): array => ['property' => $property, 'field' => ''], self::DEFAULT_SCHEMA_PROPERTIES),
             'authors' => $schema->authors,
         ];
     }

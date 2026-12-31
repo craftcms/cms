@@ -159,11 +159,11 @@ class SchemaGraph implements JsonSerializable
             $value instanceof Stringable => (string) $value,
             is_array($value) && array_is_list($value) => array_values(array_filter(
                 array_map(self::value(...), $value),
-                fn (mixed $item) => $item !== null && $item !== '',
+                fn (mixed $item): bool => $item !== null && $item !== '',
             )),
             is_array($value) => array_filter(
                 array_map(self::value(...), $value),
-                fn (mixed $item) => $item !== null && $item !== '',
+                fn (mixed $item): bool => $item !== null && $item !== '',
             ),
             default => $value,
         };

@@ -447,8 +447,8 @@ class EntryTypesController
     private static function postedSchema(array $posted): array
     {
         $properties = collect($posted['properties'] ?? [])
-            ->filter(fn (array $row) => filled($row['property'] ?? null) && filled($row['field'] ?? null))
-            ->mapWithKeys(fn (array $row) => [$row['property'] => $row['field']])
+            ->filter(fn (array $row): bool => filled($row['property'] ?? null) && filled($row['field'] ?? null))
+            ->mapWithKeys(fn (array $row): array => [$row['property'] => $row['field']])
             ->all();
 
         return array_filter([
