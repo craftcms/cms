@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Events\ElementMovedInStructure;
 use CraftCms\Cms\Element\Events\ElementMovingInStructure;
 use CraftCms\Cms\Structure\Data\Operation;
 use CraftCms\Cms\Structure\Events\ElementUpdated;
 use CraftCms\Cms\Structure\Events\StructureElementUpdating;
+use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Structure\Structures;
+use CraftCms\Cms\User\Elements\User;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\Cache;
@@ -157,6 +160,81 @@ it('moves a node from positions another operation shifted while the move waited'
             [$child1->id, 4, 5],
         ]);
 });
+
+it('places a node from positions another connection committed after the transaction began', function (bool $isExisting) {
+    // The other connection only sees committed rows
+    DB::commit();
+
+    $structure = Structure::factory()->create();
+    $structure->structureElements()->delete();
+    config()->set('database.connections.structure_contender', config('database.connections.'.DB::getDefaultConnection()));
+
+    try {
+        // structureelements.elementId doesn't have a foreign key, so these elements don't need to exist. Resaving
+        // ones skip activity logging, which would look them up.
+        [$a, $b, $c, $d] = array_map(
+            fn (int $id): User => new User(['id' => $id, 'resaving' => true]),
+            [1001, 1002, 1003, 1004],
+        );
+
+        $structures = app(Structures::class);
+        $structures->appendToRoot($structure->id, $a);
+        $structures->appendToRoot($structure->id, $b);
+        if ($isExisting) {
+            $structures->appendToRoot($structure->id, $c);
+        }
+
+        DB::beginTransaction();
+
+        // MySQL takes the transaction's snapshot on its first read
+        expect(StructureElement::where('structureId', $structure->id)->count())->toBe($isExisting ? 4 : 3);
+
+        // Meanwhile, another request adds D to A
+        $contender = DB::connection('structure_contender');
+        foreach (['lft', 'rgt'] as $column) {
+            $contender->table(Table::STRUCTUREELEMENTS)
+                ->where('structureId', $structure->id)
+                ->where($column, '>=', 3)
+                ->increment($column, 2);
+        }
+        $contender->table(Table::STRUCTUREELEMENTS)->insert([
+            'structureId' => $structure->id,
+            'elementId' => $d->id,
+            'root' => $a->root,
+            'lft' => 3,
+            'rgt' => 4,
+            'level' => 2,
+            'dateCreated' => now(),
+            'dateUpdated' => now(),
+        ]);
+
+        expect($structures->append($structure->id, $c, $b))->toBeTrue();
+        DB::commit();
+
+        $nodes = StructureElement::where('structureId', $structure->id)
+            ->orderBy('lft')
+            ->get()
+            ->map(fn (StructureElement $node) => [$node->elementId, $node->lft, $node->rgt, $node->level])
+            ->all();
+
+        expect($nodes)->toBe([
+            [null, 1, 10, 0],
+            [$a->id, 2, 5, 1],
+            [$d->id, 3, 4, 2],
+            [$b->id, 6, 9, 1],
+            [$c->id, 7, 8, 2],
+        ]);
+    } finally {
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        DB::purge('structure_contender');
+        DB::table(Table::STRUCTURES)->where('id', $structure->id)->delete();
+    }
+})->with([
+    'new element' => false,
+    'existing element' => true,
+])->skip(fn () => DB::isSqlite(), 'SQLite allows only one writer at a time.');
 
 it('rejects moving a node under its own child after another operation shifted it', function () {
     [
