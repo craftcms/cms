@@ -138,7 +138,7 @@ abstract class BaseElementLinkType extends BaseLinkType
      *
      * @return class-string<ElementResolver>|null
      *
-     * @since 5.12.7
+     * @since 5.12.8
      */
     public static function elementResolverClass(): ?string
     {
