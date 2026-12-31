@@ -18,7 +18,7 @@ use NumberFormatter;
  * The kinds of units a Number field can show.
  *
  * Units are identified by their [CLDR](https://cldr.unicode.org/) names, such as `kilometer`, which ICU formats in
- * every locale, and which JavaScript’s `Intl.NumberFormat` accepts as its `unit` option.
+ * every locale.
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.13.0
