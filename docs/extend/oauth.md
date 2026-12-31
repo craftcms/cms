@@ -179,7 +179,7 @@ Route::middleware([
 
 By default, the Passport guard only checks a token’s validity and loads the corresponding User; middleware is responsible for checking scopes.
 Your resource’s authorization endpoint only grants your resource’s scopes, and Passport’s own `oauth/authorize` route doesn’t grant them at all, so requiring them confirms the token was issued for your API.
-Give your scopes a prefix that no other resource uses, such as `dealership-api:`.
+Prefix your scopes with your resource’s handle, such as `dealership-api:`, so Passport’s route refuses them even while your resource’s factory returns `null`.
 
 `Laravel\Passport\Http\Middleware\CheckToken`
 :   Require the provided token to have _all_ the listed scopes:

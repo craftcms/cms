@@ -10,6 +10,7 @@ use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Policies\AssetPolicy;
 use CraftCms\Cms\Asset\Policies\VolumeFolderPolicy;
+use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\ApproveAuthorizationController;
 use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Cms;
@@ -55,6 +56,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Events\AccessTokenCreated;
 use Laravel\Passport\Exceptions\OAuthServerException;
+use Laravel\Passport\Http\Controllers\ApproveAuthorizationController as PassportApproveAuthorizationController;
 use Laravel\Passport\Http\Controllers\AuthorizationController as PassportAuthorizationController;
 use Laravel\Passport\Passport;
 use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
@@ -95,6 +97,10 @@ class AuthServiceProvider extends ServiceProvider
         ], $config->get('auth.guards.'.Gql::AUTH_GUARD, [])));
 
         $this->app->bind(SendQueuedNotifications::class, SendQueuedUserNotifications::class);
+
+        // Passport’s own approval route can complete any authorization request in the session, including one started
+        // on an OAuth resource’s route, so Craft’s controller checks it doesn’t grant resources’ scopes
+        $this->app->bindIf(PassportApproveAuthorizationController::class, ApproveAuthorizationController::class);
 
         // Passport enables the device authorization grant by default, but Craft has no views for it. Apps that want it
         // can set this back to `true` from a service provider's `register()` method, and register the device views.
@@ -196,13 +202,13 @@ class AuthServiceProvider extends ServiceProvider
 
             // Passport’s own authorization route can’t grant an OAuth resource’s scopes. Only the resource’s route
             // checks its permissions and access levels, and keeps its tokens from carrying other resources’ scopes.
-            $scope = $event->request->query('scope');
-
-            if (! isset($event->route->defaults['oauthResource']) && is_string($scope)) {
+            // League grants the default scopes when the request doesn’t name any.
+            if (! isset($event->route->defaults['oauthResource'])) {
+                $scope = $event->request->query('scope', Passport::$defaultScope);
                 $resources = $this->app->make(OAuthResources::class);
 
-                foreach (explode(' ', $scope) as $identifier) {
-                    if ($identifier !== '' && $resources->owning($identifier)) {
+                foreach (is_string($scope) ? explode(' ', $scope) : [] as $identifier) {
+                    if ($identifier !== '' && $resources->reserves($identifier)) {
                         throw new OAuthServerException(LeagueException::invalidScope($identifier));
                     }
                 }

@@ -84,21 +84,20 @@ class OAuthResources
     }
 
     /**
-     * The resource that owns a scope, if any.
+     * Whether only a resource’s own authorization endpoint may grant a scope: a resource owns it, or it starts with a
+     * registered resource’s handle and a colon, which also covers resources that are turned off.
      *
      * @since 6.0.0
      */
-    public function owning(string $scope): ?OAuthResource
+    public function reserves(string $scope): bool
     {
-        foreach (array_keys($this->factories) as $handle) {
-            $resource = $this->get($handle);
-
-            if ($resource?->owns($scope)) {
-                return $resource;
+        foreach ($this->factories as $handle => $factory) {
+            if (str_starts_with($scope, "$handle:") || $factory()?->owns($scope)) {
+                return true;
             }
         }
 
-        return null;
+        return false;
     }
 
     /** The resource whose OAuth routes are handling the request. */

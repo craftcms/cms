@@ -582,17 +582,18 @@ it('only grants the scopes of the resource whose endpoint authorized the client'
     graphQL('{ ping }', ['Authorization' => "Bearer $token"])->assertUnauthorized();
 });
 
-it('rejects authorization requests for another resource', function (?string $resource, bool $accepted): void {
+it('rejects authorization requests for another resource', function (array $resources, bool $accepted): void {
     enableGql();
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
-    $resource = match ($resource) {
+    // `resource` can repeat, which `http_build_query()` can't express
+    $query = implode('', array_map(fn (string $resource): string => '&resource='.rawurlencode(match ($resource) {
         'MCP' => route('craft.mcp.authorization').'/',
         'GraphQL' => route('craft.graphql.api'),
         default => $resource,
-    };
+    }), $resources));
 
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
-    $response = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId, ['resource' => $resource])));
+    $response = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)).$query);
 
     if ($accepted) {
         $response->assertOk();
@@ -603,15 +604,19 @@ it('rejects authorization requests for another resource', function (?string $res
     parse_str(parse_url($response->assertRedirect()->headers->get('Location'), PHP_URL_QUERY), $callback);
     expect($callback)->toMatchArray(['error' => 'invalid_target', 'state' => 'client-state']);
 })->with([
-    'its own URL' => ['MCP', true],
-    'no resource' => [null, true],
-    'another resource’s URL' => ['GraphQL', false],
-    'another site' => ['https://attacker.example/mcp/auth', false],
+    'its own URL' => [['MCP'], true],
+    'no resource' => [[], true],
+    'another resource’s URL' => [['GraphQL'], false],
+    'another site' => [['https://attacker.example/mcp/auth'], false],
+    'another resource’s URL before its own' => [['GraphQL', 'MCP'], false],
 ]);
 
-it('keeps resource scopes out of Passport’s own authorization route', function (string $scope, bool $accepted): void {
-    $scopes = Passport::$scopes;
+it('keeps resource scopes out of Passport’s own authorization route', function (?string $scope, ?string $default, bool $accepted): void {
+    // GraphQL’s resource is turned off, but its scopes stay registered with Passport
+    enableGql(['authenticatedEnabled' => false]);
+    [$scopes, $defaultScope] = [Passport::$scopes, Passport::$defaultScope];
     Passport::tokensCan(['app:read' => 'Read the app’s own API.', ...$scopes]);
+    Passport::defaultScopes($default);
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
 
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
@@ -619,13 +624,37 @@ it('keeps resource scopes out of Passport’s own authorization route', function
     try {
         $response = $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId, ['scope' => $scope])));
     } finally {
-        Passport::$scopes = $scopes;
+        [Passport::$scopes, Passport::$defaultScope] = [$scopes, $defaultScope];
     }
 
     $accepted ? $response->assertOk() : $response->assertStatus(400)->assertJsonPath('error', 'invalid_scope');
 })->with([
-    'the app’s own scope' => ['app:read', true],
-    'a resource’s scope' => ['app:read mcp:read', false],
+    'the app’s own scope' => ['app:read', null, true],
+    'a resource’s scope' => ['app:read mcp:read', null, false],
+    'a turned-off resource’s scope' => ['app:read graphql:read', null, false],
+    'a resource’s default scope' => [null, 'mcp:read', false],
+]);
+
+it('only approves authorization requests through the route that started them', function (string $approveRoute): void {
+    Edition::set(Edition::Pro);
+    enableGql();
+    $user = User::query()->firstOrFail();
+    $user->admin = false;
+    $user->save();
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp', 'accessGraphql']);
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs($user, Cms::config()->security->getAuthGuard());
+    $this->actingAs($user, config('passport.guard'));
+    $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId, ['scope' => 'mcp:read mcp:admin'])))->assertOk();
+    $location = $this->post(route($approveRoute), ['auth_token' => session('authToken')])->assertRedirect()->headers->get('Location');
+    parse_str(parse_url($location, PHP_URL_QUERY), $callback);
+
+    expect($callback)->toMatchArray(['error' => 'access_denied', 'state' => 'client-state'])
+        ->and(Passport::token()->newQuery()->exists())->toBeFalse();
+})->with([
+    'Passport’s route' => 'passport.authorizations.approve',
+    'another resource’s route' => 'craft.graphql.oauth.approve',
 ]);
 
 it('stops accepting tokens when their user loses the MCP permission, unless the user is an admin', function (bool $admin): void {

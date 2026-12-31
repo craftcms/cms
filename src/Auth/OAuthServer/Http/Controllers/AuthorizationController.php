@@ -104,9 +104,8 @@ class AuthorizationController extends PassportAuthorizationController
         }
 
         $redirectUri = $authRequest->getRedirectUri() ?? Arr::wrap($authRequest->getClient()->getRedirectUri())[0];
-        $requestedResources = Arr::wrap($request->query('resource'));
 
-        if (! array_all($requestedResources, fn (mixed $url): bool => is_string($url) && $resource->isResourceUrl($url))) {
+        if (! array_all($this->requestedResources($request), $resource->isResourceUrl(...))) {
             throw $this->redirectError($authRequest, new LeagueException(
                 'The requested resource is not served by this authorization endpoint.',
                 0,
@@ -162,6 +161,26 @@ class AuthorizationController extends PassportAuthorizationController
         }
 
         return parent::approveRequest($authRequest, $psrResponse);
+    }
+
+    /**
+     * The request’s `resource` parameters. Clients can send several, but PHP’s query parsing only keeps the last one.
+     *
+     * @return list<string>
+     */
+    private function requestedResources(Request $request): array
+    {
+        $resources = [];
+
+        foreach (explode('&', (string) $request->server('QUERY_STRING')) as $pair) {
+            [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
+
+            if (in_array(urldecode($name), ['resource', 'resource[]'], true)) {
+                $resources[] = urldecode($value);
+            }
+        }
+
+        return $resources;
     }
 
     /** An error that redirects back to the client with the request’s `state`. */
