@@ -43,8 +43,10 @@
 }
 
 /* Nothing else shows where one inline group ends and the next one starts. The
-   space under the line is the gap that's above it. */
-.group-view-mode--inline.width-100 + .group-view-mode--inline.width-100 {
+   space under the line is the gap that's above it. A group without a width is
+   full width. */
+.group-view-mode--inline:is(.width-100, :not([class*='width-']))
+  + .group-view-mode--inline:is(.width-100, :not([class*='width-'])) {
   padding-block-start: var(
     --gap,
     var(--c-field-group-gap, var(--c-spacing-lg))
