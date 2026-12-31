@@ -8,6 +8,7 @@
 - Added the `og` Twig global and `Og` facade, for a page’s Open Graph and X card tags. Templates set values with `set()`, `tag()`, and `fromElement()`, which reads the entry type’s mapped fields, and `{% cache %}` tags replay those calls. Craft adds the tags to the `<head>` of pages that set any.
 - Entries now have `jsonLd`, `breadcrumbs`, and `openGraph` GraphQL fields, so headless front ends can print the same JSON-LD graph, breadcrumb trail, and Open Graph and X card tags as Twig pages.
 - Added the `images.shareTransform` config setting, which sets the transform for Open Graph and X card images. It defaults to a 1200×630 crop.
+- Field layouts can now have Layout Group elements, which hold the fields dragged into them in a column, box, or pane, and can let authors collapse them. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\JsonLd\Events\SchemaGraphResolving`, for changing a page’s JSON-LD graph.
@@ -16,6 +17,23 @@
 - Added `CraftCms\Cms\PageMeta\Events\BreadcrumbsResolving`, for changing a page’s breadcrumb trail.
 - Added `CraftCms\Cms\PageMeta\CallRecorders`, for page state that `{% cache %}` tags replay.
 - Added `CraftCms\Cms\View\Events\PagePlaceholdersReplacing`.
+- Added `CraftCms\Cms\FieldLayout\FieldLayoutTab::layoutGroup()`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\Ui\Nodes\Group::headingLevel()`, `labelHidden()`, and `viewMode()`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\Shared\Enums\ModelIdentifier`.
+- Added `CraftCms\Cms\Validation\Rules\ModelReferenceRule`.
+- Added `CraftCms\Cms\Asset\Validation\Rules\VolumeRule`.
+- Added `CraftCms\Cms\Entry\Validation\Rules\EntryTypeRule`.
+- Added `CraftCms\Cms\Section\Validation\Rules\SectionRule`.
+- Added `CraftCms\Cms\Site\Validation\Rules\SiteRule`.
+- Added `CraftCms\Cms\User\Validation\Rules\UserGroupRule`.
+- Added `CraftCms\Cms\Asset\Volumes::resolveVolume()`.
+- Added `CraftCms\Cms\Entry\EntryTypes::resolveEntryType()`.
+- Added `CraftCms\Cms\Section\Sections::resolveSection()`.
+- Added `CraftCms\Cms\Site\Sites::resolveSite()`.
+- `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
+- Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))
@@ -34,6 +52,7 @@
 - Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
 - Fixed a bug where messages that Yii-based plugins logged in queue jobs weren’t saved when the control panel ran the jobs. ([#22402](https://github.com/craftcms/cms/issues/22402))
 - Fixed a bug where the stdio MCP server rejected every configuration change after another process changed the project config. ([#22401](https://github.com/craftcms/cms/issues/22401))
+- Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
@@ -1505,18 +1524,6 @@
 - Fixed a bug where queue jobs whose worker died stayed reserved. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where one failed queue job stopped control panel requests from running the queue. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms, search index updates, and asset indexing entries were never finished if their worker died. ([#20792](https://github.com/craftcms/cms/pull/20792))
-- Added `CraftCms\Cms\Shared\Enums\ModelIdentifier`.
-- Added `CraftCms\Cms\Validation\Rules\ModelReferenceRule`.
-- Added `CraftCms\Cms\Asset\Validation\Rules\VolumeRule`.
-- Added `CraftCms\Cms\Entry\Validation\Rules\EntryTypeRule`.
-- Added `CraftCms\Cms\Section\Validation\Rules\SectionRule`.
-- Added `CraftCms\Cms\Site\Validation\Rules\SiteRule`.
-- Added `CraftCms\Cms\User\Validation\Rules\UserGroupRule`.
-- Added `CraftCms\Cms\Asset\Volumes::resolveVolume()`.
-- Added `CraftCms\Cms\Entry\EntryTypes::resolveEntryType()`.
-- Added `CraftCms\Cms\Section\Sections::resolveSection()`.
-- Added `CraftCms\Cms\Site\Sites::resolveSite()`.
-- `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
 - Fixed a bug where two requests could generate the same image transform at once. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms that failed once kept their error after they were generated. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where a late progress update could mark a finished queue job as running again. ([#20792](https://github.com/craftcms/cms/pull/20792))

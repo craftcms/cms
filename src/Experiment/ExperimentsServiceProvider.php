@@ -43,6 +43,16 @@ class ExperimentsServiceProvider extends ServiceProvider
         ));
 
         $experiments->register(new Experiment(
+            handle: 'layoutGroups',
+            name: 'Layout groups',
+            description: 'Group fields in field layouts with the new Layout Group element.',
+            migrationsPath: __DIR__.'/Migrations/LayoutGroups',
+            links: [
+                'Share feedback' => 'https://github.com/craftcms/cms/pull/22411',
+            ],
+        ));
+
+        $experiments->register(new Experiment(
             handle: 'structuredData',
             name: 'JSON-LD and Open Graph',
             description: 'Front-end pages get a JSON-LD graph in their `<head>`, built from new Structured Data tabs on sites and entry types, and templates can add Open Graph and X card tags with the `og` global. Entries also get `jsonLd`, `breadcrumbs` and `openGraph` GraphQL fields. The Structured Data settings are saved to project config, so they deploy to environments that haven’t installed the experiment.',
