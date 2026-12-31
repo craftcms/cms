@@ -14,6 +14,7 @@
 - Fixed a bug where unsaved changes could be lost when saves in several browser tabs failed validation at the same time. ([#22454](https://github.com/craftcms/cms/issues/22454), [#22488](https://github.com/craftcms/cms/pull/22488))
 - Fixed a bug where Content Block fields lost their nested fields, and field layouts lost their Template elements, after the Yii 2 adapter was removed. ([#22477](https://github.com/craftcms/cms/issues/22477))
 - Fixed an error that occurred when encoding an element as JSON. ([#22457](https://github.com/craftcms/cms/issues/22457))
+- Added the `additionalResourceUrls` argument to `CraftCms\Cms\Auth\OAuthServer\OAuthResource::__construct()`. ([#22440](https://github.com/craftcms/cms/pull/22440))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))
@@ -51,6 +52,7 @@
 - Fixed a bug where the `replace` filter didn’t replace anything in captured text, macro output, or numbers. ([#22450](https://github.com/craftcms/cms/issues/22450))
 - Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22496](https://github.com/craftcms/cms/pull/22496))
 - Fixed a bug where new entries could be published with temporary slugs and URIs in other sites. ([#22441](https://github.com/craftcms/cms/issues/22441))
+- Fixed a bug where MCP clients couldn’t sign in when connecting to the authenticated MCP server’s endpoint. ([#22440](https://github.com/craftcms/cms/pull/22440))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
