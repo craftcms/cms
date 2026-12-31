@@ -81,7 +81,7 @@ abstract class ElementSitemapSource implements SitemapSourceInterface
         while ($query !== null && $limit > 0) {
             // The first chunk skips to the page, and later ones continue after the last element, which avoids a growing offset
             $elements = (clone $query)
-                ->when($lastId !== null, fn (ElementQuery $query) => $query->where('elements.id', '>', $lastId), fn (ElementQuery $query) => $query->offset($offset))
+                ->when($lastId !== null, fn (ElementQuery $query): ElementQuery => $query->where('elements.id', '>', $lastId), fn (ElementQuery $query): ElementQuery => $query->offset($offset))
                 ->limit(min(static::CHUNK_SIZE, $limit))
                 ->all();
 
@@ -142,7 +142,7 @@ abstract class ElementSitemapSource implements SitemapSourceInterface
         // A URI rewrite updates elements_sites.dateUpdated, and saving a nested element updates its owner’s
         // elements.dateUpdated, so lastmod is the later of the two
         $siteDates = DB::table(Table::ELEMENTS_SITES)
-            ->whereIn('elementId', array_map(fn (ElementInterface $element) => $element->id, $elements))
+            ->whereIn('elementId', array_map(fn (ElementInterface $element): ?int => $element->id, $elements))
             ->where('siteId', $site->id)
             ->pluck('dateUpdated', 'elementId')
             ->all();

@@ -1198,7 +1198,17 @@ class ElementHelper
      * owner that is public: not trashed, not a draft or revision unless allowed, and unless inactive owners are
      * allowed, enabled, not archived, enabled in the queried site and (for entries) live. An owner that's nested
      * itself needs a public owner too. If `$sectionIds` is set, the outermost owner must be an entry in one of those
-     * sections.
+     * sections, and if `$ownerIds` is set, it must be one of the elements that query selects.
+     *
+     * Only the nested element's primary owner counts as an owner, along with drafts and revisions of it (or of its
+     * canonical element), which share its nested elements. Other owners don't, so adding a nested element to another
+     * owner doesn't make it public. Nested elements whose primary owner isn't known (ones that aren't entries,
+     * content blocks or addresses) may have any owner.
+     *
+     * Only the nested element's primary owner counts as an owner, along with drafts and revisions of it (or of its
+     * canonical element), which share its nested elements. Other owners don't, so adding a nested element to another
+     * owner doesn't make it public. Nested elements whose primary owner isn't known (ones that aren't entries,
+     * content blocks or addresses) may have any owner.
      *
      * The query refers to the element query's `elements_sites.siteId` column.
      *
@@ -1207,6 +1217,7 @@ class ElementHelper
      * @param  bool  $allowRevisions  Whether owners may be revisions
      * @param  bool  $allowInactive  Whether owners may be disabled, archived, pending or expired
      * @param  list<int>|null  $sectionIds  The sections the outermost owner must be an entry in, if any
+     * @param  Builder|null  $ownerIds  A query selecting the IDs the outermost owner must be among, if any
      *
      * @internal
      */
@@ -1217,17 +1228,42 @@ class ElementHelper
         bool $allowInactive,
         int $depth = 1,
         ?array $sectionIds = null,
+        ?Builder $ownerIds = null,
     ): Builder {
         $ownership = "public_owners_$depth";
         $owners = "public_owner_elements_$depth";
         $ownerSites = "public_owner_sites_$depth";
         $ownerEntries = "public_owner_entries_$depth";
         $ownerOwnership = "public_owner_owners_$depth";
+        $primaryEntries = "public_primary_entries_$depth";
+        $primaryContentBlocks = "public_primary_contentblocks_$depth";
+        $primaryAddresses = "public_primary_addresses_$depth";
+        $primaryOwners = "public_primary_owners_$depth";
 
         $query = DB::table(Table::ELEMENTS_OWNERS, $ownership)
             ->selectRaw('1')
             ->join(Table::ELEMENTS." as $owners", "$owners.id", '=', "$ownership.ownerId")
+            // The nested element's primary owner, if it's an entry, content block or address
+            ->leftJoin(Table::ENTRIES." as $primaryEntries", "$primaryEntries.id", '=', "$ownership.elementId")
+            ->leftJoin(Table::CONTENTBLOCKS." as $primaryContentBlocks", "$primaryContentBlocks.id", '=', "$ownership.elementId")
+            ->leftJoin(Table::ADDRESSES." as $primaryAddresses", "$primaryAddresses.id", '=', "$ownership.elementId")
+            ->leftJoin(Table::ELEMENTS." as $primaryOwners", "$primaryOwners.id", '=', DB::raw(sprintf(
+                'COALESCE(%s, %s, %s)',
+                DB::getQueryGrammar()->wrap("$primaryEntries.primaryOwnerId"),
+                DB::getQueryGrammar()->wrap("$primaryContentBlocks.primaryOwnerId"),
+                DB::getQueryGrammar()->wrap("$primaryAddresses.primaryOwnerId"),
+            )))
             ->whereColumn("$ownership.elementId", $elementIdColumn)
+            // Only the primary owner counts, or a draft or revision of it, which share its nested elements
+            ->where(fn (Builder $query) => $query
+                ->whereNull("$primaryOwners.id")
+                ->orWhereRaw(sprintf(
+                    'COALESCE(%s, %s) = COALESCE(%s, %s)',
+                    DB::getQueryGrammar()->wrap("$owners.canonicalId"),
+                    DB::getQueryGrammar()->wrap("$owners.id"),
+                    DB::getQueryGrammar()->wrap("$primaryOwners.canonicalId"),
+                    DB::getQueryGrammar()->wrap("$primaryOwners.id"),
+                )))
             ->whereNull("$owners.dateDeleted")
             ->unless($allowDrafts, fn (Builder $query) => $query->whereNull("$owners.draftId"))
             ->unless($allowRevisions, fn (Builder $query) => $query->whereNull("$owners.revisionId"));
@@ -1268,12 +1304,13 @@ class ElementHelper
                     ->selectRaw('1')
                     ->whereColumn("public_owner_section_entries_$depth.id", "$owners.id")
                     ->whereIn("public_owner_section_entries_$depth.sectionId", $sectionIds),
-            ));
+            ))
+            ->when($ownerIds !== null, fn (Builder $query) => $query->whereIn("$owners.id", $ownerIds));
 
         if ($depth < self::PUBLIC_OWNER_MAX_DEPTH) {
             $query->where(fn (Builder $query) => $query
                 ->where($outermostOwner)
-                ->orWhereExists(self::publicOwnerQuery("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1, $sectionIds)));
+                ->orWhereExists(self::publicOwnerQuery("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1, $sectionIds, $ownerIds)));
         } else {
             $query->where($outermostOwner);
         }

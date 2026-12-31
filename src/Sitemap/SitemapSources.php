@@ -18,6 +18,7 @@ use CraftCms\Cms\Entry\Conditions\ViewableConditionRule as EntryViewableConditio
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Data\Section;
+use CraftCms\Cms\Section\Data\SectionSiteSettings;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface;
 use CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface;
@@ -88,8 +89,8 @@ class SitemapSources
 
             // Sections without URLs in any site have nothing to list
             return Sections::getAllSections()
-                ->filter(fn (Section $section) => array_any($section->getSiteSettings(), fn ($siteSettings) => $siteSettings->hasUrls))
-                ->map(fn (Section $section) => $section->type === SectionType::Single
+                ->filter(fn (Section $section): bool => array_any($section->getSiteSettings(), fn (SectionSiteSettings $siteSettings): bool => $siteSettings->hasUrls))
+                ->map(fn (Section $section): SingleSitemapSource|EntriesSitemapSource => $section->type === SectionType::Single
                     ? new SingleSitemapSource($section, $nestedEntryIds)
                     : new EntriesSitemapSource($section, $nestedEntryIds));
         });
@@ -101,9 +102,9 @@ class SitemapSources
             }
 
             return Volumes::getAllVolumes()
-                ->filter(fn (Volume $volume) => $volume->hasUrls && ! $volume->isTemporary())
-                ->map(fn (Volume $volume) => new VolumeSitemapSource($volume))
-                ->filter(fn (VolumeSitemapSource $source) => $source->hasSitemaps());
+                ->filter(fn (Volume $volume): bool => $volume->hasUrls && ! $volume->isTemporary())
+                ->map(fn (Volume $volume): VolumeSitemapSource => new VolumeSitemapSource($volume))
+                ->filter(fn (VolumeSitemapSource $source): bool => $source->hasSitemaps());
         });
     }
 
@@ -227,11 +228,11 @@ class SitemapSources
         $list = $isGroup ? ($rules['rules'] ?? []) : $rules;
 
         $list = array_values(array_filter(array_map(
-            fn (mixed $rule) => is_array($rule) && ! isset($rule['class']) && isset($rule['rules'])
+            fn (mixed $rule): mixed => is_array($rule) && ! isset($rule['class']) && isset($rule['rules'])
                 ? self::withoutExcludedRules($rule)
                 : $rule,
             $list,
-        ), fn (mixed $rule) => ! in_array(is_array($rule) ? ($rule['class'] ?? null) : $rule, self::EXCLUDED_RULE_TYPES, true)));
+        ), fn (mixed $rule): bool => ! in_array(is_array($rule) ? ($rule['class'] ?? null) : $rule, self::EXCLUDED_RULE_TYPES, true)));
 
         if (! $isGroup) {
             return $list;

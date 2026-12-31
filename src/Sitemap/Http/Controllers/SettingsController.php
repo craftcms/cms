@@ -70,7 +70,7 @@ readonly class SettingsController
                     $this->projectConfig->get(ProjectConfig::PATH_SITEMAPS.".sources.{$source->handle()}.condition")
                         ?? $elementType::createCondition()->getConfig(),
                 ) : null,
-            ], fn (mixed $value) => $value !== null);
+            ], fn (mixed $value): bool => $value !== null);
         }
 
         return new CpScreenResponse()
@@ -134,10 +134,10 @@ readonly class SettingsController
         $this->sitemaps->saveSettings(
             enabled: $request->boolean('enabled'),
             pageSize: (int) $posted['pageSize'],
-            sources: $sources->map(fn ($source, string $key) => array_filter([
+            sources: $sources->map(fn ($source, string $key): array => array_filter([
                 'enabled' => $request->boolean("sources.$key.enabled", $source->enabledByDefault()),
                 'condition' => $posted['sources'][$key]['condition'] ?? null,
-            ], fn (mixed $value) => $value !== null))->all(),
+            ], fn (mixed $value): bool => $value !== null))->all(),
         );
 
         return $this->asSuccess(t('Sitemap settings saved.'));
