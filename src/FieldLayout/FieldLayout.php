@@ -11,6 +11,7 @@ use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\Thumb;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
@@ -810,7 +811,7 @@ class FieldLayout extends Component
     {
         $elements = [
             new Heading,
-            new LayoutGroup,
+            ...(app(Experiments::class)->isInstalled('layoutGroups') ? [new LayoutGroup] : []),
             new Tip(['style' => Tip::STYLE_TIP]),
             new Tip(['style' => Tip::STYLE_WARNING]),
             new Markdown,

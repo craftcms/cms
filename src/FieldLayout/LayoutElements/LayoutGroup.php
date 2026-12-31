@@ -6,6 +6,7 @@ namespace CraftCms\Cms\FieldLayout\LayoutElements;
 
 use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Cp\Icons;
+use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -177,6 +178,11 @@ class LayoutGroup extends BaseUiElement
     {
         if (! $this->uid) {
             throw new InvalidArgumentException('Persisted Layout Group FieldLayout elements require stable UIDs.');
+        }
+
+        // Its fields show ungrouped, as they do in Craft CMS
+        if (! app(Experiments::class)->isInstalled('layoutGroups')) {
+            return null;
         }
 
         // FieldLayoutCompiler adds what follows to it.
