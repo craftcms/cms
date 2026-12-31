@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Migration;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Support\Facades\DB;
@@ -29,19 +30,27 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (DB::table(Table::FIELDLAYOUTS)->whereNotNull('config')->lazyById() as $layout) {
-            $config = Json::decode($layout->config);
-            $updated = $this->withoutGroups($config);
+        // Stored layouts, and layouts in fields' settings, such as Content Block fields'
+        foreach ([Table::FIELDLAYOUTS => 'config', Table::FIELDS => 'settings'] as $table => $column) {
+            foreach (DB::table($table)->whereNotNull($column)->lazyById() as $row) {
+                $config = Json::decode($row->$column);
+                $updated = $this->withoutGroups($config);
 
-            if ($updated !== $config) {
-                DB::table(Table::FIELDLAYOUTS)->where('id', $layout->id)->update(['config' => Json::encode($updated)]);
+                if ($updated !== $config) {
+                    DB::table($table)->where('id', $row->id)->update([$column => Json::encode($updated)]);
+                }
             }
         }
 
-        // Including layouts in fields' settings, such as Content Block fields', which are packed
+        app(Fields::class)->invalidateCaches();
+
+        // Project config, where fields' settings are packed. `--force` uninstalls even where admin changes aren't
+        // allowed, which makes project config read-only.
         $projectConfig = app(ProjectConfig::class);
         $muteEvents = $projectConfig->muteEvents;
+        $readOnly = $projectConfig->readOnly;
         $projectConfig->muteEvents = true;
+        $projectConfig->readOnly = false;
 
         try {
             foreach ($projectConfig->get() ?? [] as $key => $config) {
@@ -53,6 +62,7 @@ return new class extends Migration
             }
         } finally {
             $projectConfig->muteEvents = $muteEvents;
+            $projectConfig->readOnly = $readOnly;
         }
     }
 

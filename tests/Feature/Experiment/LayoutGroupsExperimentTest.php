@@ -6,6 +6,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Experiment\Experiments;
 use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutElement;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
@@ -76,17 +77,29 @@ it('takes layout groups out of every field layout when it’s uninstalled, leavi
             'uid' => 'test-layout',
         ]);
 
+        // The stored Content Block field
+        $blockField = FieldModel::factory()->create([
+            'type' => ContentBlock::class,
+            'settings' => ['fieldLayouts' => ['block-layout' => ['tabs' => [['name' => 'Content', 'elements' => $grouped]]]]],
+        ]);
+        // As it is where admin changes aren't allowed, which `--force` uninstalls anyway
+        $projectConfig->readOnly = true;
+
         (require dirname(__DIR__, 3).'/src/Experiment/Migrations/LayoutGroups/2026_12_31_000000_remove_layout_groups_on_uninstall.php')->down();
 
+        expect($projectConfig->readOnly)->toBeTrue();
         $blockSettings = ProjectConfigHelper::unpackAssociativeArrays($projectConfig->get('fields.test-block.settings'));
         $storedTabs = Json::decode(DB::table(Table::FIELDLAYOUTS)->where('id', $layoutId)->value('config'))['tabs'];
+        $storedBlockSettings = Json::decode(DB::table(Table::FIELDS)->where('id', $blockField->getKey())->value('settings'));
 
         expect($projectConfig->get('entryTypes.test-type.fieldLayouts.test-layout.tabs.0.elements'))->toBe($ungrouped)
             ->and($projectConfig->get('entryTypes.test-type.fieldLayouts.test-layout.tabs.1.elements'))->toBe($plain)
             ->and($blockSettings['fieldLayouts']['block-layout']['tabs'][0]['elements'])->toBe($ungrouped)
             ->and($projectConfig->get('plugins.test-plugin.settings'))->toBe(['note' => $group])
-            ->and(array_column($storedTabs, 'elements'))->toBe([$ungrouped, $plain]);
+            ->and(array_column($storedTabs, 'elements'))->toBe([$ungrouped, $plain])
+            ->and($storedBlockSettings['fieldLayouts']['block-layout']['tabs'][0]['elements'])->toBe($ungrouped);
     } finally {
         $projectConfig->muteEvents = false;
+        $projectConfig->readOnly = false;
     }
 });
