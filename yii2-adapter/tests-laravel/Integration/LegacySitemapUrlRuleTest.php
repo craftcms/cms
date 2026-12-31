@@ -10,7 +10,7 @@ use yii\base\Module;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function(): void {
+beforeEach(function (): void {
     $this->runningInConsole = new ReflectionProperty(app(), 'isRunningInConsole');
     $this->originalRunningInConsole = $this->runningInConsole->getValue(app());
     $this->runningInConsole->setValue(app(), false);
@@ -23,14 +23,14 @@ beforeEach(function(): void {
     ]);
 });
 
-afterEach(function(): void {
+afterEach(function (): void {
     $this->runningInConsole->setValue(app(), $this->originalRunningInConsole);
 
     YiiEvent::off(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES);
 });
 
-it('lets a plugin URL rule for sitemap.xml answer instead of core', function(): void {
-    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event): void {
+it('lets a plugin URL rule for sitemap.xml answer instead of core', function (): void {
+    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function (RegisterUrlRulesEvent $event): void {
         $event->rules['sitemap.xml'] = 'test-plugin/sitemaps/index';
     });
 
