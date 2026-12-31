@@ -152,9 +152,7 @@ abstract class BaseImporter
     public protected(set) bool $previewing = false;
 
     /**
-     * Applies a config array, such as an import plan step’s. Anything it leaves out gets its default, so an importer
-     * built in code (`new EntryImporter()`) starts with the default transformer, and with the field layout of an
-     * element type whose layout is fixed.
+     * Applies a config array, such as an import plan step’s, with defaults for anything it leaves out.
      *
      * @param  array<string, mixed>|null  $config  Optional config array, shaped like an import plan step.
      */
