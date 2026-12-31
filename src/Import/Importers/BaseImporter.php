@@ -152,16 +152,13 @@ abstract class BaseImporter
     public protected(set) bool $previewing = false;
 
     /**
-     * Sets `$this->uid` from a config array if provided.
+     * Applies a config array, such as an import plan step’s, with defaults for anything it leaves out.
      *
-     * @param  array<string, mixed>|null  $config  Optional config array, potentially containing a `uid` key.
+     * @param  array<string, mixed>|null  $config  Optional config array, shaped like an import plan step.
      */
     public function __construct(?array $config = null)
     {
-        if (empty($config)) {
-            return;
-        }
-
+        $config ??= [];
         $this->uid = $config['uid'] ?? null;
         $this->source($config['source'] ?? null);
         $this->transformer($config['transformer'] ?? null);
