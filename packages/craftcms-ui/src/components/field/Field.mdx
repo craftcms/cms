@@ -69,9 +69,11 @@ Use it when the field holds several controls that share one question — a group
 
 <Canvas of={FieldStories.Actions} sourceState="shown" />
 
-The `actions` slot holds field-level controls: a hide-label toggle, a copy-value button, a settings menu. They follow a visible label and its indicators, or sit at the end of the heading when the label is visually hidden.
+The `actions` slot holds field-level actions: a copy-value button, a settings menu. They follow a visible label and its indicators, or sit at the end of the heading when the label is visually hidden.
 
-`label-extra` does something similar and is **deprecated** — use `actions`.
+The `end-actions` slot holds controls that change how the field itself is set up, such as a “Hide” checkbox for its label. They sit at the end of the heading, in the same “Field actions” group, after the other actions.
+
+`label-extra` does something similar and is **deprecated** — use `actions` or `end-actions`.
 
 ## In PHP
 
@@ -105,7 +107,7 @@ Ui::make([
 The control's path names its input, and validation errors for that path are shown on the field.
 `instructions()`, `tip()`, `warning()`, `required()`, and `translatable()` set the parts of the same names.
 Call `fieldset()` when the control is a group of inputs, such as radio buttons, so the label becomes the group's legend.
-`actions()` adds nodes next to the label, such as a [Copy Attribute](?path=/docs/components-copy-attribute--docs) or an [Action Menu](?path=/docs/components-action-menu--docs).
+`actions()` adds nodes next to the label, such as a [Copy Attribute](?path=/docs/components-copy-attribute--docs) or an [Action Menu](?path=/docs/components-action-menu--docs). An `Action` node, which wraps a control such as a checkbox, goes in `end-actions` instead.
 
 ## Accessibility
 
