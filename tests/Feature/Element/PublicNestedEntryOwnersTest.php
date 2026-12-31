@@ -218,6 +218,7 @@ it('lets schemas tied to a user return nested entries within entries the user ca
     Sections::refreshSections();
 
     $user = UserModel::factory()->withPermissions([
+        'accessCp',
         'editSite:'.Sites::getPrimarySite()->uid,
         "viewEntries:{$this->section->uid}",
         "viewPeerEntries:{$this->section->uid}",
@@ -243,6 +244,13 @@ it('lets schemas tied to a user return nested entries within entries the user ca
     $doublyInHidden = $doublyNested($inHidden);
     $ids = [$inPeer, $inOwn, $inPeerInOwnOnly, $inHidden, $doublyInPeer, $doublyInPeerInOwnOnly, $doublyInHidden];
 
+    // Drafts follow draft permissions, even when the user can view the canonical entry
+    $ownCanonical = EntryElement::find()->id(EntryElement::find()->id($inOwn)->status(null)->one()->getPrimaryOwnerId())->status(null)->one();
+    $peerCanonical = EntryElement::find()->id(EntryElement::find()->id($inPeer)->status(null)->one()->getPrimaryOwnerId())->status(null)->one();
+    $inOwnDraft = publicNestedEntry(app(Drafts::class)->createDraft($ownCanonical, $user->id));
+    $inPeerDraft = publicNestedEntry(app(Drafts::class)->createDraft($peerCanonical, $peer->id));
+    array_push($ids, $inOwnDraft, $inPeerDraft);
+
     // Only primary owners count, not other owners the user can view
     $ownOwnerId = EntryElement::find()->id($inOwn)->status(null)->one()->getPrimaryOwnerId();
     foreach ([$inHidden => $ownOwnerId, $doublyInHidden => $inPeer] as $nestedId => $ownerId) {
@@ -265,7 +273,7 @@ it('lets schemas tied to a user return nested entries within entries the user ca
     $rootIds = array_map(intval(...), array_column($result['data']['entries'], 'id'));
     sort($rootIds);
 
-    $expected = [$inPeer, $inOwn, $doublyInPeer];
+    $expected = [$inPeer, $inOwn, $doublyInPeer, $inOwnDraft];
     sort($expected);
     expect($fieldIds)->toBe($expected)
         ->and($rootIds)->toBe($expected);
