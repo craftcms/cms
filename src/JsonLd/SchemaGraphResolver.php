@@ -16,6 +16,7 @@ use CraftCms\Cms\PageMeta\MappedFields;
 use CraftCms\Cms\PageMeta\PageContext;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\User\Elements\User;
 
 /**
  * Builds a page’s JSON-LD graph. Changes from `SchemaGraphResolving` listeners apply next, then templates’ changes.
@@ -214,7 +215,7 @@ readonly class SchemaGraphResolver
      */
     private static function article(SchemaContext $context, ElementInterface $element): array
     {
-        $authors = array_map(fn ($user) => SchemaContext::reference($context->personNodeId($user)), $context->authors());
+        $authors = array_map(fn (User $user): array => SchemaContext::reference($context->personNodeId($user)), $context->authors());
 
         return [
             '@type' => $context->schemaType(),

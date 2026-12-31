@@ -23,7 +23,7 @@ class Breadcrumb extends ObjectType implements SingularTypeInterface
 
     public static function getType(): Type
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn () => new self([
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn (): Breadcrumb => new self([
             'name' => self::getName(),
             'description' => 'An item in an entry’s breadcrumb trail.',
             'fields' => fn () => Gql::prepareFieldDefinitions([

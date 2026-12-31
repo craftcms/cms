@@ -51,9 +51,9 @@ readonly class SiteSchema
             name: $name !== '' ? $name : null,
             logo: is_string($logo) && $logo !== '' ? $logo : null,
             sameAs: array_values(array_filter(array_map(
-                fn (mixed $url) => is_string($url) ? trim($url) : '',
+                fn (mixed $url): string => is_string($url) ? trim($url) : '',
                 $sameAs,
-            ), fn (string $url) => $url !== '')),
+            ), fn (string $url): bool => $url !== '')),
         );
     }
 
@@ -84,6 +84,6 @@ readonly class SiteSchema
             'name' => $this->name,
             'logo' => $this->logo,
             'sameAs' => $this->sameAs !== [] ? $this->sameAs : null,
-        ], fn (mixed $value) => $value !== null);
+        ], fn (mixed $value): bool => $value !== null);
     }
 }

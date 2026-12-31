@@ -107,7 +107,7 @@ class OpenGraph implements RecordsCalls
      */
     public function tag(string $property, string|array|null $content): void
     {
-        $content = $content === null ? null : array_values(array_filter(array_map(strval(...), (array) $content), fn (string $value) => $value !== ''));
+        $content = $content === null ? null : array_values(array_filter(array_map(strval(...), (array) $content), fn (string $value): bool => $value !== ''));
         $this->applyTag($property, $content);
         $this->record('tag', [$property, $content]);
     }
@@ -139,7 +139,7 @@ class OpenGraph implements RecordsCalls
                 'publishedTime' => $element->postDate,
                 'modifiedTime' => $element->dateUpdated,
             ] : null,
-        ], fn (mixed $value) => $value !== null));
+        ], fn (mixed $value): bool => $value !== null));
     }
 
     /**
@@ -206,7 +206,7 @@ class OpenGraph implements RecordsCalls
 
         foreach ($values as $key => $value) {
             if (in_array($key, ['article', 'twitter'], true) && is_array($value)) {
-                $value = array_filter([...(is_array($this->values[$key] ?? null) ? $this->values[$key] : []), ...$value], fn (mixed $item) => $item !== null);
+                $value = array_filter([...(is_array($this->values[$key] ?? null) ? $this->values[$key] : []), ...$value], fn (mixed $item): bool => $item !== null);
             }
 
             if ($value === null || $value === []) {
@@ -353,7 +353,7 @@ class OpenGraph implements RecordsCalls
         $transform = $transform === false ? null : ($transform ?? Cms::config()->images->shareTransform);
         // Crawlers and page caches keep the first URL they get, so generate the file now instead of returning the
         // lazy generate-transform action URL
-        $image = app(AssetTransformers::class)->withImmediateTransforms(fn () => PageImage::fromAsset($asset, $transform));
+        $image = app(AssetTransformers::class)->withImmediateTransforms(fn (): ?\CraftCms\Cms\PageMeta\Data\PageImage => PageImage::fromAsset($asset, $transform));
 
         return $image !== null ? self::pageImage($image) : null;
     }
@@ -369,7 +369,7 @@ class OpenGraph implements RecordsCalls
             'height' => $image->height,
             'alt' => $image->alt,
             'type' => $image->mimeType,
-        ], fn (mixed $value) => $value !== null && $value !== '');
+        ], fn (mixed $value): bool => $value !== null && $value !== '');
     }
 
     private static function first(mixed $value): ?string
@@ -386,7 +386,7 @@ class OpenGraph implements RecordsCalls
             $value = $value->all();
         }
 
-        return array_values(array_filter(array_map(self::text(...), is_array($value) ? $value : [$value]), fn (?string $text) => $text !== null));
+        return array_values(array_filter(array_map(self::text(...), is_array($value) ? $value : [$value]), fn (?string $text): bool => $text !== null));
     }
 
     private static function text(mixed $value): ?string

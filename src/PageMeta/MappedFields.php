@@ -75,7 +75,7 @@ class MappedFields
                 return null;
             }
 
-            $list = array_values(array_filter(array_map(self::value(...), $value), fn (mixed $item) => $item !== null));
+            $list = array_values(array_filter(array_map(self::value(...), $value), fn (mixed $item): bool => $item !== null));
 
             return match (count($list)) {
                 0 => null,

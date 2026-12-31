@@ -126,7 +126,7 @@ readonly class SchemaContext
             return [];
         }
 
-        return array_values(array_filter($this->element->getAuthors(), fn (User $user) => self::authorName($user) !== null));
+        return array_values(array_filter($this->element->getAuthors(), fn (User $user): bool => self::authorName($user) !== null));
     }
 
     /**
@@ -163,6 +163,6 @@ readonly class SchemaContext
             'width' => $image->width,
             'height' => $image->height,
             'caption' => $image->alt,
-        ], fn (mixed $value) => $value !== null);
+        ], fn (mixed $value): bool => $value !== null);
     }
 }

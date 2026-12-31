@@ -2299,7 +2299,7 @@ JS;
         });
 
         // Render the assets after every PageEnded listener, such as core's JSON-LD, has registered its own
-        Event::listen(function(PagePlaceholdersReplacing $event) {
+        Event::listen(function(PagePlaceholdersReplacing $event): void {
             $html = Craft::$app->getView()->placeholderHtml();
             $event->headHtml = $html['headHtml'];
             $event->bodyBeginHtml = $html['bodyBeginHtml'];

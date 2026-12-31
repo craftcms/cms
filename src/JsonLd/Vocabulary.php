@@ -111,7 +111,7 @@ class Vocabulary
     {
         $types = $this->load();
 
-        return array_any($this->ancestors($type), fn (string $ancestor) => in_array($property, $types[$ancestor][1], true));
+        return array_any($this->ancestors($type), fn (string $ancestor): bool => in_array($property, $types[$ancestor][1], true));
     }
 
     /**

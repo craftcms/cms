@@ -37,7 +37,7 @@ readonly class OpenGraphTags
 
         if ($tags !== []) {
             $this->htmlStack->html(
-                collect($tags)->map(fn (array $tag) => Html::tag('meta', '', $tag))->implode("\n"),
+                collect($tags)->map(fn (array $tag): string => Html::tag('meta', '', $tag))->implode("\n"),
                 Position::Head,
                 OpenGraph::key(),
             );
@@ -136,14 +136,14 @@ readonly class OpenGraphTags
      */
     private static function image(string $prefix, array $image, string $attribute): array
     {
-        $tag = fn (string $property, mixed $content) => $attribute === 'name' ? self::name($property, $content) : self::property($property, $content);
+        $tag = fn (string $property, mixed $content): ?array => $attribute === 'name' ? self::name($property, $content) : self::property($property, $content);
 
         // X has no type, width or height tags
         $structured = $attribute === 'name' ? ['alt'] : ['type', 'width', 'height', 'alt'];
 
         return [
             $tag($prefix, $image['url']),
-            ...array_map(fn (string $key) => $tag("$prefix:$key", $image[$key] ?? null), $structured),
+            ...array_map(fn (string $key): ?array => $tag("$prefix:$key", $image[$key] ?? null), $structured),
         ];
     }
 
