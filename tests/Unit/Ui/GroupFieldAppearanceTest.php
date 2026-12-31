@@ -107,3 +107,19 @@ it('passes its outlet to the client, and renders in place in server-rendered HTM
         ->and(locationGroup()->props())->not->toHaveKey('outlet')
         ->and(renderGroup($group)->filter('[data-ui-node="asset-location"]')->count())->toBe(1);
 });
+
+it('gives a named group’s label an ID that’s unique to the form it’s in', function () {
+    $render = function (string $namespace): Crawler {
+        $payload = app(UiResolver::class)->resolve(
+            Ui::make([locationGroup()->viewMode('grouped')]),
+            new UiContext(namespace: ['blocks', $namespace]),
+        );
+
+        return new Crawler(app(UiHtmlRenderer::class)->render($payload));
+    };
+    $first = $render('first')->filter('[data-ui-node="asset-location"]');
+    $second = $render('second')->filter('[data-ui-node="asset-location"]');
+
+    expect($first->attr('aria-labelledby'))->toBe($first->filter('h2.group-label')->attr('id'))
+        ->and($first->attr('aria-labelledby'))->not->toBe($second->attr('aria-labelledby'));
+});

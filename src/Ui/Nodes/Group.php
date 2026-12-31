@@ -154,7 +154,7 @@ class Group extends Container implements FieldGridItem
         $labelAttributes = ['class' => 'group-label'];
 
         if (isset($node->props['viewMode'])) {
-            $labelAttributes['id'] = Html::id("$node->uid-label");
+            $labelAttributes['id'] = $renderer->scopedId(Html::id("$node->uid-label"), $payload);
             $attributes['role'] = 'group';
             $attributes['aria-labelledby'] = $labelAttributes['id'];
         }

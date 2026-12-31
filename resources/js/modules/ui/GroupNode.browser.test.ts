@@ -418,3 +418,43 @@ it('puts the line between inline groups in a collapsible section too', async () 
 
   expect(lines()).toEqual(['two']);
 });
+
+it('follows changes to its label and view mode when the form refreshes', async () => {
+  const node = shallowRef(
+    layoutGroup('box', {label: 'Box', labelHidden: true, viewMode: 'inline'})
+  );
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    render: () =>
+      h(UiRenderer, {
+        payload: {
+          scope: [],
+          refreshable: false,
+          nodes: [node.value],
+          values: {},
+          errors: [],
+          globalErrors: [],
+        },
+      }),
+  });
+  const components = createCpComponentRegistry();
+  registerUiComponents(components);
+  components.install(app);
+  app.mount(container);
+  await nextTick();
+  const group = () =>
+    container.querySelector<HTMLElement>('[data-ui-node="box"]')!;
+  const box = () => group().querySelector<HTMLElement>(':scope > .ui-layout')!;
+  expect(group().getAttribute('aria-label')).toBe('Box');
+  expect(group().querySelector('.group-label')).toBeNull();
+
+  node.value = layoutGroup('box', {label: 'Box', viewMode: 'pane'});
+  await nextTick();
+
+  const label = group().querySelector('.group-label')!;
+  expect(label.textContent?.trim()).toBe('Box');
+  expect(group().getAttribute('aria-label')).toBeNull();
+  expect(group().getAttribute('aria-labelledby')).toBe(label.id);
+  expect(getComputedStyle(box()).borderTopStyle).toBe('solid');
+});
