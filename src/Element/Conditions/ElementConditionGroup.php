@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Conditions;
 
-use Closure;
 use CraftCms\Cms\Condition\BaseConditionGroup;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Element\Conditions\Contracts\CurrentUserConditionRuleInterface;
@@ -23,35 +22,13 @@ use RuntimeException;
  */
 class ElementConditionGroup extends BaseConditionGroup
 {
-    private static bool $currentUserRulesMet = false;
-
-    /**
-     * Runs the callback with `CurrentUserConditionRuleInterface` rules treated as met.
-     *
-     * @template T
-     *
-     * @param  Closure(): T  $callback
-     * @return T
-     */
-    public static function withCurrentUserRulesMet(Closure $callback): mixed
-    {
-        $previous = self::$currentUserRulesMet;
-        self::$currentUserRulesMet = true;
-
-        try {
-            return $callback();
-        } finally {
-            self::$currentUserRulesMet = $previous;
-        }
-    }
-
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
         $method = $this->operator === GroupOperator::And ? 'where' : 'orWhere';
 
         foreach ($this->getRules() as $rule) {
             $query->{$method}(function (Builder $query) use ($elementQuery, $rule): void {
-                if (self::$currentUserRulesMet && $rule instanceof CurrentUserConditionRuleInterface) {
+                if ($this->currentUserRulesMet() && $rule instanceof CurrentUserConditionRuleInterface) {
                     // keep the rule, so an `or` group still matches
                     $query->whereRaw('1 = 1');
 
@@ -72,6 +49,13 @@ class ElementConditionGroup extends BaseConditionGroup
     {
         $method = $this->operator === GroupOperator::And ? 'array_all' : 'array_any';
 
-        return $method($this->getRules(), fn (self|ElementConditionRuleInterface $rule): bool => (self::$currentUserRulesMet && $rule instanceof CurrentUserConditionRuleInterface) || $rule->matchElement($element));
+        return $method($this->getRules(), fn (self|ElementConditionRuleInterface $rule): bool => ($this->currentUserRulesMet() && $rule instanceof CurrentUserConditionRuleInterface) || $rule->matchElement($element));
+    }
+
+    private function currentUserRulesMet(): bool
+    {
+        $condition = $this->getCondition();
+
+        return $condition instanceof ElementCondition && $condition->currentUserRulesMet;
     }
 }

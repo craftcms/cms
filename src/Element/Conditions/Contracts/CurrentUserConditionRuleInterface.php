@@ -9,7 +9,7 @@ use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
 /**
  * Marks element condition rules that depend on the current user.
  *
- * They count as met inside `ElementConditionGroup::withCurrentUserRulesMet()`.
+ * They count as met in conditions whose `ElementCondition::$currentUserRulesMet` is true.
  *
  * @since 6.0.0
  */

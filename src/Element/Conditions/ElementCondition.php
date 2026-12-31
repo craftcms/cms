@@ -62,6 +62,13 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     public bool $forQuery = false;
 
     /**
+     * @var bool Whether rules that implement `CurrentUserConditionRuleInterface` count as met.
+     *
+     * @since 6.0.0
+     */
+    public bool $currentUserRulesMet = false;
+
+    /**
      * @var ElementInterface|null The element that this condition is being executed in reference to, if any.
      */
     public ?ElementInterface $referenceElement = null;

@@ -189,8 +189,8 @@ Assets field restricted to one location, that location), with its selection cond
 the element being imported), its selection criteria and target site, and the index’s base criteria (canonical elements and saved unpublished drafts, so no revisions, drafts
 of published elements, or nested entries). Unlike the element selector’s `getInputSources()`, the
 sources aren’t narrowed to what the current user may view, as an import usually runs without a user
-(queue jobs, the CLI). For the same reason, the lookup query runs in
-`ElementConditionGroup::withCurrentUserRulesMet()`, so rules implementing `CurrentUserConditionRuleInterface`
+(queue jobs, the CLI). For the same reason, the lookup sets `ElementCondition::$currentUserRulesMet` on the
+selection condition and custom sources’ conditions, so rules implementing `CurrentUserConditionRuleInterface`
 (entry and asset Viewable and Savable) count as met, even with a signed-in user, so previews match runs. Assets fields also look in the subfolders of their volume and folder sources. A value matching several elements gets the live one with
 the lowest ID, or failing that, the one with the lowest ID in any status. A value matching nothing is
 skipped and logged as a warning. The related elements keep the incoming order. Lookups aren’t cached.

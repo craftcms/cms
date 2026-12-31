@@ -18,7 +18,6 @@ use CraftCms\Cms\Database\Expressions\OrderByPlaceholderExpression;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
-use CraftCms\Cms\Element\Conditions\ElementConditionGroup;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Data\Thumb;
@@ -1543,7 +1542,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      *
      * Elements are queried as the field’s element selector lists them: from the field’s input sources, with its
      * selection condition and criteria, in its target site, as canonical elements and unpublished drafts.
-     * Rules on the current user count as met, for the reason `importSourceKeys()` gives.
+     * Rules on the current user count as met (`ElementCondition::$currentUserRulesMet`), for the reason
+     * `importSourceKeys()` gives.
      *
      * @param  list<string>  $values
      * @return array<string, int>
@@ -1557,47 +1557,56 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         if ($condition instanceof ElementCondition) {
             $condition->forQuery = true;
             $condition->referenceElement = $rootOwner;
+            $previouslyMet = $condition->currentUserRulesMet;
+            // the field's condition is cached on the field, so this is reset below
+            $condition->currentUserRulesMet = true;
         }
 
         $ids = [];
 
-        foreach ($this->importSources($rootOwner) as $source) {
-            $query = $elementIndexes->buildQueryState(
-                elementType: $elementType,
-                source: $source,
-                condition: $condition,
-                baseCriteria: [
-                    ...$elementIndexes->baseCriteria($elementType),
-                    ...$this->importLookupCriteria(),
-                    'siteId' => $this->targetSiteId($rootOwner),
-                ],
-            )['query'];
+        try {
+            foreach ($this->importSources($rootOwner) as $source) {
+                $query = $elementIndexes->buildQueryState(
+                    elementType: $elementType,
+                    source: $source,
+                    condition: $condition,
+                    baseCriteria: [
+                        ...$elementIndexes->baseCriteria($elementType),
+                        ...$this->importLookupCriteria(),
+                        'siteId' => $this->targetSiteId($rootOwner),
+                    ],
+                    currentUserRulesMet: true,
+                )['query'];
 
-            if (! $live) {
-                $query->status(null);
-            }
-
-            // the leading `or` keeps a value such as “and” from being read as the list's glue; commas are only
-            // special in a string param, so their escaping (which an array keeps) is undone
-            $param = ['or', ...array_map(fn (string $value): string => str_replace('\\,', ',', Query::escapeParam($value)), $values)];
-
-            // the uid param is case-sensitive on PostgreSQL
-            $query = $attribute === 'uid'
-                ? $query->whereParam('elements.uid', $param, caseInsensitive: true)
-                : $query->{$attribute}($param);
-
-            // conditions apply when the query runs
-            $elements = ElementConditionGroup::withCurrentUserRulesMet(fn () => $query
-                ->reorder()
-                ->orderBy('elements.id')
-                ->all());
-
-            foreach ($elements as $element) {
-                $key = mb_strtolower((string) $element->{$attribute});
-
-                if (! isset($ids[$key]) || $element->id < $ids[$key]) {
-                    $ids[$key] = $element->id;
+                if (! $live) {
+                    $query->status(null);
                 }
+
+                // the leading `or` keeps a value such as “and” from being read as the list's glue; commas are only
+                // special in a string param, so their escaping (which an array keeps) is undone
+                $param = ['or', ...array_map(fn (string $value): string => str_replace('\\,', ',', Query::escapeParam($value)), $values)];
+
+                // the uid param is case-sensitive on PostgreSQL
+                $query = $attribute === 'uid'
+                    ? $query->whereParam('elements.uid', $param, caseInsensitive: true)
+                    : $query->{$attribute}($param);
+
+                $elements = $query
+                    ->reorder()
+                    ->orderBy('elements.id')
+                    ->all();
+
+                foreach ($elements as $element) {
+                    $key = mb_strtolower((string) $element->{$attribute});
+
+                    if (! isset($ids[$key]) || $element->id < $ids[$key]) {
+                        $ids[$key] = $element->id;
+                    }
+                }
+            }
+        } finally {
+            if ($condition instanceof ElementCondition) {
+                $condition->currentUserRulesMet = $previouslyMet;
             }
         }
 

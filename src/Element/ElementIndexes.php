@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
+use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ExcludeDescendantIdsExpression;
@@ -132,6 +133,7 @@ class ElementIndexes
      * @param  array<string,mixed>  $criteria
      * @param  array<string,mixed>|null  $filterConditionConfig
      * @param  int[]  $collapsedElementIds
+     * @param  bool  $currentUserRulesMet  Whether a custom source's condition counts `CurrentUserConditionRuleInterface` rules as met.
      * @return array{query: ElementQueryInterface, unfilteredQuery: ElementQueryInterface|null}
      */
     public function buildQueryState(
@@ -142,6 +144,7 @@ class ElementIndexes
         array $criteria = [],
         ?array $filterConditionConfig = null,
         array $collapsedElementIds = [],
+        bool $currentUserRulesMet = false,
     ): array {
         $query = $elementType::find();
 
@@ -192,6 +195,11 @@ class ElementIndexes
             /** @var ElementConditionInterface $sourceCondition */
             $sourceCondition = Conditions::createCondition($source['condition']);
             $sourceCondition->forQuery = true;
+
+            if ($sourceCondition instanceof ElementCondition) {
+                $sourceCondition->currentUserRulesMet = $currentUserRulesMet;
+            }
+
             $sourceCondition->modifyQuery($query);
         } else {
             $applyCriteria($source['criteria'] ?? []);

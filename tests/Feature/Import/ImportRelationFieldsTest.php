@@ -337,7 +337,8 @@ describe('matching related elements by an attribute', function () {
 
         expect(Auth::user())->toBeNull()
             ->and(($this->importEntries)(['elsewhere', 'related entry']))->toBe([$this->relatedEntry->id])
-            ->and(($this->importEntries)([$this->relatedAsset->filename], 'filename', 'myAssets'))->toBe([$this->relatedAsset->id]);
+            ->and(($this->importEntries)([$this->relatedAsset->filename], 'filename', 'myAssets'))->toBe([$this->relatedAsset->id])
+            ->and(EntryElement::find()->title('imported entry')->one()->getFieldLayout()->getFieldByHandle('myEntries')->getSelectionCondition()->currentUserRulesMet)->toBeFalse();
     });
 
     it('relates existing assets by filename and title without uploading anything', function () {
