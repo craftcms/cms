@@ -10,6 +10,9 @@ use CraftCms\Cms\FieldLayout\Enums\TabType;
 use CraftCms\Cms\FieldLayout\Events\FieldLayoutUiResolving;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd;
+use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Tab;
 use CraftCms\Cms\Ui\Ui;
@@ -73,50 +76,7 @@ class FieldLayoutCompiler
                 continue;
             }
 
-            $nodes = [];
-            $section = null;
-
-            foreach ($layoutTab->getElements() as $layoutElement) {
-                // A section ends at the next heading or horizontal rule, even one that's hidden.
-                if ($layoutElement instanceof Heading || $layoutElement instanceof HorizontalRule) {
-                    $section = null;
-                }
-
-                if (! $layoutElement->showInForm($element)) {
-                    continue;
-                }
-
-                $node = $layoutElement->uiNode(new FieldLayoutElementContext(
-                    $element,
-                    $context,
-                    $layoutElement->uiMode($element),
-                ));
-
-                if ($node === null) {
-                    continue;
-                }
-
-                // A collapsible heading's node is the group for what follows it, up to the next heading or
-                // horizontal rule.
-                if ($layoutElement instanceof Heading && $node instanceof Group) {
-                    $section = $node;
-
-                    continue;
-                }
-
-                if ($section === null) {
-                    $nodes[] = $node;
-
-                    continue;
-                }
-
-                // Only added once there's something in it, as there's nothing to open otherwise.
-                if ($section->children() === []) {
-                    $nodes[] = $section;
-                }
-
-                $section->add($node);
-            }
+            $nodes = $this->tabNodes($layoutTab, $element, $context);
 
             if ($nodes === []) {
                 continue;
@@ -140,6 +100,91 @@ class FieldLayoutCompiler
         event($event = new FieldLayoutUiResolving($layout, $ui, $context, $element));
 
         return $event->ui;
+    }
+
+    /**
+     * Returns a tab’s nodes, with what follows a collapsible heading or a layout group inside its group.
+     *
+     * A heading’s section ends at the next heading or horizontal rule. A layout group ends at its end element, and goes
+     * into the section it comes under. One without an end element ends where the next group, heading, or
+     * horizontal rule starts. Hidden elements end them too.
+     *
+     * @return list<Node>
+     */
+    private function tabNodes(FieldLayoutTab $layoutTab, ?ElementInterface $element, UiContext $context): array
+    {
+        $nodes = [];
+        $section = null;
+        $group = null;
+        $headingLevel = null;
+
+        foreach ($layoutTab->getElements() as $layoutElement) {
+            // These end what comes before them even when they're hidden.
+            $endsSection = $layoutElement instanceof Heading || $layoutElement instanceof HorizontalRule;
+
+            if ($endsSection) {
+                $section = null;
+            }
+
+            if ($endsSection || $layoutElement instanceof LayoutGroup || $layoutElement instanceof LayoutGroupEnd) {
+                $group = null;
+            }
+
+            if (! $layoutElement->showInForm($element)) {
+                continue;
+            }
+
+            $node = $layoutElement->uiNode(new FieldLayoutElementContext(
+                $element,
+                $context,
+                $layoutElement->uiMode($element),
+            ));
+
+            if ($node === null) {
+                continue;
+            }
+
+            if ($layoutElement instanceof Heading) {
+                $headingLevel = $node->props()['level'] ?? 2;
+
+                if ($node instanceof Group) {
+                    $section = $node;
+
+                    continue;
+                }
+            }
+
+            if ($layoutElement instanceof LayoutGroup && $node instanceof Group) {
+                $group = $node;
+
+                // A section's own level is counted when it's rendered.
+                if ($section === null && $headingLevel !== null) {
+                    $group->headingLevel($headingLevel + 1);
+                }
+
+                continue;
+            }
+
+            // Groups are only added once there's something in them, as there's nothing to show otherwise.
+            foreach ([$group, $section] as $container) {
+                if ($container === null) {
+                    continue;
+                }
+
+                $isNew = $container->children() === [];
+                $container->add($node);
+
+                if (! $isNew) {
+                    continue 2;
+                }
+
+                $node = $container;
+            }
+
+            $nodes[] = $node;
+        }
+
+        return $nodes;
     }
 
     /**

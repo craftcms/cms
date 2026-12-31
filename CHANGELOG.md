@@ -10,6 +10,23 @@
 - Added `CraftCms\Cms\Sitemap\SitemapSources`, `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`, `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface`, and `CraftCms\Cms\Sitemap\Sources\ElementSitemapSource` so plugins can register custom sitemap sources, with optional element criteria on Settings → Sitemaps.
 - Added `CraftCms\Cms\Sitemap\Events\SitemapRendering` and `CraftCms\Cms\Sitemap\Events\SitemapUrlResolving` events for replacing a sitemap response or modifying and excluding individual URLs.
 - Added `CraftCms\Cms\Element\Conditions\ElementCondition::$excludedRuleTypes` to hide specific rule types from the condition builder.
+- Field layouts can now have Layout Group elements, which hold the fields dragged into them in a column, box, or pane, and can let authors collapse them. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\FieldLayout\FieldLayoutTab::layoutGroup()`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroup`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupEnd`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\Ui\Nodes\Group::headingLevel()`, `labelHidden()`, and `viewMode()`. ([#22358](https://github.com/craftcms/cms/pull/22358), [#22411](https://github.com/craftcms/cms/pull/22411))
+- Added `CraftCms\Cms\Shared\Enums\ModelIdentifier`.
+- Added `CraftCms\Cms\Validation\Rules\ModelReferenceRule`.
+- Added `CraftCms\Cms\Asset\Validation\Rules\VolumeRule`.
+- Added `CraftCms\Cms\Entry\Validation\Rules\EntryTypeRule`.
+- Added `CraftCms\Cms\Section\Validation\Rules\SectionRule`.
+- Added `CraftCms\Cms\Site\Validation\Rules\SiteRule`.
+- Added `CraftCms\Cms\User\Validation\Rules\UserGroupRule`.
+- Added `CraftCms\Cms\Asset\Volumes::resolveVolume()`.
+- Added `CraftCms\Cms\Entry\EntryTypes::resolveEntryType()`.
+- Added `CraftCms\Cms\Section\Sections::resolveSection()`.
+- Added `CraftCms\Cms\Site\Sites::resolveSite()`.
+- `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))
 - Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
@@ -1503,18 +1520,6 @@
 - Fixed a bug where queue jobs whose worker died stayed reserved. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where one failed queue job stopped control panel requests from running the queue. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms, search index updates, and asset indexing entries were never finished if their worker died. ([#20792](https://github.com/craftcms/cms/pull/20792))
-- Added `CraftCms\Cms\Shared\Enums\ModelIdentifier`.
-- Added `CraftCms\Cms\Validation\Rules\ModelReferenceRule`.
-- Added `CraftCms\Cms\Asset\Validation\Rules\VolumeRule`.
-- Added `CraftCms\Cms\Entry\Validation\Rules\EntryTypeRule`.
-- Added `CraftCms\Cms\Section\Validation\Rules\SectionRule`.
-- Added `CraftCms\Cms\Site\Validation\Rules\SiteRule`.
-- Added `CraftCms\Cms\User\Validation\Rules\UserGroupRule`.
-- Added `CraftCms\Cms\Asset\Volumes::resolveVolume()`.
-- Added `CraftCms\Cms\Entry\EntryTypes::resolveEntryType()`.
-- Added `CraftCms\Cms\Section\Sections::resolveSection()`.
-- Added `CraftCms\Cms\Site\Sites::resolveSite()`.
-- `CraftCms\Cms\User\UserGroups::resolveGroup()` now accepts `CraftCms\Cms\User\Data\UserGroup` objects, and has a `$by` argument for limiting which identifier types are accepted.
 - Fixed a bug where two requests could generate the same image transform at once. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where image transforms that failed once kept their error after they were generated. ([#20792](https://github.com/craftcms/cms/pull/20792))
 - Fixed a bug where a late progress update could mark a finished queue job as running again. ([#20792](https://github.com/craftcms/cms/pull/20792))

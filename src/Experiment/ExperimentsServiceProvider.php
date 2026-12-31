@@ -43,6 +43,16 @@ class ExperimentsServiceProvider extends ServiceProvider
         ));
 
         $experiments->register(new Experiment(
+            handle: 'layoutGroups',
+            name: 'Layout groups',
+            description: 'Group fields in field layouts with the new Layout Group element.',
+            migrationsPath: __DIR__.'/Migrations/LayoutGroups',
+            links: [
+                'Share feedback' => 'https://github.com/craftcms/cms/pull/22411',
+            ],
+        ));
+
+        $experiments->register(new Experiment(
             handle: 'sitemaps',
             name: 'XML sitemaps',
             description: 'Serve XML sitemaps at `sitemap.xml` for every section with URLs, and choose the sections, volumes and entries they include from Settings → Sitemaps. Those settings are saved to project config, so they deploy to environments that haven’t installed the experiment.',

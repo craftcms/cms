@@ -116,8 +116,14 @@ class UiHtmlRenderer
 
     public function tabId(NodePayload $node, UiPayload $payload): string
     {
-        $id = $this->tabBaseId($node);
+        return $this->scopedId($this->tabBaseId($node), $payload);
+    }
 
+    /**
+     * Namespaces an ID with the payload’s scope, so a nested layout rendered more than once doesn’t repeat it.
+     */
+    public function scopedId(string $id, UiPayload $payload): string
+    {
         if ($payload->scope === []) {
             return $id;
         }

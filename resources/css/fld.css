@@ -633,7 +633,11 @@ body:not(.dragging) .fld-element {
 
 .fld-element.fld-field {
   color: var(--c-color-on-quiet);
-  background-color: var(--c-color-fill-quiet);
+  /* Between the pane and the fill of the fields in a layout group's box */
+  background-color: color-mix(
+    var(--c-surface-overlay),
+    var(--c-color-fill-quiet)
+  );
   border: 1px solid var(--c-color-border-quiet);
 }
 
@@ -713,6 +717,52 @@ body:not(.dragging) .fld-element {
 
 .fld-collapsible-indicator:dir(rtl) svg {
   scale: -1 1;
+}
+
+/* Layout groups hold their elements in a box under their header. */
+.fld-element.fld-group {
+  display: grid;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  background-color: color-mix(
+    var(--c-surface-overlay),
+    var(--c-color-fill-quiet)
+  );
+}
+
+.fld-group__head {
+  display: flex;
+  align-items: center;
+  gap: var(--c-spacing-sm);
+  min-width: 0;
+  padding: var(--c-spacing-sm);
+}
+
+.fld-group__body {
+  display: grid;
+  align-content: start;
+  gap: var(--c-spacing-sm);
+  padding: var(--c-spacing-md);
+  padding-block-start: var(--c-spacing-sm);
+}
+
+.fld-group__body > .fld-field {
+  background-color: var(--c-color-fill-quiet);
+}
+
+.fld-group__body:empty::before {
+  content: attr(data-empty);
+  padding: var(--c-spacing-sm);
+  border: 1px dashed var(--c-color-neutral-border-quiet);
+  border-radius: var(--c-radius-md);
+  color: var(--c-text-quiet);
+  font-size: var(--c-text-sm);
+  text-align: center;
+}
+
+.fld-group__caboose {
+  min-height: var(--c-spacing-lg);
 }
 
 /* UI element dividers (horizontal rule / line break) */

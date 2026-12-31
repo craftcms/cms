@@ -56,6 +56,12 @@ class Group extends Container implements FieldGridItem
     use HasLayout;
     use HasVisibility;
 
+    public const string VIEW_MODE_INLINE = 'inline';
+
+    public const string VIEW_MODE_GROUPED = 'grouped';
+
+    public const string VIEW_MODE_PANE = 'pane';
+
     private bool $collapsible = false;
 
     private bool $expanded = false;
@@ -68,8 +74,15 @@ class Group extends Container implements FieldGridItem
 
     private bool $fieldset = false;
 
-    /** How many labelled sections the one being rendered is inside. */
-    private static int $sectionDepth = 0;
+    /** @var self::VIEW_MODE_*|null */
+    private ?string $viewMode = null;
+
+    private ?int $headingLevel = null;
+
+    private bool $labelHidden = false;
+
+    /** The heading level for a labelled section that doesn’t set its own. */
+    private static int $nextHeadingLevel = 2;
 
     private ?int $width = null;
 
@@ -102,12 +115,14 @@ class Group extends Container implements FieldGridItem
 
         $collapsible = $node->props['collapsible'] ?? false;
         $heading = $collapsible && ($node->props['heading'] ?? false);
-        $section = $label && (! $collapsible || $heading);
+        $labelHidden = $label && ! $collapsible && ($node->props['labelHidden'] ?? false);
+        $section = $label && ! $labelHidden && (! $collapsible || $heading);
         // Nested sections take the next heading level down.
-        $level = min(2 + self::$sectionDepth, 6);
+        $outerLevel = self::$nextHeadingLevel;
+        $level = $node->props['headingLevel'] ?? $outerLevel;
 
         if ($section) {
-            self::$sectionDepth++;
+            self::$nextHeadingLevel = min($level + 1, 6);
         }
 
         try {
@@ -115,9 +130,7 @@ class Group extends Container implements FieldGridItem
                 'slot' => $collapsible ? 'content' : null,
             ]);
         } finally {
-            if ($section) {
-                self::$sectionDepth--;
-            }
+            self::$nextHeadingLevel = $outerLevel;
         }
 
         $attributes = [
@@ -127,6 +140,11 @@ class Group extends Container implements FieldGridItem
 
         if (isset($node->props['width'])) {
             $attributes['class'] = trim(($attributes['class'] ?? '')." width-{$node->props['width']}");
+        }
+
+        // A collapsible inline group's disclosure already sets it apart, as in `GroupNode.vue`.
+        if (isset($node->props['viewMode']) && (! $collapsible || in_array($node->props['viewMode'], ['grouped', 'pane'], true))) {
+            $attributes['class'] = trim(($attributes['class'] ?? '')." group-view-mode group-view-mode--{$node->props['viewMode']}");
         }
 
         if ($collapsible) {
@@ -145,6 +163,10 @@ class Group extends Container implements FieldGridItem
             return Html::tag('div', $children, $attributes);
         }
 
+        if ($labelHidden) {
+            return Html::tag('div', $children, [...$attributes, 'role' => 'group', 'aria-label' => $label]);
+        }
+
         $labelSrOnly = $node->props['labelSrOnly'] ?? false;
 
         if ($node->props['fieldset'] ?? false) {
@@ -153,9 +175,15 @@ class Group extends Container implements FieldGridItem
             ]).$children, $attributes);
         }
 
-        return Html::tag('div', Html::tag("h$level", Html::encode($label), [
-            'class' => $labelSrOnly ? 'group-label sr-only' : 'group-label',
-        ]).$children, $attributes);
+        $labelAttributes = ['class' => $labelSrOnly ? 'group-label sr-only' : 'group-label'];
+
+        if (isset($node->props['viewMode'])) {
+            $labelAttributes['id'] = $renderer->scopedId(Html::id("$node->uid-label"), $payload);
+            $attributes['role'] = 'group';
+            $attributes['aria-labelledby'] = $labelAttributes['id'];
+        }
+
+        return Html::tag('div', Html::tag("h$level", Html::encode($label), $labelAttributes).$children, $attributes);
     }
 
     /**
@@ -209,6 +237,45 @@ class Group extends Container implements FieldGridItem
     public function heading(bool $heading = true): static
     {
         $this->heading = $heading;
+
+        return $this;
+    }
+
+    /**
+     * Sets the group apart from the fields around it: in a box, in a filled
+     * pane, or as an inline group, which gets a line between it and an inline group
+     * right above it when both are full width. Its label names it for assistive
+     * technology. A collapsible group's box or pane shows while it's open.
+     * Section appearance only.
+     *
+     * @param  self::VIEW_MODE_*|null  $viewMode
+     */
+    public function viewMode(?string $viewMode): static
+    {
+        $this->viewMode = $viewMode;
+
+        return $this;
+    }
+
+    /**
+     * Only gives the label to assistive technology, for a group whose fields
+     * speak for themselves. Section appearance only; ignored when the group is
+     * {@see self::collapsible()}, as its label is its button.
+     */
+    public function labelHidden(bool $labelHidden = true): static
+    {
+        $this->labelHidden = $labelHidden;
+
+        return $this;
+    }
+
+    /**
+     * The level of the group’s label, when it comes under a heading that isn’t
+     * one of the groups it’s in. Those are counted already.
+     */
+    public function headingLevel(?int $level): static
+    {
+        $this->headingLevel = $level;
 
         return $this;
     }
@@ -342,6 +409,11 @@ class Group extends Container implements FieldGridItem
             ...($this->flat && ! $this->asField ? ['flat' => true] : []),
             ...($this->fieldset && ! $this->asField && ! $this->collapsible ? ['fieldset' => true] : []),
             ...($this->asField && $this->required ? ['required' => true] : []),
+            ...($this->asField ? [] : Arr::whereNotNull([
+                'viewMode' => $this->viewMode,
+                'headingLevel' => $this->headingLevel,
+                'labelHidden' => $this->labelHidden ?: null,
+            ])),
             ...Arr::whereNotNull([
                 'instructions' => $this->instructions,
                 ...$this->fieldPresentationProps(),
