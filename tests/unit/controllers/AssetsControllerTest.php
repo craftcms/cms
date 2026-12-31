@@ -469,10 +469,12 @@ class AssetsControllerTest extends TestCase
         $request->setBodyParams(['sourceAssetId' => $source->id, 'targetFilename' => 'In Progress.txt']);
         $request->getHeaders()->set('Accept', 'application/json');
 
-        (new AssetsController('assets', Craft::$app))->actionReplaceFile();
+        $response = (new AssetsController('assets', Craft::$app))->actionReplaceFile();
 
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame('In-Progress.txt', Asset::find()->id($source->id)->one()?->getFilename());
+        self::assertSame('replacement', $volume->read($root->path . 'In-Progress.txt'));
         self::assertSame('unindexed', $volume->read($root->path . 'In Progress.txt'));
-        self::assertSame('replacement', $volume->read($root->path . Asset::find()->id($source->id)->one()->getFilename()));
     }
 
     public function testReplaceFileRejectsAFolderAsTheTarget(): void
