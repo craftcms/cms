@@ -1193,6 +1193,11 @@ class ElementHelper
      * itself needs a public owner too. If `$sectionIds` is set, the outermost owner must be an entry in one of those
      * sections, and if `$ownerIds` is set, it must be one of the elements that query selects.
      *
+     * Only the nested element's primary owner counts as an owner, along with drafts and revisions of it (or of its
+     * canonical element), which share its nested elements. Other owners don't, so adding a nested element to another
+     * owner doesn't make it public. Nested elements whose primary owner isn't known (ones that aren't entries,
+     * content blocks or addresses) may have any owner.
+     *
      * The query refers to the element query's `elements_sites.siteId` column.
      *
      * @param  string  $elementIdColumn  The column with the nested element's ID
@@ -1218,11 +1223,35 @@ class ElementHelper
         $ownerSites = "public_owner_sites_$depth";
         $ownerEntries = "public_owner_entries_$depth";
         $ownerOwnership = "public_owner_owners_$depth";
+        $primaryEntries = "public_primary_entries_$depth";
+        $primaryContentBlocks = "public_primary_contentblocks_$depth";
+        $primaryAddresses = "public_primary_addresses_$depth";
+        $primaryOwners = "public_primary_owners_$depth";
 
         $query = DB::table(Table::ELEMENTS_OWNERS, $ownership)
             ->selectRaw('1')
             ->join(Table::ELEMENTS." as $owners", "$owners.id", '=', "$ownership.ownerId")
+            // The nested element's primary owner, if it's an entry, content block or address
+            ->leftJoin(Table::ENTRIES." as $primaryEntries", "$primaryEntries.id", '=', "$ownership.elementId")
+            ->leftJoin(Table::CONTENTBLOCKS." as $primaryContentBlocks", "$primaryContentBlocks.id", '=', "$ownership.elementId")
+            ->leftJoin(Table::ADDRESSES." as $primaryAddresses", "$primaryAddresses.id", '=', "$ownership.elementId")
+            ->leftJoin(Table::ELEMENTS." as $primaryOwners", "$primaryOwners.id", '=', DB::raw(sprintf(
+                'COALESCE(%s, %s, %s)',
+                DB::getQueryGrammar()->wrap("$primaryEntries.primaryOwnerId"),
+                DB::getQueryGrammar()->wrap("$primaryContentBlocks.primaryOwnerId"),
+                DB::getQueryGrammar()->wrap("$primaryAddresses.primaryOwnerId"),
+            )))
             ->whereColumn("$ownership.elementId", $elementIdColumn)
+            // Only the primary owner counts, or a draft or revision of it, which share its nested elements
+            ->where(fn (Builder $query) => $query
+                ->whereNull("$primaryOwners.id")
+                ->orWhereRaw(sprintf(
+                    'COALESCE(%s, %s) = COALESCE(%s, %s)',
+                    DB::getQueryGrammar()->wrap("$owners.canonicalId"),
+                    DB::getQueryGrammar()->wrap("$owners.id"),
+                    DB::getQueryGrammar()->wrap("$primaryOwners.canonicalId"),
+                    DB::getQueryGrammar()->wrap("$primaryOwners.id"),
+                )))
             ->whereNull("$owners.dateDeleted")
             ->unless($allowDrafts, fn (Builder $query) => $query->whereNull("$owners.draftId"))
             ->unless($allowRevisions, fn (Builder $query) => $query->whereNull("$owners.revisionId"));

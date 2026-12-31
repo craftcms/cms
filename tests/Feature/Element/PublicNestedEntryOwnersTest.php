@@ -6,6 +6,7 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -262,4 +263,45 @@ it('lets schemas tied to a user return nested entries within entries the user ca
     sort($expected);
     expect($fieldIds)->toBe($expected)
         ->and($rootIds)->toBe($expected);
+});
+
+it('counts only nested entries\' primary owners and their drafts and revisions', function (): void {
+    $liveOwner = publicNestedOwner(publicOwnerFactory()->create());
+    $disabledOwner = publicNestedOwner(publicOwnerFactory()->create());
+    DB::table(Table::ELEMENTS)->where('id', $disabledOwner->id)->update(['enabled' => false]);
+    $disabled = publicNestedEntry($disabledOwner);
+
+    $otherSection = Section::factory()->withEntryTypes($this->ownerType, $this->blockType)->create();
+    Sections::refreshSections();
+    $otherSectionNested = publicNestedEntry(publicNestedOwner(EntryModel::factory()->forSection($otherSection)->forEntryType($this->ownerType)->create()));
+
+    // Add both nested entries to an owner that is public and in the schema's section
+    foreach ([$disabled, $otherSectionNested] as $i => $nestedId) {
+        DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nestedId, 'ownerId' => $liveOwner->id, 'sortOrder' => $i + 2]);
+    }
+
+    expect(publicMcpIds())->not->toContain($disabled)
+        ->and(publicGqlIds())->not->toContain($disabled);
+
+    app(Gql::class)->setActiveSchema(new GqlSchema([
+        'name' => 'One section',
+        'scope' => ["sections.{$this->section->uid}:read"],
+    ]));
+    expect(EntryResolver::prepareQuery((object) [
+        'field' => EntryElement::find()->id([$disabled, $otherSectionNested])->status(null),
+    ], [], 'field')->ids())->toBe([]);
+
+    // A revision of an owner reuses the revisions of nested entries that haven't changed since the last one, whose
+    // primary owner is the earlier (here disabled) revision
+    $revisions = app(Revisions::class);
+    $owner = publicNestedOwner(publicOwnerFactory()->create());
+    DB::table(Table::ELEMENTS)->where('id', $owner->id)->update(['enabled' => false]);
+    $disabledRevision = $revisions->createRevision(publicNestedOwner(EntryModel::find($owner->id)), force: true);
+    DB::table(Table::ELEMENTS)->where('id', $owner->id)->update(['enabled' => true]);
+    $liveRevision = $revisions->createRevision(publicNestedOwner(EntryModel::find($owner->id)), force: true);
+    expect($liveRevision)->not->toBe($disabledRevision);
+    $nestedRevision = publicNestedEntry(EntryElement::find()->id($disabledRevision)->revisions()->status(null)->one());
+    DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nestedRevision, 'ownerId' => $liveRevision, 'sortOrder' => 1]);
+
+    expect(publicGqlIds(['elements.revisions:read']))->toContain($nestedRevision);
 });
