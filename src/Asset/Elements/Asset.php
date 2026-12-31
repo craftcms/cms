@@ -3852,7 +3852,8 @@ CSS,
             }
         }
 
-        if ($upsert || $this->propagateAll) {
+        // Also store the alt text for sites the asset was just added to, which start with a clone of it
+        if ($upsert || $this->propagateAll || ($this->propagating && $this->isNewForSite)) {
             DB::table(Table::ASSETS_SITES)
                 ->upsert([
                     'assetId' => $this->id,

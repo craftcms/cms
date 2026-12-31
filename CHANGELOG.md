@@ -27,6 +27,7 @@
 - Fixed a bug where pasting a copied draft in an element index created a published element instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
 - Fixed a bug where replacing a file to resolve a filename conflict could delete an unindexed file with a similar name. ([#22435](https://github.com/craftcms/cms/pull/22435))
+- Fixed a bug where assets’ alternative text wasn’t copied when they were added to another site, and could be lost for all sites the next time they were saved. ([#22427](https://github.com/craftcms/cms/issues/22427))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
