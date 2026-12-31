@@ -3459,16 +3459,16 @@
         },
         {
             "name": "league/html-to-markdown",
-            "version": "5.2.11",
+            "version": "5.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/html-to-markdown.git",
-                "reference": "62fe1c6b8160c429d5d70614b20203affc4101ea"
+                "reference": "b5b40a60c95594cd35b2072ffc906c37d273d2df"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/62fe1c6b8160c429d5d70614b20203affc4101ea",
-                "reference": "62fe1c6b8160c429d5d70614b20203affc4101ea",
+                "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/b5b40a60c95594cd35b2072ffc906c37d273d2df",
+                "reference": "b5b40a60c95594cd35b2072ffc906c37d273d2df",
                 "shasum": ""
             },
             "require": {
@@ -3525,7 +3525,7 @@
             ],
             "support": {
                 "issues": "https://github.com/thephpleague/html-to-markdown/issues",
-                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.2.11"
+                "source": "https://github.com/thephpleague/html-to-markdown/tree/5.3.0"
             },
             "funding": [
                 {
@@ -3541,8 +3541,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-30T00:59:56+00:00",
-            "published-time": "2026-12-30T03:54:25+00:00"
+            "time": "2026-12-30T20:27:57+00:00",
+            "published-time": "2026-12-30T20:37:23+00:00"
         },
         {
             "name": "league/mime-type-detection",
