@@ -16,7 +16,7 @@ use function CraftCms\Cms\t;
  * The kinds of units a Number field can show.
  *
  * Units are identified by their [CLDR](https://cldr.unicode.org/) names, such as `kilometer`, which ICU formats in
- * every locale, and which JavaScript’s `Intl.NumberFormat` accepts as its `unit` option.
+ * every locale.
  *
  * @since 6.0.0
  */
