@@ -26,7 +26,7 @@
 - Fixed a bug where the stdio MCP server rejected every configuration change after another process changed the project config. ([#22401](https://github.com/craftcms/cms/issues/22401))
 - Fixed a bug where pasting a copied draft in an element index created a published element instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
-- Fixed a bug where replacing a file to resolve a filename conflict could delete an unindexed file with a similar name.
+- Fixed a bug where replacing a file to resolve a filename conflict could delete an unindexed file with a similar name. ([#22435](https://github.com/craftcms/cms/pull/22435))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
