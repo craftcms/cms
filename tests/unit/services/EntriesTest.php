@@ -15,8 +15,11 @@ use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\PropagationMethod;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\PlainText;
 use craft\helpers\Db;
 use craft\models\EntryType;
+use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\queue\Queue;
@@ -85,6 +88,46 @@ class EntriesTest extends TestCase
         self::assertSame($changes, $projectConfig->getAppliedChanges());
         self::assertNull($section->id);
         self::assertNull($this->entries->getSectionByHandle('team'));
+    }
+
+    public function testSectionsUseFieldsAddedToTheirEntryTypes(): void
+    {
+        $sectionId = 1000;
+        $this->entries->getSectionById($sectionId)->getEntryTypes();
+        $fieldsService = Craft::$app->getFields();
+        $fields = [];
+
+        try {
+            // The first save clears the cached entry type, so the second one adds its field to a new object.
+            foreach (['firstAdded', 'secondAdded'] as $handle) {
+                $field = $fields[] = new PlainText(['name' => $handle, 'handle' => $handle]);
+                self::assertTrue($fieldsService->saveField($field));
+
+                $entryType = $this->entries->getEntryTypeById(1000);
+                self::assertInstanceOf(EntryType::class, $entryType);
+                $fieldLayout = $entryType->getFieldLayout();
+                $tab = $fieldLayout->getTabs()[0] ?? new FieldLayoutTab(['layout' => $fieldLayout, 'name' => 'Content']);
+                $tab->setElements([...$tab->getElements(), new CustomField($field)]);
+                $fieldLayout->setTabs([$tab]);
+                self::assertTrue($this->entries->saveEntryType($entryType));
+            }
+
+            $entry = new Entry([
+                'sectionId' => $sectionId,
+                'title' => 'With added fields',
+            ]);
+            $entry->setFieldValue('firstAdded', 'First');
+            $entry->setFieldValue('secondAdded', 'Second');
+            self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+
+            $saved = Entry::find()->id($entry->id)->status(null)->one();
+            self::assertSame('First', $saved->getFieldValue('firstAdded'));
+            self::assertSame('Second', $saved->getFieldValue('secondAdded'));
+        } finally {
+            foreach ($fields as $field) {
+                $fieldsService->deleteField($field);
+            }
+        }
     }
 
     /**
