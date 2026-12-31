@@ -14,7 +14,6 @@
 - Fixed a bug where entries could lose new fields’ values when saved in the same process that changed their entry type’s field layout. ([#22403](https://github.com/craftcms/cms/issues/22403))
 - Fixed a bug where copying and pasting a draft created a published entry instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where assets’ alternative text wasn’t copied when they were added to another site, and could be lost for all sites the next time they were saved. ([#22427](https://github.com/craftcms/cms/issues/22427))
-||||||| 0c1bdf3657
 
 ## 5.12.10 - 2026-12-30
 
