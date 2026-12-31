@@ -215,6 +215,30 @@ test('store activates user when pending with no unverified email', function () {
     expect($refreshedUser->pending)->toBeFalse();
 });
 
+test('store doesn’t activate a suspended pending user', function (?string $unverifiedEmail) {
+    $user = UserModel::factory()->createElement([
+        'active' => false,
+        'pending' => true,
+        'suspended' => true,
+    ]);
+    $code = Users::setEmailVerificationCodeOnUser($user);
+    UserModel::whereKey($user->id)->update(['unverifiedEmail' => $unverifiedEmail]);
+
+    postJson(action([VerifyEmailController::class, 'store']), [
+        'uid' => $user->uid,
+        'code' => $code,
+    ])->assertRedirect();
+
+    expect(UserModel::whereKey($user->id)->first())
+        ->suspended->toBeTrue()
+        ->active->toBeFalse()
+        ->pending->toBeTrue()
+        ->email->toBe($unverifiedEmail ?? $user->email);
+})->with([
+    'no unverified email' => [null],
+    'unverified email' => ['new.suspended@example.com'],
+]);
+
 test('store redirects user after verification', function () {
     $user = User::findOne();
     $code = Users::setEmailVerificationCodeOnUser($user);

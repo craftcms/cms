@@ -41,21 +41,21 @@ class UserFactory extends Factory
 
     public function admin(bool $admin = true): self
     {
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'admin' => $admin,
         ]);
     }
 
     public function pending(): self
     {
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'pending' => true,
         ]);
     }
 
     public function locked(): self
     {
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'locked' => true,
             'invalidLoginCount' => 2,
             'lockoutDate' => now(),
@@ -64,14 +64,14 @@ class UserFactory extends Factory
 
     public function active(): self
     {
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'active' => true,
         ]);
     }
 
     public function suspended(): self
     {
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'suspended' => true,
         ]);
     }
@@ -97,7 +97,7 @@ class UserFactory extends Factory
     #[Override]
     protected function store(Collection $results): void
     {
-        $results->each(function (User $model) {
+        $results->each(function (User $model): void {
             foreach ($model->getRelations() as $name => $items) {
                 if ($items instanceof Enumerable && $items->isEmpty()) {
                     $model->unsetRelation($name);

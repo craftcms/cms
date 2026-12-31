@@ -121,11 +121,11 @@ class ImportPlansController
     {
         $handle ??= $this->request->input('handle');
 
-        if (is_null($handle)) {
+        if ($handle === null) {
             return $this->create();
         }
 
-        abort_if(is_null($found = $this->importsService->getImportPlanByHandle($handle)), 404, 'Import plan not found');
+        abort_if(null === ($found = $this->importsService->getImportPlanByHandle($handle)), 404, 'Import plan not found');
 
         $old = $this->request->session()->get('import');
 
@@ -135,7 +135,7 @@ class ImportPlansController
     /** One saved step on a page of its own, which a step's slideout links to. */
     public function editStep(string $handle, string $uid): InertiaResponse
     {
-        abort_if(is_null($importPlan = $this->importsService->getImportPlanByHandle($handle)), 404, 'Import plan not found');
+        abort_if(null === ($importPlan = $this->importsService->getImportPlanByHandle($handle)), 404, 'Import plan not found');
         abort_if(! $importPlan->isEditable(), 400, "This import plan is not editable: $importPlan->handle");
 
         $steps = $importPlan->serializeSteps() ?? [];
@@ -165,7 +165,7 @@ class ImportPlansController
     /** One saved step's mapping on a page of its own, which its mapping slideout links to. */
     public function editStepMapping(string $handle, string $uid): InertiaResponse
     {
-        abort_if(is_null($importPlan = $this->importsService->getImportPlanByHandle($handle)), 404, 'Import plan not found');
+        abort_if(null === ($importPlan = $this->importsService->getImportPlanByHandle($handle)), 404, 'Import plan not found');
         abort_if(! $importPlan->isEditable(), 400, "This import plan is not editable: $importPlan->handle");
 
         $steps = $importPlan->serializeSteps() ?? [];
@@ -205,7 +205,7 @@ class ImportPlansController
             'step.uid' => ['required', 'string', 'max:36'],
         ]);
 
-        abort_if(is_null($importPlan = $this->importsService->getImportPlanByUid($data['planUid'], true)), 400, "Invalid import plan UID: {$data['planUid']}");
+        abort_if(null === ($importPlan = $this->importsService->getImportPlanByUid($data['planUid'], true)), 400, "Invalid import plan UID: {$data['planUid']}");
 
         // the validated data keeps only the step keys named in the rules
         $step = $this->request->input('step');
@@ -242,7 +242,7 @@ class ImportPlansController
             'uid' => ['required', 'string', 'max:36'],
         ]);
 
-        abort_if(is_null($importPlan = $this->importsService->getImportPlanByUid($data['planUid'], true)), 400, "Invalid import plan UID: {$data['planUid']}");
+        abort_if(null === ($importPlan = $this->importsService->getImportPlanByUid($data['planUid'], true)), 400, "Invalid import plan UID: {$data['planUid']}");
 
         $steps = $importPlan->serializeSteps() ?? [];
         $remaining = array_values(array_filter($steps, fn (array $step): bool => $step['uid'] !== $data['uid']));
@@ -272,7 +272,7 @@ class ImportPlansController
         ]);
 
         if ($importUid) {
-            abort_if(is_null($importPlan = $this->importsService->getImportPlanByUid($importUid, true)), 400, "Invalid import plan UID: $importUid");
+            abort_if(null === ($importPlan = $this->importsService->getImportPlanByUid($importUid, true)), 400, "Invalid import plan UID: $importUid");
         } else {
             $importPlan = new ImportPlanData(['editable' => true]);
         }
@@ -367,7 +367,7 @@ class ImportPlansController
     {
         $errors = ImportPlanData::stepErrors($this->validatedDraftStep(requireType: false));
 
-        if (! empty($errors)) {
+        if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
 
@@ -821,7 +821,7 @@ class ImportPlansController
         return array_map(function (string $uid) use ($action): ImportPlanData {
             $importPlan = $this->importsService->getImportPlanByUid($uid);
 
-            abort_if(is_null($importPlan), 404, "Invalid import plan UID: $uid");
+            abort_if($importPlan === null, 404, "Invalid import plan UID: $uid");
             abort_if(! $importPlan->isEditable(), 400, "This import plan is not editable, so it can’t be $action via the Control Panel: $uid");
 
             return $importPlan;
@@ -846,13 +846,13 @@ class ImportPlansController
         $uid = $this->request->input('uid');
         $handle = $this->request->input('handle');
 
-        abort_if(is_null($uid) && is_null($handle), 400, 'An import plan uid or handle is required.');
+        abort_if($uid === null && $handle === null, 400, 'An import plan uid or handle is required.');
 
         $importPlan = $uid !== null
             ? $this->importsService->getImportPlanByUid($uid)
             : $this->importsService->getImportPlanByHandle($handle);
 
-        abort_if(is_null($importPlan), 404, 'Import plan not found.');
+        abort_if($importPlan === null, 404, 'Import plan not found.');
 
         if ($this->importService->isRunning($importPlan)) {
             return $this->asFailure(t('This import plan is already running.'));

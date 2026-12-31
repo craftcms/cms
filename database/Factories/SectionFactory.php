@@ -37,7 +37,7 @@ class SectionFactory extends Factory
     #[Override]
     public function configure(): self
     {
-        return $this->afterCreating(function (Section $section) {
+        return $this->afterCreating(function (Section $section): void {
             SectionSiteSettings::factory()->create([
                 'sectionId' => $section->id,
                 'siteId' => Site::first()->id,
@@ -52,7 +52,7 @@ class SectionFactory extends Factory
 
     public function withEntryTypes(EntryType ...$types): static
     {
-        return $this->afterCreating(function (Section $section) use ($types) {
+        return $this->afterCreating(function (Section $section) use ($types): void {
             foreach ($types as $index => $type) {
                 $section->entryTypes()->attach($type, ['sortOrder' => $index + 1]);
             }
@@ -63,7 +63,7 @@ class SectionFactory extends Factory
 
     public function withSites(Site ...$sites): static
     {
-        return $this->afterCreating(function (Section $section) use ($sites) {
+        return $this->afterCreating(function (Section $section) use ($sites): void {
             foreach ($sites as $site) {
                 SectionSiteSettings::query()->firstOrCreate([
                     'sectionId' => $section->id,

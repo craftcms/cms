@@ -48,8 +48,6 @@ use Illuminate\Support\Facades\Event;
 use function CraftCms\Cms\template;
 
 /**
- * Class Cp
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  *
  * @since 3.0.0
@@ -287,16 +285,16 @@ class Cp
         if (YiiEvent::hasHandlers(self::class, self::EVENT_DEFINE_ELEMENT_INNER_HTML)) {
             $parsed = Html::parseTag($html);
             $innerHtml = substr($html, $parsed['htmlStart'], $parsed['htmlEnd'] - $parsed['htmlStart']);
-            $event = new DefineElementInnerHtmlEvent(compact(
-                'element',
-                'context',
-                'size',
-                'showStatus',
-                'showThumb',
-                'showLabel',
-                'showDraftName',
-                'innerHtml',
-            ));
+            $event = new DefineElementInnerHtmlEvent([
+                'element' => $element,
+                'context' => $context,
+                'size' => $size,
+                'showStatus' => $showStatus,
+                'showThumb' => $showThumb,
+                'showLabel' => $showLabel,
+                'showDraftName' => $showDraftName,
+                'innerHtml' => $innerHtml,
+            ]);
             YiiEvent::trigger(self::class, self::EVENT_DEFINE_ELEMENT_INNER_HTML, $event);
 
             return substr($html, 0, $parsed['htmlStart']) .
@@ -389,9 +387,6 @@ class Cp
     }
 
     /**
-     * Normalizes menu items.
-     *
-     *
      * @since 5.0.0
      */
     public static function normalizeMenuItems(array|Collection $items): array
@@ -901,7 +896,7 @@ class Cp
 
     public static function registerEvents(): void
     {
-        Event::listen(function (CpAlertsResolving $event) {
+        Event::listen(function (CpAlertsResolving $event): void {
             // Fire legacy Yii2 'registerAlerts' event
             if (YiiEvent::hasHandlers(self::class, self::EVENT_REGISTER_ALERTS)) {
                 $yiiEvent = new RegisterCpAlertsEvent();
@@ -910,7 +905,7 @@ class Cp
             }
         });
 
-        Event::listen(function (ElementChipHtmlResolving $event) {
+        Event::listen(function (ElementChipHtmlResolving $event): void {
             if (YiiEvent::hasHandlers(self::class, self::EVENT_DEFINE_ELEMENT_CHIP_HTML)) {
                 $yiiEvent = new DefineElementHtmlEvent([
                     'element' => $event->element,
@@ -924,7 +919,7 @@ class Cp
             }
         });
 
-        Event::listen(function (ElementCardPartsResolving $event) {
+        Event::listen(function (ElementCardPartsResolving $event): void {
             if (YiiEvent::hasHandlers(self::class, self::EVENT_DEFINE_ELEMENT_CARD_HTML)) {
                 $html = app(ElementHtml::class)->elementCardPartsHtml($event->parts);
 

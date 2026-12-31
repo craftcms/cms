@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Events\FieldSaving;
 use CraftCms\Cms\Field\Markdown;
@@ -57,13 +58,13 @@ beforeEach(function () {
 it('needs authentication and admin changes for the routes', function (string $method, array $route, bool $requireAdminChanges) {
     auth()->logout();
 
-    $this->$method(action($route))->assertUnauthorized();
+    $this->{$method}(action($route))->assertUnauthorized();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => false]);
     UserPermissions::saveUserPermissions(CraftCms\Cms\User\Models\User::first()->id, ['accessCp']);
     actingAs(User::find()->one());
 
-    $this->$method(action($route))->assertForbidden();
+    $this->{$method}(action($route))->assertForbidden();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => true]);
     actingAs(User::find()->one());
@@ -71,7 +72,7 @@ it('needs authentication and admin changes for the routes', function (string $me
     if ($requireAdminChanges) {
         Cms::config()->allowAdminChanges(false);
 
-        $this->$method(action($route))->assertForbidden();
+        $this->{$method}(action($route))->assertForbidden();
     }
 })->with([
     ['getJson', [FieldsController::class, 'index'], false],
@@ -191,9 +192,9 @@ it('leaves disabled field indicators empty and identifies unavailable field type
 });
 
 it('searches, sorts, and paginates fields through the index route', function (array $query, string $expectedHandle, int $total) {
-    foreach ([['Article Alpha', 'zebra'], ['Article Zulu', 'apple'], ['Other', 'other']] as [$name, $handle]) {
-        Fields::saveField(Fields::createField(['type' => PlainText::class, 'name' => $name, 'handle' => $handle]));
-    }
+    Fields::saveField(new PlainText(['name' => 'Article Alpha', 'handle' => 'zebra']));
+    Fields::saveField(new PlainText(['name' => 'Article Zulu', 'handle' => 'apple']));
+    Fields::saveField(new Number(['name' => 'Craft rating', 'handle' => 'rating']));
     Cms::config()->routing->pageTrigger('p');
 
     $response = $this->withHeaders([
@@ -202,11 +203,11 @@ it('searches, sorts, and paginates fields through the index route', function (ar
         'X-Inertia-Partial-Data' => 'ui',
     ])->get(action([FieldsController::class, 'index'], ['per_page' => 1, ...$query]))->assertOk();
     $table = $response->assertHeader('X-Inertia', 'true')->json('props.ui.nodes.0.props');
+    expect($table['pagination']['total'])->toBe($total)
+        ->and($table['rows'])->toHaveCount(1);
     $handle = new Crawler($table['rows'][0]['handle']['html'])->filter('craft-copy-attribute');
 
-    expect($table['rows'])->toHaveCount(1)
-        ->and($handle->text())->toBe($expectedHandle)
-        ->and($table['pagination']['total'])->toBe($total)
+    expect($handle->text())->toBe($expectedHandle)
         ->and($table['pagination']['current_page'])->toBe($query['p'] ?? 1)
         ->and($table['pagination']['per_page'])->toBe(1);
 })->with([
@@ -215,6 +216,8 @@ it('searches, sorts, and paginates fields through the index route', function (ar
     'handle ascending' => [['search' => 'Article', 'sort' => [['field' => 'handle', 'direction' => 'asc']]], 'apple', 2],
     'handle descending' => [['search' => 'Article', 'sort' => [['field' => 'handle', 'direction' => 'desc']]], 'zebra', 2],
     'handle search' => [['search' => 'zebra'], 'zebra', 1],
+    'type display name' => [['search' => 'plain text'], 'zebra', 2],
+    'name but not type namespace' => [['search' => 'craft'], 'rating', 1],
     'second page' => [['search' => 'Article', 'p' => 2], 'apple', 2],
 ]);
 
@@ -372,6 +375,31 @@ it('refreshes the complete field UI when its type changes', function () {
         ->assertJsonPath('ui.values.name', 'Options')
         ->assertJsonPath('ui.values.searchable', true)
         ->assertJsonPath('ui.refreshable', true);
+});
+
+it('drops group headings but keeps the options when switching a Dropdown to Radio Buttons', function () {
+    $scarlet = ['label' => 'Scarlet', 'value' => 'red', 'default' => true];
+    $teal = ['label' => 'Teal', 'value' => 'teal', 'default' => false];
+    Fields::saveField($field = new Dropdown([
+        'name' => 'Ink',
+        'handle' => 'ink',
+        'options' => [['optgroup' => 'Warm'], $scarlet, ['optgroup' => 'Cool'], $teal],
+    ]));
+
+    $values = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))
+        ->inertiaProps('ui.values');
+    $values['type'] = RadioButtons::class;
+    $values['settings']['options'][0]['label'] = '';
+    $this->postJson(action([FieldsController::class, 'renderUi']), ['values' => $values, 'scope' => []])
+        ->assertOk()
+        ->assertJsonCount(2, 'ui.values.settings.options')
+        ->assertJsonPath('ui.values.settings.options.0.label', 'Scarlet')
+        ->assertJsonPath('ui.values.settings.options.1.label', 'Teal');
+
+    $values['settings'] = [];
+    $this->postJson(action([FieldsController::class, 'store']), $values)->assertOk();
+
+    expect(FieldModel::findOrFail($field->id)->settings['options'])->toEqual([$scarlet, $teal]);
 });
 
 it('uses the saved field type as the compatibility baseline after refresh', function () {
@@ -606,6 +634,18 @@ it('can save a new field with settings posted as a url-encoded string', function
         expect($field->settings['multiline'])->toBeTrue();
     });
 });
+
+it('rejects scalar settings for the selected field type', function (array $payload) {
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => PlainText::class,
+        'name' => 'Summary',
+        'handle' => 'summary',
+        ...$payload,
+    ])->assertUnprocessable()->assertJsonValidationErrorFor('settings');
+})->with([
+    'encoded' => [['typeSettings' => 'types[CraftCms-Cms-Field-PlainText]=invalid']],
+    'legacy' => [['types' => ['CraftCms-Cms-Field-PlainText' => 'invalid']]],
+]);
 
 it('suggests templates and entry routes for Matrix site destinations', function () {
     Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] Entry $entry) => null);
@@ -903,6 +943,17 @@ it('rejects invalid selection conditions before saving a relation field', functi
     expect(FieldModel::where('handle', 'related')->exists())->toBeFalse();
 });
 
+it('rejects malformed field settings', function (string $type, array $settings, string $action) {
+    $values = ['type' => $type, 'name' => 'Price', 'handle' => 'price', 'settings' => $settings];
+    $this->postJson(action([FieldsController::class, $action]), $action === 'renderUi'
+        ? ['values' => $values, 'scope' => []]
+        : $values)->assertUnprocessable();
+})->with([
+    'list for decimals' => [Number::class, ['decimals' => [2]]],
+    'unknown propagation method' => [Matrix::class, ['propagationMethod' => 'invalid']],
+    'unknown currency' => [Money::class, ['currency' => 'ZZZ']],
+])->with(['store', 'renderUi']);
+
 it('rejects invalid table cell configuration before resolving or saving settings', function (string $action, string $errorPath, array $column) {
     $values = [
         'type' => Table::class,
@@ -1179,4 +1230,45 @@ it('adds the element type’s mandatory fields to the layout it applies settings
 
     expect(array_column($response->json('config.elements'), 'type'))
         ->toEqualCanonicalizing([LabelField::class, AddressField::class, CountryCodeField::class]);
+});
+
+it('keeps the layout element’s field when its field chip is cleared', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Notes',
+        'handle' => 'notes',
+    ]));
+    $elementConfig = ['uid' => 'field-notes', 'type' => CustomField::class, 'fieldUid' => $field->uid];
+
+    $this->postJson(action([FieldsController::class, 'applyLayoutElementSettings']), [
+        'uid' => 'field-notes',
+        'elementType' => Entry::class,
+        'layoutConfig' => ['tabs' => [['uid' => 'tab-content', 'name' => 'Content', 'elements' => [$elementConfig]]]],
+        'config' => $elementConfig,
+        'settings' => ['fieldId' => null, 'label' => 'Notes label'],
+    ])
+        ->assertOk()
+        ->assertJsonPath('config.fieldUid', $field->uid)
+        ->assertJsonPath('config.label', 'Notes label');
+});
+
+it('tells the designer when a layout element’s field was deleted', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Notes',
+        'handle' => 'notes',
+    ]));
+    Fields::deleteField($field);
+
+    $this->postJson(action([FieldsController::class, 'renderLayoutComponentSettings']), [
+        'uid' => 'field-notes',
+        'elementType' => Entry::class,
+        'layoutConfig' => ['tabs' => [['uid' => 'tab-content', 'name' => 'Content', 'elements' => [[
+            'uid' => 'field-notes',
+            'type' => CustomField::class,
+            'fieldUid' => $field->uid,
+        ]]]]],
+    ])
+        ->assertNotFound()
+        ->assertJsonPath('message', 'The field no longer exists.');
 });

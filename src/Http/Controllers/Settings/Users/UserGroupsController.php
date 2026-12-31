@@ -173,7 +173,7 @@ class UserGroupsController extends BaseUserSettingsController
             $userGroupData->description = $group->description;
         } elseif ($userGroupData->id) {
             $group = $this->userGroups->getGroupById($userGroupData->id);
-            abort_if(is_null($group), 404, "Invalid user group ID: $userGroupData->id");
+            abort_if($group === null, 404, "Invalid user group ID: $userGroupData->id");
         } else {
             $group = $userGroupData;
         }
@@ -205,7 +205,7 @@ class UserGroupsController extends BaseUserSettingsController
             $permissions[] = 'accessCp';
         } elseif ($isNewGroup) {
             // assignNewUserGroup => assignUserGroup:<uid>
-            $assignNewGroupKey = array_search('assignNewUserGroup', $permissions);
+            $assignNewGroupKey = array_search('assignNewUserGroup', $permissions, true);
             if ($assignNewGroupKey !== false) {
                 $permissions[$assignNewGroupKey] = "assignUserGroup:$group->uid";
             }

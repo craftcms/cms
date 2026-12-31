@@ -13,6 +13,9 @@ use craft\console\Controller;
 use craft\elements\Category;
 use craft\elements\GlobalSet;
 use craft\elements\Tag;
+use craft\events\EntrifyCategoriesEvent;
+use craft\events\EntrifyGlobalSetEvent;
+use craft\events\EntrifyTagsEvent;
 use craft\fields\Categories;
 use craft\fields\Tags;
 use craft\models\CategoryGroup;
@@ -60,6 +63,24 @@ use function CraftCms\Cms\t;
  */
 class EntrifyController extends Controller
 {
+    /**
+     * @event EntrifyCategoriesEvent The event that is triggered after a category group is converted to entries.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_CATEGORIES = 'entrifyCategories';
+
+    /**
+     * @event EntrifyTagsEvent The event that is triggered after a tag group is converted to entries.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_TAGS = 'entrifyTags';
+
+    /**
+     * @event EntrifyGlobalSetEvent The event that is triggered after a global set is converted to a Single section.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_GLOBAL_SET = 'entrifyGlobalSet';
+
     /**
      * @var string|null The section handle that entries should be saved in
      */
@@ -129,7 +150,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<CategoryGroup> $categoryGroups */
             $categoryGroups = Collection::make($categoriesService->getAllGroups())
-                ->keyBy(fn (CategoryGroup $group) => $group->handle);
+                ->keyBy(fn (CategoryGroup $group): ?string => $group->handle);
 
             if (empty($categoryGroups)) {
                 $this->output('No category groups exist.', Console::FG_YELLOW);
@@ -138,7 +159,7 @@ class EntrifyController extends Controller
 
             $categoryGroupHandle = $this->select(
                 'Choose a category group:',
-                $categoryGroups->map(fn (CategoryGroup $group) => $group->name)->all(),
+                $categoryGroups->map(fn (CategoryGroup $group): ?string => $group->name)->all(),
             );
             $categoryGroup = $categoryGroups->get($categoryGroupHandle);
         }
@@ -153,7 +174,7 @@ class EntrifyController extends Controller
                 $categoryGroup->handle,
                 SectionType::Structure,
                 $categoryGroup->getFieldLayout(),
-                array_map(fn (CategoryGroup_SiteSettings $siteSettings) => new SectionSiteSettings([
+                array_map(fn (CategoryGroup_SiteSettings $siteSettings): SectionSiteSettings => new SectionSiteSettings([
                     'siteId' => $siteSettings->siteId,
                     'hasUrls' => $siteSettings->hasUrls,
                     'uriFormat' => $siteSettings->uriFormat,
@@ -212,7 +233,7 @@ class EntrifyController extends Controller
             $author,
             &$entriesByLevel,
             $categoryGroup,
-        ) {
+        ): void {
             $authorData = [];
 
             foreach ($categories as $category) {
@@ -225,7 +246,7 @@ class EntrifyController extends Controller
                     $categoryGroup,
                     $category,
                     &$authorData,
-                ) {
+                ): void {
                     DbFacade::table(Table::ENTRIES)
                         ->insert([
                             'id' => $category->id,
@@ -308,25 +329,26 @@ class EntrifyController extends Controller
             "deletePeerCategoryDrafts:$categoryGroup->uid" => "deletePeerEntryDrafts:$section->uid",
         ], $sectionCreated);
 
+        $convertedFields = [];
         if (!$projectConfigService->readOnly) {
             if (!$categoryGroup->dateDeleted && $this->confirm("Delete the “{$categoryGroup}” category group?", true)) {
-                $this->do('Deleting category group', function () use ($categoryGroup) {
+                $this->do('Deleting category group', function () use ($categoryGroup): void {
                     Craft::$app->getCategories()->deleteGroup($categoryGroup);
                 });
                 $this->success('Category group deleted.');
                 $projectConfigChanged = true;
             }
 
-            $fields = $this->_findInProjectConfig($projectConfigService, fn (array $config) => (
+            $fields = $this->_findInProjectConfig($projectConfigService, fn (array $config): bool => (
                 ($config['type'] ?? null) === Categories::class &&
                 ($config['settings']['source'] ?? null) === "group:$categoryGroup->uid"
             ));
-            if (!empty($fields)) {
+            if ($fields !== []) {
                 $total = count($fields);
                 $this->stdout(sprintf("Found %s relating to the “{$categoryGroup->name}” category group.\n", $total === 1 ? 'one Categories field' : "$total Categories fields"));
                 if ($this->confirm($total === 1 ? 'Convert it to an Entries field?' : 'Convert them to Entries fields?', true)) {
                     foreach ($fields as [$path, $config]) {
-                        $this->do(sprintf('Converting %s', ($config['name'] ?? null) ? "“{$config['name']}”" : 'Categories filed'), function () use ($section, $projectConfigService, $path, $config) {
+                        $this->do(sprintf('Converting %s', ($config['name'] ?? null) ? "“{$config['name']}”" : 'Categories filed'), function () use ($section, $projectConfigService, $path, $config): void {
                             $config['type'] = Entries::class;
                             $config['settings']['maintainHierarchy'] ??= true;
                             $config['settings']['sources'] = ["section:$section->uid"];
@@ -342,12 +364,22 @@ class EntrifyController extends Controller
 
                     $this->success(sprintf('Categories %s converted.', $total === 1 ? 'field' : 'fields'));
                     $projectConfigChanged = true;
+                    $convertedFields = $fields;
                 }
             }
         }
 
         if ($projectConfigChanged) {
             $this->_deployTip('categories', $categoryGroup->handle);
+        }
+
+        if ($this->hasEventHandlers(self::EVENT_ENTRIFY_CATEGORIES)) {
+            $this->trigger(self::EVENT_ENTRIFY_CATEGORIES, new EntrifyCategoriesEvent([
+                'categoryGroup' => $categoryGroup,
+                'section' => $section,
+                'entryType' => $entryType,
+                'fields' => $convertedFields,
+            ]));
         }
 
         return ExitCode::OK;
@@ -378,7 +410,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<TagGroup> $tagGroups */
             $tagGroups = Collection::make($tagsService->getAllTagGroups())
-                ->keyBy(fn (TagGroup $group) => $group->handle);
+                ->keyBy(fn (TagGroup $group): ?string => $group->handle);
 
             if (empty($tagGroups)) {
                 $this->output('No tag groups exist.', Console::FG_YELLOW);
@@ -387,7 +419,7 @@ class EntrifyController extends Controller
 
             $tagGroupHandle = $this->select(
                 'Choose a tag group:',
-                $tagGroups->map(fn (TagGroup $group) => $group->name)->all(),
+                $tagGroups->map(fn (TagGroup $group): ?string => $group->name)->all(),
             );
             $tagGroup = $tagGroups->get($tagGroupHandle);
         }
@@ -428,7 +460,7 @@ class EntrifyController extends Controller
                 ->where('tags.deletedWithGroup', true);
         }
 
-        $tagQuery->chunk(100, function (Collection $tags) use ($section, $entryType, $author) {
+        $tagQuery->chunk(100, function (Collection $tags) use ($section, $entryType, $author): void {
             $authorData = [];
 
             foreach ($tags as $tag) {
@@ -439,7 +471,7 @@ class EntrifyController extends Controller
                     $author,
                     $tag,
                     &$authorData
-                ) {
+                ): void {
                     DbFacade::table(Table::ENTRIES)
                         ->insert([
                             'id' => $tag->id,
@@ -473,25 +505,26 @@ class EntrifyController extends Controller
 
         $this->success('Tags converted.');
 
+        $convertedFields = [];
         if (!$projectConfigService->readOnly) {
             if (!$tagGroup->dateDeleted && $this->confirm("Delete the “{$tagGroup}” tag group?", true)) {
-                $this->do('Deleting tag group', function () use ($tagGroup) {
+                $this->do('Deleting tag group', function () use ($tagGroup): void {
                     Craft::$app->getTags()->deleteTagGroup($tagGroup);
                 });
                 $this->success('Tag group deleted.');
                 $projectConfigChanged = true;
             }
 
-            $fields = $this->_findInProjectConfig($projectConfigService, fn (array $config) => (
+            $fields = $this->_findInProjectConfig($projectConfigService, fn (array $config): bool => (
                 ($config['type'] ?? null) === Tags::class &&
                 ($config['settings']['source'] ?? null) === "taggroup:$tagGroup->uid"
             ));
-            if (!empty($fields)) {
+            if ($fields !== []) {
                 $total = count($fields);
                 $this->stdout(sprintf("Found %s relating to the “{$tagGroup->name}” tag group.\n", $total === 1 ? 'one Tags field' : "$total Tags fields"));
                 if ($this->confirm($total === 1 ? 'Convert it to an Entries field?' : 'Convert them to Entries fields?', true)) {
                     foreach ($fields as [$path, $config]) {
-                        $this->do(sprintf('Converting %s', ($config['name'] ?? null) ? "“{$config['name']}”" : 'Tags filed'), function () use ($section, $projectConfigService, $path, $config) {
+                        $this->do(sprintf('Converting %s', ($config['name'] ?? null) ? "“{$config['name']}”" : 'Tags filed'), function () use ($section, $projectConfigService, $path, $config): void {
                             $config['type'] = Entries::class;
                             $config['settings']['sources'] = ["section:$section->uid"];
                             $config['settings']['viewMode'] = BaseRelationField::VIEW_MODE_LIST_INLINE;
@@ -507,12 +540,22 @@ class EntrifyController extends Controller
 
                     $this->success(sprintf('Tags %s converted.', $total === 1 ? 'field' : 'fields'));
                     $projectConfigChanged = true;
+                    $convertedFields = $fields;
                 }
             }
         }
 
         if ($projectConfigChanged) {
             $this->_deployTip('tags', $tagGroup->handle);
+        }
+
+        if ($this->hasEventHandlers(self::EVENT_ENTRIFY_TAGS)) {
+            $this->trigger(self::EVENT_ENTRIFY_TAGS, new EntrifyTagsEvent([
+                'tagGroup' => $tagGroup,
+                'section' => $section,
+                'entryType' => $entryType,
+                'fields' => $convertedFields,
+            ]));
         }
 
         return ExitCode::OK;
@@ -543,7 +586,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<GlobalSet> $globalSets */
             $globalSets = Collection::make($globalsService->getAllSets())
-                ->keyBy(fn (GlobalSet $globalSet) => $globalSet->handle);
+                ->keyBy(fn (GlobalSet $globalSet): ?string => $globalSet->handle);
 
             if (empty($globalSets)) {
                 $this->output('No global sets exist.', Console::FG_YELLOW);
@@ -552,7 +595,7 @@ class EntrifyController extends Controller
 
             $globalSetHandle = $this->select(
                 'Choose a global set:',
-                $globalSets->map(fn (GlobalSet $globalSet) => $globalSet->name)->all(),
+                $globalSets->map(fn (GlobalSet $globalSet): ?string => $globalSet->name)->all(),
             );
             $globalSet = $globalSets->get($globalSetHandle);
         }
@@ -584,7 +627,7 @@ class EntrifyController extends Controller
             $entryType,
             $globalSet,
             &$projectConfigChanged,
-        ) {
+        ): void {
             if (!$globalSet->dateDeleted) {
                 Craft::$app->getGlobals()->deleteSet($globalSet);
                 $projectConfigChanged = true;
@@ -648,6 +691,14 @@ class EntrifyController extends Controller
             $this->_deployTip('global-set', $globalSet->handle);
         }
 
+        if ($this->hasEventHandlers(self::EVENT_ENTRIFY_GLOBAL_SET)) {
+            $this->trigger(self::EVENT_ENTRIFY_GLOBAL_SET, new EntrifyGlobalSetEvent([
+                'globalSet' => $globalSet,
+                'section' => $section,
+                'entryType' => $entryType,
+            ]));
+        }
+
         return ExitCode::OK;
     }
 
@@ -663,15 +714,15 @@ class EntrifyController extends Controller
      */
     private function _addToGlobalsPage(Section $section): void
     {
-        $this->do('Adding it to the “Globals” sources page', function () use ($section) {
+        $this->do('Adding it to the “Globals” sources page', function () use ($section): void {
             $elementSources = app(ElementSources::class);
             $key = "section:$section->uid";
             $sources = app(ProjectConfig::class)->get(ProjectConfig::PATH_ELEMENT_SOURCES . '.' . Entry::class)
                 ?: $elementSources->getSources(Entry::class, ElementSources::CONTEXT_SETTINGS, true)->all();
 
             $sources = collect($sources)
-                ->reject(fn (array $source) => ($source['key'] ?? null) === $key)
-                ->map(fn (array $source) => [...$source, 'page' => $source['page'] ?? 'Entries'])
+                ->reject(fn (array $source): bool => ($source['key'] ?? null) === $key)
+                ->map(fn (array $source): array => [...$source, 'page' => $source['page'] ?? 'Entries'])
                 ->values()
                 ->all();
 
@@ -708,9 +759,9 @@ class EntrifyController extends Controller
             return false;
         }
 
-        if (empty($siteSettings)) {
+        if ($siteSettings === []) {
             $siteSettings = Sites::getAllSites(true)
-                ->map(fn (Site $site) => new SectionSiteSettings([
+                ->map(fn (Site $site): SectionSiteSettings => new SectionSiteSettings([
                     'siteId' => $site->id,
                     'hasUrls' => false,
                 ]))
@@ -718,7 +769,7 @@ class EntrifyController extends Controller
         }
         $section->setSiteSettings($siteSettings);
 
-        if (Collection::make($siteSettings)->contains(fn (SectionSiteSettings $siteSettings) => $siteSettings->hasUrls)) {
+        if (Collection::make($siteSettings)->contains(fn (SectionSiteSettings $siteSettings): bool => $siteSettings->hasUrls)) {
             $section->previewTargets = [
                 [
                     'label' => t('Primary {type} page', [
@@ -739,7 +790,7 @@ class EntrifyController extends Controller
         $entryType->setFieldLayout($fieldLayout);
 
         try {
-            $this->do('Saving the entry type', function () use ($entryType) {
+            $this->do('Saving the entry type', function () use ($entryType): void {
                 if (!EntryTypes::saveEntryType($entryType)) {
                     throw new InvalidConfigException(Arr::first($entryType->getFirstErrors()) ?? 'Unable to save the entry type.');
                 }
@@ -747,7 +798,7 @@ class EntrifyController extends Controller
 
             $section->setEntryTypes([$entryType]);
 
-            $this->do('Saving the section', function () use ($section) {
+            $this->do('Saving the section', function () use ($section): void {
                 if (!Sections::saveSection($section)) {
                     throw new InvalidConfigException(Arr::first($section->getFirstErrors()) ?? 'Unable to save the section.');
                 }
@@ -768,7 +819,7 @@ class EntrifyController extends Controller
             'required' => true,
             'default' => $default,
             'validator' => function (string $value, ?string &$error = null) use ($model, $attribute): bool {
-                $model->$attribute = $value;
+                $model->{$attribute} = $value;
                 if ($model->validate($attribute)) {
                     return true;
                 }
@@ -819,7 +870,7 @@ class EntrifyController extends Controller
                     throw new InvalidConfigException('The --entry-type option is required when this command is run non-interactively.');
                 }
                 $entryTypeHandle = $this->select('Which entry type should the entries have?', array_map(
-                    fn (EntryType $entryType) => $entryType->name,
+                    fn (EntryType $entryType): ?string => $entryType->name,
                     $allEntryTypes,
                 ));
                 $this->_entryType = $allEntryTypes[$entryTypeHandle];
@@ -845,7 +896,7 @@ class EntrifyController extends Controller
                 $what = Cms::config()->users->useEmailAsUsername ? 'email' : 'username or email';
                 $usernameOrEmail = $this->prompt("Enter the $what of the author that the entries should have:", [
                     'required' => true,
-                    'validator' => fn (string $value) => Users::getUserByUsernameOrEmail($value) !== null,
+                    'validator' => fn (string $value): bool => Users::getUserByUsernameOrEmail($value) !== null,
                     'error' => "Invalid $what.",
                 ]);
                 $this->_author = Users::getUserByUsernameOrEmail($usernameOrEmail);
@@ -860,10 +911,10 @@ class EntrifyController extends Controller
         // Normalize the permission map
         $map = array_combine(
             array_map('strtolower', array_keys($map)),
-            array_map(fn ($newPermissions) => array_map('strtolower', (array)$newPermissions), $map)
+            array_map(fn ($newPermissions): array => array_map('strtolower', (array)$newPermissions), $map)
         );
 
-        $this->do('Updating user permissions', function () use ($map, $updateUserGroups) {
+        $this->do('Updating user permissions', function () use ($map, $updateUserGroups): void {
             foreach ($map as $oldPermission => $newPermissions) {
                 $userIds = DbFacade::table(Table::USERPERMISSIONS_USERS, 'upu')
                     ->join(Table::USERPERMISSIONS . ' as up', 'up.id', 'upu.permissionId')
@@ -965,7 +1016,7 @@ MD);
 
         $sourceKey = sprintf('section:%s', $this->_section()->uid);
         $sourceConfigs = Collection::make($sourcesService->getSources(Entry::class, ElementSources::CONTEXT_SETTINGS, true))
-            ->map(function (array $config) use ($sourceKey, $name) {
+            ->map(function (array $config) use ($sourceKey, $name): array {
                 if (($config['key'] ?? null) === $sourceKey) {
                     $config['page'] = $name;
                 } else {

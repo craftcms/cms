@@ -12,16 +12,19 @@ use CraftCms\Yii2Adapter\DeprecatedConcepts;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 class DropGlobalSetsSupportCommand extends Command
 {
     use ConfirmableTrait;
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:drop-global-sets-support
         {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
+    #[Override]
     protected $description = 'Drops support for global sets';
 
     public function handle(Migrator $migrator): int
@@ -41,7 +44,7 @@ class DropGlobalSetsSupportCommand extends Command
 
         $this->components->task(
             "Dropping <fg=cyan>$globalSetsTable</> table",
-            function() use ($globalSetsTable) {
+            function() use ($globalSetsTable): void {
                 Schema::dropIfExists($globalSetsTable);
             },
         );
@@ -53,6 +56,6 @@ class DropGlobalSetsSupportCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn() => !Cms::config()->allowAdminChanges;
+        return fn(): bool => !Cms::config()->allowAdminChanges;
     }
 }

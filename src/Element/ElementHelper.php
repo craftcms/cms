@@ -121,8 +121,6 @@ class ElementHelper
     }
 
     /**
-     * Normalizes a slug.
-     *
      * @param  string|null  $language  The slug's language.
      */
     public static function normalizeSlug(string $slug, ?string $language = null): string
@@ -338,7 +336,7 @@ class ElementHelper
             return true;
         }
 
-        return array_any(self::supportedSitesForElement($element), fn ($siteInfo) => $user->can(sprintf('editSite:%s', $siteInfo['siteUid'])));
+        return array_any(self::supportedSitesForElement($element), fn (array $siteInfo) => $user->can(sprintf('editSite:%s', $siteInfo['siteUid'])));
     }
 
     /**
@@ -419,6 +417,20 @@ class ElementHelper
         }
 
         return self::isDraft($owner);
+    }
+
+    /**
+     * @internal
+     */
+    public static function isSavedNamedDraft(ElementInterface $element): bool
+    {
+        if (! $element->getIsDraft() || $element->isProvisionalDraft || ! $element->draftId) {
+            return false;
+        }
+
+        return (bool) DB::table(Table::DRAFTS)
+            ->where('id', $element->draftId)
+            ->value('saved');
     }
 
     /**
@@ -698,7 +710,7 @@ class ElementHelper
             if (
                 isset($words[$attribute]) &&
                 Typecast::isDateTimeProperty($element::class, $attribute) &&
-                ($value = $element->$attribute ?? null) instanceof DateTimeInterface
+                ($value = $element->{$attribute} ?? null) instanceof DateTimeInterface
             ) {
                 $variables[$attribute] = Date::instance($value)->settings(['toStringFormat' => $formatDatetime]);
             }
@@ -729,7 +741,7 @@ class ElementHelper
         $fieldLayout = $element->getFieldLayout();
 
         if (! $fieldLayout) {
-            return empty($element->$attribute);
+            return empty($element->{$attribute});
         }
 
         foreach ($fieldLayout->getTabs() as $tab) {
@@ -752,7 +764,7 @@ class ElementHelper
             }
         }
 
-        return empty($element->$attribute);
+        return empty($element->{$attribute});
     }
 
     /**
@@ -1137,7 +1149,7 @@ class ElementHelper
                     $processedAnyFields = true;
                 }
             }
-        } while ($processedAnyFields && ! empty($values));
+        } while ($processedAnyFields && $values !== []);
 
         return array_map(strval(...), array_keys($values));
     }
@@ -1185,7 +1197,8 @@ class ElementHelper
      * Returns a query for `whereExists()` that matches when the nested element in `$elementIdColumn` has at least one
      * owner that is public: not trashed, not a draft or revision unless allowed, and unless inactive owners are
      * allowed, enabled, not archived, enabled in the queried site and (for entries) live. An owner that's nested
-     * itself needs a public owner too.
+     * itself needs a public owner too. If `$sectionIds` is set, the outermost owner must be an entry in one of those
+     * sections.
      *
      * The query refers to the element query's `elements_sites.siteId` column.
      *
@@ -1193,6 +1206,7 @@ class ElementHelper
      * @param  bool  $allowDrafts  Whether owners may be drafts
      * @param  bool  $allowRevisions  Whether owners may be revisions
      * @param  bool  $allowInactive  Whether owners may be disabled, archived, pending or expired
+     * @param  list<int>|null  $sectionIds  The sections the outermost owner must be an entry in, if any
      *
      * @internal
      */
@@ -1202,6 +1216,7 @@ class ElementHelper
         bool $allowRevisions,
         bool $allowInactive,
         int $depth = 1,
+        ?array $sectionIds = null,
     ): Builder {
         $ownership = "public_owners_$depth";
         $owners = "public_owner_elements_$depth";
@@ -1246,12 +1261,21 @@ class ElementHelper
             ->selectRaw('1')
             ->whereColumn("$ownerOwnership.elementId", "$owners.id");
 
+        $outermostOwner = fn (Builder $query) => $query
+            ->whereNotExists($ownerIsNested)
+            ->when($sectionIds !== null, fn (Builder $query) => $query->whereExists(
+                DB::table(Table::ENTRIES, "public_owner_section_entries_$depth")
+                    ->selectRaw('1')
+                    ->whereColumn("public_owner_section_entries_$depth.id", "$owners.id")
+                    ->whereIn("public_owner_section_entries_$depth.sectionId", $sectionIds),
+            ));
+
         if ($depth < self::PUBLIC_OWNER_MAX_DEPTH) {
             $query->where(fn (Builder $query) => $query
-                ->whereNotExists($ownerIsNested)
-                ->orWhereExists(self::publicOwnerQuery("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1)));
+                ->where($outermostOwner)
+                ->orWhereExists(self::publicOwnerQuery("$owners.id", $allowDrafts, $allowRevisions, $allowInactive, $depth + 1, $sectionIds)));
         } else {
-            $query->whereNotExists($ownerIsNested);
+            $query->where($outermostOwner);
         }
 
         return $query;

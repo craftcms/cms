@@ -65,9 +65,9 @@ class File extends \Illuminate\Support\Facades\File
         $parts = [];
 
         foreach (explode($ds, $path) as $part) {
-            if ($part === '..' && ! empty($parts) && end($parts) !== '..') {
+            if ($part === '..' && $parts !== [] && end($parts) !== '..') {
                 array_pop($parts);
-            } elseif ($part === '.' || ($part === '' && ! empty($parts))) {
+            } elseif ($part === '.' || ($part === '' && $parts !== [])) {
                 continue;
             } else {
                 $parts[] = $part;
@@ -178,7 +178,7 @@ class File extends \Illuminate\Support\Facades\File
             return false;
         }
 
-        if (empty($except)) {
+        if ($except === []) {
             return app(Filesystem::class)->cleanDirectory($directory);
         }
 
@@ -232,8 +232,6 @@ class File extends \Illuminate\Support\Facades\File
     }
 
     /**
-     * Sanitizes a filename.
-     *
      * @param  string  $filename  the filename to sanitize
      * @param  array{asciiOnly?: bool, separator?: ?string, stripEmoji?: ?bool}  $options  options for sanitization. Valid options are:
      *                                                                                     - `asciiOnly`: bool, whether only ASCII characters should be allowed. Defaults to false.
@@ -589,11 +587,11 @@ class File extends \Illuminate\Support\Facades\File
             $finder->depth('== 0');
         }
 
-        if (! empty($only)) {
+        if ($only !== []) {
             $finder->name($only);
         }
 
-        if (! empty($except)) {
+        if ($except !== []) {
             $finder->notName($except);
         }
 
@@ -635,7 +633,7 @@ class File extends \Illuminate\Support\Facades\File
 
         $extensions = MimeTypes::getDefault()->getExtensions(strtolower($mimeType));
 
-        if (empty($extensions)) {
+        if ($extensions === []) {
             throw new InvalidArgumentException("No file extensions are known for the MIME Type $mimeType.");
         }
 

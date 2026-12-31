@@ -171,6 +171,42 @@ class SecurityConfig extends BaseConfig
     public mixed $rememberUsernameDuration = 31536000;
 
     /**
+     * The domains of first-party front ends, such as single-page apps, that can authenticate with Craft’s session
+     * cookie, like Laravel Sanctum’s stateful domains.
+     *
+     * When a `POST` request to the GraphQL API comes from one of these domains, has no GraphQL or OAuth token, and has
+     * a valid CSRF token, it runs with the session. Signed-in users with the “Access the GraphQL API” permission get
+     * the same schema as an OAuth access token with read and write access. Everyone else gets the public schema. Either
+     * way, schema components can use the session, such as a cart stored in it, and the results aren’t cached.
+     *
+     * The front end signs users in with the `users/login` action and out at the `routing.logoutPath`, gets a CSRF token
+     * from `users/session-info`, and sends it in an `X-CSRF-Token` header, or sends the `XSRF-TOKEN` cookie’s value in an
+     * `X-XSRF-TOKEN` header. Its requests must include credentials, such as `fetch()`’s `credentials: 'include'`
+     * option. Browsers only send the session cookie when the front end shares a registrable domain with Craft, such as
+     * `shop.example.com` and `cms.example.com`.
+     *
+     * Craft sends these domains CORS headers that allow credentials, and answers their preflight requests.
+     *
+     * Plugin routes whose clients send tokens can let these requests run with the session too, with the
+     * `CraftCms\Cms\Http\Middleware\AuthenticateStatefulRequest` middleware.
+     *
+     * Each domain is a host name, plus the port if it isn’t the default. Domains can contain `*` wildcards, and a
+     * scheme is ignored. Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
+     *
+     * ```php
+     * ->security(\CraftCms\Cms\Config\SecurityConfig::create()
+     *     ->statefulDomains([
+     *         'shop.example.com',
+     *         'localhost:3000',
+     *     ])
+     * )
+     * ```
+     *
+     * @var list<string>
+     */
+    public array $statefulDomains = [];
+
+    /**
      * Whether user IP addresses should be stored/logged by the system.
      */
     public bool $storeUserIps = false;
@@ -263,6 +299,14 @@ class SecurityConfig extends BaseConfig
     public function rememberUsernameDuration(mixed $value): self
     {
         $this->rememberUsernameDuration = ConfigHelper::durationInSeconds($value);
+
+        return $this;
+    }
+
+    /** @param list<string> $value */
+    public function statefulDomains(array $value): self
+    {
+        $this->statefulDomains = $value;
 
         return $this;
     }

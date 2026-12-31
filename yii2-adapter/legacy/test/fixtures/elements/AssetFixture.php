@@ -16,8 +16,6 @@ use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 
 /**
- * Class AssetFixture.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Robuust digital | Bob Olde Hampsink <bob@robuust.digital>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>

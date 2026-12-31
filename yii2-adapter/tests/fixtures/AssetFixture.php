@@ -9,6 +9,7 @@
 namespace crafttests\fixtures;
 
 use craft\test\fixtures\elements\AssetFixture as BaseAssetFixture;
+use Override;
 
 /**
  * Class AssetsFixture.
@@ -19,7 +20,9 @@ use craft\test\fixtures\elements\AssetFixture as BaseAssetFixture;
  */
 class AssetFixture extends BaseAssetFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/assets.php';
 
+    #[Override]
     public $depends = [VolumesFixture::class, VolumesFolderFixture::class];
 }

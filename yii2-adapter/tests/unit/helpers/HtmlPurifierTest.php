@@ -8,38 +8,32 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\HtmlPurifier;
 use craft\test\TestCase;
 use crafttests\_support\LegacyUsageSpy;
 use HTMLPurifier_Config;
 
 /**
- * Class HtmlPurifierTest.
- *
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class HtmlPurifierTest extends TestCase
 {
-    /**
-     * @dataProvider cleanUtf8DataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('cleanUtf8DataProvider')]
     public function testCleanUtf8(string $expected, string $string): void
     {
-        self::assertSame($expected, HtmlPurifier::cleanUtf8($string));
+        $this->assertSame($expected, HtmlPurifier::cleanUtf8($string));
     }
 
     public function testConfigure(): void
     {
         $config = HTMLPurifier_Config::createDefault();
         HtmlPurifier::configure($config);
-        self::assertNull($config->get('HTML.DefinitionID'));
-        self::assertSame('', $config->get('Attr.DefaultImageAlt'));
-        self::assertSame('', $config->get('Attr.DefaultInvalidImageAlt'));
+        $this->assertNull($config->get('HTML.DefinitionID'));
+        $this->assertSame('', $config->get('Attr.DefaultImageAlt'));
+        $this->assertSame('', $config->get('Attr.DefaultInvalidImageAlt'));
     }
 
     public function testProcessWithForwardableConfig(): void
@@ -54,8 +48,8 @@ class HtmlPurifierTest extends TestCase
             LegacyUsageSpy::unbind();
         }
 
-        self::assertSame('<p id="test">Hello</p>', $html);
-        self::assertContains('craft\\helpers\\HtmlPurifier::process', $usage->keys);
+        $this->assertSame('<p id="test">Hello</p>', $html);
+        $this->assertContains('craft\\helpers\\HtmlPurifier::process', $usage->keys);
     }
 
     public function testConvertToUtf8(): void
@@ -64,12 +58,9 @@ class HtmlPurifierTest extends TestCase
         $config->set('Core.Encoding', 'iso-8859-1');
         $string = iconv('UTF-8', 'ISO-8859-1//IGNORE', 'Café');
 
-        self::assertSame('Café', HtmlPurifier::convertToUtf8($string, $config));
+        $this->assertSame('Café', HtmlPurifier::convertToUtf8($string, $config));
     }
 
-    /**
-     * @return array
-     */
     public static function cleanUtf8DataProvider(): array
     {
         // https://github.com/ezyang/htmlpurifier/blob/master/tests/HTMLPurifier/EncoderTest.php#L21

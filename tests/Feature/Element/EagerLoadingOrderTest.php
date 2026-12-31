@@ -126,6 +126,7 @@ it('applies custom ordering, offset, and limit to elements eager-loaded via eage
 })->with([
     'default order' => [fn (EntryQuery $query) => $query, fn (array $ids) => $ids],
     'orderBy' => [fn (EntryQuery $query) => $query->orderBy('elements.id', 'desc'), array_reverse(...)],
+    'orderByRaw' => [fn (EntryQuery $query) => $query->orderByRaw(DB::getQueryGrammar()->wrap('elements.id').' desc'), array_reverse(...)],
     'replaced orderBy' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc'), array_reverse(...)],
     'replaced orderBy and limit' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc')->limit(1), fn (array $ids) => [$ids[1]]],
     'replaced orderBy and offset' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc')->offset(1), fn (array $ids) => [$ids[0]]],
@@ -170,11 +171,11 @@ it('lazily eager-loads every instance of a multi-instance relation field', funct
 
 it('collects cache tags when a query uses elements eagerly loaded before collecting began', function (string $method) {
     $entries = entryQuery()->id($this->sourceIds)->orderBy('elements.id')->all();
-    $entries[0]->getFieldValue('entriesField')->eagerly()->$method();
+    $entries[0]->getFieldValue('entriesField')->eagerly()->{$method}();
 
     startCacheCollection();
     $query = $entries[1]->getFieldValue('entriesField')->eagerly();
-    $query->$method();
+    $query->{$method}();
     [$dependency] = stopCacheCollection();
 
     expect($query->wasEagerLoaded("eagerly:$query->eagerLoadHandle"))->toBeTrue()

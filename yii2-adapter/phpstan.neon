@@ -52,8 +52,6 @@ parameters:
         - '#^PHPDoc tag @mixin contains invalid type CraftTrait\.$#'
         - '#does not accept CraftCms\\Cms\\Support\\MemoizableArray#'
         -
-            identifier: parameter.implicitlyNullable
-        -
             identifier: propertyGetHook.noRead
     treatPhpDocTypesAsCertain: false
     databaseMigrationsPath:

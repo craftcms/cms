@@ -565,7 +565,7 @@ class Asset extends Element
         $currentSites = [];
         $sourceIds = array_filter([$this->id, $this->duplicateOf->id ?? null]);
 
-        if (! empty($sourceIds)) {
+        if ($sourceIds !== []) {
             $currentSites = array_flip(self::find()
                 ->status(null)
                 ->id($sourceIds)
@@ -692,9 +692,12 @@ class Asset extends Element
             ? Volumes::getViewableVolumeIds()
             : Volumes::getAllVolumeIds();
 
-        foreach ($volumeIds as $volumeId) {
-            $folder = Folders::getRootFolderByVolumeId($volumeId);
+        $folders = $volumeIds->map(fn (int $volumeId) => Folders::getRootFolderByVolumeId($volumeId));
+        if (! $forNavigation) {
+            VolumeFolder::loadHasChildren($folders);
+        }
 
+        foreach ($folders as $folder) {
             if ($forNavigation) {
                 $volume = $folder->getVolume();
                 $sources[] = [
@@ -862,7 +865,6 @@ class Asset extends Element
                 : null;
             if (
                 $query instanceof AssetQuery &&
-                isset($query->search) &&
                 $query->includeSubfolders
             ) {
                 $actions[] = new ClientAction(
@@ -1329,6 +1331,11 @@ class Asset extends Element
             return false;
         }
 
+        // Filters don't apply to folders, so only list the files they match in subfolders, unless only folders are listed
+        if ($assetQuery->includeSubfolders && ! $assetQuery->search && ! self::isFolderIndex()) {
+            return false;
+        }
+
         if ($assetQuery->search) {
             $assetQuery->search = $searchQuery = Search::normalizeSearchQuery($assetQuery->search);
             $tokens = $searchQuery->getTokens();
@@ -1343,7 +1350,7 @@ class Asset extends Element
     private static function _validateSearchTermForIndex(SearchQueryTerm|SearchQueryTermGroup $token): bool
     {
         if ($token instanceof SearchQueryTermGroup) {
-            return array_all($token->terms, fn ($term): bool => self::_validateSearchTermForIndex($term));
+            return array_all($token->terms, fn (SearchQueryTerm $term): bool => self::_validateSearchTermForIndex($term));
         }
 
         /** @var SearchQueryTerm $token */
@@ -1549,11 +1556,11 @@ class Asset extends Element
         ];
 
         // Is the volume’s source enabled?
-        if (ElementSources::sourceExists(Asset::class, "volume:$volume->uid")) {
+        if (ElementSources::sourceExists(self::class, "volume:$volume->uid")) {
             $volumes = Volumes::getViewableVolumes();
 
             // Filter out any volumes that don’t have an enabled source
-            $sources = ElementSources::getSources(Asset::class);
+            $sources = ElementSources::getSources(self::class);
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources->all())));
             $volumes = $volumes->filter(fn (Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
 
@@ -1966,7 +1973,7 @@ class Asset extends Element
     {
         $urls = array_filter($this->getUrlsBySize($sizes, $transform));
 
-        if (empty($urls)) {
+        if ($urls === []) {
             return false;
         }
 
@@ -2302,7 +2309,7 @@ class Asset extends Element
 
         $volume = $this->getVolume();
 
-        if (! $volume->sourceHasUrls() || $volume->isTemporary() || is_null($volume->getResolvedDisk())) {
+        if (! $volume->sourceHasUrls() || $volume->isTemporary() || $volume->getResolvedDisk() === null) {
             return null;
         }
 
@@ -2979,6 +2986,10 @@ class Asset extends Element
         // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
         unset($values['filename']);
 
+        // The same goes for the folder and volume, via `newFolderId` or `newLocation`. Setting them directly would
+        // leave the file where it is.
+        unset($values['folderId'], $values['volumeId']);
+
         parent::setAttributesFromRequest($values);
     }
 
@@ -3026,7 +3037,7 @@ class Asset extends Element
 
             case 'width':
             case 'height':
-                $size = $this->$attribute;
+                $size = $this->{$attribute};
 
                 return $size ? $size.'px' : '';
 
@@ -3510,7 +3521,7 @@ CSS,
             'altText' => $metadata->altText !== $this->alt ? $metadata->altText : null,
             'keywords' => $metadata->keywords !== [] ? implode(', ', $metadata->keywords) : null,
             'dateTaken' => $metadata->dateTaken !== null ? $this->dateTakenText($metadata->dateTaken) : null,
-            default => $metadata->$attribute,
+            default => $metadata->{$attribute},
         };
 
         return Html::encode($value ?? '');
@@ -3558,7 +3569,7 @@ CSS,
             }
         }
 
-        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
+        $items = array_map(fn (string $item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->class('path')->render();
     }
@@ -3693,7 +3704,7 @@ CSS,
             $changes = app(ImageAnalyzer::class)->metadataChanges($this, $this->_uploadMetadata);
 
             foreach ($changes->siteAttributes[$this->siteId] ?? [] as $attribute => $value) {
-                $this->$attribute = $value;
+                $this->{$attribute} = $value;
             }
 
             // Other sites are filled in once the asset has been saved to them
@@ -3792,10 +3803,11 @@ CSS,
                 $model->mimeType = $this->_mimeType;
             }
 
-            if ($this->getHasFocalPoint()) {
-                $focal = $this->getFocalPoint();
+            $focal = $this->getHasFocalPoint() ? $this->getFocalPoint() : null;
+            if ($focal !== null) {
                 $model->focalPoint = number_format($focal['x'], 4).';'.number_format($focal['y'], 4);
             } else {
+                $this->_focalPoint = null;
                 $model->focalPoint = null;
             }
 

@@ -70,12 +70,8 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     }
 
     /**
-     * Sends a username cookie.
-     *
      * This method is used after a user is logged in. It saves the logged-in user’s username in a cookie,
      * so that login forms can remember the initial Username value on login forms.
-     *
-     * @param UserElement $user
      *
      * @see afterLogin()
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::setRememberedUsername()} instead.
@@ -96,7 +92,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     /**
      * Returns the default return URL.
      *
-     * @return string
      * @since 5.6.2
      * @deprecated 6.0.0 use {@see URL::defaultReturnUrl()} instead.
      */
@@ -119,7 +114,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     /**
      * Returns the user token from the session.
      *
-     * @return string|null
      * @since 3.6.11
      */
     public function getToken(): ?string
@@ -149,7 +143,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
      * </form>
      * ```
      *
-     * @return string|null
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Auth\AuthMethods::getRememberedUsername()} instead.
      */
     public function getRememberedUsername(): ?string
@@ -216,7 +209,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     /**
      * Returns the original user, if the current user is being impersonated.
      *
-     * @return UserElement|null
      * @since 5.6.0
      * @deprecated 6.0.0 use {@see Impersonation::getImpersonator()} instead.
      */
@@ -228,7 +220,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
     /**
      * Returns the ID of the original user, if the current user is being impersonated.
      *
-     * @return int|null
      * @since 5.6.0
      * @deprecated 6.0.0 use {@see Impersonation::getImpersonatorId()} instead.
      */
@@ -239,8 +230,6 @@ class User extends \CraftCms\Yii2Adapter\Web\User
 
     /**
      * Sets the ID of the original user, if the current user is being impersonated.
-     *
-     * @param int|null $id
      *
      * @since 5.6.0
      * @deprecated 6.0.0 use {@see Impersonation::setImpersonatorId()} instead.

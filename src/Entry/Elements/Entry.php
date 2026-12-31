@@ -54,6 +54,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\Gql\Attributes\Gql;
@@ -1409,10 +1410,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         ];
 
         $sourceKey = "section:$section->uid";
-        $sourceExists = ElementSources::sourceExists(Entry::class, $sourceKey);
+        $sourceExists = ElementSources::sourceExists(self::class, $sourceKey);
         // A page with one source has nothing to choose between, and the page
         // and the source are the same place, so a crumb for each would repeat.
-        $onlySource = $sourceExists && ElementSources::getSources(Entry::class, page: $page, siteId: $this->siteId)
+        $onlySource = $sourceExists && ElementSources::getSources(self::class, page: $page, siteId: $this->siteId)
             ->reject(fn (array $source): bool => $source['type'] === ElementSourcesService::TYPE_HEADING)
             ->count() === 1;
 
@@ -1435,7 +1436,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             }
 
             // Filter out any sections that don’t have an enabled source / don’t belong in this page
-            $sources = ElementSources::getSources(Entry::class, page: $page)->all();
+            $sources = ElementSources::getSources(self::class, page: $page)->all();
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources)));
             $sectionOptions = $sections
                 ->filter(fn (Section $s): bool => isset($sourceKeys["section:$s->uid"]))
@@ -1926,7 +1927,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         return array_values(array_filter(
             $field->getFieldLayoutProviders(),
-            fn ($provider): bool => $provider instanceof EntryType,
+            fn (FieldLayoutProviderInterface $provider): bool => $provider instanceof EntryType,
         ));
     }
 
@@ -2386,6 +2387,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     {
         if ($attribute === 'authors') {
             $section = $this->getSection();
+            if ($section === null) {
+                return null;
+            }
+
             $status = $this->getAttributeStatus('authorIds');
 
             return Ui::make([
@@ -2406,9 +2411,9 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             'postDate', 'expiryDate' => DateTime::make($attribute)
                 ->showTime()
                 ->minuteIncrement(1)
-                ->value(self::dateTimeControlValue($this->$attribute === null
+                ->value(self::dateTimeControlValue($this->{$attribute} === null
                     ? null
-                    : Date::instance($this->$attribute)->setTimezone(Cms::timezone()))),
+                    : Date::instance($this->{$attribute})->setTimezone(Cms::timezone()))),
             'slug' => Slug::make('slug')->value($this->slug),
             default => null,
         };
@@ -2422,10 +2427,26 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[Override]
     protected function htmlAttributes(string $context): array
     {
+        return $this->entryHtmlAttributes();
+    }
+
+    /**
+     * @internal
+     *
+     * @return array<string, mixed>
+     */
+    public function indexHtmlAttributes(string $context, bool $movable): array
+    {
+        return $this->resolveHtmlAttributes($context, $this->entryHtmlAttributes($movable));
+    }
+
+    /** @return array<string, array<string, scalar>> */
+    private function entryHtmlAttributes(?bool $movable = null): array
+    {
         return [
             'data' => [
                 'entry-type-id' => $this->getType()->id,
-                'movable' => $this->canMove(),
+                'movable' => $movable ?? $this->canMove(),
             ],
         ];
     }
@@ -3376,7 +3397,7 @@ JS;
 
         // Content is keyed by layout element UID, so carried-over values need to be saved under their new UIDs
         // (https://github.com/craftcms/cms/issues/19737)
-        if (! empty($carriedOverFields)) {
+        if ($carriedOverFields !== []) {
             $this->setDirtyFields($carriedOverFields);
         }
     }

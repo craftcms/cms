@@ -125,7 +125,7 @@ trait HasControlPanelUI
                     : t('Save and continue editing'),
                 'redirect' => '{cpEditUrl}',
                 'params' => array_filter([
-                    'redirectParams' => ! empty($redirectParams) ? Json::encode($redirectParams) : null,
+                    'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                 ]),
                 'shortcut' => true,
                 'retainScroll' => true,
@@ -171,7 +171,7 @@ trait HasControlPanelUI
                     'params' => [
                         'asUnpublishedDraft' => true,
                         'deleteProvisionalDraft' => true,
-                        'redirectParams' => ! empty($redirectParams) ? Json::encode($redirectParams) : null,
+                        'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                     ],
                 ];
             }
@@ -702,7 +702,18 @@ JS, [
     /** @return array<string,mixed> */
     public function getHtmlAttributes(string $context): array
     {
-        $htmlAttributes = Arr::merge($this->htmlAttributes($context), [
+        return $this->resolveHtmlAttributes($context, $this->htmlAttributes($context));
+    }
+
+    /**
+     * @param  array<string, mixed>  $htmlAttributes
+     * @return array<string, mixed>
+     *
+     * @since 6.0.0
+     */
+    protected function resolveHtmlAttributes(string $context, array $htmlAttributes): array
+    {
+        $htmlAttributes = Arr::merge($htmlAttributes, [
             'data' => [
                 'disallow-status' => ! $this->showStatusField(),
             ],

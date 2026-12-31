@@ -523,7 +523,7 @@ class VolumeMixin
             }
 
             $directories = $disk->allDirectories($sourcePath);
-            usort($directories, fn(string $a, string $b) => substr_count($a, '/') <=> substr_count($b, '/'));
+            usort($directories, fn(string $a, string $b): int => substr_count($a, '/') <=> substr_count($b, '/'));
 
             foreach ($directories as $directory) {
                 $targetDirectory = $swapPathPrefix($directory, $sourcePath, $targetPath);

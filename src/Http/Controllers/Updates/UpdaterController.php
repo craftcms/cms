@@ -152,7 +152,7 @@ class UpdaterController extends BaseUpdaterController
             }
         }
 
-        if (! empty($errors)) {
+        if ($errors !== []) {
             Log::warning("The server doesn't meet Craft's new requirements:\n - ".implode("\n - ", $errors), [__METHOD__]);
 
             return $this->send([

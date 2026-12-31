@@ -11,12 +11,14 @@ use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Contracts\CraftUser;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class EntryPolicy extends ElementPolicy
 {
     public function view(CraftUser $user, Entry $entry): bool
@@ -162,7 +164,7 @@ class EntryPolicy extends ElementPolicy
         $userId = $user->getCraftUserId();
 
         return
-            empty($authorIds) ||
+            $authorIds === [] ||
             ($userId !== null && in_array($userId, $authorIds, true)) ||
             $user->can("changeAuthorForPeerEntries:$section->uid");
     }
@@ -235,9 +237,18 @@ class EntryPolicy extends ElementPolicy
     {
         $entryTypeId = $entry->getType()->id;
 
-        return Sections::getAllSections()->contains(fn (Section $section): bool => $section->type !== SectionType::Single
-            && $section->id !== $entry->sectionId
-            && collect($section->getEntryTypes())->contains('id', $entryTypeId)
-            && $user->can("viewEntries:$section->uid"));
+        foreach (Sections::getAllSections() as $section) {
+            if ($section->type === SectionType::Single || $section->id === $entry->sectionId) {
+                continue;
+            }
+
+            foreach ($section->getEntryTypes() as $type) {
+                if ($type->id === $entryTypeId && $user->can("viewEntries:$section->uid")) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

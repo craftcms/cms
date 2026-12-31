@@ -81,15 +81,16 @@ readonly class ActionController
     public function moveAsset(Request $request, Elements $elements): Response
     {
         $request->validate([
-            'assetId' => ['required'],
+            'assetId' => ['required', 'integer'],
+            'folderId' => ['sometimes', 'required', 'integer'],
         ]);
 
-        $assetId = $request->input('assetId');
+        $assetId = $request->integer('assetId');
         $asset = $this->assets->getAssetById($assetId);
 
         abort_if($asset === null, 400, 'The Asset cannot be found');
 
-        $folder = $this->folders->getFolderById($request->input('folderId', $asset->folderId));
+        $folder = $this->folders->getFolderById($request->integer('folderId', $asset->folderId));
 
         abort_if($folder === null, 400, 'The folder cannot be found');
 
@@ -115,6 +116,9 @@ readonly class ActionController
                 Gate::authorize('mergeFile', $conflictingAsset);
 
                 $elements->mergeElementsByIds($conflictingAsset->id, $asset->id);
+
+                // A restricted Assets field may have moved and renamed the asset while the merge resaved its owner.
+                $asset = $this->assets->getAssetById($assetId) ?? abort(400, 'The Asset cannot be found');
             } elseif ($folder->id !== $asset->folderId || $asset->conflictingFilename !== $asset->getFilename()) {
                 $volume = $folder->getVolume();
                 $volume->sourceDisk()->delete(rtrim($folder->path, '/').'/'.$asset->conflictingFilename);
@@ -264,12 +268,19 @@ readonly class ActionController
 
     public function moveInfo(Request $request): Response
     {
+        $request->validate([
+            'folderIds' => ['array'],
+            'folderIds.*' => ['required', 'integer'],
+            'assetIds' => ['array'],
+            'assetIds.*' => ['required', 'integer'],
+        ]);
+
         $folderIds = $request->input('folderIds', []);
         $assetIds = $request->input('assetIds', []);
 
         if (! empty($folderIds)) {
             foreach ($folderIds as $folderId) {
-                $folder = $this->folders->getFolderById($folderId);
+                $folder = $this->folders->getFolderById((int) $folderId);
                 abort_if(! $folder, 400, "Invalid folder ID: $folderId");
                 $descendants = $this->folders->getAllDescendantFolders($folder);
                 array_push($folderIds, ...array_keys($descendants));

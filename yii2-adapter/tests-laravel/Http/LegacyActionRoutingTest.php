@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\File;
 use yii\base\Module;
 use yii\web\Controller;
 
-it('routes plugin default controller action shorthand', function() {
+it('routes plugin default controller action shorthand', function(): void {
     Craft::$app->setModule('test-plugin', [
         'class' => Module::class,
         'controllerMap' => [
@@ -25,7 +25,7 @@ it('routes plugin default controller action shorthand', function() {
     expect($response->data)->toBe('pong');
 });
 
-it('accepts null responses from plugin default controller action shorthand', function() {
+it('accepts null responses from plugin default controller action shorthand', function(): void {
     Craft::$app->setModule('test-plugin', [
         'class' => Module::class,
         'controllerMap' => [
@@ -38,7 +38,7 @@ it('accepts null responses from plugin default controller action shorthand', fun
     expect($response)->toBeNull();
 });
 
-it('ignores the X-Rewrite-Url header', function() {
+it('ignores the X-Rewrite-Url header', function(): void {
     $request = IlluminateRequest::create('/foo/bar', 'GET', server: [
         'HTTP_X_REWRITE_URL' => '/actions/users/session-info',
     ]);
@@ -51,7 +51,7 @@ it('ignores the X-Rewrite-Url header', function() {
         ->and($yiiRequest->getIsActionRequest())->toBeFalse();
 });
 
-it('ignores an action param in the body of GET and HEAD requests', function(string $method, string $contentType, string $content) {
+it('ignores an action param in the body of GET and HEAD requests', function(string $method, string $contentType, string $content): void {
     $request = IlluminateRequest::create('/foo/bar', $method, server: ['CONTENT_TYPE' => $contentType], content: $content);
     app()->instance('request', $request);
 
@@ -64,7 +64,7 @@ it('ignores an action param in the body of GET and HEAD requests', function(stri
     'plain text' => ['text/plain', 'action=users/session-info'],
 ]);
 
-it('preserves the original URI for legacy action param requests', function() {
+it('preserves the original URI for legacy action param requests', function(): void {
     $request = IlluminateRequest::create('/contact?site=en', 'POST', [
         'action' => 'test-plugin/fail',
         'foo' => 'bar',
@@ -72,8 +72,8 @@ it('preserves the original URI for legacy action param requests', function() {
 
     app()->instance('request', $request);
 
-    app(CaptureOriginalActionRequestUri::class)->handle($request, function(IlluminateRequest $request) {
-        app(HandleActionRequest::class)->handle($request, function(IlluminateRequest $request) {
+    app(CaptureOriginalActionRequestUri::class)->handle($request, function(IlluminateRequest $request): void {
+        app(HandleActionRequest::class)->handle($request, function(IlluminateRequest $request): void {
             expect($request->getRequestUri())->toBe('/actions/test-plugin/fail')
                 ->and($request->attributes->get(CaptureOriginalActionRequestUri::ORIGINAL_ACTION_REQUEST_URI))->toBe('/contact?site=en');
 
@@ -88,18 +88,18 @@ it('preserves the original URI for legacy action param requests', function() {
     });
 });
 
-it('does not override the URI for direct legacy action route requests', function() {
+it('does not override the URI for direct legacy action route requests', function(): void {
     $request = IlluminateRequest::create('/actions/test-plugin/fail', 'POST', [
         'foo' => 'bar',
     ]);
 
-    app(CaptureOriginalActionRequestUri::class)->handle($request, function(IlluminateRequest $request) {
+    app(CaptureOriginalActionRequestUri::class)->handle($request, function(IlluminateRequest $request): void {
         expect($request->getRequestUri())->toBe('/actions/test-plugin/fail')
             ->and($request->attributes->has(CaptureOriginalActionRequestUri::ORIGINAL_ACTION_REQUEST_URI))->toBeFalse();
     });
 });
 
-it('starts the session for legacy control panel actions', function() {
+it('starts the session for legacy control panel actions', function(): void {
     $router = app(Router::class);
     $route = $router->getRoutes()->getByName('craft.cp.legacy.action');
 
@@ -107,7 +107,7 @@ it('starts the session for legacy control panel actions', function() {
         ->toContain(StartSession::class);
 });
 
-it('renders template routes from legacy url rules', function() {
+it('renders template routes from legacy url rules', function(): void {
     $templateRoot = sys_get_temp_dir() . '/craft-legacy-template-route-test-' . uniqid();
 
     File::ensureDirectoryExists($templateRoot);
@@ -131,6 +131,7 @@ it('renders template routes from legacy url rules', function() {
 
 class TestPluginDefaultController extends Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
     public function actionPing(): string

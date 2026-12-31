@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Actions\DeleteAssets;
+use CraftCms\Cms\Asset\Conditions\AssetCondition;
+use CraftCms\Cms\Asset\Conditions\FilenameConditionRule;
 use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Asset\Events\FolderActionsResolving;
 use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
@@ -647,6 +649,61 @@ it('optionally searches the current folder’s descendants', function () {
         ->assertJsonFragment(['id' => $nestedAsset->id]);
 });
 
+it('optionally filters the current folder’s descendants, listing only the matching files', function () {
+    $volumeModel = Volume::factory()->create([
+        'disk' => 'test-disk',
+        'handle' => 'testvolume',
+    ]);
+    $volume = Volumes::getVolumeById($volumeModel->id);
+    $child = Folders::ensureFolderByFullPathAndVolume('parent/child', $volume);
+    $match = Asset::factory()->createElement([
+        'volumeId' => $volumeModel->id,
+        'folderId' => $child->id,
+        'filename' => 'nested-needle.txt',
+        'kind' => 'text',
+    ]);
+    Asset::factory()->createElement([
+        'volumeId' => $volumeModel->id,
+        'folderId' => $child->id,
+        'filename' => 'nested-other.txt',
+        'kind' => 'text',
+    ]);
+
+    $query = [
+        'defaultSource' => 'testvolume/parent',
+        'viewMode' => 'table',
+    ];
+    $condition = [
+        'class' => AssetCondition::class,
+        'conditionRules' => [[
+            'class' => FilenameConditionRule::class,
+            'operator' => 'bw',
+            'value' => 'nested-needle',
+        ]],
+    ];
+
+    // Browsing alone doesn't offer it
+    get(route('craft.cp.assets.index', [...$query, 'includeSubfolders' => 1]), ['X-Inertia' => 'true'])
+        ->assertOk()
+        ->assertJsonPath('props.canSearchSubfolders', false)
+        ->assertJsonPath('props.includeSubfolders', false)
+        ->assertJsonFragment(['isFolder' => true]);
+
+    get(route('craft.cp.assets.index', [...$query, 'condition' => $condition]), ['X-Inertia' => 'true'])
+        ->assertOk()
+        ->assertJsonPath('props.canSearchSubfolders', true)
+        ->assertJsonPath('props.includeSubfolders', false)
+        ->assertJsonMissing(['id' => $match->id]);
+
+    $response = get(route('craft.cp.assets.index', [...$query, 'condition' => $condition, 'includeSubfolders' => 1]), ['X-Inertia' => 'true'])
+        ->assertOk()
+        ->assertJsonPath('props.canSearchSubfolders', true)
+        ->assertJsonPath('props.includeSubfolders', true);
+
+    // Neither the other file nor the child folder
+    expect($response->json('props.data.*.id'))->toBe([$match->id]);
+});
+
 it('offers descendant search after redirecting to the implicitly selected default volume', function () {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
@@ -754,7 +811,7 @@ it('hands asset file actions to the page as client events', function () {
         );
 });
 
-it('offers Show in folder only when searching subfolders', function (array $query, bool $offered) {
+it('offers Show in folder only when searching or filtering subfolders', function (array $query, bool $offered) {
     Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -769,6 +826,8 @@ it('offers Show in folder only when searching subfolders', function (array $quer
     'browsing' => [[], false],
     'searching the folder' => [['search' => 'photo'], false],
     'searching subfolders' => [['search' => 'photo', 'includeSubfolders' => 1], true],
+    'filtering the folder' => [['condition' => ['class' => AssetCondition::class, 'conditionRules' => [['class' => FilenameConditionRule::class, 'operator' => 'bw', 'value' => 'photo']]]], false],
+    'filtering subfolders' => [['condition' => ['class' => AssetCondition::class, 'conditionRules' => [['class' => FilenameConditionRule::class, 'operator' => 'bw', 'value' => 'photo']]], 'includeSubfolders' => 1], true],
 ]);
 
 it('gives asset rows what their file actions need', function () {

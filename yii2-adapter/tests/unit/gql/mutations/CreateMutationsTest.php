@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\GlobalSet;
 use craft\gql\mutations\Asset as AssetMutations;
 use craft\gql\mutations\Category as CategoryMutations;
@@ -100,9 +101,9 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Asset mutations are created.
      *
-     * @dataProvider assetMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('assetMutationDataProvider')]
     public function testCreateAssetMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -115,7 +116,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -124,23 +125,23 @@ class CreateMutationsTest extends TestCase
     public function testCreateAssetSaveMutation(): void
     {
         $volume = $this->make(Volume::class, [
-            'getCustomFields' => fn () => [new Number(['handle' => 'someNumberField'])],
+            'getCustomFields' => fn (): array => [new Number(['handle' => 'someNumberField'])],
         ]);
 
         $mutation = AssetMutations::createSaveMutation($volume);
 
-        self::assertInstanceOf(AssetGqlType::class, $mutation['type']);
-        self::assertArrayHasKey('someNumberField', $mutation['args']);
-        self::assertArrayHasKey('id', $mutation['args']);
-        self::assertArrayHasKey('_file', $mutation['args']);
+        $this->assertInstanceOf(AssetGqlType::class, $mutation['type']);
+        $this->assertArrayHasKey('someNumberField', $mutation['args']);
+        $this->assertArrayHasKey('id', $mutation['args']);
+        $this->assertArrayHasKey('_file', $mutation['args']);
     }
 
     /**
      * For a list of scopes, test whether the right Category mutations are created.
      *
-     * @dataProvider categoryMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('categoryMutationDataProvider')]
     public function testCreateCategoryMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -153,7 +154,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -162,7 +163,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateCategorySaveMutation(): void
     {
         $categoryGroup = $this->make(CategoryGroup::class, [
-            '__call' => fn ($name) => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -172,18 +173,18 @@ class CreateMutationsTest extends TestCase
 
         $mutation = CategoryMutations::createSaveMutation($categoryGroup);
 
-        self::assertInstanceOf(CategoryGqlType::class, $mutation['type']);
-        self::assertArrayHasKey('someTextField', $mutation['args']);
-        self::assertArrayHasKey('prependToRoot', $mutation['args']);
-        self::assertArrayHasKey('title', $mutation['args']);
+        $this->assertInstanceOf(CategoryGqlType::class, $mutation['type']);
+        $this->assertArrayHasKey('someTextField', $mutation['args']);
+        $this->assertArrayHasKey('prependToRoot', $mutation['args']);
+        $this->assertArrayHasKey('title', $mutation['args']);
     }
 
     /**
      * For a list of scopes, test whether the right Tag mutations are created.
      *
-     * @dataProvider tagMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('tagMutationDataProvider')]
     public function testCreateTagMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -196,7 +197,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -205,7 +206,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateTagSaveMutation(): void
     {
         $tagGroup = $this->make(TagGroup::class, [
-            '__call' => fn ($name) => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -215,17 +216,17 @@ class CreateMutationsTest extends TestCase
 
         $mutation = TagMutations::createSaveMutation($tagGroup);
 
-        self::assertInstanceOf(TagGqlType::class, $mutation['type']);
-        self::assertArrayHasKey('someTextField', $mutation['args']);
-        self::assertArrayHasKey('uid', $mutation['args']);
+        $this->assertInstanceOf(TagGqlType::class, $mutation['type']);
+        $this->assertArrayHasKey('someTextField', $mutation['args']);
+        $this->assertArrayHasKey('uid', $mutation['args']);
     }
 
     /**
      * For a list of scopes, test whether the right global set mutations are created.
      *
-     * @dataProvider globalSetMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('globalSetMutationDataProvider')]
     public function testCreateGlobalSetMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -238,7 +239,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -247,7 +248,7 @@ class CreateMutationsTest extends TestCase
     public function testCreateGlobalSetSaveMutation(): void
     {
         $globalSet = $this->make(GlobalSet::class, [
-            '__call' => fn ($name) => match ($name) {
+            '__call' => fn ($name): array => match ($name) {
                 'getCustomFields' => [
                     new PlainText(['handle' => 'someTextField']),
                 ],
@@ -257,18 +258,18 @@ class CreateMutationsTest extends TestCase
 
         $mutation = GlobalSetMutations::createSaveMutation($globalSet);
 
-        self::assertInstanceOf(GlobalSetGqlType::class, $mutation['type']);
-        self::assertArrayHasKey('someTextField', $mutation['args']);
-        self::assertArrayNotHasKey('uid', $mutation['args']);
+        $this->assertInstanceOf(GlobalSetGqlType::class, $mutation['type']);
+        $this->assertArrayHasKey('someTextField', $mutation['args']);
+        $this->assertArrayNotHasKey('uid', $mutation['args']);
     }
 
 
     /**
      * For a list of scopes, test whether getting the right entry and draft mutations are created.
      *
-     * @dataProvider entryMutationDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('entryMutationDataProvider')]
     public function testCreateEntryMutations(array $scopes, array $mutationNames): void
     {
         $this->_mockScope($scopes);
@@ -281,7 +282,7 @@ class CreateMutationsTest extends TestCase
         sort($mutationNames);
         sort($actualMutationNames);
 
-        self::assertEquals($mutationNames, $actualMutationNames);
+        $this->assertEquals($mutationNames, $actualMutationNames);
     }
 
     /**
@@ -329,26 +330,26 @@ class CreateMutationsTest extends TestCase
         ]);
 
         [$saveMutation, $draftMutation] = EntryMutations::createSaveMutations($sectionA, $typeA, true);
-        self::assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
-        self::assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
-        self::assertArrayHasKey('someTextField', $saveMutation['args']);
-        self::assertArrayNotHasKey('id', $saveMutation['args']);
-        self::assertArrayNotHasKey('authorId', $draftMutation['args']);
+        $this->assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
+        $this->assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
+        $this->assertArrayHasKey('someTextField', $saveMutation['args']);
+        $this->assertArrayNotHasKey('id', $saveMutation['args']);
+        $this->assertArrayNotHasKey('authorId', $draftMutation['args']);
 
         [$saveMutation, $draftMutation] = EntryMutations::createSaveMutations($sectionB, $typeB, true);
-        self::assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
-        self::assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
-        self::assertArrayHasKey('someTextField', $draftMutation['args']);
-        self::assertArrayHasKey('uid', $saveMutation['args']);
-        self::assertArrayHasKey('authorId', $draftMutation['args']);
+        $this->assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
+        $this->assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
+        $this->assertArrayHasKey('someTextField', $draftMutation['args']);
+        $this->assertArrayHasKey('uid', $saveMutation['args']);
+        $this->assertArrayHasKey('authorId', $draftMutation['args']);
 
         [$saveMutation, $draftMutation] = EntryMutations::createSaveMutations($sectionC, $typeC, true);
-        self::assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
-        self::assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
-        self::assertStringContainsString('draft', $draftMutation['description']);
-        self::assertArrayHasKey('appendTo', $saveMutation['args']);
-        self::assertArrayHasKey('appendToRoot', $saveMutation['args']);
-        self::assertArrayNotHasKey('appendToRoot', $draftMutation['args']);
+        $this->assertInstanceOf(EntryGqlType::class, $saveMutation['type']);
+        $this->assertInstanceOf(EntryGqlType::class, $draftMutation['type']);
+        $this->assertStringContainsString('draft', $draftMutation['description']);
+        $this->assertArrayHasKey('appendTo', $saveMutation['args']);
+        $this->assertArrayHasKey('appendToRoot', $saveMutation['args']);
+        $this->assertArrayNotHasKey('appendToRoot', $draftMutation['args']);
     }
 
     public static function assetMutationDataProvider(): array
@@ -460,7 +461,7 @@ class CreateMutationsTest extends TestCase
     /**
      * @throws Exception
      */
-    private function _mockScope(array $scopes)
+    private function _mockScope(array $scopes): void
     {
         $schema = $this->make(GqlSchema::class, [
             'scope' => $scopes,

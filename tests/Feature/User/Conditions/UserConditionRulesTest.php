@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
+use CraftCms\Cms\Condition\Events\ConditionRulesResolving;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\AffiliatedSiteConditionRule;
 use CraftCms\Cms\User\Conditions\CredentialedConditionRule;
@@ -21,8 +24,33 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 describe('AdminConditionRule', function () {
+    it('keeps saved Admin rules after downgrading from Pro', function (Edition $edition, string|array $type) {
+        Event::listen(ConditionRulesResolving::class, function (ConditionRulesResolving $event) use ($type) {
+            if ($event->condition instanceof UserCondition) {
+                $event->conditionRules = [$type];
+            }
+        });
+
+        Edition::set(Edition::Pro);
+        $condition = User::createCondition();
+        $condition->addConditionRule(new AdminConditionRule(['value' => true]));
+        $config = $condition->getConfig();
+
+        Edition::set($edition);
+        $restored = User::createCondition();
+        $restored->setConditionRules($config['conditionRules']);
+
+        expect($restored->matchElement(new User(['admin' => true])))->toBeTrue()
+            ->and($restored->matchElement(new User(['admin' => false])))->toBeFalse()
+            ->and($restored->getSelectableConditionRules())->toBeEmpty();
+    })->with([Edition::Team, Edition::Solo])->with([
+        'class name' => [AdminConditionRule::class],
+        'config array' => [['class' => AdminConditionRule::class]],
+    ]);
+
     it('matchElement returns true for admin user when value is true', function () {
         $condition = new UserCondition(User::class);
         $rule = $condition->createConditionRule(AdminConditionRule::class);
@@ -90,7 +118,7 @@ it('modifyQuery filters users by text-based rules', function (string $ruleClass,
     $results = $query->all();
 
     expect($results)->toHaveCount(1);
-    expect($results[0]->$factoryAttribute)->toBe($expectedFieldValue);
+    expect($results[0]->{$factoryAttribute})->toBe($expectedFieldValue);
 })->with([
     'email exact match' => [EmailConditionRule::class, 'email', '=', 'findme@example.com', 'findme@example.com', 'notme@example.com', 'findme@example.com'],
     'username exact match' => [UsernameConditionRule::class, 'username', '=', 'targetuser', 'targetuser', 'anotheruser', 'targetuser'],
@@ -130,6 +158,46 @@ describe('GroupConditionRule', function () {
 
     it('isSelectable returns false when no groups exist', function () {
         expect(GroupConditionRule::isSelectable())->toBeFalse();
+    });
+
+    it('keeps saved User Group rules after every group is deleted', function () {
+        $group = UserGroupModel::factory()->create();
+        $condition = User::createCondition();
+        $condition->addConditionRule(new GroupConditionRule(['values' => [$group->uid]]));
+        $config = $condition->getConfig();
+
+        DB::table(Table::USERGROUPS)->delete();
+        UserGroups::refreshGroups();
+
+        $restored = User::createCondition();
+        $restored->setConditionRules($config['conditionRules']);
+        $query = User::find();
+        $restored->modifyQuery($query);
+
+        expect(User::find()->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(0)
+            ->and($restored->getConditionRules()->getRules())->toHaveCount(1)
+            ->and(array_map(fn (ConditionRuleInterface $rule) => $rule::class, $restored->getSelectableConditionRules()))
+            ->not->toContain(GroupConditionRule::class);
+    });
+
+    it('keeps saved “is not one of” User Group rules in “any” groups after every group is deleted', function () {
+        $group = UserGroupModel::factory()->create();
+        $config = ['operator' => 'or', 'rules' => [
+            ['class' => GroupConditionRule::class, 'operator' => 'ni', 'values' => [$group->uid]],
+            ['class' => EmailConditionRule::class, 'operator' => '=', 'value' => 'nobody@craft.test'],
+        ]];
+
+        DB::table(Table::USERGROUPS)->delete();
+        UserGroups::refreshGroups();
+
+        $condition = User::createCondition();
+        $condition->setConditionRules($config);
+        $query = User::find();
+        $condition->modifyQuery($query);
+
+        expect($query->count())->toBeGreaterThan(0)
+            ->and($query->count())->toBe(User::find()->count());
     });
 
     it('matchElement returns true when user is in the specified group', function () {

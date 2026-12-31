@@ -239,7 +239,7 @@ class UserGroups
      */
     public function eagerLoadGroups(array $users): void
     {
-        if (empty($users)) {
+        if ($users === []) {
             return;
         }
 

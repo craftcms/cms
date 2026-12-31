@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\ArrayValidator;
@@ -30,30 +31,27 @@ class ArrayValidatorTest extends TestCase
     /**
      * Test that if messages aren't provided when creating the array validator (i.e. not setting the $tooMany message),
      * they will be provided automatically.
-     *
-     * @dataProvider paramsToTestOnEmptyDataProvider
      */
+    #[DataProvider('paramsToTestOnEmptyDataProvider')]
     public function testMessagingOnEmptyInputArray(ArrayValidator $validator, string $variableName): void
     {
-        self::assertGreaterThan(2, strlen($validator->$variableName));
+        $this->assertGreaterThan(2, strlen($validator->{$variableName}));
 
-        self::assertIsString($validator->$variableName);
+        $this->assertIsString($validator->{$variableName});
     }
 
     public function testCountArrayInputValue(): void
     {
         $newValidator = new ArrayValidator(['count' => [2, 5]]);
-        self::assertSame(2, $newValidator->min);
-        self::assertSame(5, $newValidator->max);
+        $this->assertSame(2, $newValidator->min);
+        $this->assertSame(5, $newValidator->max);
 
         // Make sure if count is empty array. $count is a null variable.
         $newValidator = new ArrayValidator(['count' => []]);
-        self::assertNull($newValidator->count);
+        $this->assertNull($newValidator->count);
     }
 
-    /**
-     * @dataProvider arrayValidatorValuesDataProvider
-     */
+    #[DataProvider('arrayValidatorValuesDataProvider')]
     public function testValidation(mixed $inputValue, bool $mustValidate): void
     {
         $this->arrayValidator->count = null;
@@ -62,9 +60,9 @@ class ArrayValidatorTest extends TestCase
         $this->arrayValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
@@ -77,8 +75,8 @@ class ArrayValidatorTest extends TestCase
         $this->model->exampleParam = [1, 2, 3, 4, 5, 6, 7];
         $this->arrayValidator->validateAttribute($this->model, 'exampleParam');
 
-        self::assertArrayHasKey('exampleParam', $this->model->getErrors());
-        self::assertSame('aint right', $this->model->getErrors('exampleParam')[0]);
+        $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
+        $this->assertSame('aint right', $this->model->getErrors('exampleParam')[0]);
     }
 
     public static function paramsToTestOnEmptyDataProvider(): array
@@ -109,11 +107,11 @@ class ArrayValidatorTest extends TestCase
         $this->arrayValidator = new ArrayValidator(['count' => 5, 'max' => 10, 'min' => 4, 'tooFew' => 'aint got nuff', 'tooMany' => 'staahhpp', 'notEqual' => 'aint right']);
 
         // Test all variables are passed in and all good.
-        self::assertSame(5, $this->arrayValidator->count);
-        self::assertSame(10, $this->arrayValidator->max);
-        self::assertSame(4, $this->arrayValidator->min);
-        self::assertSame('aint got nuff', $this->arrayValidator->tooFew);
-        self::assertSame('staahhpp', $this->arrayValidator->tooMany);
-        self::assertSame('aint right', $this->arrayValidator->notEqual);
+        $this->assertSame(5, $this->arrayValidator->count);
+        $this->assertSame(10, $this->arrayValidator->max);
+        $this->assertSame(4, $this->arrayValidator->min);
+        $this->assertSame('aint got nuff', $this->arrayValidator->tooFew);
+        $this->assertSame('staahhpp', $this->arrayValidator->tooMany);
+        $this->assertSame('aint right', $this->arrayValidator->notEqual);
     }
 }

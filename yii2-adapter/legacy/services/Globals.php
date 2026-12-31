@@ -91,7 +91,7 @@ class Globals extends Component
      */
     public function getAllSetIds(): array
     {
-        return array_map(fn (GlobalSet $globalSet) => $globalSet->id, $this->getAllSets());
+        return array_map(fn (GlobalSet $globalSet): ?int => $globalSet->id, $this->getAllSets());
     }
 
     /**
@@ -108,7 +108,7 @@ class Globals extends Component
      */
     public function getEditableSetIds(): array
     {
-        return array_map(fn (GlobalSet $globalSet) => $globalSet->id, $this->getEditableSets());
+        return array_map(fn (GlobalSet $globalSet): ?int => $globalSet->id, $this->getEditableSets());
     }
 
     /**

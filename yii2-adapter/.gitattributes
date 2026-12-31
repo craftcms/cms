@@ -7,6 +7,7 @@
 /legacy/web/assets/*/src/ export-ignore
 /phpstan.neon export-ignore
 /phpunit.xml.dist export-ignore
+/rector.php export-ignore
 /resources/js/ export-ignore
 /stubs/ export-ignore
 /testbench.yaml export-ignore

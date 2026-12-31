@@ -28,7 +28,6 @@ class Conditions extends Component
      * @param array|class-string<T> $config The condition class or configuration array
      *
      * @phpstan-param array{class:class-string<T>}|class-string<T> $config
-     * @return ConditionInterface
      * @throws InvalidArgumentException if the condition does not implement [[ConditionInterface]]
      * @throws InvalidConfigException
      */
@@ -54,7 +53,6 @@ class Conditions extends Component
      *
      * @param array|string $config The condition class or configuration array
      * @phpstan-param array{class: string}|array{type:string}|string $config The condition class or configuration array
-     * @return ConditionRuleInterface
      * @throws InvalidArgumentException if the condition rule does not implement [[ConditionRuleInterface]]
      */
     public function createConditionRule(array|string $config): ConditionRuleInterface

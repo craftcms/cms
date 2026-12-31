@@ -11,8 +11,6 @@ namespace craft\db;
 /** @phpstan-ignore-next-line */
 if (false) {
     /**
-     * Class QueryParam
-     *
      * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
      * @since 5.0.0
      * @deprecated 6.0.0 use {@see \CraftCms\Cms\Database\QueryParam} instead.

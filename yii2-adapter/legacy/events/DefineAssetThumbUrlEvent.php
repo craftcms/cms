@@ -12,8 +12,6 @@ use craft\base\Event;
 use CraftCms\Cms\Asset\Elements\Asset;
 
 /**
- * Class DefineAssetThumbUrlEvent
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\Asset\Events\ThumbUrlResolving} instead.

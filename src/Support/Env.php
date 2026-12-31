@@ -104,7 +104,7 @@ class Env extends \Illuminate\Support\Env
         foreach ($fallbackEnvs as $fallbackEnv) {
             $value = self::get($fallbackEnv);
 
-            if (! is_null($value)) {
+            if ($value !== null) {
                 return (string) $value;
             }
         }
@@ -230,19 +230,10 @@ class Env extends \Illuminate\Support\Env
      */
     public static function config(string $class, ?string $prefix = null): array
     {
-        $prefix = when(is_null($prefix), '', Str::finish($prefix, '_'));
+        $prefix = when($prefix === null, '', Str::finish($prefix, '_'));
 
         $envNames = self::$configEnvNames[$class] ??= Utils::getPublicReflectionProperties($class)
-            ->mapWithKeys(function (ReflectionProperty $property): array {
-                $envName = str($property->getName())->snake()->upper()->value();
-
-                if ($attribute = Arr::first($property->getAttributes(EnvName::class))) {
-                    $envName = $attribute->newInstance();
-                    $envName = $envName->name;
-                }
-
-                return [$property->getName() => $envName];
-            })
+            ->mapWithKeys(fn (ReflectionProperty $property): array => [$property->name => self::nameForSetting($property)])
             ->all();
 
         $config = [];
@@ -256,5 +247,28 @@ class Env extends \Illuminate\Support\Env
         }
 
         return $config;
+    }
+
+    /**
+     * Returns the environment variable name without its prefix. Pass the property to honor its `#[EnvName]`.
+     *
+     * @internal
+     */
+    public static function nameForSetting(string|ReflectionProperty $property): string
+    {
+        if ($property instanceof ReflectionProperty) {
+            $attribute = $property->getAttributes(EnvName::class)[0] ?? null;
+            if ($attribute !== null) {
+                return $attribute->newInstance()->name;
+            }
+
+            $property = $property->name;
+        }
+
+        if (preg_match('/[^a-zA-Z0-9_]/', $property)) {
+            return str($property)->snake()->upper()->value();
+        }
+
+        return strtoupper(preg_replace('/(.)(?=[A-Z])/', '$1_', $property));
     }
 }

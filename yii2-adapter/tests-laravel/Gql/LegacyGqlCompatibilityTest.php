@@ -40,18 +40,18 @@ use yii\base\Event;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     app(Gql::class)->flushCaches();
     app(Gql::class)->setActiveSchema(new GqlSchema());
     Cms::config()->gql->enableCaching = false;
 });
 
-it('bridges legacy query registration listeners', function() {
-    $handler = function(RegisterGqlQueriesEvent $event) {
+it('bridges legacy query registration listeners', function(): void {
+    $handler = function(RegisterGqlQueriesEvent $event): void {
         $event->queries['legacyMockQuery'] = [
             'type' => Type::string(),
             'args' => [],
-            'resolve' => static fn() => 'legacy',
+            'resolve' => static fn(): string => 'legacy',
         ];
     };
 
@@ -66,12 +66,12 @@ it('bridges legacy query registration listeners', function() {
     }
 });
 
-it('bridges legacy mutation registration listeners', function() {
-    $handler = function(RegisterGqlMutationsEvent $event) {
+it('bridges legacy mutation registration listeners', function(): void {
+    $handler = function(RegisterGqlMutationsEvent $event): void {
         $event->mutations['legacyMockMutation'] = [
             'type' => Type::string(),
             'args' => [],
-            'resolve' => static fn() => 'legacy',
+            'resolve' => static fn(): string => 'legacy',
         ];
     };
 
@@ -85,8 +85,8 @@ it('bridges legacy mutation registration listeners', function() {
     }
 });
 
-it('bridges legacy type registration listeners', function() {
-    $handler = function(RegisterGqlTypesEvent $event) {
+it('bridges legacy type registration listeners', function(): void {
+    $handler = function(RegisterGqlTypesEvent $event): void {
         $event->types[] = MockType::class;
     };
 
@@ -99,11 +99,11 @@ it('bridges legacy type registration listeners', function() {
     }
 });
 
-it('applies legacy directive listeners to each schema without changing the registry', function() {
+it('applies legacy directive listeners to each schema without changing the registry', function(): void {
     app(GqlDirectives::class)->register(AdapterGqlDirective::class);
 
     $seenDirectives = [];
-    $handler = function(RegisterGqlDirectivesEvent $event) use (&$seenDirectives) {
+    $handler = function(RegisterGqlDirectivesEvent $event) use (&$seenDirectives): void {
         $seenDirectives[] = $event->directives;
         $event->directives = [];
     };
@@ -128,11 +128,11 @@ it('applies legacy directive listeners to each schema without changing the regis
     }
 });
 
-it('uses configured legacy handler instances independently for each manager', function() {
+it('uses configured legacy handler instances independently for each manager', function(): void {
     app(GqlArguments::class)->register('adapter', AdapterArgumentHandler::class);
 
     $registeredHandlerWasVisible = false;
-    $handler = function(RegisterGqlArgumentHandlersEvent $event) use (&$registeredHandlerWasVisible) {
+    $handler = function(RegisterGqlArgumentHandlersEvent $event) use (&$registeredHandlerWasVisible): void {
         $registeredHandlerWasVisible = $event->handlers['adapter'] === AdapterArgumentHandler::class;
         $event->handlers['adapter'] = new LegacyReplacementArgumentHandler(configuration: 'configured');
     };
@@ -161,9 +161,9 @@ it('uses configured legacy handler instances independently for each manager', fu
     }
 });
 
-it('bridges legacy before-execute listeners', function() {
+it('bridges legacy before-execute listeners', function(): void {
     $schema = app(Gql::class)->getPublicSchema();
-    $handler = function(ExecuteGqlQueryEvent $event) {
+    $handler = function(ExecuteGqlQueryEvent $event): void {
         $event->result = ['data' => 'legacy override'];
     };
 
@@ -176,7 +176,7 @@ it('bridges legacy before-execute listeners', function() {
     }
 });
 
-it('keeps the legacy gql helper working against the new service', function() {
+it('keeps the legacy gql helper working against the new service', function(): void {
     app(Gql::class)->setActiveSchema(new GqlSchema([
         'scope' => ['sections.news:read'],
     ]));
@@ -185,7 +185,7 @@ it('keeps the legacy gql helper working against the new service', function() {
         ->and(LegacyGqlHelper::isSchemaAwareOf('sections.news'))->toBeTrue();
 });
 
-it('returns gql token aliases from the legacy gql service', function() {
+it('returns gql token aliases from the legacy gql service', function(): void {
     $modernToken = app(Gql::class)->getPublicToken();
     $legacyToken = Craft::$app->getGql()->getPublicToken();
 
@@ -195,7 +195,7 @@ it('returns gql token aliases from the legacy gql service', function() {
         ->and($legacyToken?->getSchema())->toBeInstanceOf(GqlSchema::class);
 });
 
-it('shares registry and loader state across modern and legacy namespaces', function() {
+it('shares registry and loader state across modern and legacy namespaces', function(): void {
     GqlEntityRegistry::createEntity('SharedType', new ObjectType([
         'name' => 'SharedType',
         'fields' => [],
@@ -204,7 +204,7 @@ it('shares registry and loader state across modern and legacy namespaces', funct
     expect(LegacyTypeLoader::loadType('SharedType'))->toBeInstanceOf(ObjectType::class);
 });
 
-it('gives legacy element argument classes their Craft 5 draft, revision, and structure arguments', function() {
+it('gives legacy element argument classes their Craft 5 draft, revision, and structure arguments', function(): void {
     app(Gql::class)->setActiveSchema(GqlHelper::createFullAccessSchema());
     $structureArguments = LegacyGqlCompatibilityStructureArguments::getArguments();
     $elementArguments = LegacyGqlCompatibilityElementArguments::getArguments();
@@ -215,10 +215,10 @@ it('gives legacy element argument classes their Craft 5 draft, revision, and str
         ->and($elementArguments)->not()->toHaveKey('level');
 });
 
-it('lets legacy define-arguments listeners change draft and revision arguments', function() {
+it('lets legacy define-arguments listeners change draft and revision arguments', function(): void {
     app(Gql::class)->setActiveSchema(GqlHelper::createFullAccessSchema());
 
-    $handler = function(DefineGqlArgumentsEvent $event) {
+    $handler = function(DefineGqlArgumentsEvent $event): void {
         unset($event->arguments['drafts']);
         $event->arguments['revisions']['description'] = 'Changed by a listener.';
     };
@@ -236,16 +236,16 @@ it('lets legacy define-arguments listeners change draft and revision arguments',
     }
 });
 
-it('offers the @transform directive permission on the schema screen when the legacy setting disables it', function() {
+it('offers the @transform directive permission on the schema screen when the legacy setting disables it', function(): void {
     Cms::config()->disableGraphqlTransformDirective = true;
     $this->actingAs(User::factory()->admin()->create());
     Session::passwordConfirmed();
 
     $this->get(action([SchemasController::class, 'create']))
-        ->assertInertia(fn(AssertableInertia $page) => $page
+        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page
             ->where('permissions', fn($permissions) => collect($permissions)
                 ->pluck('permissions')
-                ->contains(fn(array $groupPermissions) => array_key_exists('directive:transform', $groupPermissions))));
+                ->contains(fn(array $groupPermissions): bool => array_key_exists('directive:transform', $groupPermissions))));
 });
 
 class AdapterGqlDirective extends MockDirective

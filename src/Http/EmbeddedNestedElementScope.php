@@ -101,8 +101,8 @@ class EmbeddedNestedElementScope implements EmbeddedIndexScope
 
         if ($elements instanceof ElementQueryInterface) {
             foreach (['fieldId', 'ownerId', 'primaryOwnerId'] as $param) {
-                if (property_exists($elements, $param) && $elements->$param !== null) {
-                    $criteria[$param] = $elements->$param;
+                if (property_exists($elements, $param) && $elements->{$param} !== null) {
+                    $criteria[$param] = $elements->{$param};
                 }
             }
         } else {
@@ -362,7 +362,7 @@ class EmbeddedNestedElementScope implements EmbeddedIndexScope
             $this->request->integer('ownerSiteId'),
         );
 
-        abort_if(is_null($owner), 400, 'Invalid owner params');
+        abort_if($owner === null, 400, 'Invalid owner params');
 
         return $this->owner = $owner;
     }

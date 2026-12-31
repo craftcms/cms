@@ -64,11 +64,7 @@ readonly class Utilities
         }
 
         // Make sure the utility isn't disabled
-        if (in_array($utilityId, $this->generalConfig->cp->disabledUtilities)) {
-            return false;
-        }
-
-        return true;
+        return ! in_array($utilityId, $this->generalConfig->cp->disabledUtilities);
     }
 
     /**

@@ -137,11 +137,11 @@ class EntryTypesController
     {
         $entryType ??= EntryTypeModel::find($request->input('entryTypeId'));
 
-        abort_if(is_null($entryType), 404, 'Entry type not found');
+        abort_if($entryType === null, 404, 'Entry type not found');
 
         $entryTypeData = $this->entryTypes->getEntryTypeById($entryType->id);
 
-        abort_if(is_null($entryTypeData), 404, 'Entry type not found');
+        abort_if($entryTypeData === null, 404, 'Entry type not found');
 
         $response = new CpScreenResponse()
             ->editUrl($entryTypeData->getCpEditUrl())
@@ -167,9 +167,9 @@ class EntryTypesController
                     'action' => [
                         'type' => 'http',
                         'method' => 'DELETE',
-                        'url' => action([EntryTypesController::class, 'destroy'], [$entryTypeData->id]),
+                        'url' => action([self::class, 'destroy'], [$entryTypeData->id]),
                         'body' => [
-                            'redirect' => Crypt::encrypt(action([EntryTypesController::class, 'index'])),
+                            'redirect' => Crypt::encrypt(action([self::class, 'index'])),
                         ],
                         'confirm' => t('Are you sure you want to delete “{name}” and all entries of that type?', [
                             'name' => $entryTypeData->getUiLabel(),
@@ -208,9 +208,12 @@ class EntryTypesController
             'scope' => ['present', 'array', 'size:0'],
         ]);
 
+        $entryType = new EntryType;
+        $entryType->getFieldLayout()->setTabs($data['values']['fieldLayout']['tabs'] ?? []);
+
         return new JsonResponse([
             'ui' => new EntryTypeEditViewModel(
-                new EntryType,
+                $entryType,
                 brandNew: ! isset($data['values']['entryTypeId']),
                 values: $data['values'],
             )->ui(),
@@ -227,7 +230,7 @@ class EntryTypesController
 
         if ($entryTypeId) {
             $entryTypeId = (int) $entryTypeId;
-            abort_if(is_null($entryType = $this->entryTypes->getEntryTypeById($entryTypeId)), 400, "Invalid entry type ID: $entryType");
+            abort_if(($entryType = $this->entryTypes->getEntryTypeById($entryTypeId)) === null, 400, "Invalid entry type ID: $entryType");
 
             $saveAsNew = $request->boolean('saveAsNew');
             if ($saveAsNew) {
@@ -247,7 +250,7 @@ class EntryTypesController
         $entryType->icon = $request->input('icon', $entryType->icon);
         $color = $request->input('color', $entryType->color?->value);
         $entryType->color = $color && $color !== '__blank__' ? Color::from($color) : null;
-        $entryType->uiLabelFormat = $request->input('uiLabelFormat', $entryType->uiLabelFormat);
+        $entryType->uiLabelFormat = $request->input('uiLabelFormat', $entryType->uiLabelFormat) ?? '{title}';
         $entryType->titleTranslationMethod = $request->enum('titleTranslationMethod', TranslationMethod::class, $entryType->titleTranslationMethod);
         $entryType->titleTranslationKeyFormat = $request->input('titleTranslationKeyFormat', $entryType->titleTranslationKeyFormat);
         $entryType->titleFormat = $request->input('titleFormat', $entryType->titleFormat);
@@ -301,11 +304,11 @@ class EntryTypesController
     {
         $entryType ??= EntryTypeModel::find($request->input('entryTypeId'));
 
-        abort_if(is_null($entryType), 404, 'Entry type not found');
+        abort_if($entryType === null, 404, 'Entry type not found');
 
         $entryTypeData = $this->entryTypes->getEntryTypeById($entryType->id);
 
-        abort_if(is_null($entryTypeData), 404, 'Entry type not found');
+        abort_if($entryTypeData === null, 404, 'Entry type not found');
 
         if (! $this->entryTypes->deleteEntryType($entryTypeData)) {
             return $this->asFailure(t('Couldn’t delete “{name}”.', [
@@ -315,7 +318,7 @@ class EntryTypesController
 
         return $this->asSuccess(t('“{name}” deleted.', [
             'name' => $entryTypeData->getUiLabel(),
-        ]), redirect: action([EntryTypesController::class, 'index']));
+        ]), redirect: action([self::class, 'index']));
     }
 
     public function renderSelect(Request $request, HtmlStack $HtmlStack): JsonResponse
@@ -384,7 +387,7 @@ class EntryTypesController
         $settingsNamespace = $request->input('settingsNamespace');
         $settings = array_filter(Arr::get($postedSettings, $settingsNamespace, []));
 
-        if (! empty($settings)) {
+        if ($settings !== []) {
             foreach ($settings as $key => $value) {
                 $entryType->{$key} = $value;
             }
@@ -426,7 +429,7 @@ class EntryTypesController
         $id = (int) $request->input('id');
         $original = $this->entryTypes->getEntryTypeById($id);
 
-        abort_if(is_null($original), 400, "Invalid entry type ID: $id");
+        abort_if($original === null, 400, "Invalid entry type ID: $id");
 
         $entryType = clone $original;
         $entryType->original = $original;

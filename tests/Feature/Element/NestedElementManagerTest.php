@@ -278,6 +278,94 @@ it('creates matrix nested revisions for a target owner', function () {
         ->toBeTrue();
 });
 
+function nestedRevisionIds(int $ownerId): array
+{
+    return DB::table(Table::ELEMENTS_OWNERS)
+        ->where('ownerId', $ownerId)
+        ->orderBy('sortOrder')
+        ->pluck('elementId')
+        ->map(fn (mixed $id): int => (int) $id)
+        ->all();
+}
+
+// #22349: creating an owner revision called Revisions::createRevision() for every nested element,
+// which took a lock and looked up its latest revision one element at a time, even though nearly
+// all of them hadn't changed since then.
+it('reuses unchanged nested revisions without calling createRevision() for them', function () {
+    ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
+
+    $nested = [
+        createMatrixNestedEntry($owner, $field, $entryType, 1, 'First'),
+        createMatrixNestedEntry($owner, $field, $entryType, 2, 'Second'),
+        createMatrixNestedEntry($owner, $field, $entryType, 3, 'Third'),
+    ];
+    $createTarget = fn () => EntryModel::factory()->forSection($section)->forEntryType($ownerType)->createElement();
+    $method = new ReflectionMethod($manager, 'createRevisions');
+
+    $target1 = $createTarget();
+    $method->invoke($manager, $owner, $target1);
+    $before = nestedRevisionIds($target1->id);
+    expect($before)->toHaveCount(3);
+
+    $this->travel(2)->seconds();
+    $nested[1]->title = 'Second, changed';
+    expect(app(Elements::class)->saveElement($nested[1]))->toBeTrue();
+
+    // An orphaned revision row with a higher number mustn't keep the latest intact revision from being reused
+    DB::table(Table::REVISIONS)->insert(['canonicalId' => $nested[0]->id, 'num' => 99]);
+
+    $calls = new ArrayObject;
+    app()->instance(Revisions::class, new readonly class(app(Elements::class), $calls) extends Revisions
+    {
+        public function __construct(Elements $elements, private ArrayObject $calls)
+        {
+            parent::__construct($elements);
+        }
+
+        public function createRevision(ElementInterface $canonical, ?int $creatorId = null, ?string $notes = null, array $newAttributes = [], bool $force = false): int
+        {
+            $this->calls[] = $canonical->id;
+
+            return parent::createRevision($canonical, $creatorId, $notes, $newAttributes, $force);
+        }
+    });
+
+    $target2 = $createTarget();
+    $method->invoke($manager, $owner, $target2);
+    $after = nestedRevisionIds($target2->id);
+
+    expect($calls->getArrayCopy())->toBe([$nested[1]->id])
+        ->and([$after[0], $after[2]])->toBe([$before[0], $before[2]])
+        ->and($after[1])->not->toBe($before[1])
+        ->and(EntryElement::find()->id($after)->revisions()->status(null)->fixedOrder()->pluck('title')->all())
+        ->toBe(['First', 'Second, changed', 'Third']);
+});
+
+it('creates a new nested revision when the latest one is missing data', function () {
+    ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
+
+    createMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
+    $createTarget = fn () => EntryModel::factory()->forSection($section)->forEntryType($ownerType)->createElement();
+    $method = new ReflectionMethod($manager, 'createRevisions');
+
+    $target1 = $createTarget();
+    $method->invoke($manager, $owner, $target1);
+    [$revisionId] = nestedRevisionIds($target1->id);
+
+    // The nested revision lost its content in the owner's site, so it can't be reused
+    DB::table(Table::ELEMENTS_SITES)
+        ->where('elementId', $revisionId)
+        ->where('siteId', $owner->siteId)
+        ->delete();
+
+    $target2 = $createTarget();
+    $method->invoke($manager, $owner, $target2);
+    $after = nestedRevisionIds($target2->id);
+
+    expect($after)->toHaveCount(1)
+        ->and($after[0])->not->toBe($revisionId);
+});
+
 it('saves nested provisional draft ownership for derivative and primary owners', function () {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
 
@@ -394,7 +482,7 @@ it('provides native index data and authorizes reordering', function () {
 it('normalizes creation and paste entry type data for manager data payloads', function (string $method) {
     $user = UserModel::factory()->createElement();
     $manager = $user->getAddressManager();
-    $data = $manager->$method($user, [
+    $data = $manager->{$method}($user, [
         'createButtonLabel' => 'New address',
         'createAttributes' => ['typeId' => 17],
         'pasteableData' => [
@@ -1192,6 +1280,38 @@ it('keeps the same canonical id after repeatedly editing a nested draft entry th
 
     expect($finalBlockB->id)->toBe($originalNestedId)
         ->and($finalBlockB->title)->toBe('v3');
+});
+
+it('keeps a Matrix entry in both sites when saved after its owner is archived', function () {
+    ['owner' => $owner, 'section' => $section] = createMatrixOwnerFixture(['propagationMethod' => 'all']);
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+    SectionSiteSettings::factory()->create([
+        'sectionId' => $section->id,
+        'siteId' => $secondSite->id,
+        'dateCreated' => $section->dateCreated,
+        'dateUpdated' => $section->dateUpdated,
+    ]);
+    Sections::refreshSections();
+
+    $elements = app(Elements::class);
+    $owner->setFieldValue('matrixField', ['new1' => ['type' => 'block', 'title' => 'Block']]);
+    expect($elements->saveElement($owner))->toBeTrue();
+    $owner->archived = true;
+    expect($elements->saveElement($owner))->toBeTrue();
+
+    $block = EntryElement::find()->ownerId($owner->id)->status(null)->one();
+    $siteIds = fn (): array => EntryElement::find()
+        ->id($block->id)
+        ->site('*')
+        ->status(null)
+        ->pluck('elements_sites.siteId')
+        ->all();
+    expect($siteIds())->toEqualCanonicalizing([$owner->siteId, $secondSite->id]);
+
+    $block->title = 'Updated';
+    expect($elements->saveElement($block))->toBeTrue();
+    expect($siteIds())->toEqualCanonicalizing([$owner->siteId, $secondSite->id]);
 });
 
 it('duplicates nested entries into a new site without losing existing site content', function () {

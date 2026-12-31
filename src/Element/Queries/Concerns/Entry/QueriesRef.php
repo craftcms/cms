@@ -34,7 +34,7 @@ trait QueriesRef
 
     public static function applyRef(BuilderContract $query, mixed $value): void
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return;
         }
 
@@ -48,7 +48,7 @@ trait QueriesRef
             foreach ($refs as $ref) {
                 $parts = array_filter(explode('/', (string) $ref), static fn (string $part): bool => $part !== '');
 
-                if (empty($parts)) {
+                if ($parts === []) {
                     continue;
                 }
 

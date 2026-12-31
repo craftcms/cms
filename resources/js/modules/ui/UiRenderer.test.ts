@@ -2232,6 +2232,40 @@ describe('UiRenderer', () => {
     outlet.remove();
   });
 
+  it('spans the sidebar with fields under a collapsible heading too', async () => {
+    app.unmount();
+    const payload = sidebarTabsPayload();
+    const meta = payload.nodes[1]!;
+    meta.children = [
+      {
+        type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+        component: 'craft:group',
+        uid: 'section',
+        props: {
+          label: 'Section',
+          collapsible: true,
+          expanded: true,
+          heading: true,
+          width: 100,
+        },
+        children: meta.children,
+      },
+    ] as typeof meta.children;
+    const outlets = shallowReactive(new Map<string, HTMLElement>());
+    const outlet = document.createElement('div');
+    document.body.append(outlet);
+    outlets.set('tab-meta', outlet);
+    await mount(payload, {sidebarTabOutlets: outlets});
+    await nextTick();
+
+    expect(outlet.querySelector('[data-ui-node="section"]')).not.toBeNull();
+    expect(outlet.querySelector('.width-50')).toBeNull();
+    expect(
+      outlet.querySelector('craft-input-date-time')?.getAttribute('width')
+    ).toBe('full');
+    outlet.remove();
+  });
+
   it('shows sidebar tabs as ordinary tabs without outlets', async () => {
     app.unmount();
     await mount(sidebarTabsPayload());

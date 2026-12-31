@@ -8,17 +8,17 @@ use craft\services\Icons;
 use CraftCms\Cms\Cp\IconSets;
 use yii\base\Event as YiiEvent;
 
-beforeEach(function() {
+beforeEach(function(): void {
     app()->forgetInstance(IconSets::class);
 });
 
-afterEach(function() {
+afterEach(function(): void {
     YiiEvent::off(Icons::class, Icons::EVENT_REGISTER_ICON_SETS);
     app()->forgetInstance(IconSets::class);
 });
 
-it('registers icon sets from legacy EVENT_REGISTER_ICON_SETS handlers', function() {
-    YiiEvent::on(Icons::class, Icons::EVENT_REGISTER_ICON_SETS, function(RegisterIconSetsEvent $event) {
+it('registers icon sets from legacy EVENT_REGISTER_ICON_SETS handlers', function(): void {
+    YiiEvent::on(Icons::class, Icons::EVENT_REGISTER_ICON_SETS, function(RegisterIconSetsEvent $event): void {
         $event->iconSets[] = new class([ 'handle' => 'my-icons', 'name' => 'My Icons', ]) extends LegacyIconSet {
             public function getIcons(): array
             {

@@ -34,7 +34,7 @@ class DumpPanel extends Panel
         if (
             $debugModule instanceof DebugModule &&
             isset($debugModule->panels['dump']) &&
-            $debugModule->panels['dump'] instanceof DumpPanel
+            $debugModule->panels['dump'] instanceof self
         ) {
             $dump = Craft::dump($var, return: true);
             $debugModule->panels['dump']->data[] = [$file, $line, $dump];

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use CraftCms\Cms\Element\Conditions\SiteConditionRule;
 use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
@@ -14,12 +15,15 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 
 beforeEach(function () {
     actingAs(User::find()->one());
@@ -56,6 +60,31 @@ it('shows only entries that match its entry criteria', function () {
         ->and($widget->getTitle())->toBe('Recent Blog Entries');
 });
 
+it('keeps the dashboard accessible when the selected site is deleted', function (int $otherSites) {
+    $section = Section::factory()->create(['type' => SectionType::Channel]);
+    Entry::factory()->forSection($section)->createElement();
+    Site::factory()->count($otherSites)->create();
+    $site = Site::factory()->create();
+    Sites::refreshSites();
+    $widget = new RecentEntries([
+        'condition' => [
+            'conditionRules' => [
+                ['class' => SiteConditionRule::class, 'operator' => 'in', 'values' => [$site->uid]],
+            ],
+        ],
+    ]);
+    expect(app(Dashboard::class)->saveWidget($widget))->toBeTrue();
+
+    $site->delete();
+    Sites::refreshSites();
+
+    get(route('craft.cp.dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('widgets.0.id', $widget->id)
+            ->where('widgets.0.data.entries', []));
+})->with(['single site' => 0, 'multiple sites' => 1]);
+
 it('maps legacy section settings to entry criteria', function () {
     $news = Section::factory()->create(['name' => 'News', 'type' => SectionType::Channel]);
     $blog = Section::factory()->create(['name' => 'Blog', 'type' => SectionType::Channel]);
@@ -87,7 +116,7 @@ it('titles itself after its section unless it has a custom title', function () {
     ];
     $placeholder = function (RecentEntries $widget): ?string {
         $nodes = flattenUiNodes(array_map(
-            fn ($node): array => $node->jsonSerialize(),
+            fn (NodePayload $node): array => $node->jsonSerialize(),
             app(UiResolver::class)->resolve($widget->settingsUi(), new UiContext(namespace: 'settings'))->nodes,
         ));
 

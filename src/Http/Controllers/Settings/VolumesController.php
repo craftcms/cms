@@ -97,7 +97,7 @@ class VolumesController extends BaseAssetSettingsController
     {
         $volume = $volumes->getVolumeById($volumeId);
 
-        abort_if(is_null($volume), 404, 'Volume not found');
+        abort_if($volume === null, 404, 'Volume not found');
 
         return $this->editScreen($volume, $volumes, $uiResolver);
     }
@@ -144,6 +144,7 @@ class VolumesController extends BaseAssetSettingsController
         abort_if($volume === null, 400, "Invalid volume ID: {$volumeId}");
 
         $request->validate([
+            'disk' => ['nullable', 'string'],
             'titleTranslationMethod' => ['nullable', Rule::enum(TranslationMethod::class)],
         ]);
 

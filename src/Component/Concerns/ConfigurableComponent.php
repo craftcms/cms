@@ -60,9 +60,9 @@ trait ConfigurableComponent
         foreach ($this->settingsAttributes() as $attribute) {
             try {
                 $value = match (true) {
-                    property_exists($this, $attribute) => $this->$attribute ?? null,
+                    property_exists($this, $attribute) => $this->{$attribute} ?? null,
                     /** @phpstan-ignore-next-line https://github.com/phpstan/phpstan/issues/13981 */
-                    method_exists($this, $method = 'get'.Str::studly($attribute)) => $this->$method(),
+                    method_exists($this, $method = 'get'.Str::studly($attribute)) => $this->{$method}(),
                     default => throw new RuntimeException,
                 };
             } catch (RuntimeException) {

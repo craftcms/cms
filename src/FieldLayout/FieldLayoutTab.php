@@ -468,6 +468,6 @@ class FieldLayoutTab extends FieldLayoutComponent
             return false;
         }
 
-        return array_any($this->getElements(), fn ($layoutElement): bool => $layoutElement instanceof BaseField && $element->errors()->has($layoutElement->attribute().'.*'));
+        return array_any($this->getElements(), fn (FieldLayoutElement $layoutElement): bool => $layoutElement instanceof BaseField && $element->errors()->has($layoutElement->attribute().'.*'));
     }
 }

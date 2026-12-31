@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\elements\db;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\db\ElementRelationParamParser;
 use craft\test\TestCase;
 use InvalidArgumentException;
@@ -20,12 +21,10 @@ use InvalidArgumentException;
  */
 class ElementRelationParamParserTest extends TestCase
 {
-    /**
-     * @dataProvider normalizeRelatedToParamDataProvider
-     */
+    #[DataProvider('normalizeRelatedToParamDataProvider')]
     public function testNormalizeRelatedToParam(array $expected, mixed $param): void
     {
-        self::assertEquals($expected, ElementRelationParamParser::normalizeRelatedToParam($param));
+        $this->assertEquals($expected, ElementRelationParamParser::normalizeRelatedToParam($param));
     }
 
     public static function normalizeRelatedToParamDataProvider(): array
@@ -41,17 +40,15 @@ class ElementRelationParamParserTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider normalizeRelatedToCriteriaDataProvider
-     */
+    #[DataProvider('normalizeRelatedToCriteriaDataProvider')]
     public function testNormalizeRelatedToCriteria(array|false $expected, mixed $param): void
     {
         if ($expected === false) {
-            self::expectException(InvalidArgumentException::class);
+            $this->expectException(InvalidArgumentException::class);
         }
 
         $param = ElementRelationParamParser::normalizeRelatedToCriteria($param);
-        self::assertEquals($expected, $param);
+        $this->assertEquals($expected, $param);
     }
 
     public static function normalizeRelatedToCriteriaDataProvider(): array

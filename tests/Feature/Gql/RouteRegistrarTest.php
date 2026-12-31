@@ -17,6 +17,7 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Routing\CompiledRouteCollection;
+use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
@@ -246,3 +247,17 @@ it('only re-registers its routes when the settings change', function () {
 
     expect(Route::getRoutes()->getByName('craft.graphql.api'))->toBe($route);
 });
+
+it('creates only the cached routes that could take its paths', function (bool $taken) {
+    if ($taken) {
+        Route::post('graphql', fn () => 'custom');
+    }
+
+    $counter = cacheRoutes(fn (LaravelRoute $route): bool => ! str_starts_with((string) $route->getName(), 'craft.graphql.'));
+    app(RouteRegistrar::class)->register();
+    app(RouteRegistrar::class)->refresh();
+
+    // Of more than 500 cached routes
+    expect($counter->created)->toBeLessThan(5)
+        ->and(Route::getRoutes()->getByName('craft.graphql.api') === null)->toBe($taken);
+})->with(['free endpoint' => [false], 'endpoint taken by a cached route' => [true]]);

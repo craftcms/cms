@@ -205,7 +205,7 @@ class Elements
         $class = $this->elementTypeByRefHandle($refHandle);
 
         // Special cases for categories/tags/globals, if they've been removed
-        if ($class === false && in_array($refHandle, ['category', 'tag', 'globalset'])) {
+        if ($class === false && in_array($refHandle, ['category', 'tag', 'globalset'], true)) {
             $class = Entry::class;
         }
 
@@ -344,7 +344,7 @@ class Elements
             ->provisionalDrafts(null)
             ->revisions(null);
 
-        $query->$property = $elementId;
+        $query->{$property} = $elementId;
 
         Typecast::configure($query, $criteria);
 
@@ -605,8 +605,6 @@ class Elements
     }
 
     /**
-     * Duplicates an element.
-     *
      * @template T of ElementInterface
      *
      * @param  T  $element  the element to duplicate
@@ -743,8 +741,6 @@ class Elements
     }
 
     /**
-     * Deletes an element.
-     *
      * @param  ElementInterface  $element  The element to be deleted
      * @param  bool  $hardDelete  Whether the element should be hard-deleted immediately, instead of soft-deleted
      * @return bool Whether the element was deleted successfully
@@ -780,9 +776,6 @@ class Elements
     }
 
     /**
-     * Restores an element.
-     *
-     *
      * @return bool Whether the element was restored successfully
      */
     public function restoreElement(ElementInterface $element): bool
@@ -837,13 +830,15 @@ class Elements
         }
 
         // Build the full list of IDs in the new sort order
-        $allIds = array_diff(array_keys($oldSortOrders), $elementIds);
+        $oldIds = array_keys($oldSortOrders);
+        $elementIds = array_intersect(array_unique($elementIds), $oldIds);
+        $allIds = array_diff($oldIds, $elementIds);
         array_splice($allIds, $offset, 0, $elementIds);
 
         $updates = [];
         foreach ($allIds as $i => $id) {
             $sortOrder = $i + 1;
-            if (! isset($oldSortOrders[$id]) || $sortOrder !== $oldSortOrders[$id]) {
+            if ($sortOrder !== $oldSortOrders[$id]) {
                 $updates[(int) $id] = $sortOrder;
             }
         }

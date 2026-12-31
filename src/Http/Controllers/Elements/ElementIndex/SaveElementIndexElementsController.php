@@ -74,7 +74,9 @@ class SaveElementIndexElementsController
                 $owner = $nestedElementScope->owner();
                 $preparedByOriginalId = $nestedElementScope->selectedElements($originalIds)
                     ->mapWithKeys(fn ($element): array => [
-                        $element->id => NestedElementManager::prepareElementForOwner($element, $owner),
+                        $element->id => $element->getIsDraft() && $element->getIsDerivative()
+                            ? $element
+                            : NestedElementManager::prepareElementForOwner($element, $owner),
                     ]);
                 $elements = collect($originalIds)->map(fn (int $id): NestedElementInterface => $preparedByOriginalId[$id]);
             } elseif ($embeddedScope !== null) {
@@ -114,7 +116,7 @@ class SaveElementIndexElementsController
             };
             $errors = $this->validateElements($elements, $namespace, $data, $guardedIds);
 
-            if (! empty($errors)) {
+            if ($errors !== []) {
                 if ($embedded) {
                     DB::rollBack();
                 }

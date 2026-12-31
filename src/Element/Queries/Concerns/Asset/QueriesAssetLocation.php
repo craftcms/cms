@@ -138,10 +138,12 @@ trait QueriesAssetLocation
         $folderPath = Arr::wrap($value);
 
         foreach ($folderPath as &$path) {
+            // Not checking for `and` or `or`, as those could be folder names
             if (
                 is_string($path) &&
                 ! str_ends_with($path, '/') &&
-                Query::escapeParam($path) === $path
+                ! in_array(strtolower($path), [':empty:', ':notempty:'], true) &&
+                ! preg_match('/(?<!\\\)[,*]|^(?:not |!=|[<>=])/i', $path)
             ) {
                 $path .= '/';
             }

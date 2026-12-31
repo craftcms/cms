@@ -48,7 +48,7 @@ readonly class ContentHtml
             }
         }
 
-        if (empty($defs)) {
+        if ($defs === []) {
             return '';
         }
 

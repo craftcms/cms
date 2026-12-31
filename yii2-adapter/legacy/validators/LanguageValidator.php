@@ -47,7 +47,7 @@ class LanguageValidator extends Validator
 
     public function validateAttribute($model, $attribute): void
     {
-        $original = $model->$attribute;
+        $original = $model->{$attribute};
         try {
             $value = I18N::normalizeLanguage($original);
         } catch (InvalidArgumentException) {
@@ -61,7 +61,7 @@ class LanguageValidator extends Validator
         } elseif ($value !== $original) {
             // update the model with the normalized value
             try {
-                $model->$attribute = $value;
+                $model->{$attribute} = $value;
             } catch (UnknownPropertyException) {
                 // fine, validate the original value
                 parent::validateAttribute($model, $attribute);

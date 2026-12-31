@@ -85,6 +85,21 @@ it('rejects invalid variables json in query params', function () {
         ->assertBadRequest();
 });
 
+it('rejects introspection with a GraphQL token when disabled', function () {
+    $token = createApiToken();
+    $url = route('craft.graphql.api', ['query' => '{ __schema { queryType { name } } }']);
+    $headers = ['Authorization' => 'Bearer '.$token->accessToken];
+
+    get($url, $headers)->assertJsonPath('data.__schema.queryType.name', 'Query');
+
+    app(GeneralConfig::class)->gql->enableIntrospection = false;
+
+    get($url, $headers)
+        ->assertOk()
+        ->assertJsonMissingPath('data.__schema')
+        ->assertSee('GraphQL introspection is not allowed');
+});
+
 it('rejects invalid authorization headers for disabled tokens', function () {
     $schema = createApiSchema();
     $token = createApiToken($schema, ['enabled' => false]);

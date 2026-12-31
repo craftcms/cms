@@ -326,14 +326,14 @@ describe('getLanguageOptions', function () {
 
     it('includes locale IDs when showLocaleIds is true', function () {
         $options = SelectOptions::getLanguageOptions(showLocaleIds: true);
-        $hasHint = array_any($options, fn ($option) => isset($option['data']['hint']));
+        $hasHint = array_any($options, fn (array $option) => isset($option['data']['hint']));
 
         expect($hasHint)->toBeTrue();
     });
 
     it('includes localized names when showLocalizedNames is true', function () {
         $options = SelectOptions::getLanguageOptions(showLocalizedNames: true);
-        $hasHintLang = array_any($options, fn ($option) => isset($option['data']['hint']));
+        $hasHintLang = array_any($options, fn (array $option) => isset($option['data']['hint']));
 
         expect($hasHintLang)->toBeTrue();
     });

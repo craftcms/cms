@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\App;
 use craft\mail\transportadapters\Sendmail;
 use craft\models\MailSettings;
@@ -23,22 +24,18 @@ use yii\base\Component;
  */
 class AppHelperTest extends TestCase
 {
-    /**
-     * @dataProvider configsDataProvider
-     * @param string $method
-     * @param array $desiredConfig
-     */
+    #[DataProvider('configsDataProvider')]
     public function testConfigIndexes(string $method, array $desiredConfig): void
     {
         $config = App::$method();
 
-        self::assertFalse($this->_areKeysMissing($config, $desiredConfig));
+        $this->assertFalse($this->_areKeysMissing($config, $desiredConfig));
 
         // Make sure we aren't passing in anything unknown or invalid.
-        self::assertTrue(class_exists($config['class']));
+        $this->assertTrue(class_exists($config['class']));
 
         // Make sure its a component
-        self::assertContains(Component::class, class_parents($config['class']));
+        $this->assertContains(Component::class, class_parents($config['class']));
     }
 
     /**
@@ -63,19 +60,16 @@ class AppHelperTest extends TestCase
         ]);
         $result = App::mailerConfig($mailSettings);
 
-        self::assertFalse($this->_areKeysMissing($result, ['class', 'messageClass', 'from', 'replyTo', 'template', 'transport']));
+        $this->assertFalse($this->_areKeysMissing($result, ['class', 'messageClass', 'from', 'replyTo', 'template', 'transport']));
 
         // Make sure its a component
-        self::assertContains(Component::class, class_parents($result['class']));
-        self::assertTrue(class_exists($result['class']));
-        self::assertSame(['legacy@craft.test' => 'Legacy Name'], $result['from']);
-        self::assertSame('legacy-reply@craft.test', $result['replyTo']);
-        self::assertSame(app('mail.manager')->mailer()->getSymfonyTransport(), $result['transport']);
+        $this->assertContains(Component::class, class_parents($result['class']));
+        $this->assertTrue(class_exists($result['class']));
+        $this->assertSame(['legacy@craft.test' => 'Legacy Name'], $result['from']);
+        $this->assertSame('legacy-reply@craft.test', $result['replyTo']);
+        $this->assertSame(app('mail.manager')->mailer()->getSymfonyTransport(), $result['transport']);
     }
 
-    /**
-     * @return array
-     */
     public static function configsDataProvider(): array
     {
         return [
@@ -89,11 +83,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @param array $configArray
-     * @param array $desiredSchemaArray
-     * @return bool
-     */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool
     {
         foreach ($desiredSchemaArray as $desiredSchemaItem) {

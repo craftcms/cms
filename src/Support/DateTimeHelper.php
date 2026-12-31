@@ -16,6 +16,7 @@ use DateTimeZone;
 use Exception;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
+use Stringable;
 use Throwable;
 
 use function CraftCms\Cms\currentUser;
@@ -101,6 +102,12 @@ class DateTimeHelper
                 return false;
             }
 
+            foreach (['date', 'time', 'timezone', 'locale'] as $key) {
+                if (isset($value[$key]) && ! is_string($value[$key])) {
+                    return false;
+                }
+            }
+
             $locale = I18N::getFormattingLocale();
 
             if (! empty($value['locale']) && $value['locale'] !== $locale->id) {
@@ -113,7 +120,13 @@ class DateTimeHelper
                 $timeZone = $defaultTimeZone;
             }
 
-            if (! empty($value['datetime'])) {
+            if (($value['datetime'] ?? null) instanceof DateTimeInterface) {
+                $dateTime = Date::instance($value['datetime']);
+            } elseif (! empty($value['datetime'])) {
+                if (! is_scalar($value['datetime']) && ! $value['datetime'] instanceof Stringable) {
+                    return false;
+                }
+
                 $dateTime = static::parseDateTime($value['datetime'], $timeZone);
             } else {
                 if (! empty($value['date'])) {
@@ -264,7 +277,7 @@ class DateTimeHelper
      */
     public static function resume(): void
     {
-        if (empty(self::$_testNowStack)) {
+        if (self::$_testNowStack === []) {
             return;
         }
 
@@ -401,7 +414,7 @@ class DateTimeHelper
             ], locale: $language);
         }
 
-        if ($showSeconds && ($dateInterval->s || empty($timeComponents))) {
+        if ($showSeconds && ($dateInterval->s || $timeComponents === [])) {
             $timeComponents[] = t('{num, number} {num, plural, =1{second} other{seconds}}', [
                 'num' => $dateInterval->s,
             ], locale: $language);
@@ -409,7 +422,7 @@ class DateTimeHelper
 
         $last = array_pop($timeComponents);
 
-        if (empty($timeComponents)) {
+        if ($timeComponents === []) {
             return $last;
         }
 

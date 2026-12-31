@@ -11,6 +11,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Http\Controllers\Elements\ElementDraftsController;
@@ -863,6 +864,25 @@ it('invalidates runs only when the project config changes their workflow', funct
     expect($run->fresh()->status)->toBe(WorkflowStatus::Invalidated);
 });
 
+it('only allows a new entry to be submitted for review after its first save', function () {
+    workflowFor($this->entry, [automatedStage('Review', 'pending')]);
+    $draft = app(Entry::class);
+    $draft->sectionId = $this->entry->sectionId;
+    $draft->typeId = $this->entry->typeId;
+    $draft->setAuthorIds([$this->author->id]);
+    $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+    expect(app(Drafts::class)->saveElementAsDraft($draft, $this->author->id, markAsSaved: false))->toBeTrue();
+
+    $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+    expect(fn () => $this->workflows->submitForReview($draft))
+        ->toThrow(WorkflowException::class, 'Only saved named drafts');
+
+    $draft->title = 'Campaign announcement';
+    expect(Elements::saveElement($draft))->toBeTrue()
+        ->and($this->workflows->reviewData($draft, $this->author)->canSubmit)->toBeTrue()
+        ->and($this->workflows->submitForReview($draft)->status)->toBe(WorkflowStatus::Pending);
+});
+
 it('reloads the draft after locking it for review submission', function () {
     workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     DB::table(Table::DRAFTS)->where('id', $this->draft->draftId)->update(['provisional' => true]);
@@ -967,6 +987,57 @@ it('does not apply an approved draft that became outdated', function () {
     ))->toThrow(WorkflowException::class, 'changed since it was approved')
         ->and($applied)->toBeFalse()
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
+});
+
+it('rejects approval when the review belongs to another draft of the same entry', function () {
+    $group = reviewerGroup([$this->reviewers[0]]);
+    $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
+    $otherDraft = app(Drafts::class)->createDraft($this->entry, $this->author->id, name: 'Other draft');
+    $run = submitAs($this->workflows, $this->draft, $this->author);
+
+    actingAs($this->reviewers[0]);
+    $response = postJson(action([UserReviewController::class, 'approve'], [
+        'workflowRun' => $run,
+        'stage' => $workflow->stages->sole()->uid,
+    ]), elementIdentity($this->entry, $otherDraft));
+
+    expect($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+    $response->assertUnprocessable()->assertJsonValidationErrors('workflow');
+});
+
+it('rejects an admin override of a superseded review', function () {
+    $group = reviewerGroup([$this->reviewers[0]]);
+    $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
+    $firstRun = submitAs($this->workflows, $this->draft, $this->author);
+    reviewStageAs($this->workflows, $this->reviewers[0], $firstRun, $workflow->stages->sole(), UserReviewDecision::Rejected, 'Revise the title.');
+    $currentRun = submitAs($this->workflows, $this->draft, $this->author);
+
+    $response = postJson(action([WorkflowTransitionsController::class, 'override'], [
+        'workflowRun' => $firstRun,
+    ]), elementIdentity($this->entry, $this->draft));
+
+    expect($firstRun->fresh()->status)->toBe(WorkflowStatus::Failed)
+        ->and($currentRun->fresh()->status)->toBe(WorkflowStatus::Pending)
+        ->and(workflowEvents($this->entry, WorkflowTransition::Override))->toBeEmpty();
+    $response->assertUnprocessable()->assertJsonValidationErrors('workflow');
+});
+
+it('rejects an override if the workflow changes after the latest review is read', function () {
+    $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$this->reviewers[0]]))]);
+    $run = submitAs($this->workflows, $this->draft, $this->author);
+
+    $invalidated = false;
+    WorkflowRun::retrieved(function (WorkflowRun $review) use ($run, $workflow, &$invalidated): void {
+        if (! $invalidated && $review->id === $run->id) {
+            $invalidated = true;
+            $this->workflows->invalidateRuns($workflow, 'The workflow configuration changed.');
+            expect($run->fresh()->status)->toBe(WorkflowStatus::Invalidated);
+        }
+    });
+
+    expect(fn () => $this->workflows->overrideApproval($this->draft, $run->id))
+        ->toThrow(WorkflowException::class, 'This review can no longer be overridden.')
+        ->and(workflowEvents($this->entry, WorkflowTransition::Override))->toBeEmpty();
 });
 
 it('exposes stage components and safely handles user review decisions', function () {

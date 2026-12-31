@@ -60,6 +60,6 @@ abstract class BaseRelationField extends CoreBaseRelationField implements Legacy
 
     public function getReadOnlySettingsHtml(): string
     {
-        return Html::disableInputs(fn() => $this->getSettingsHtml());
+        return Html::disableInputs(fn(): string => $this->getSettingsHtml());
     }
 }

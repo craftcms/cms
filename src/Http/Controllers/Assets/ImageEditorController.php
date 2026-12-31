@@ -19,7 +19,9 @@ use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 use function CraftCms\Cms\t;
 
@@ -38,10 +40,10 @@ readonly class ImageEditorController
     public function show(Request $request): Response
     {
         $request->validate([
-            'assetId' => ['required'],
+            'assetId' => ['required', 'integer'],
         ]);
 
-        $assetId = $request->input('assetId');
+        $assetId = $request->integer('assetId');
         $asset = $this->assets->getAssetById($assetId);
 
         abort_if(! $asset, 400, t('The asset you’re trying to edit does not exist.'));
@@ -57,7 +59,7 @@ readonly class ImageEditorController
     {
         $request->validate([
             'assetId' => ['required', 'integer'],
-            'size' => ['required', 'integer'],
+            'size' => ['required', 'integer', 'min:1'],
         ]);
 
         $assetId = $request->integer('assetId');
@@ -89,14 +91,16 @@ readonly class ImageEditorController
     public function save(Request $request, Elements $elements): Response
     {
         $request->validate([
-            'assetId' => ['required'],
+            'assetId' => ['required', 'integer'],
             'viewportRotation' => ['required', 'integer'],
             'imageRotation' => ['required', 'numeric'],
             'replace' => ['required'],
             'cropData' => ['required', 'array'],
+            'flipData' => ['nullable', 'array'],
+            'zoom' => ['sometimes', 'required', 'numeric', 'gt:0'],
         ]);
 
-        $assetId = $request->input('assetId');
+        $assetId = $request->integer('assetId');
         $viewportRotation = $request->integer('viewportRotation');
         $imageRotation = $request->float('imageRotation');
         $replace = $request->boolean('replace');
@@ -104,7 +108,7 @@ readonly class ImageEditorController
         $focalPoint = $request->input('focalPoint');
         $imageDimensions = $request->input('imageDimensions');
         $flipData = $request->input('flipData');
-        $zoom = (float) $request->float('zoom', 1);
+        $zoom = $request->float('zoom', 1);
 
         // avoid a potential division by zero error
         if (! $imageDimensions['width'] || ! $imageDimensions['height']) {
@@ -121,6 +125,8 @@ readonly class ImageEditorController
         if ($asset->id !== $request->craftUser()?->asElement()->photoId) {
             Gate::authorize('editImage', $asset);
         }
+
+        abort_if(! $asset->getSupportsImageEditor(), 400, 'Unsupported file format');
 
         // Verify parameter adequacy
         abort_if(
@@ -286,7 +292,14 @@ readonly class ImageEditorController
 
         Gate::authorize('editImage', $asset);
 
-        $asset->setFocalPoint($focalData);
+        abort_if($focalData !== null && ! is_array($focalData) && ! is_string($focalData), 400, 'Invalid focal point.');
+
+        try {
+            $asset->setFocalPoint($focalData);
+        } catch (InvalidArgumentException $e) {
+            throw new BadRequestHttpException($e->getMessage(), $e);
+        }
+
         $elements->saveElement($asset);
         $this->assetTransformers->invalidate($asset);
 

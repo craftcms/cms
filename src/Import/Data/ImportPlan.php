@@ -141,7 +141,7 @@ class ImportPlan extends Component implements CpEditable, Validatable
      */
     private static function normalizeSteps(array $steps): ?array
     {
-        if (empty($steps)) {
+        if ($steps === []) {
             return null;
         }
 

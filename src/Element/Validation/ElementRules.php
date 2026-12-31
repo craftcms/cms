@@ -47,7 +47,7 @@ class ElementRules extends Ruleset
     {
         parent::prepareForValidation();
 
-        $shouldPrepare = fn (string $attribute): bool => is_null($this->validationAttributes) || in_array($attribute, $this->validationAttributes, true);
+        $shouldPrepare = fn (string $attribute): bool => $this->validationAttributes === null || in_array($attribute, $this->validationAttributes, true);
 
         if ($shouldPrepare('title')) {
             $this->prepareTitle();
@@ -161,7 +161,7 @@ class ElementRules extends Ruleset
                 'bail',
                 // Fail if we have an uriPreparationError
                 function (?string $attribute, mixed $value, Closure $fail): void {
-                    if (is_null($this->uriPreparationError)) {
+                    if ($this->uriPreparationError === null) {
                         return;
                     }
 

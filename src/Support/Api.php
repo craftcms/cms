@@ -96,7 +96,7 @@ class Api
     {
         $query = ['includeSecurityAdvisories' => 1];
 
-        if ($maxVersions) {
+        if ($maxVersions !== []) {
             $query['maxVersions'] = Collection::make($maxVersions)
                 ->map(fn ($version, $name): string => "$name:$version")
                 ->join(',');
@@ -174,13 +174,13 @@ class Api
 
         // Craft license
         $headers['X-Craft-License'] = match (true) {
-            ! is_null($this->license->key()) => $this->license->key(),
-            ! is_null($this->license->environmentKey()) => '__INVALID__',
+            $this->license->key() !== null => $this->license->key(),
+            $this->license->environmentKey() !== null => '__INVALID__',
             $user && $allowAdminChanges => '__REQUEST__',
             default => null,
         };
 
-        if (is_null($headers['X-Craft-License'])) {
+        if ($headers['X-Craft-License'] === null) {
             unset($headers['X-Craft-License']);
         }
 
@@ -199,7 +199,7 @@ class Api
                 }
             }
         }
-        if (! empty($pluginLicenses)) {
+        if ($pluginLicenses !== []) {
             $headers['X-Craft-Plugin-Licenses'] = implode(',', $pluginLicenses);
         }
 

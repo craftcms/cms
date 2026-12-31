@@ -125,6 +125,9 @@ class Assets
         return $query->count();
     }
 
+    /**
+     * Replaces an asset’s file. If the asset can’t be saved, it gets errors explaining why, and {@see AssetReplaced} isn’t dispatched.
+     */
     public function replaceAssetFile(Asset $asset, string $pathOnServer, string $filename, ?string $mimeType = null): void
     {
         event($event = new AssetReplacing(
@@ -149,7 +152,17 @@ class Assets
         $asset->uploaderId = currentUser()?->getCraftUserId();
         $asset->avoidFilenameConflicts = true;
         $asset->ruleset->useScenario(AssetRules::SCENARIO_REPLACE);
-        $this->elements->saveElement($asset);
+
+        if (! $this->elements->saveElement($asset)) {
+            // Make sure callers can tell, even when the save was cancelled without an error
+            if ($asset->errors()->isEmpty()) {
+                $asset->errors()->add('filename', t('Couldn’t save {type}.', [
+                    'type' => Asset::lowerDisplayName(),
+                ]));
+            }
+
+            return;
+        }
 
         event(new AssetReplaced(
             asset: $asset,
@@ -501,8 +514,8 @@ class Assets
             if (! $disk->directoryExists($folderName) && ! $disk->makeDirectory($folderName)) {
                 throw new VolumeException('Unable to create directory for temporary uploads.');
             }
-        } catch (Throwable) {
-            throw new VolumeException('Unable to create directory for temporary uploads.');
+        } catch (Throwable $e) {
+            throw new VolumeException('Unable to create directory for temporary uploads.', previous: $e);
         }
 
         $folder->name = t('Temporary Uploads');

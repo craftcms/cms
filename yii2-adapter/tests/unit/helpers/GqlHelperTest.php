@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\errors\GqlException;
 use craft\helpers\Gql;
@@ -23,7 +24,6 @@ class GqlHelperTest extends TestCase
     /**
      * Test Schema helper methods.
      *
-     * @dataProvider schemaPermissionDataProvider
      * @param array $permissionSet list of permissions the active schema should have
      * @param string $permission A single permission to check
      * @param string $scope Permission check against this scope must return true
@@ -32,32 +32,33 @@ class GqlHelperTest extends TestCase
      * @throws GqlException
      * @throws Exception
      */
+    #[DataProvider('schemaPermissionDataProvider')]
     public function testSchemaHelper(array $permissionSet, string $permission, string $scope, string $failingScope, bool $failAll = false): void
     {
         $this->_setSchemaWithPermissions($permissionSet);
 
         // Schema awareness
         if (!$failAll) {
-            self::assertTrue(GqlHelper::canSchema($permission, $scope));
-            self::assertFalse(GqlHelper::canSchema($permission, $failingScope));
-            self::assertTrue(GqlHelper::isSchemaAwareOf($permission));
+            $this->assertTrue(GqlHelper::canSchema($permission, $scope));
+            $this->assertFalse(GqlHelper::canSchema($permission, $failingScope));
+            $this->assertTrue(GqlHelper::isSchemaAwareOf($permission));
         } else {
-            self::assertFalse(GqlHelper::canSchema($permission, $scope));
-            self::assertFalse(GqlHelper::canSchema($permission, $failingScope));
-            self::assertFalse(GqlHelper::isSchemaAwareOf($permission));
+            $this->assertFalse(GqlHelper::canSchema($permission, $scope));
+            $this->assertFalse(GqlHelper::canSchema($permission, $failingScope));
+            $this->assertFalse(GqlHelper::isSchemaAwareOf($permission));
         }
     }
 
     /**
      * Test permission extraction from schema.
      *
-     * @dataProvider schemaPermissionDataProviderForExtraction
      * @param array $permissionSet list of permissions the schemas should have
      */
+    #[DataProvider('schemaPermissionDataProviderForExtraction')]
     public function testSchemaPermissionExtraction(array $permissionSet, array $expectedPairs): void
     {
         $this->_setSchemaWithPermissions($permissionSet);
-        self::assertEquals($expectedPairs, GqlHelper::extractAllowedEntitiesFromSchema());
+        $this->assertEquals($expectedPairs, GqlHelper::extractAllowedEntitiesFromSchema());
     }
 
     /**
@@ -68,11 +69,11 @@ class GqlHelperTest extends TestCase
         // Null the schema
         Craft::$app->getGql()->setActiveSchema(null);
 
-        self::assertFalse(GqlHelper::isSchemaAwareOf('something'));
-        self::assertFalse(GqlHelper::canSchema('something'));
+        $this->assertFalse(GqlHelper::isSchemaAwareOf('something'));
+        $this->assertFalse(GqlHelper::canSchema('something'));
 
         $result = GqlHelper::extractAllowedEntitiesFromSchema();
-        self::assertEmpty($result);
+        $this->assertEmpty($result);
     }
 
     /**
@@ -90,13 +91,13 @@ class GqlHelperTest extends TestCase
 
         $this->_setSchemaWithPermissions($permissionSet);
 
-        self::assertTrue(GqlHelper::canQueryEntries());
-        self::assertTrue(GqlHelper::canQueryGlobalSets());
-        self::assertTrue(GqlHelper::canQueryUsers());
-        self::assertTrue(GqlHelper::canQueryAllUsers());
-        self::assertFalse(GqlHelper::canQueryAssets());
-        self::assertFalse(GqlHelper::canQueryCategories());
-        self::assertFalse(GqlHelper::canQueryTags());
+        $this->assertTrue(GqlHelper::canQueryEntries());
+        $this->assertTrue(GqlHelper::canQueryGlobalSets());
+        $this->assertTrue(GqlHelper::canQueryUsers());
+        $this->assertTrue(GqlHelper::canQueryAllUsers());
+        $this->assertFalse(GqlHelper::canQueryAssets());
+        $this->assertFalse(GqlHelper::canQueryCategories());
+        $this->assertFalse(GqlHelper::canQueryTags());
     }
 
     /**
@@ -104,8 +105,8 @@ class GqlHelperTest extends TestCase
      */
     public function testUnionTypes(): void
     {
-        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn () => 'one');
-        self::assertInstanceOf(UnionType::class, $unionType);
+        $unionType = GqlHelper::getUnionType('someUnion', ['one', 'two'], fn (): string => 'one');
+        $this->assertInstanceOf(UnionType::class, $unionType);
     }
 
     /**
@@ -116,29 +117,27 @@ class GqlHelperTest extends TestCase
         $schema = GqlHelper::createFullAccessSchema();
 
         // Not very realistic to test *everything* without duplicating logic in the helper method
-        self::assertNotEmpty($schema->scope);
+        $this->assertNotEmpty($schema->scope);
     }
 
     /**
      * Test if entity actions are extracted correctly
-     *
-     * @dataProvider actionExtractionDataProvider
      */
+    #[DataProvider('actionExtractionDataProvider')]
     public function testEntityActionExtraction(array $scope, string $entity, array $result): void
     {
         $this->_setSchemaWithPermissions($scope);
 
-        self::assertEquals($result, GqlHelper::extractEntityAllowedActions($entity));
+        $this->assertEquals($result, GqlHelper::extractEntityAllowedActions($entity));
     }
 
     /**
      * Test GQL types correctly wrapped in NonNull type.
-     *
-     * @dataProvider wrapInNonNullProvider
      */
+    #[DataProvider('wrapInNonNullProvider')]
     public function testWrapInNonNull(mixed $input, mixed $expected): void
     {
-        self::assertEquals($expected, GqlHelper::wrapInNonNull($input));
+        $this->assertEquals($expected, GqlHelper::wrapInNonNull($input));
     }
 
     public function wrapInNonNullProvider(): array
@@ -306,12 +305,10 @@ class GqlHelperTest extends TestCase
         $gqlService->setActiveSchema($schema);
     }
 
-    /**
-     * @dataProvider isIntrospectionQueryDataProvider
-     */
+    #[DataProvider('isIntrospectionQueryDataProvider')]
     public function testIsIntrospectionQuery(bool $expected, string $query): void
     {
-        self::assertEquals($expected, Gql::isIntrospectionQuery($query));
+        $this->assertSame($expected, Gql::isIntrospectionQuery($query));
     }
 
     public static function isIntrospectionQueryDataProvider(): array

@@ -135,7 +135,7 @@ class LegacyBehaviorCatalog
 
         $targets = array_values(array_filter(
             array_unique($targets),
-            fn(string $class) => is_callable([$class, 'macro']) && !self::isSandboxAllowedClass($class),
+            fn(string $class): bool => is_callable([$class, 'macro']) && !self::isSandboxAllowedClass($class),
         ));
 
         sort($targets);
@@ -173,7 +173,7 @@ class LegacyBehaviorCatalog
             $targets[] = $target;
         }
 
-        usort($targets, fn(array $a, array $b) => [$a['legacyClass'], $a['targetClass']] <=> [$b['legacyClass'], $b['targetClass']]);
+        usort($targets, fn(array $a, array $b): int => [$a['legacyClass'], $a['targetClass']] <=> [$b['legacyClass'], $b['targetClass']]);
 
         return self::$discoveredTargets = $targets;
     }

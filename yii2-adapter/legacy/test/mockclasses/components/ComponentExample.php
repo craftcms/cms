@@ -11,8 +11,6 @@ namespace craft\test\mockclasses\components;
 use craft\base\Component;
 
 /**
- * Class ComponentExample.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2

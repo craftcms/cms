@@ -27,37 +27,25 @@ use UnitTester;
  */
 class UserTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     public UnitTester $tester;
 
-    /**
-     * @var UserElement
-     */
     public UserElement $userElement;
 
-    /**
-     * @var Config
-     */
     public Config $config;
 
-    /**
-     * @var WebUser
-     */
     public WebUser $user;
 
     public function testGetRemainingSessionTime(): void
     {
         // No identity. Remaining should be null.
         $this->user->setIdentity(null);
-        self::assertSame(0, $this->user->getRemainingSessionTime());
+        $this->assertSame(0, $this->user->getRemainingSessionTime());
 
         // With a user and authTimeout null it should return 7200 (laravel default session timeout)
         Auth::login($this->userElement);
         $this->user->setIdentity(new IdentityWrapper($this->userElement));
         $this->user->authTimeout = null;
-        self::assertSame(7200, $this->user->getRemainingSessionTime());
+        $this->assertSame(7200, $this->user->getRemainingSessionTime());
     }
 
     protected function _before(): void
@@ -70,22 +58,17 @@ class UserTest extends TestCase
 
     /**
      * Sets the Craft::$app->getSession(); to a stub where the get() method returns what you want.
-     *
-     * @param int|null $returnValue
      */
-    private function _sessionGetStub(?int $returnValue)
+    private function _sessionGetStub(?int $returnValue): void
     {
         Session::invalidate();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn () => true,
-            'get' => fn ($tokenParam) => $returnValue,
+            'getHasSessionId' => fn (): true => true,
+            'get' => fn ($tokenParam): ?int => $returnValue,
         ]);
     }
 
-    /**
-     * @return UserElement|null
-     */
     private function _getUser(): ?UserElement
     {
         return Craft::$app->getUsers()->getUserById(1);

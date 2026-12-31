@@ -68,7 +68,8 @@ readonly class VerifyEmailController extends AuthenticationController
             return $this->processInvalidToken($request, $user);
         }
 
-        $pending = $user->pending;
+        // Suspended users stay suspended until someone lifts the suspension, so don't activate them
+        $pending = $user->pending && ! $user->suspended;
 
         // Do they have an unverified email?
         if ($user->unverifiedEmail) {

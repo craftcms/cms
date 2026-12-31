@@ -12,6 +12,7 @@ use Craft;
 use craft\auth\sso\ProviderInterface;
 use craft\errors\AuthProviderNotFoundException;
 use craft\errors\SsoFailedException;
+use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Models\SsoIdentity;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
@@ -92,9 +93,6 @@ class Sso extends Component
      */
     private ?MemoizableArray $_providers = null;
 
-    /**
-     * Constructor
-     */
     public function __construct(array $config = [])
     {
         Edition::require(Edition::Enterprise);
@@ -139,7 +137,7 @@ class Sso extends Component
      */
     private function initProviders(array $configs = []): MemoizableArray
     {
-        $providers = array_map(function (string $handle, array $config) {
+        $providers = array_map(function (string $handle, array $config): ProviderInterface {
             $config['handle'] = $handle;
             return $this->createAuthProvider($config);
         }, array_keys($configs), $configs);
@@ -240,7 +238,7 @@ class Sso extends Component
             return true;
         }
 
-        $authError = app(\CraftCms\Cms\Auth\AuthMethods::class)->getAuthError($user);
+        $authError = app(AuthMethods::class)->getAuthError($user);
 
         if ($authError !== null) {
             throw new SsoFailedException($provider, $user, $authError->value);

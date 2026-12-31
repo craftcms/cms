@@ -10,12 +10,12 @@ use CraftCms\Cms\Search\Events\SearchResultsResolving;
 use CraftCms\Cms\Search\Events\SearchScoresResolving;
 use CraftCms\Cms\Search\SearchQuery;
 
-afterEach(function() {
+afterEach(function(): void {
     YiiEvent::off(LegacySearch::class, LegacySearch::EVENT_BEFORE_SCORE_RESULTS);
     YiiEvent::off(LegacySearch::class, LegacySearch::EVENT_AFTER_SEARCH);
 });
 
-test('legacy search events bridge result and score changes across the search lifecycle', function() {
+test('legacy search events bridge result and score changes across the search lifecycle', function(): void {
     $results = [
         ['elementId' => 1, 'siteId' => 1],
     ];
@@ -23,13 +23,13 @@ test('legacy search events bridge result and score changes across the search lif
         ['elementId' => 2, 'siteId' => 1],
     ];
 
-    YiiEvent::on(LegacySearch::class, LegacySearch::EVENT_BEFORE_SCORE_RESULTS, function(SearchEvent $event) use ($results, $resolvedResults) {
+    YiiEvent::on(LegacySearch::class, LegacySearch::EVENT_BEFORE_SCORE_RESULTS, function(SearchEvent $event) use ($results, $resolvedResults): void {
         expect($event->results)->toBe($results);
 
         $event->results = $resolvedResults;
         $event->scores = ['2-1' => 10];
     });
-    YiiEvent::on(LegacySearch::class, LegacySearch::EVENT_AFTER_SEARCH, function(SearchEvent $event) use ($resolvedResults) {
+    YiiEvent::on(LegacySearch::class, LegacySearch::EVENT_AFTER_SEARCH, function(SearchEvent $event) use ($resolvedResults): void {
         expect($event->results)->toBe($resolvedResults)
             ->and($event->scores)->toBe(['2-1' => 10]);
 

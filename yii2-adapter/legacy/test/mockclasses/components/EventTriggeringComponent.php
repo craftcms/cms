@@ -13,17 +13,12 @@ use stdClass;
 use yii\base\Event;
 
 /**
- * Class EventTriggeringComponent.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class EventTriggeringComponent extends Component
 {
-    /**
-     * Triggers an event.
-     */
     public function triggerEvent(): void
     {
         $event = new Event();

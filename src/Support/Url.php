@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Support;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\RequestedSite;
+use CraftCms\Cms\Http\Middleware\StripSiteBasePath;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -32,11 +33,7 @@ class Url extends \Illuminate\Support\Facades\URL
         }
 
         // Make sure it's not a Windows file path
-        if (preg_match('/^[a-z]:(?:$|\\\)/i', $url)) {
-            return false;
-        }
-
-        return true;
+        return ! preg_match('/^[a-z]:(?:$|\\\)/i', $url);
     }
 
     /**
@@ -81,7 +78,7 @@ class Url extends \Illuminate\Support\Facades\URL
     /** @param array<string, mixed> $params */
     public static function buildQuery(array $params): string
     {
-        if (empty($params)) {
+        if ($params === []) {
             return '';
         }
 
@@ -165,7 +162,7 @@ class Url extends \Illuminate\Support\Facades\URL
         [$url, $params, $fragment] = self::_extractParams($url);
 
         // Remove the params
-        if (! empty($except)) {
+        if ($except !== []) {
             foreach (array_keys($params) as $param) {
                 if (! in_array($param, $except)) {
                     unset($params[$param]);
@@ -599,7 +596,10 @@ class Url extends \Illuminate\Support\Facades\URL
         }
 
         if ($useRequestHostInfo) {
-            $baseUrl = self::fallbackBaseUrl();
+            $appRoot = $request->attributes->get(StripSiteBasePath::ROOT_ATTRIBUTE);
+            $baseUrl = ! $cpUrl && is_string($appRoot)
+                ? url(Str::after($request->root(), $appRoot))
+                : self::fallbackBaseUrl();
         } elseif ($cpUrl) {
             $baseUrl = static::baseCpUrl();
         } elseif ($baseUrl === null) {

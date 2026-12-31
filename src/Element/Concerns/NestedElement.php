@@ -23,8 +23,6 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * NestedElement
- *
  * @property ElementInterface|null $primaryOwner the primary owner element
  * @property ElementInterface|null $owner the owner element
  * @property int|null $primaryOwnerId the primary owner element’s ID
@@ -35,6 +33,8 @@ use RuntimeException;
  */
 trait NestedElement
 {
+    private const array OWNER_STATUSES = [Element::STATUS_ENABLED, Element::STATUS_DISABLED, Element::STATUS_ARCHIVED];
+
     /**
      * @var int|null Primary owner ID
      */
@@ -128,7 +128,7 @@ trait NestedElement
                     ] : null;
                 }, $sourceElements)),
                 'criteria' => [
-                    'status' => null,
+                    'status' => self::OWNER_STATUSES,
                 ],
             ],
             default => parent::eagerLoadingMap($sourceElements, $handle),
@@ -331,14 +331,14 @@ trait NestedElement
         return $this->_owners;
     }
 
-    /** @phpstan-return array{site: '*', preferSites: list<int|null>, unique: true, status: null, drafts: null, provisionalDrafts: null, revisions: null, trashed: null} */
+    /** @phpstan-return array{site: '*', preferSites: list<int|null>, unique: true, status: list<string>, drafts: null, provisionalDrafts: null, revisions: null, trashed: null} */
     private function ownerCriteria(): array
     {
         return [
             'site' => '*',
             'preferSites' => [$this->siteId],
             'unique' => true,
-            'status' => null,
+            'status' => self::OWNER_STATUSES,
             'drafts' => null,
             'provisionalDrafts' => null,
             'revisions' => null,
@@ -448,20 +448,12 @@ trait NestedElement
             return;
         }
 
-        if (! isset($this->sortOrder) && (! $isNew || $this->duplicateOf)) {
-            // figure out if we should proceed this way
-            // if we're dealing with an element that's being duplicated, and it has a draftId
-            // it means we're creating a draft of something
-            // if we're duplicating element via duplicate action - draftId would be empty
+        if (! isset($this->sortOrder)) {
             $elementId = null;
-
-            if ($this->duplicateOf) {
-                if ($this->draftId) {
-                    $elementId = $this->duplicateOf->id;
-                }
-            } else {
-                // if we're not duplicating, use this element's id
+            if (! $isNew) {
                 $elementId = $this->id;
+            } elseif ($this->draftId) {
+                $elementId = $this->duplicateOf?->id;
             }
 
             if ($elementId) {

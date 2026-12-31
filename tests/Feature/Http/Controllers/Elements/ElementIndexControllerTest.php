@@ -19,6 +19,7 @@ use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
@@ -391,6 +392,22 @@ it('reopens an author filter with its selected user', function () {
     expect($response->json('builder.value.conditionRules.rules.0.elementIds'))->toBe([$author->id]);
 });
 
+it('reopens a filter after its last field was deleted', function () {
+    $uid = (string) Str::uuid();
+    ($this->postIndexAction)('filter-hud', [
+        'id' => 'filters',
+        'conditionConfig' => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [[
+                'uid' => $uid,
+                'class' => TextFieldConditionRule::class,
+                'fieldUid' => (string) Str::uuid(),
+            ]],
+        ],
+    ])->assertOk()->assertJsonPath("builder.rules.$uid.label", 'Missing');
+});
+
 it('accepts the modern filter HUD source descriptor', function () {
     ($this->postIndexAction)('filter-hud', [
         'id' => 'filters',
@@ -589,6 +606,9 @@ it('lists trashed nested entries in an embedded index, unlinked and without acti
         'source' => '__IMP__',
         'status' => 'trashed',
         'viewMode' => 'table',
+        'fieldLayouts' => $props['index']['initial']['fieldLayouts'],
+        'columns' => ["field:{$fixture['columnField']->uid}"],
+        'editable' => true,
     ])->assertOk();
 
     expect(array_slice($response->json('statusOptions.*.value'), -2))->toBe(['drafts', 'trashed'])
@@ -596,6 +616,8 @@ it('lists trashed nested entries in an embedded index, unlinked and without acti
         ->and($response->json('data.0.cpEditUrl'))->toBeNull()
         ->and($response->json('data.0.editUrl'))->toBeNull()
         ->and($response->json('data.0.actionMenuItems'))->toBe([])
+        ->and($response->json('data.0'))->not->toHaveKey('inlineEditable')
+        ->and($response->json('data.0'))->not->toHaveKey('inlineInputHtml')
         ->and($response->json('actions.0.label'))->toBe('Restore');
 });
 

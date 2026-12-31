@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field;
 
 use CraftCms\Cms\Cp\Icons;
-use CraftCms\Cms\Database\Expressions\JsonContains;
 use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -28,9 +27,11 @@ use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Controls\Control as BaseControl;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Table;
 use CraftCms\Cms\Ui\Enums\ChoicePresentation;
+use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -82,6 +83,14 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
      */
     protected static bool $allowCustomOptions = false;
 
+    /**
+     * @since 6.0.0
+     */
+    public static function supportsOptgroups(): bool
+    {
+        return static::$optgroups;
+    }
+
     #[Override]
     public static function phpType(): string
     {
@@ -105,7 +114,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return;
         }
 
@@ -125,7 +134,14 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
         $isEmptyValueParam = fn (mixed $value): bool => is_string($value) &&
             in_array(strtolower($value), [':empty:', ':notempty:', 'not :empty:'], true);
 
-        $applyConditions = function (Builder $query) use ($param, $valueSql, $isEmptyValueParam): void {
+        // Check each field instance's JSON directly. The coalesced value SQL returns a value
+        // stored as a single string as plain text, which can't be read as JSON.
+        $jsonColumns = array_map(
+            fn (self $field): string => "elements_sites.content->{$field->layoutElement->uid}",
+            array_filter($instances, fn (self $field): bool => isset($field->layoutElement)),
+        );
+
+        $applyConditions = function (Builder $query) use ($param, $valueSql, $jsonColumns, $isEmptyValueParam): void {
             foreach ($param->values as $value) {
                 if ($isEmptyValueParam($value)) {
                     $query->whereParam($valueSql, $value, columnType: Query::TYPE_JSON, boolean: $param->operator);
@@ -133,16 +149,28 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                     continue;
                 }
 
-                is_string($valueSql)
-                    ? $query->whereJsonContains($valueSql, $value, boolean: $param->operator)
-                    : $query->where(new JsonContains($valueSql, $value), boolean: $param->operator);
+                if (is_string($value)) {
+                    $value = Query::unescapeParam($value);
+                }
+
+                $query->where(function (Builder $query) use ($jsonColumns, $value): void {
+                    // Skip empty instances, so they can't make a negated condition null
+                    foreach ($jsonColumns as $column) {
+                        $query->orWhere(fn (Builder $query) => $query
+                            ->whereNotNull($column)
+                            ->whereJsonContains($column, $value));
+                    }
+                }, boolean: $param->operator);
             }
         };
 
         if ($negate && Collection::make($param->values)->doesntContain($isEmptyValueParam)) {
-            $query->where(function (Builder $query) use ($valueSql, $applyConditions): void {
-                $query->whereNull($valueSql)
-                    ->orWhereNot($applyConditions);
+            $query->where(function (Builder $query) use ($jsonColumns, $applyConditions): void {
+                $query->where(function (Builder $query) use ($jsonColumns): void {
+                    foreach ($jsonColumns as $column) {
+                        $query->whereNull($column);
+                    }
+                })->orWhereNot($applyConditions);
             });
 
             return;
@@ -190,7 +218,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 } elseif (isset($option['optgroup'])) {
                     $options[] = ['optgroup' => $option['optgroup']];
                 } else {
-                    unset($option['isOptgroup']);
+                    unset($option['isOptgroup'], $option['_draftOptgroup']);
                     // Blank cells are posted as null (ConvertEmptyStringsToNull), and null keys don't survive saving
                     $option['label'] = (string) ($option['label'] ?? '');
                     $option['value'] = (string) ($option['value'] ?? '');
@@ -305,7 +333,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
     public function settingsUi(UiContext $context = new UiContext): Ui
     {
         $columns = [];
-        if (static::$optgroups) {
+        if (static::supportsOptgroups()) {
             $columns['isOptgroup'] = [
                 'heading' => t('Optgroup?'),
                 'type' => 'checkbox',
@@ -516,7 +544,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 $selectedOptions[] = new OptionData($label, $selectedValue, true, $valid, $icon, $color);
             }
             $value = new MultiOptionsFieldData($selectedOptions);
-        } elseif (! empty($selectedValues)) {
+        } elseif ($selectedValues !== []) {
             // Convert the value to a SingleOptionFieldData object
             $selectedValue = reset($selectedValues);
             $index = array_search($selectedValue, $optionValues, true);
@@ -648,9 +676,9 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 /** @var OptionData $option */
                 if (! $this->isValueEmpty($option, $element)) {
                     // Custom values have no label
-                    $labels[] = $option->label
+                    $labels[] = Html::encode($option->label
                         ? t((string) $option->label, category: 'site')
-                        : (string) $option->value;
+                        : (string) $option->value);
                 }
             }
 
@@ -671,10 +699,10 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
                 $parts[] = Html::tag('craft-indicator', '', ['fill' => $value->color]);
             }
             // Custom values have no label
-            $parts[] = Html::tag('div', $value->label
+            $parts[] = Html::tag('div', Html::encode($value->label
                 ? t((string) $value->label, category: 'site')
                 : (string) $value->value
-            );
+            ));
 
             return Html::beginTag('div', ['class' => ['flex', 'flex-inline', 'items-center', 'gap-sm']])
                 .implode('', $parts)
@@ -689,7 +717,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
     {
         $options = array_values(array_filter($this->options, fn (array $option): bool => ! empty($option['value'])));
 
-        if (empty($options)) {
+        if ($options === []) {
             return t('Option Label');
         }
 
@@ -831,7 +859,8 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
             $selectedOptions = $value instanceof MultiOptionsFieldData ? $value : [$value];
             foreach ($selectedOptions as $option) {
                 /** @var OptionData $option */
-                if (! $option->valid) {
+                // An empty value isn't a custom option
+                if (! $option->valid && $option->value !== null && $option->value !== '') {
                     $translatedOptions[] = [
                         'label' => $option->value,
                         'value' => $option->value,
@@ -895,6 +924,64 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
         }
 
         return null;
+    }
+
+    /**
+     * Returns whether the default option should be selected in place of the given value,
+     * because the value is empty or doesn’t match an option (and isn’t a custom option).
+     */
+    protected function selectsDefaultInstead(mixed $value): bool
+    {
+        $default = $this->defaultValue();
+
+        if (! $value instanceof SingleOptionFieldData || $value->valid || $default === null) {
+            return false;
+        }
+
+        if ($value->value === null || $value->value === '') {
+            // A blank default option is already selected for an empty value
+            return $default !== '';
+        }
+
+        return ! $this->customOptions;
+    }
+
+    /**
+     * Returns the control that `$control` makes for the field, showing the default option in place of an
+     * empty or invalid value per {@see selectsDefaultInstead()}. The client then submits the default with
+     * the next save, even if the author doesn't touch the field.
+     *
+     * @param  callable(FieldContext): Control  $control
+     */
+    protected function controlWithDefaultInstead(FieldContext $context, callable $control): Control
+    {
+        // Previews and read-only views show what's stored, as nothing there gets saved
+        if (
+            $context->ui->preview ||
+            $context->mode !== ControlMode::Editable ||
+            $context->ui->mode !== ControlMode::Editable ||
+            ! $this->selectsDefaultInstead($context->value)
+        ) {
+            return $control($context);
+        }
+
+        $result = $control(new FieldContext(
+            $context->path,
+            // Encoded, so option values such as `[1,2]` aren't read as serialized input
+            $this->normalizeValue($this->encodeValue($this->defaultValue()), null),
+            $context->element,
+            $context->ui,
+            $context->mode,
+            $context->inline,
+        ));
+
+        if ($result instanceof BaseControl) {
+            /** @var SingleOptionFieldData $value */
+            $value = $context->value;
+            $result->initialValue($value->value);
+        }
+
+        return $result;
     }
 
     /** @return array<string, mixed> */

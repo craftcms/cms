@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Entries;
 
 use CraftCms\Cms\Auth\Concerns\EnforcesPermissions;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Entries;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -107,7 +108,7 @@ readonly class MoveEntryToSectionController
 
         $section = $this->sections->getSectionById((int) $sectionId);
 
-        abort_if(is_null($section), 400, 'Cannot find the section to move the entries to.');
+        abort_if($section === null, 400, 'Cannot find the section to move the entries to.');
 
         $this->requirePermission("saveEntries:$section->uid");
 
@@ -135,7 +136,7 @@ readonly class MoveEntryToSectionController
             abort_if(! $this->request->craftUser()?->can('moveToSection', [$entry, $section]), 403, 'User is not authorized to perform this action.');
         }
 
-        $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes());
         $entryTypeIds = $entries->pluck('typeId')->unique()->all();
 
         abort_if(
@@ -154,7 +155,7 @@ readonly class MoveEntryToSectionController
             }
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return $this->asSuccess(t(
                 'Entries have been moved to the “{name}” section.',
                 ['name' => $section->name]

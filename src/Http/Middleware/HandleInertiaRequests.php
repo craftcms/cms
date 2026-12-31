@@ -93,7 +93,9 @@ class HandleInertiaRequests extends Middleware
          * code in cp.ts that figures out when we need a full refresh or not.
          * That check relies on `x-redirect` which is usually set by Yii, but
          * sometimes we need to redirect from within laravel. This adds the
-         * header so our cp.ts code still works.
+         * header so our cp.ts code still works. An `x-redirect` that Yii set
+         * for a redirect is kept, since the request's own URL would run the
+         * action again.
          *
          * Once everything is inertia, this should be able to be removed.
          */
@@ -101,6 +103,7 @@ class HandleInertiaRequests extends Middleware
             $request->isMethod('GET') &&
             $request->inertia() &&
             ! $response->headers->has(Header::INERTIA) &&
+            ! $response->headers->has('X-Redirect') &&
             str_contains((string) $response->headers->get('Content-Type'), 'text/html')
         ) {
             $response->headers->set('X-Redirect', $request->fullUrl());

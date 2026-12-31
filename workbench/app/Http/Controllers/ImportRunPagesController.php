@@ -353,7 +353,7 @@ class ImportRunPagesController
     private function planStep(): ?ElementImporter
     {
         $this->plan ??= app(ImportPlans::class)->getImportPlanByHandle(self::ERRORS_PLAN);
-        $step = collect($this->plan->steps ?? [])->first(fn ($step) => $step instanceof ElementImporter);
+        $step = collect($this->plan->steps ?? [])->first(fn ($step): bool => $step instanceof ElementImporter);
 
         return $step instanceof ElementImporter && $step->uid !== null ? $step : null;
     }

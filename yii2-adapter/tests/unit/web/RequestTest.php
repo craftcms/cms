@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig as LegacyGeneralConfig;
 use craft\services\Sites;
@@ -30,14 +31,8 @@ use yii\web\BadRequestHttpException;
  */
 class RequestTest extends TestCase
 {
-    /**
-     * @var Request
-     */
     protected Request $request;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array
@@ -61,12 +56,12 @@ class RequestTest extends TestCase
             'SCRIPT_NAME' => '/index.php',
             'SERVER_NAME' => 'craft.test',
         ]);
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request();
-        self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('foo/bar/baz', $request->getPathInfo());
+        $this->assertEquals(false, $request->getIsCpRequest());
+        $this->assertSame('foo/bar/baz', $request->getPathInfo());
 
         // Site request without base URI: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -81,15 +76,15 @@ class RequestTest extends TestCase
             'language' => 'en-US',
             'baseUrl' => 'http://craft.test/foo',
         ]));
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
             'isCpRequest' => false,
             'sites' => $sites,
         ]);
-        self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertEquals(false, $request->getIsCpRequest());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         // Implicit control panel request: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -99,14 +94,14 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'foo';
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
             'generalConfig' => $generalConfig,
         ]);
-        self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertEquals(true, $request->getIsCpRequest());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         // Explicit control panel request with control panel trigger: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -116,15 +111,15 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'foo';
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
             'isCpRequest' => true,
             'generalConfig' => $generalConfig,
         ]);
-        self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertEquals(true, $request->getIsCpRequest());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         // Explicit control panel request without control panel trigger: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -134,15 +129,15 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = null;
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
             'isCpRequest' => true,
             'generalConfig' => $generalConfig,
         ]);
-        self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('foo/bar/baz', $request->getPathInfo());
+        $this->assertEquals(true, $request->getIsCpRequest());
+        $this->assertSame('foo/bar/baz', $request->getPathInfo());
 
         // Site request: Craft installed in subfolder
         // https://github.com/craftcms/cms/issues/6579
@@ -151,12 +146,12 @@ class RequestTest extends TestCase
             'SCRIPT_NAME' => '/foo/index.php',
             'SERVER_NAME' => 'craft.test',
         ]);
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request();
-        self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertEquals(false, $request->getIsCpRequest());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         // Site request without base URI: Craft installed in subfolder
         // https://github.com/craftcms/cms/issues/6579
@@ -172,15 +167,15 @@ class RequestTest extends TestCase
             'language' => 'en-US',
             'baseUrl' => 'http://craft.test/foo/bar',
         ]));
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
             'isCpRequest' => false,
             'sites' => $sites,
         ]);
-        self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        $this->assertEquals(false, $request->getIsCpRequest());
+        $this->assertSame('baz', $request->getPathInfo());
 
         // Implicit control panel request: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -190,14 +185,14 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'bar';
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
             'generalConfig' => $generalConfig,
         ]);
-        self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        $this->assertEquals(true, $request->getIsCpRequest());
+        $this->assertSame('baz', $request->getPathInfo());
 
         // Explicit control panel request with control panel trigger: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -207,15 +202,15 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = 'bar';
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
             'isCpRequest' => true,
             'generalConfig' => $generalConfig,
         ]);
-        self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        $this->assertEquals(true, $request->getIsCpRequest());
+        $this->assertSame('baz', $request->getPathInfo());
 
         // Explicit control panel request without control panel trigger: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -225,29 +220,24 @@ class RequestTest extends TestCase
         ]);
         $generalConfig = clone Cms::config();
         $generalConfig->routing->cpTrigger = null;
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: $_SERVER,
         ));
         $request = new Request([
             'isCpRequest' => true,
             'generalConfig' => $generalConfig,
         ]);
-        self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        $this->assertEquals(true, $request->getIsCpRequest());
+        $this->assertSame('bar/baz', $request->getPathInfo());
 
         $_SERVER = $oldServer;
     }
 
-    /**
-     * @dataProvider isMobileBrowserDataProvider
-     * @param bool $expected
-     * @param string $userAgent
-     * @param bool $detectTablets
-     */
+    #[DataProvider('isMobileBrowserDataProvider')]
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
-        self::assertSame($expected, $this->request->isMobileBrowser($detectTablets));
+        $this->assertSame($expected, $this->request->isMobileBrowser($detectTablets));
     }
 
     /**
@@ -256,9 +246,9 @@ class RequestTest extends TestCase
     public function testGetRequiredParam(): void
     {
         $this->request->setBodyParams(['test' => 'RAAA']);
-        self::assertSame('RAAA', $this->request->getRequiredParam('test'));
+        $this->assertSame('RAAA', $this->request->getRequiredParam('test'));
 
-        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredParam('not-a-param');
         });
     }
@@ -266,18 +256,18 @@ class RequestTest extends TestCase
     public function testGetParamWithBody(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        self::assertSame('RAAA', $this->request->getParam('bodyTest'));
+        $this->assertSame('RAAA', $this->request->getParam('bodyTest'));
     }
 
     public function testGetParamWithQuery(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        self::assertSame('RAAA', $this->request->getParam('queryTest'));
+        $this->assertSame('RAAA', $this->request->getParam('queryTest'));
     }
 
     public function testGetParamDefault(): void
     {
-        self::assertSame('default', $this->request->getParam('not-a-param', 'default'));
+        $this->assertSame('default', $this->request->getParam('not-a-param', 'default'));
     }
 
     /**
@@ -286,12 +276,12 @@ class RequestTest extends TestCase
     public function testGetRequiredQueryParam(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredQueryParam('bodyTest');
         });
 
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        self::assertSame('RAAA', $this->request->getRequiredQueryParam('queryTest'));
+        $this->assertSame('RAAA', $this->request->getRequiredQueryParam('queryTest'));
     }
 
     /**
@@ -300,36 +290,28 @@ class RequestTest extends TestCase
     public function testGetRequiredBodyParam(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function () {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function (): void {
             $this->request->getRequiredBodyParam('queryTest');
         });
 
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        self::assertSame('RAAA', $this->request->getRequiredBodyParam('bodyTest'));
+        $this->assertSame('RAAA', $this->request->getRequiredBodyParam('bodyTest'));
     }
 
-    /**
-     * @dataProvider getClientOsDataProvider
-     * @param string $expected
-     * @param string $userAgent
-     */
+    #[DataProvider('getClientOsDataProvider')]
     public function testGetClientOs(string $expected, string $userAgent): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
-        self::assertSame($expected, $this->request->getClientOs());
+        $this->assertSame($expected, $this->request->getClientOs());
     }
 
     /**
-     * @dataProvider getParamDataProvider
-     * @param mixed $expected
-     * @param mixed $defaultValue
-     * @param array $params
-     * @param string|null $name
      * @throws ReflectionException
      */
+    #[DataProvider('getParamDataProvider')]
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
     {
-        self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
+        $this->assertSame($expected, $this->_getParam($name, $defaultValue, $params));
     }
 
     public function testCheckRequestTypeWithTokenParam(): void
@@ -337,48 +319,46 @@ class RequestTest extends TestCase
         $this->request->setBodyParams([Cms::config()->routing->tokenParam => 'something']);
         $this->request->checkIfActionRequest(true);
 
-        self::assertTrue($this->getInaccessibleProperty($this->request, '_checkedRequestType'));
-        self::assertFalse($this->getInaccessibleProperty($this->request, '_isActionRequest'));
+        $this->assertTrue($this->getInaccessibleProperty($this->request, '_checkedRequestType'));
+        $this->assertFalse($this->getInaccessibleProperty($this->request, '_isActionRequest'));
     }
 
     public function testGetPreviewParam(): void
     {
-        self::assertNull($this->request->getPreviewParam());
-        self::assertFalse($this->request->getHeaders()->has('X-Craft-Preview-Token'));
+        $this->assertNull($this->request->getPreviewParam());
+        $this->assertFalse($this->request->getHeaders()->has('X-Craft-Preview-Token'));
 
         $this->request->setQueryParams(['x-craft-preview' => 'foobar']);
-        self::assertEquals('foobar', $this->request->getPreviewParam());
+        $this->assertSame('foobar', $this->request->getPreviewParam());
 
         $this->request->setQueryParams([]);
-        self::assertNull($this->request->getPreviewParam());
+        $this->assertNull($this->request->getPreviewParam());
 
         $this->request->setQueryParams(['x-craft-live-preview' => 'foobar']);
-        self::assertEquals('foobar', $this->request->getPreviewParam());
+        $this->assertSame('foobar', $this->request->getPreviewParam());
 
         $this->request->setQueryParams([]);
-        self::assertNull($this->request->getPreviewParam());
+        $this->assertNull($this->request->getPreviewParam());
 
         $this->request->getHeaders()->add('X-Craft-Preview-Token', 'foobar');
-        self::assertEquals('foobar', $this->request->getPreviewParam());
+        $this->assertSame('foobar', $this->request->getPreviewParam());
 
         $this->request->getHeaders()->remove('X-Craft-Preview-Token');
-        self::assertNull($this->request->getPreviewParam());
+        $this->assertNull($this->request->getPreviewParam());
     }
 
-    /**
-     * @dataProvider acceptsDataProvider
-     */
+    #[DataProvider('acceptsDataProvider')]
     public function testAccepts(bool $expected, string $contentType, array $accepts): void
     {
         $request = $this->make(Request::class, [
             'getAcceptableContentTypes' => array_flip($accepts),
         ]);
-        self::assertEquals($expected, $request->accepts($contentType));
+        $this->assertEquals($expected, $request->accepts($contentType));
     }
 
     public function testGetPageNumUsesPageQueryParamForSiteRequests(): void
     {
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             query: ['page' => 3],
             server: [
                 'REQUEST_URI' => '/news',
@@ -393,15 +373,15 @@ class RequestTest extends TestCase
         $request->setQueryParams(['page' => 3]);
         $request->init();
 
-        self::assertSame(3, $request->getPageNum());
-        self::assertSame('news', $request->getPathInfo());
+        $this->assertSame(3, $request->getPageNum());
+        $this->assertSame('news', $request->getPathInfo());
     }
 
     public function testGetPageNumUsesLegacyPageTriggerQueryParam(): void
     {
         Cms::config()->routing->pageTrigger('p');
 
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             query: ['p' => 4],
             server: [
                 'REQUEST_URI' => '/news',
@@ -414,12 +394,12 @@ class RequestTest extends TestCase
         $request->setQueryParams(['p' => 4]);
         $request->init();
 
-        self::assertSame(4, $request->getPageNum());
+        $this->assertSame(4, $request->getPageNum());
     }
 
     public function testGetPageNumDoesNotParsePathStylePagination(): void
     {
-        app()->bind('request', fn () => new LaravelRequest(
+        app()->bind('request', fn (): LaravelRequest => new LaravelRequest(
             server: [
                 'REQUEST_URI' => '/news/p2',
                 'SCRIPT_NAME' => '/index.php',
@@ -431,14 +411,12 @@ class RequestTest extends TestCase
             'generalConfig' => LegacyGeneralConfig::create(),
         ]);
 
-        self::assertSame(1, $request->getPageNum());
-        self::assertSame('news/p2', $request->getPathInfo());
+        $this->assertSame(1, $request->getPageNum());
+        $this->assertSame('news/p2', $request->getPathInfo());
     }
 
     /**
      * https://deviceatlas.com/blog/list-of-user-agent-strings
-     *
-     * @return array
      */
     public static function isMobileBrowserDataProvider(): array
     {
@@ -479,9 +457,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getClientOsDataProvider(): array
     {
         return [
@@ -492,9 +467,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getParamDataProvider(): array
     {
         return [
@@ -506,9 +478,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function checkRequestSpecialPathDataProvider(): array
     {
         return [
@@ -518,9 +487,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function acceptsDataProvider(): array
     {
         return [
@@ -543,10 +509,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
-     * @return mixed
      * @throws ReflectionException
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed

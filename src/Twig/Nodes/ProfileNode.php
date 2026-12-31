@@ -17,15 +17,13 @@ use Twig\Node\Node;
 class ProfileNode extends Node
 {
     /**
-     * Constructor.
-     *
      * @param  string  $stage  The profiling stage ('begin' or 'end')
      * @param  string  $type  The type of template element being profiled ('template', 'block', or 'macro')
      * @param  string  $name  The name of the template element
      */
     public function __construct(string $stage, string $type, string $name)
     {
-        parent::__construct([], compact('stage', 'type', 'name'));
+        parent::__construct([], ['stage' => $stage, 'type' => $type, 'name' => $name]);
     }
 
     #[Override]

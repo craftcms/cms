@@ -14,6 +14,7 @@ use CraftCms\Cms\Element\Queries\UserQuery;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Yii2Adapter\IdentityWrapper;
+use Override;
 use yii\base\InvalidRouteException;
 use yii\console\Exception;
 use yii\web\BadRequestHttpException;
@@ -21,14 +22,13 @@ use yii\web\Response;
 use yii\web\ServerErrorHttpException;
 
 /**
- * Class LivePreviewController
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.0
  * @deprecated in 3.2.0
  */
 class LivePreviewController extends Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = ['preview'];
 
     public function beforeAction($action): bool
@@ -68,7 +68,7 @@ class LivePreviewController extends Controller
             throw new ServerErrorHttpException('Could not create a Live Preview token.');
         }
 
-        return $this->asJson(compact('token'));
+        return $this->asJson(['token' => $token]);
     }
 
     /**

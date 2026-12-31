@@ -82,7 +82,7 @@ class Response extends \yii\web\Response implements Responsable
             }
 
             if ($this->_illuminateResponse === null) {
-                $this->_illuminateResponse = new StreamedResponse($this->stream === null ? null : function() {
+                $this->_illuminateResponse = new StreamedResponse($this->stream === null ? null : function(): void {
                     parent::sendContent();
                 });
             }

@@ -10,6 +10,7 @@ use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Sites;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
@@ -103,3 +104,24 @@ it('wraps gql types in non-null wrappers', function () {
             'args' => [],
         ]);
 });
+
+it('passes variables within list arguments to directives', function (string $definitions, string $allowed, array $variables, string $expected) {
+    $entryType = EntryType::factory()->create(['handle' => 'article']);
+    $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'news']);
+    EntryTypes::refreshEntryTypes();
+    $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => '<b>b</b><i>i</i><u>u</u>']);
+
+    $schema = new GqlSchema(['scope' => ["sections.$section->uid:read", 'sites.'.Sites::getPrimarySite()->uid.':read']]);
+    $result = app(Gql::class)->executeQuery(
+        $schema,
+        sprintf('query (%s) { entry(id: %d) { title @stripTags(allowed: %s) } }', $definitions, $entry->id, $allowed),
+        $variables,
+    );
+
+    expect($result)->not->toHaveKey('errors')
+        ->and($result['data']['entry']['title'])->toBe($expected);
+})->with([
+    'variable and literal' => ['$first: String', '[$first, "i"]', ['first' => 'b'], '<b>b</b><i>i</i>u'],
+    'multiple variables' => ['$first: String, $second: String', '[$first, $second]', ['first' => 'b', 'second' => 'u'], '<b>b</b>i<u>u</u>'],
+    'null and unset variables' => ['$first: String, $second: String', '[$first, $second, "i"]', ['first' => null], 'b<i>i</i>u'],
+]);

@@ -9,15 +9,15 @@
 namespace crafttests\fixtures;
 
 use craft\test\fixtures\FieldFixture;
+use Override;
 
 /**
- * Class FieldsFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class FieldsFixture extends FieldFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/fields.php';
 }

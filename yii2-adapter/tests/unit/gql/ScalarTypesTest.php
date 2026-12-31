@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use craft\errors\GqlException;
 use craft\gql\directives\FormatDateTime;
 use craft\gql\GqlEntityRegistry;
@@ -36,27 +37,27 @@ class ScalarTypesTest extends TestCase
     /**
      * Test the serialization of scalar data types
      *
-     * @dataProvider serializationDataProvider
      * @throws Error
      */
+    #[DataProvider('serializationDataProvider')]
     public function testSerialization(ScalarType $type, mixed $testValue, mixed $match): void
     {
-        self::assertSame($match, $type->serialize($testValue));
+        $this->assertSame($match, $type->serialize($testValue));
     }
 
     /**
      * Test parsing a value provided as a query variable
      *
-     * @dataProvider parsingValueDataProvider
      * @throws Error
      */
+    #[DataProvider('parsingValueDataProvider')]
     public function testParsingValue(ScalarType $type, mixed $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
             $this->expectException($exceptionThrown);
             $type->parseValue($testValue);
         } else {
-            self::assertSame($match, $type->parseValue($testValue));
+            $this->assertSame($match, $type->parseValue($testValue));
         }
     }
 
@@ -69,16 +70,16 @@ class ScalarTypesTest extends TestCase
     {
         $timeAsStr = (new \DateTime('now'))->format('Y-m-d H:i:s');
 
-        self::assertInstanceOf(\DateTime::class, (new DateTime())->parseValue($timeAsStr));
-        self::assertInstanceOf(\DateTime::class, (new DateTime())->parseLiteral(new StringValueNode(['value' => $timeAsStr])));
+        $this->assertInstanceOf(\DateTime::class, (new DateTime())->parseValue($timeAsStr));
+        $this->assertInstanceOf(\DateTime::class, (new DateTime())->parseLiteral(new StringValueNode(['value' => $timeAsStr])));
     }
 
     /**
      * Test parsing a value provided as a query variable
      *
-     * @dataProvider parsingLiteralDataProvider
      * @throws Exception
      */
+    #[DataProvider('parsingLiteralDataProvider')]
     public function testParsingLiteral(ScalarType $type, ValueNode $testValue, mixed $match, ?string $exceptionThrown = null): void
     {
         if ($exceptionThrown) {
@@ -89,7 +90,7 @@ class ScalarTypesTest extends TestCase
         } else {
             /** @noinspection PhpParamsInspection */
             /** @phpstan-ignore-next-line */
-            self::assertSame($match, $type->parseLiteral($testValue));
+            $this->assertSame($match, $type->parseLiteral($testValue));
         }
     }
 
@@ -112,7 +113,7 @@ class ScalarTypesTest extends TestCase
         ]);
         $resolver = $dateField->getContentGqlType()['resolve'];
         $element = $this->make(Entry::class, [
-            'getFieldValue' => fn () => clone $dateTime,
+            'getFieldValue' => fn (): \DateTime => clone $dateTime,
         ]);
 
         $settingValue = Cms::config()->gql->setDatesToSystemTimeZone;
@@ -130,7 +131,7 @@ class ScalarTypesTest extends TestCase
 
         Cms::config()->gql->setDatesToSystemTimeZone = $settingValue;
 
-        self::assertNotEquals($value1->getTimeZone(), $value2->getTimeZone());
+        $this->assertNotEquals($value1->getTimeZone(), $value2->getTimeZone());
         Cms::config()->timezone = $currentTimezone;
     }
 

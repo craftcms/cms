@@ -73,12 +73,12 @@ final class GuidePlans
     {
         $plans = app(ImportPlans::class);
 
-        $plans->register('docsGuides', fn () => self::plan('Guides from the docs', 'docsGuides', 'Registered in code: maps every field a guide has, and can be run but not edited.', [
+        $plans->register('docsGuides', fn (): ImportPlan => self::plan('Guides from the docs', 'docsGuides', 'Registered in code: maps every field a guide has, and can be run but not edited.', [
             self::completeStep('docsGuides'),
         ], editable: false));
 
         // every item takes a moment and is skipped, and some of the second step's fail (see the service provider)
-        $plans->register('nightlyGuideSync', fn () => self::plan('Nightly guide sync', 'nightlyGuideSync', 'Registered in code: three steps that take about 30 seconds, import nothing, and have four failures.', [
+        $plans->register('nightlyGuideSync', fn (): ImportPlan => self::plan('Nightly guide sync', 'nightlyGuideSync', 'Registered in code: three steps that take about 30 seconds, import nothing, and have four failures.', [
             self::slowStep(self::SLOW_SOURCE, 'nightlyGuideSync', 0),
             self::slowStep(self::SLOW_ERRORS_SOURCE, 'nightlyGuideSync', 1),
             self::slowStep(self::SLOW_SOURCE, 'nightlyGuideSync', 2),

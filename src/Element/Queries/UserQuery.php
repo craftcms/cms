@@ -88,7 +88,7 @@ class UserQuery extends ElementQuery
         $this->beforeQuery(static function (self $userQuery): void {
             $orders = $userQuery->query->orders;
 
-            if (is_null($orders)) {
+            if ($orders === null) {
                 return;
             }
 
@@ -98,7 +98,7 @@ class UserQuery extends ElementQuery
             );
 
             // Order by was not set so we can fall back to the applyDefaultOrder logic in FormatsResults
-            if (empty($orders)) {
+            if ($orders === []) {
                 return;
             }
 

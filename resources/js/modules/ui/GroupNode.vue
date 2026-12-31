@@ -2,16 +2,19 @@
   import '@craftcms/ui/components/field/field';
   import '@craftcms/ui/components/field-group/field-group';
   import '@craftcms/ui/components/disclosure/disclosure';
+  import '@craftcms/ui/components/icon/icon';
   import '@craftcms/ui/components/spinner/spinner';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useMounted} from '@vueuse/core';
-  import {computed, inject, provide, type InjectionKey} from 'vue';
+  import {computed, inject, provide, ref, watch, type InjectionKey} from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiLayoutList from './UiLayoutList.vue';
+  import {collapsedState, rememberCollapsedState} from './collapsedSections';
   import UiNodeList from './UiNodeList.vue';
   import type {UiLayout} from './layout';
   import {useOptionalUiRenderer} from './renderer/context';
   import {useOutlets} from './outlets';
+  import {nodeHasErrors, routeErrorsToOutlets} from './runtime';
   import type {UiChange, UiNodePayload, UiPayload} from './types';
 
   type GroupNodeProps = {
@@ -29,6 +32,8 @@
     showStatus?: boolean;
     collapsible?: boolean;
     expanded?: boolean;
+    /** Puts a collapsible group's button in a heading — see `Nodes\Group::heading()`. */
+    heading?: boolean;
     /** Renders the group as one field rather than a section — see `Nodes\Group`. */
     asField?: boolean;
     /** Renders the children straight into the surrounding grid — see `Nodes\Group`. */
@@ -70,10 +75,15 @@
     'craft.ui.groupHeadingLevel'
   );
   const headingLevel = inject(headingLevelKey, 2);
+  const isCollapsibleHeading = Boolean(
+    props.node.props.collapsible &&
+    props.node.props.heading &&
+    !props.node.props.asField
+  );
   const isSection = Boolean(
     props.node.props.label &&
     !props.node.props.asField &&
-    !props.node.props.collapsible
+    (!props.node.props.collapsible || isCollapsibleHeading)
   );
   if (isSection) {
     provide(headingLevelKey, Math.min(headingLevel + 1, 6));
@@ -93,6 +103,82 @@
   const outlet = outlets.outlet(() => props.node.props.outlet);
   const outletPending = outlets.pending(() => props.node.props.outlet);
   const mounted = useMounted();
+
+  /** The group's fields, including ones in groups within it, but not the ones nested in a field. */
+  const fields = computed(() => {
+    const visibleFields = (nodes: UiNodePayload[]): UiNodePayload[] =>
+      nodes.flatMap((node) => {
+        if (node.props.hidden || node.component === 'craft:hidden-field') {
+          return [];
+        }
+
+        return node.control || node.props.asField
+          ? [node]
+          : visibleFields(node.children ?? []);
+      });
+
+    return visibleFields(props.node.children ?? []);
+  });
+  const fieldsWithErrors = computed(() => {
+    if (!props.node.props.collapsible) {
+      return [];
+    }
+
+    const {errors, outlets} = routeErrorsToOutlets(fields.value, props.errors);
+
+    return fields.value
+      .filter((node) => nodeHasErrors(node, errors, outlets))
+      .map((node) => node.uid ?? node.control?.path.join('.') ?? '');
+  });
+
+  // Not in the template, where the message's `}}` would end the interpolation.
+  const errorSummary = computed(() =>
+    t('{count, plural, =1{# field has an error} other{# fields have errors}}', {
+      count: fieldsWithErrors.value.length,
+    })
+  );
+
+  const open = ref(
+    (isCollapsibleHeading ? collapsedState(props.node.uid) : undefined) ??
+      props.node.props.expanded ??
+      false
+  );
+
+  watch(
+    () => props.node.props.expanded,
+    (expanded) => (open.value = expanded ?? false)
+  );
+
+  // An error opens the group once. After that it can be closed again, with the
+  // error still noted under its heading.
+  watch(
+    fieldsWithErrors,
+    (fields, previous) => {
+      if (fields.some((field) => !previous?.includes(field))) {
+        open.value = true;
+      }
+    },
+    {immediate: true}
+  );
+
+  /**
+   * Remembers what the user chose, but not what was opened for them, which
+   * doesn't click the invoker. Not limited to trusted clicks, as `craft-button`
+   * handles <kbd>Enter</kbd> and <kbd>Space</kbd> by calling `click()`.
+   */
+  function onDisclosureClick(event: MouseEvent): void {
+    const target = event.target as Element;
+
+    if (
+      isCollapsibleHeading &&
+      target.closest('[slot="invoker"]')?.parentElement === event.currentTarget
+    ) {
+      rememberCollapsedState(
+        props.node.uid,
+        (event.currentTarget as HTMLElementTagNameMap['craft-disclosure']).open
+      );
+    }
+  }
   /**
    * Holds back a group bound for an outlet until the outlet is registered, or
    * known not to be coming. Waiting for mount lets controls later in the form
@@ -222,18 +308,41 @@
             : 'div'
       "
       :label="node.props.collapsible ? node.props.label : undefined"
-      .open="
-        node.props.collapsible ? (node.props.expanded ?? false) : undefined
-      "
+      :heading-level="isCollapsibleHeading ? headingLevel : undefined"
+      :appearance="isCollapsibleHeading ? 'plain' : undefined"
+      :searchable="isCollapsibleHeading || undefined"
+      .open="node.props.collapsible ? open : undefined"
       :class="{
         [`width-${node.props.width}`]: Boolean(node.props.width),
         hidden: Boolean(node.props.hidden),
         'group-container': true,
+        'collapsible-heading': isCollapsibleHeading,
       }"
       :hidden="node.props.hidden || undefined"
       :data-ui-node="node.uid"
       :aria-busy="showLoading || undefined"
+      v-on="
+        node.props.collapsible
+          ? {
+              click: onDisclosureClick,
+              // Popovers and tooltips within it fire these too, and they bubble.
+              'craft-show': (event: Event) =>
+                event.target === event.currentTarget && (open = true),
+              'craft-hide': (event: Event) =>
+                event.target === event.currentTarget && (open = false),
+            }
+          : {}
+      "
     >
+      <div
+        v-if="node.props.collapsible && fieldsWithErrors.length > 0"
+        slot="summary"
+      >
+        <strong class="group-errors">
+          <craft-icon name="triangle-exclamation" />
+          {{ errorSummary }}
+        </strong>
+      </div>
       <template v-if="!node.props.collapsible && node.props.label">
         <legend
           v-if="node.props.fieldset"
@@ -255,7 +364,11 @@
       </template>
       <UiLayoutList
         :slot="node.props.collapsible ? 'content' : undefined"
-        :layout="node.props.layout ?? {direction: 'vertical'}"
+        :layout="
+          node.props.layout ??
+          (isCollapsibleHeading ? undefined : {direction: 'vertical'})
+        "
+        :field-group="isCollapsibleHeading ? {separated: true} : undefined"
         :class="{'group-fields-loading': showLoading}"
         :nodes="node.children ?? []"
         :values="values"
@@ -286,6 +399,35 @@
   .group-container > legend {
     margin-block-end: var(--c-spacing-md);
     font-size: var(--c-text-md);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* As above a plain heading; see `HeadingNode.vue`. */
+  craft-field-group > .collapsible-heading:not(:first-child),
+  .ui-node-list > craft-field-group:not(:first-child) > .collapsible-heading {
+    margin-block-start: calc(
+      var(--gap, var(--c-field-group-gap, var(--c-spacing-lg))) / 2
+    );
+  }
+
+  /* The space there'd be between a plain heading and its fields. */
+  .collapsible-heading > [slot='content']:not([hidden]) {
+    margin-block-start: var(
+      --gap,
+      var(--c-field-group-gap, var(--c-spacing-lg))
+    );
+  }
+
+  .collapsible-heading > [slot='summary'] {
+    margin-block-start: var(--c-spacing-sm);
+  }
+
+  .group-errors {
+    display: flex;
+    align-items: center;
+    gap: var(--c-spacing-sm);
+    margin-block: var(--c-spacing-xs);
+    color: var(--c-color-danger-on-quiet);
     font-weight: var(--font-weight-semibold);
   }
 

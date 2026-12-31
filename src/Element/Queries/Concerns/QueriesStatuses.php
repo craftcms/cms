@@ -133,7 +133,7 @@ trait QueriesStatuses
         $statuses = is_array($value) ? array_values($value) : str($value)->explode(',')->all();
         $firstVal = strtolower((string) reset($statuses));
 
-        if (in_array($firstVal, ['not', 'or'])) {
+        if (in_array($firstVal, ['not', 'or'], true)) {
             array_shift($statuses);
 
             return ['glue' => $firstVal, 'statuses' => $statuses];

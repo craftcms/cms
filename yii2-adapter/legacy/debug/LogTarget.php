@@ -4,6 +4,7 @@ namespace craft\debug;
 
 use Exception;
 use Illuminate\Support\Collection;
+use Override;
 use Throwable;
 use yii\debug\FlattenException;
 
@@ -18,6 +19,7 @@ class LogTarget extends \yii\debug\LogTarget
     /**
      * @var Module
      */
+    #[Override]
     public $module;
 
     public function export(): void
@@ -131,13 +133,13 @@ class LogTarget extends \yii\debug\LogTarget
         }
 
         Collection::make($this->module->disk->files($this->module->dataPath))
-            ->reject(function (string $path) use ($manifest) {
+            ->reject(function (string $path) use ($manifest): bool {
                 $basename = pathinfo($path, PATHINFO_BASENAME);
                 $tag = pathinfo($basename, PATHINFO_FILENAME);
 
                 return $basename === 'index.data' || array_key_exists($tag, $manifest);
             })
-            ->each(function (string $path) {
+            ->each(function (string $path): void {
                 $this->module->disk->delete($path);
             });
     }

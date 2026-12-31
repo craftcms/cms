@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use craft\base\Event;
 use craft\console\controllers\EntrifyController;
 use craft\elements\Category;
 use craft\elements\GlobalSet;
 use craft\elements\Tag;
+use craft\events\EntrifyTagsEvent;
 use craft\fields\Categories as CategoriesField;
 use craft\fields\Tags as TagsField;
 use craft\models\CategoryGroup;
@@ -41,7 +43,7 @@ use Illuminate\Support\Str;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->artisan('craft:add-categories-support --force --no-interaction')->assertSuccessful();
     $this->artisan('craft:add-tags-support --force --no-interaction')->assertSuccessful();
     $this->artisan('craft:add-global-sets-support --force --no-interaction')->assertSuccessful();
@@ -60,7 +62,7 @@ beforeEach(function() {
     $this->author = User::factory()->admin()->create(['username' => 'author']);
 });
 
-afterEach(function() {
+afterEach(function(): void {
     DeprecatedConcepts::resetSupport();
 });
 
@@ -78,7 +80,7 @@ function entrifySummaryLayout(string $type): FieldLayout
     expect(Fields::saveField($summary))->toBeTrue();
 
     $layout = FieldLayout::make($type);
-    $layout->tab('Content', fn(FieldLayoutTab $tab) => $tab->add(CustomField::make($summary)));
+    $layout->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($summary)));
 
     return $layout;
 }
@@ -101,7 +103,7 @@ function entrifyRelatedIds(Entry $entry, string $fieldHandle): array
     return Entry::find()->id($entry->id)->one()->getFieldValue($fieldHandle)->status(null)->ids();
 }
 
-it('converts a category group into a structure section', function() {
+it('converts a category group into a structure section', function(): void {
     $group = new CategoryGroup([
         'name' => 'Topics',
         'handle' => 'topics',
@@ -164,7 +166,7 @@ it('converts a category group into a structure section', function() {
         ->and(entrifyRelatedIds($relatingEntry, 'relatedTopics'))->toBe([$child->id]);
 });
 
-it('converts a tag group into a channel section', function() {
+it('converts a tag group into a channel section', function(): void {
     $group = new TagGroup(['name' => 'Keywords', 'handle' => 'keywords']);
     $group->setFieldLayout(entrifySummaryLayout(Tag::class));
     expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
@@ -209,7 +211,7 @@ it('converts a tag group into a channel section', function() {
         ->and(entrifyRelatedIds($relatingEntry, 'keywordTags'))->toBe([$tag->id]);
 });
 
-it('converts a global set into a single section', function() {
+it('converts a global set into a single section', function(): void {
     $globalSet = new GlobalSet(['name' => 'Site Content', 'handle' => 'siteContent']);
     $globalSet->getBehavior('fieldLayout')->setFieldLayout(entrifySummaryLayout(GlobalSet::class));
     expect(Craft::$app->getGlobals()->saveSet($globalSet))->toBeTrue();
@@ -259,10 +261,10 @@ it('converts a global set into a single section', function() {
     expect($sources->firstWhere('key', "section:$section->uid")['page'] ?? null)->toBe('Globals')
         ->and($sources->firstWhere('key', '*')['page'] ?? null)->toBe('Entries')
         ->and($sources->firstWhere('key', 'custom:editors')['userGroups'] ?? null)->toBe(['some-group-uid'])
-        ->and($sources->contains(fn(array $source) => $source['type'] === ElementSources::TYPE_HEADING && $source['heading'] === ''))->toBeTrue();
+        ->and($sources->contains(fn(array $source): bool => $source['type'] === ElementSources::TYPE_HEADING && $source['heading'] === ''))->toBeTrue();
 });
 
-it('fails without converting anything when the section cannot be created', function() {
+it('fails without converting anything when the section cannot be created', function(): void {
     $group = new TagGroup(['name' => 'Keywords', 'handle' => 'keywords']);
     expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
     $tag = new Tag(['groupId' => $group->id, 'title' => 'Craft']);
@@ -283,7 +285,7 @@ it('fails without converting anything when the section cannot be created', funct
 });
 
 // https://github.com/craftcms/cms/issues/20875
-it('keeps user-group-restricted entry sources when adding the new section to a page', function() {
+it('keeps user-group-restricted entry sources when adding the new section to a page', function(): void {
     app(ElementSources::class)->saveSources(Entry::class, [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
         [
@@ -317,4 +319,48 @@ it('keeps user-group-restricted entry sources when adding the new section to a p
     expect($sources->firstWhere('key', "section:$section->uid")['page'] ?? null)->toBe('Tags')
         ->and($sources->firstWhere('key', 'custom:restricted')['userGroups'] ?? null)->toBe(['some-group-uid'])
         ->and($sources->firstWhere('key', 'custom:hidden')['userGroups'] ?? null)->toBeFalse();
+});
+
+it('fires the entrify tags event when project config is read-only', function(): void {
+    $group = new TagGroup(['name' => 'Keywords', 'handle' => 'keywords']);
+    expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
+    expect(entrifyController()->runAction('tags', ['keywords', 'author' => 'author']))->toBe(0);
+    $section = Sections::getSectionByHandle('keywords');
+
+    $group = new TagGroup(['name' => 'Labels', 'handle' => 'labels']);
+    expect(Craft::$app->getTags()->saveTagGroup($group))->toBeTrue();
+    $tag = new Tag(['groupId' => $group->id, 'title' => 'Craft']);
+    expect(Elements::saveElement($tag))->toBeTrue();
+    expect(Fields::saveField(new TagsField([
+        'name' => 'Labels',
+        'handle' => 'labelTags',
+        'source' => "taggroup:$group->uid",
+    ])))->toBeTrue();
+
+    // Other environments run the command with `allowAdminChanges` disabled
+    $events = [];
+    $handler = function(EntrifyTagsEvent $event) use (&$events): void {
+        $events[] = $event;
+    };
+    Event::on(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_TAGS, $handler);
+    app(ProjectConfig::class)->readOnly = true;
+
+    try {
+        $exitCode = entrifyController()->runAction('tags', [
+            'labels',
+            'section' => 'keywords',
+            'author' => 'author',
+        ]);
+    } finally {
+        app(ProjectConfig::class)->readOnly = false;
+        Event::off(EntrifyController::class, EntrifyController::EVENT_ENTRIFY_TAGS, $handler);
+    }
+
+    expect($exitCode)->toBe(0)
+        ->and($events)->toHaveCount(1)
+        ->and($events[0]->tagGroup->id)->toBe($group->id)
+        ->and($events[0]->section->id)->toBe($section->id)
+        ->and($events[0]->entryType->handle)->toBe('keyword')
+        // The Tags field can't be converted while project config is read-only
+        ->and($events[0]->fields)->toBe([]);
 });

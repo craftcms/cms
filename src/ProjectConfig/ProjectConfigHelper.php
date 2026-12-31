@@ -207,12 +207,14 @@ class ProjectConfigHelper
             $value = self::_cleanupConfigValue($value);
 
             // Ignore empty arrays
-            if (! is_array($value) || ! empty($value)) {
+            if (! is_array($value) || $value !== []) {
                 $cleanConfig[$key] = $value;
             }
         }
 
-        ksort($cleanConfig, SORT_NATURAL);
+        // Natural sorting reads the leading digits of a UUID as a number, so 02ca… would come after 2c8…
+        $allUuids = array_all(array_keys($cleanConfig), fn (int|string $key): bool => Str::isUuid($key));
+        ksort($cleanConfig, $allUuids ? SORT_STRING : SORT_NATURAL);
 
         return $cleanConfig;
     }
@@ -251,7 +253,7 @@ class ProjectConfigHelper
                     }
                 }
 
-                if (! empty($cleanPackedArray)) {
+                if ($cleanPackedArray !== []) {
                     ksort($cleanPackedArray, SORT_NATURAL);
                     $value[ProjectConfig::ASSOC_KEY] = $cleanPackedArray;
                 } else {
@@ -523,7 +525,7 @@ class ProjectConfigHelper
                     if (self::splitConfigIntoComponentsInternal($configData, $splitConfig, $subpath)) {
                         $split = true;
                         // Store whatever's left in the same folder
-                        if (! empty($configData)) {
+                        if ($configData !== []) {
                             $splitConfig["$subpath/$key.yaml"] = $configData;
                         }
                         unset($config[$key]);
@@ -541,7 +543,7 @@ class ProjectConfigHelper
     /** @param array<string|int, mixed> $item */
     private static function isComponentArray(array $item): bool
     {
-        if (empty($item)) {
+        if ($item === []) {
             return false;
         }
 
@@ -743,7 +745,7 @@ class ProjectConfigHelper
 
         array_pop($segments);
 
-        if (empty($segments)) {
+        if ($segments === []) {
             return null;
         }
 

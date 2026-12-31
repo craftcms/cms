@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
+use Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector;
+use Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
@@ -14,12 +17,17 @@ use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php74\Rector\Property\RestoreDefaultNullToNullableTypePropertyRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrayAnyAllClosureParamTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayMapRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 use RectorLaravel\Rector\ArrayDimFetch\EnvVariableToEnvHelperRector;
 use RectorLaravel\Rector\Class_\AnonymousMigrationsRector;
@@ -32,8 +40,11 @@ use RectorLaravel\Set\LaravelSetList;
 return RectorConfig::configure()
     ->withParallel(maxNumberOfProcess: 4)
     ->withPaths([
+        __DIR__.'/database',
+        __DIR__.'/routes',
         __DIR__.'/src',
         __DIR__.'/tests',
+        __DIR__.'/workbench',
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -83,6 +94,33 @@ return RectorConfig::configure()
             // constant expressions allow closures but not arrow functions
             __DIR__.'/src/Gql/Attributes/Gql.php',
         ],
+        AddVoidReturnTypeWhereNoReturnRector::class => [
+            // the untyped compile() is the deprecation the test expects Craft to log
+            __DIR__.'/tests/Unit/Twig/Twig4DeprecationsTest.php',
+        ],
+        AddArrayAnyAllClosureParamTypeRector::class => [
+            // the items are only typed in a docblock, other types are passed too
+            __DIR__.'/src/Gql/GqlHelper.php',
+        ],
+        AddArrayFunctionClosureParamTypeRector::class => [
+            // the items are only typed in a docblock, other types are passed too
+            __DIR__.'/src/Condition/BaseElementSelectConditionRule.php',
+            __DIR__.'/src/Element/Elements.php',
+            __DIR__.'/src/Element/Jobs/PropagateElements.php',
+            __DIR__.'/src/Element/Jobs/ReplaceRelations.php',
+            __DIR__.'/src/Entry/Elements/Entry.php',
+            __DIR__.'/src/Http/ViewModels/ContentIndexViewModel.php',
+            __DIR__.'/src/Mcp/CapabilityRegistry.php',
+            __DIR__.'/src/Section/Data/Section.php',
+            __DIR__.'/tests/Feature/Entry/Elements/EntryValidationTest.php',
+            __DIR__.'/tests/Feature/Mcp/OAuthTest.php',
+        ],
+        AddClosureParamTypeForArrayMapRector::class => [
+            // the items are only typed in a docblock, other types are passed too
+            __DIR__.'/src/Condition/BaseElementSelectConditionRule.php',
+            __DIR__.'/src/Mcp/CapabilityRegistry.php',
+            __DIR__.'/src/Section/Data/Section.php',
+        ],
         // tests follow in a separate pull-request
         AddArrowFunctionReturnTypeRector::class => [__DIR__.'/tests'],
         NarrowObjectReturnTypeRector::class => [__DIR__.'/tests'],
@@ -113,6 +151,7 @@ return RectorConfig::configure()
         LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
     ])
     ->withRules([
+        CompactToVariablesRector::class,
         AddArrowFunctionReturnTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         ReturnTypeFromStrictNewArrayRector::class,
@@ -120,9 +159,16 @@ return RectorConfig::configure()
         AddClosureVoidReturnTypeWhereNoReturnRector::class,
         ClosureReturnTypeRector::class,
         AddArrowFunctionParamArrayWhereDimFetchRector::class,
+        AddVoidReturnTypeWhereNoReturnRector::class,
         SafeDeclareStrictTypesRector::class,
         ResponseHelperCallToJsonResponseRector::class,
         UseComponentPropertyWithinCommandsRector::class,
+        ArrayExplicitBoolCompareRector::class,
+        SimplifyEmptyCheckOnEmptyArrayRector::class,
+        AddArrayAnyAllClosureParamTypeRector::class,
+        AddArrayFunctionClosureParamTypeRector::class,
+        AddClosureParamTypeForArrayMapRector::class,
+        AddClosureParamTypeForArrayReduceRector::class,
     ])
     ->withPreparedSets(
         deadCode: true,

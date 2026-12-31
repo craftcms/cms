@@ -11,6 +11,7 @@ use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Typecast;
+use GraphQL\Type\Definition\InputObjectType;
 use Override;
 
 /**
@@ -29,6 +30,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     protected function getIds(string $elementType, array $criteriaList = []): array
     {
         $resolverClass = $this->elementResolverClass();
+        $criteriaType = $resolverClass !== null ? $this->criteriaType() : null;
         $idSets = [];
 
         foreach ($criteriaList as $criteria) {
@@ -39,6 +41,14 @@ abstract class RelationArgumentHandler extends ArgumentHandler
             // so relation arguments can't set raw SQL on it. The eager loader cleanses its criteria the same way.
             $criteria = ElementHelper::cleanseQueryCriteria($criteria);
 
+            // Only pass resolvers the arguments the relation's input type defines, as they might call a method for each
+            // criteria key
+            if ($criteriaType instanceof InputObjectType) {
+                $criteria = array_intersect_key($criteria, $criteriaType->getFields());
+            }
+
+            // Run the criteria through the resolver if there is one, so they only match what the schema can read.
+            // Otherwise configure the query, which only sets query params.
             if ($resolverClass !== null) {
                 $elementQuery = $resolverClass::prepareRootQuery($criteria);
 
@@ -62,6 +72,20 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         }
 
         return $idSets;
+    }
+
+    /**
+     * Returns the GraphQL input type that defines the criteria this argument accepts.
+     *
+     * If this returns a type, only the criteria it defines are passed to [[elementResolverClass()]]. Handlers that
+     * override [[elementResolverClass()]] should override this as well, as resolvers that don’t apply their arguments
+     * with [[ElementResolver::applyArguments()]] call a query method for each one.
+     *
+     * @since 6.0.0
+     */
+    protected function criteriaType(): ?InputObjectType
+    {
+        return null;
     }
 
     /**
@@ -112,7 +136,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
 
         $relatedTo = $this->prepareRelatedTo($argumentList['relatedTo'] ?? []);
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             $relatedTo = ['and'];
         }
 
@@ -154,7 +178,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     {
         // Convert numeric arrays to ['and', ['element' => [...]]]
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             return [];
         }
 

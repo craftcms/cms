@@ -23,17 +23,17 @@ class MailerHelperTest extends TestCase
     {
         $usage = LegacyUsageSpy::bind();
 
-        Event::on(MailerHelper::class, MailerHelper::EVENT_REGISTER_MAILER_TRANSPORTS, function (RegisterComponentTypesEvent $event) {
+        Event::on(MailerHelper::class, MailerHelper::EVENT_REGISTER_MAILER_TRANSPORTS, function (RegisterComponentTypesEvent $event): void {
             $event->types[] = \stdClass::class;
         });
 
         try {
             $types = MailerHelper::allMailerTransportTypes();
 
-            self::assertContains(Sendmail::class, $types);
-            self::assertContains(Smtp::class, $types);
-            self::assertNotContains(\stdClass::class, $types);
-            self::assertContains('MailerHelper::EVENT_REGISTER_MAILER_TRANSPORTS', $usage->keys);
+            $this->assertContains(Sendmail::class, $types);
+            $this->assertContains(Smtp::class, $types);
+            $this->assertNotContains(\stdClass::class, $types);
+            $this->assertContains('MailerHelper::EVENT_REGISTER_MAILER_TRANSPORTS', $usage->keys);
         } finally {
             Event::off(MailerHelper::class, MailerHelper::EVENT_REGISTER_MAILER_TRANSPORTS);
             LegacyUsageSpy::unbind();

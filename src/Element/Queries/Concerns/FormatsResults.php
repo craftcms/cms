@@ -208,19 +208,12 @@ trait FormatsResults
         $this->applyDefaultOrder($elementQuery);
 
         if ($elementQuery->inReverse) {
-            $orders = $elementQuery->query->orders;
-
-            $elementQuery->query->reorder();
-
-            foreach ($orders as $order) {
-                // If it's an expression we can't reverse it
-                if ($order['column'] instanceof Expression) {
-                    $elementQuery->query->orderBy($order['column']);
-
+            foreach ($elementQuery->query->orders as $index => $order) {
+                if (! isset($order['column']) || $order['column'] instanceof Expression) {
                     continue;
                 }
 
-                $elementQuery->query->orderBy($order['column'], $order['direction'] === 'asc' ? 'desc' : 'asc');
+                $elementQuery->query->orders[$index]['direction'] = $order['direction'] === 'asc' ? 'desc' : 'asc';
             }
         }
 
@@ -232,7 +225,7 @@ trait FormatsResults
     {
         $orders = $elementQuery->query->orders;
 
-        if (is_null($orders)) {
+        if ($orders === null) {
             return;
         }
 
@@ -304,7 +297,7 @@ trait FormatsResults
     {
         $orders = $query->orders;
 
-        if (is_null($orders)) {
+        if ($orders === null) {
             return;
         }
 

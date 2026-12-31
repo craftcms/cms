@@ -139,9 +139,6 @@ class Install extends Migration
         app(LaravelMigrations::class)->ensureTables();
     }
 
-    /**
-     * Creates the tables.
-     */
     public function createTables(?Logger $logger = null): void
     {
         $this->dropEmptyStarterTable(Table::USERS);

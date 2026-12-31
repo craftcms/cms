@@ -90,13 +90,13 @@ class UpdateCommand extends Command
             return self::FAILURE;
         }
 
-        if (! is_null($exitCode = $this->checkLicense())) {
+        if (($exitCode = $this->checkLicense()) !== null) {
             return $exitCode;
         }
 
         $requirements = $this->getRequirements($handles);
 
-        if (empty($requirements)) {
+        if ($requirements === []) {
             return self::SUCCESS;
         }
 
@@ -224,7 +224,7 @@ class UpdateCommand extends Command
         }
 
         if ($this->option('except')) {
-            $handles = array_filter($handles, fn ($handle): bool => ! in_array(Str::before($handle, ':'), $this->option('except')));
+            $handles = array_filter($handles, fn (string|int $handle): bool => ! in_array(Str::before($handle, ':'), $this->option('except')));
         }
 
         foreach ($handles as $handle) {

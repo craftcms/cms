@@ -2,6 +2,7 @@
 
 namespace craft\log;
 
+use craft\config\GeneralConfig;
 use craft\helpers\App;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Arr;
@@ -15,6 +16,7 @@ use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
 use Monolog\Processor\ProcessorInterface;
 use Monolog\Processor\PsrLogMessageProcessor;
+use Override;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use samdark\log\PsrTarget;
@@ -23,8 +25,6 @@ use yii\i18n\PhpMessageSource;
 use yii\web\HttpException;
 
 /**
- * Class MonologTarget
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @property-read string $contextMessage
  * @since 4.0.0
@@ -32,11 +32,13 @@ use yii\web\HttpException;
  */
 class MonologTarget extends PsrTarget
 {
+    #[Override]
     public $except = [
         PhpMessageSource::class . ':*',
         HttpException::class . ':404',
     ];
 
+    #[Override]
     public $maskVars = [
         '_SERVER.HTTP_AUTHORIZATION',
         '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',
@@ -162,7 +164,7 @@ class MonologTarget extends PsrTarget
         $levelMap = Collection::make((array) $this->getLevels());
         $monologLevel = Logger::toMonologLevel($level);
         $messages = Collection::make($messages)
-            ->filter(function ($message) use ($levelMap, $monologLevel) {
+            ->filter(function ($message) use ($levelMap, $monologLevel): bool {
                 $level = $message[1];
                 $psrLevel = is_int($level) ? $levelMap->get($level) : $level;
 
@@ -200,7 +202,7 @@ class MonologTarget extends PsrTarget
                 Env::parse(sprintf('@storage/logs/%s.log', $this->name)),
                 $this->maxFiles,
                 $this->level,
-                filePermission: \craft\config\GeneralConfig::current()->defaultFileMode,
+                filePermission: GeneralConfig::current()->defaultFileMode,
             ))->setFormatter($this->formatter));
         }
 
@@ -354,6 +356,6 @@ class MonologTarget extends PsrTarget
             throw new InvalidConfigException("The property “{$property}” may not be set after logger is initialized.");
         }
 
-        $this->$property = $value;
+        $this->{$property} = $value;
     }
 }

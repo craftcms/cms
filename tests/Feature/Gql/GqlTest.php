@@ -209,6 +209,21 @@ it('allows post-execution listeners to replace the result', function () {
     expect(app(Gql::class)->executeQuery($schema, '{ping}'))->toBe(['data' => 'different override']);
 });
 
+it('rejects cached introspection queries after introspection is disabled', function () {
+    Cms::config()->gql->enableCaching = true;
+    $gql = app(Gql::class);
+    $schema = $gql->getPublicSchema();
+    $query = '{ __schema { queryType { name } } }';
+
+    $result = $gql->executeQuery($schema, $query);
+    expect($result['data']['__schema']['queryType']['name'])->toBe('Query');
+
+    Cms::config()->gql->enableIntrospection = false;
+    $result = $gql->executeQuery($schema, $query);
+    expect($result)->not->toHaveKey('data')
+        ->and($result['errors'][0]['message'])->toContain('introspection is not allowed');
+});
+
 it('fills the cache when querying through the new service', function () {
     Cms::config()->gql->enableCaching = true;
 
@@ -268,6 +283,26 @@ it('does not create cache keys for mutations', function (string $query, ?string 
     'fragment-prefixed mutation' => ['fragment PingFields on Query { ping } mutation { bogus }', null],
     'named mutation after a query' => ['query Read { ping } mutation Write { bogus }', 'Write'],
 ]);
+
+it('does not cache results for session schemas', function () {
+    Cms::config()->gql->enableCaching = true;
+    $gql = app(Gql::class);
+    $schema = clone $gql->getPublicSchema();
+    $schema->session = true;
+    $executions = 0;
+    Event::listen(GqlValidationRulesResolving::class, function () use (&$executions) {
+        $executions++;
+    });
+
+    $gql->executeQuery($schema, '{ping}');
+    $gql->executeQuery($schema, '{ping}');
+    expect($executions)->toBe(2);
+
+    $schema->session = false;
+    $gql->executeQuery($schema, '{ping}');
+    $gql->executeQuery($schema, '{ping}');
+    expect($executions)->toBe(3);
+});
 
 it('flushes graphql registries and loaders', function () {
     UserInterface::getType();

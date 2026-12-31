@@ -70,7 +70,7 @@ class ElementRelationParamFilter
         if (
             isset($relatedToParam[0]) &&
             is_string($relatedToParam[0]) &&
-            in_array($relatedToParam[0], ['and', 'or'])
+            in_array($relatedToParam[0], ['and', 'or'], true)
         ) {
             $glue = array_shift($relatedToParam);
             if ($glue === 'and' && count($relatedToParam) < 2) {
@@ -104,7 +104,7 @@ class ElementRelationParamFilter
                 }
             }
 
-            if (! empty($orElements)) {
+            if ($orElements !== []) {
                 $relatedToParam[] = self::normalizeRelatedToCriteria($orElements, $siteId);
             }
         }
@@ -214,7 +214,7 @@ class ElementRelationParamFilter
     {
         $glue = array_shift($relatedToParam);
 
-        if (empty($relatedToParam)) {
+        if ($relatedToParam === []) {
             return false;
         }
 
@@ -222,15 +222,27 @@ class ElementRelationParamFilter
         $failed = false;
 
         $query->where(function (Builder $query) use ($relatedToParam, $glue, &$applied, &$failed): void {
+            $alternatives = [];
+
             foreach ($relatedToParam as $relCriteria) {
-                $query->where(function (Builder $query) use ($relCriteria, &$applied, &$failed): void {
-                    if ($this->subparse($query, $relCriteria)) {
-                        $applied = true;
-                    } else {
-                        $failed = true;
-                    }
-                }, boolean: $glue);
+                $condition = $query->forNestedWhere();
+                $subQueries = [];
+                if ($this->subparse($condition, $relCriteria, $subQueries)) {
+                    $applied = true;
+                } else {
+                    $failed = true;
+                }
+
+                if ($glue === 'and') {
+                    $this->applySubQueries($condition, $subQueries);
+                } else {
+                    array_push($alternatives, ...$subQueries);
+                }
+
+                $query->addNestedWhereQuery($condition, $glue);
             }
+
+            $this->applySubQueries($query, $alternatives);
         });
 
         if (! $applied || ($glue === 'and' && $failed)) {
@@ -244,10 +256,31 @@ class ElementRelationParamFilter
         return true;
     }
 
+    /** @param list<Builder> $subQueries */
+    private function applySubQueries(Builder $query, array $subQueries): void
+    {
+        // SQLite limits compound selects to 500 terms.
+        foreach (array_chunk($subQueries, 500) as $group) {
+            $ids = array_shift($group);
+            if ($group !== []) {
+                foreach ($group as $subQuery) {
+                    $ids->unionAll($subQuery);
+                }
+
+                // MySQL can use a semijoin when the union is in a derived table rather than directly in the IN clause.
+                $ids = DB::query()->fromSub($ids, 'related');
+            }
+
+            $query->orWhereIn('elements.id', $ids);
+        }
+    }
+
     /**
-     * Parses a part of a relatedTo element query param and returns the condition or `false` if there's an issue.
+     * Collects alternative ID queries in $subQueries and applies nested AND groups directly to $query.
+     *
+     * @param  list<Builder>  $subQueries
      */
-    private function subparse(Builder $query, mixed $relCriteria): bool
+    private function subparse(Builder $query, mixed $relCriteria, array &$subQueries): bool
     {
         // Get the element IDs, wherever they are
         $relElementIds = [];
@@ -291,27 +324,33 @@ class ElementRelationParamFilter
             break;
         }
 
-        if (empty($relElementIds)) {
+        if ($relElementIds === []) {
             return false;
         }
 
         // Going both ways?
         if ($elementParam === 'element') {
-            array_unshift($relElementIds, $glue);
+            $directions = [];
+            $source = $this->subparse($query, [
+                'sourceElement' => [$glue, ...$relElementIds],
+                'field' => $relCriteria['field'],
+                'sourceSite' => $relCriteria['sourceSite'],
+            ], $directions);
+            $target = $this->subparse($query, [
+                'targetElement' => ['or', ...$relSourceElementIds],
+                'field' => $relCriteria['field'],
+                'sourceSite' => $relCriteria['sourceSite'],
+            ], $directions);
 
-            return $this->applyNormalized($query, [
-                'or',
-                [
-                    'sourceElement' => $relElementIds,
-                    'field' => $relCriteria['field'],
-                    'sourceSite' => $relCriteria['sourceSite'],
-                ],
-                [
-                    'targetElement' => ['or', ...$relSourceElementIds],
-                    'field' => $relCriteria['field'],
-                    'sourceSite' => $relCriteria['sourceSite'],
-                ],
-            ]);
+            if (! $source && ! $target) {
+                $query->whereRaw('0 = 1');
+
+                return false;
+            }
+
+            array_push($subQueries, ...$directions);
+
+            return true;
         }
 
         // Figure out which direction we’re going
@@ -391,18 +430,18 @@ class ElementRelationParamFilter
                             }
                         }
 
-                        if (empty($nestedFieldIds) && empty($nestedReferenceFieldIds)) {
+                        if ($nestedFieldIds === [] && $nestedReferenceFieldIds === []) {
                             continue;
                         }
                     }
 
                     $nestedTables = [];
 
-                    if (! isset($fieldHandleParts[1]) || ! empty($nestedFieldIds)) {
+                    if (! isset($fieldHandleParts[1]) || $nestedFieldIds !== []) {
                         $nestedTables[] = [Table::RELATIONS, $nestedFieldIds];
                     }
 
-                    if (! empty($nestedReferenceFieldIds)) {
+                    if ($nestedReferenceFieldIds !== []) {
                         $nestedTables[] = [Table::FIELDREFERENCES, $nestedReferenceFieldIds];
                     }
 
@@ -431,7 +470,7 @@ class ElementRelationParamFilter
                                 });
                             }
 
-                            if (! empty($nestedTableFieldIds)) {
+                            if ($nestedTableFieldIds !== []) {
                                 $subQuery->whereIn("$sourcesAlias.fieldId", $nestedTableFieldIds);
                             }
                         } else {
@@ -456,12 +495,12 @@ class ElementRelationParamFilter
                                 });
                             }
 
-                            if (! empty($nestedTableFieldIds)) {
+                            if ($nestedTableFieldIds !== []) {
                                 $subQuery->whereIn("$nestedElementTargetsAlias.fieldId", $nestedTableFieldIds);
                             }
                         }
 
-                        $query->orWhereIn('elements.id', $subQuery);
+                        $subQueries[] = $subQuery;
                         $applied = true;
 
                         unset($subQuery);
@@ -479,11 +518,11 @@ class ElementRelationParamFilter
         // Matrix fields.) Field references are only checked for reference-tracking fields, or all fields (`*`).
         $tables = [];
 
-        if (empty($relCriteria['field']) || $allFields || ! empty($relationFieldIds)) {
+        if (empty($relCriteria['field']) || $allFields || $relationFieldIds !== []) {
             $tables[] = [Table::RELATIONS, $relationFieldIds];
         }
 
-        if ($allFields || ! empty($referenceFieldIds)) {
+        if ($allFields || $referenceFieldIds !== []) {
             $tables[] = [Table::FIELDREFERENCES, $referenceFieldIds];
         }
 
@@ -511,11 +550,11 @@ class ElementRelationParamFilter
                 });
             }
 
-            if (! empty($fieldIds)) {
+            if ($fieldIds !== []) {
                 $subQuery->whereIn("$relTableAlias.fieldId", $fieldIds);
             }
 
-            $query->orWhereIn('elements.id', $subQuery);
+            $subQueries[] = $subQuery;
             $applied = true;
         }
 

@@ -36,35 +36,35 @@ class TestLegacyJob implements JobInterface
     }
 }
 
-it('implements ShouldQueue interface', function() {
+it('implements ShouldQueue interface', function(): void {
     $legacyJob = new TestLegacyJob('Test description');
     $wrapper = new LegacyJobWrapper($legacyJob);
 
     expect($wrapper)->toBeInstanceOf(ShouldQueue::class);
 });
 
-it('implements DescribableJob interface', function() {
+it('implements DescribableJob interface', function(): void {
     $legacyJob = new TestLegacyJob('Test description');
     $wrapper = new LegacyJobWrapper($legacyJob);
 
     expect($wrapper)->toBeInstanceOf(DescribableJob::class);
 });
 
-it('wraps a legacy job', function() {
+it('wraps a legacy job', function(): void {
     $legacyJob = new TestLegacyJob('Test description');
     $wrapper = new LegacyJobWrapper($legacyJob);
 
     expect($wrapper->getLegacyJob())->toBe($legacyJob);
 });
 
-it('uses TTR from legacy job as timeout', function() {
+it('uses TTR from legacy job as timeout', function(): void {
     $legacyJob = new TestLegacyJob();
     $wrapper = new LegacyJobWrapper($legacyJob);
 
     expect($wrapper->timeout)->toBe(600);
 });
 
-it('defaults to 300 second timeout when legacy job has no getTtr', function() {
+it('defaults to 300 second timeout when legacy job has no getTtr', function(): void {
     $legacyJob = new class() implements JobInterface {
         public function execute($queue): void
         {
@@ -81,21 +81,21 @@ it('defaults to 300 second timeout when legacy job has no getTtr', function() {
     expect($wrapper->timeout)->toBe(300);
 });
 
-it('returns description from legacy job', function() {
+it('returns description from legacy job', function(): void {
     $legacyJob = new TestLegacyJob('My custom description');
     $wrapper = new LegacyJobWrapper($legacyJob);
 
     expect($wrapper->getDescription())->toBe('My custom description');
 });
 
-it('returns class name when legacy job has no description', function() {
+it('returns class name when legacy job has no description', function(): void {
     $legacyJob = new TestLegacyJob();
     $wrapper = new LegacyJobWrapper($legacyJob);
 
     expect($wrapper->getDescription())->toBe(TestLegacyJob::class);
 });
 
-it('can be dispatched to the queue', function() {
+it('can be dispatched to the queue', function(): void {
     QueueFacade::fake();
 
     $legacyJob = new TestLegacyJob('Test job');
@@ -106,7 +106,7 @@ it('can be dispatched to the queue', function() {
     QueueFacade::assertPushed(LegacyJobWrapper::class);
 });
 
-it('executes the legacy job via LegacyQueueAdapter', function() {
+it('executes the legacy job via LegacyQueueAdapter', function(): void {
     $legacyJob = new class() implements JobInterface {
         public bool $executed = false;
 

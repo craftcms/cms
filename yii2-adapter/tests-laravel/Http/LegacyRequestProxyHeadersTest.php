@@ -19,11 +19,11 @@ function legacyRequestFromProxy(): LegacyRequest
     return new LegacyRequest(['ipHeaders' => ['Client-IP', 'X-Forwarded-For']]);
 }
 
-afterEach(function() {
+afterEach(function(): void {
     Request::setTrustedProxies([], -1);
 });
 
-it('ignores proxy headers from clients that are not trusted proxies', function() {
+it('ignores proxy headers from clients that are not trusted proxies', function(): void {
     $request = legacyRequestFromProxy();
 
     expect($request->getHostInfo())->toBe('http://localhost')
@@ -35,7 +35,7 @@ it('ignores proxy headers from clients that are not trusted proxies', function()
         ->and($request->getHeaders()->get('Host'))->toBe('localhost');
 });
 
-it('ignores host and port headers from untrusted clients when secureHeaders is narrowed', function() {
+it('ignores host and port headers from untrusted clients when secureHeaders is narrowed', function(): void {
     app()->instance('request', Request::create('http://localhost/page', server: [
         'REMOTE_ADDR' => '10.0.0.1',
         'HTTP_X_FORWARDED_HOST' => 'forwarded.test',
@@ -52,7 +52,7 @@ it('ignores host and port headers from untrusted clients when secureHeaders is n
         ->and($request->getHeaders()->has('X-Forwarded-Port'))->toBeFalse();
 });
 
-it('accepts proxy headers from trusted proxies', function() {
+it('accepts proxy headers from trusted proxies', function(): void {
     Request::setTrustedProxies(['10.0.0.1'], Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PROTO);
 
     $request = legacyRequestFromProxy();

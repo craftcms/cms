@@ -12,16 +12,19 @@ use CraftCms\Yii2Adapter\DeprecatedConcepts;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 class DropTagsSupportCommand extends Command
 {
     use ConfirmableTrait;
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:drop-tags-support
         {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
+    #[Override]
     protected $description = 'Drops support for tags';
 
     public function handle(Migrator $migrator): int
@@ -42,14 +45,14 @@ class DropTagsSupportCommand extends Command
 
         $this->components->task(
             "Dropping <fg=cyan>$tagsTable</> table",
-            function() use ($tagsTable) {
+            function() use ($tagsTable): void {
                 Schema::dropIfExists($tagsTable);
             },
         );
 
         $this->components->task(
             "Dropping <fg=cyan>$tagGroupsTable</> table",
-            function() use ($tagGroupsTable) {
+            function() use ($tagGroupsTable): void {
                 Schema::dropIfExists($tagGroupsTable);
             },
         );
@@ -61,6 +64,6 @@ class DropTagsSupportCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn() => !Cms::config()->allowAdminChanges;
+        return fn(): bool => !Cms::config()->allowAdminChanges;
     }
 }

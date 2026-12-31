@@ -50,7 +50,7 @@ class UpdateSearchIndex extends Job
             ->provisionalDrafts(null)
             ->id($this->elementId)
             ->siteId($this->siteId)
-            ->status(null);
+            ->status([$this->elementType::STATUS_ENABLED, $this->elementType::STATUS_DISABLED, $this->elementType::STATUS_ARCHIVED]);
 
         $total = $query->count();
         $processed = 0;

@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Gql\Types;
 use CraftCms\Cms\Gql\Contracts\SingularTypeInterface;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\GqlEntityRegistry;
+use CraftCms\Cms\Support\Typecast;
 use GraphQL\Language\AST\FloatValueNode;
 use GraphQL\Language\AST\IntValueNode;
 use GraphQL\Language\AST\NullValueNode;
@@ -25,7 +26,7 @@ class Number extends ScalarType implements SingularTypeInterface
     #[Override]
     public ?string $description = 'The `Number` scalar type represents a number that can be a float, an integer or a null value.';
 
-    public static function getType(): Number
+    public static function getType(): self
     {
         return GqlEntityRegistry::getOrCreate(static::getName(), fn (): self => new self);
     }
@@ -41,16 +42,12 @@ class Number extends ScalarType implements SingularTypeInterface
             return empty($value) ? null : $value;
         }
 
-        return match (true) {
-            (int) $value == $value => (int) $value,
-            (float) $value == $value => (float) $value,
-            default => $value,
-        };
+        return Typecast::toIntOrFloat($value);
     }
 
     public function parseValue($value)
     {
-        if (! is_int($value) && ! is_float($value) && ! is_null($value)) {
+        if (! is_int($value) && ! is_float($value) && $value !== null) {
             throw new GqlException('Number must be either a float, an integer, or null.');
         }
 

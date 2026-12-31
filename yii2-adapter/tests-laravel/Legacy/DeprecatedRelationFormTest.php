@@ -42,7 +42,7 @@ it('keeps persisted Category and Tag fields usable through legacy HTML islands',
     string $serviceClass,
     Closure $configureService,
     string $bootMarker,
-) {
+): void {
     $originalService = Craft::$app->get($service);
     Craft::$app->set($service, Mockery::mock($serviceClass, $configureService));
 

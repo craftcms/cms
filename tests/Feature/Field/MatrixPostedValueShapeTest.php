@@ -82,6 +82,12 @@ function matrixShapeFixture(array $settings = []): array
     return [$entry, $blockType];
 }
 
+test('a Matrix entry keeps its title when nested fields are malformed', function () {
+    [$entry, $type] = matrixShapeFixture();
+    $entry->setFieldValueFromRequest('shapeMatrix', ['new1' => ['type' => $type->handle, 'title' => 'Block', 'fields' => 'x']]);
+    expect($entry->getFieldValue('shapeMatrix')->one()->title)->toBe('Block');
+});
+
 /** @param array<string, mixed> $value */
 function saveMatrixShape(EntryElement $entry, array $value): void
 {

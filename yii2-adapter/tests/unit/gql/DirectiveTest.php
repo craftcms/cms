@@ -9,6 +9,7 @@
 namespace crafttests\unit\gql;
 
 use ArrayObject;
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\gql\base\Directive;
 use craft\gql\directives\FormatDateTime;
@@ -48,11 +49,11 @@ class DirectiveTest extends TestCase
     /**
      * Test directives
      *
-     * @dataProvider directiveDataProvider
      * @param mixed $in input
      * @param array $directives an array of directive data as expected by GQL
      * @param string $result expected result
      */
+    #[DataProvider('directiveDataProvider')]
     public function testDirectivesBeingApplied(mixed $in, mixed $directiveClass, array $directives, string $result): void
     {
         $this->_registerDirective($directiveClass);
@@ -70,7 +71,7 @@ class DirectiveTest extends TestCase
             'schema' => new Schema([]),
         ]);
 
-        self::assertEquals($result, $type->resolveWithDirectives($element, [], null, $resolveInfo));
+        $this->assertEquals($result, $type->resolveWithDirectives($element, [], null, $resolveInfo));
     }
 
     /**
@@ -95,7 +96,7 @@ class DirectiveTest extends TestCase
             'schema' => new Schema([]),
         ]);
 
-        self::assertEquals($asset->getFilename(), $type->resolveWithDirectives($asset, [], null, $resolveInfo));
+        $this->assertEquals($asset->getFilename(), $type->resolveWithDirectives($asset, [], null, $resolveInfo));
     }
 
     public static function directiveDataProvider(): array
@@ -205,7 +206,7 @@ class DirectiveTest extends TestCase
      *
      * @phpstan-param class-string<Directive> $className
      */
-    private function _registerDirective(string $className)
+    private function _registerDirective(string $className): void
     {
         // Make sure the mock directive is available in the entity registry
         $directiveName = $className::name();

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Resolvers\Elements;
 
-use BadMethodCallException;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -36,7 +35,7 @@ class User extends ElementResolver
         } else {
             // If not, get the prepared element query
             /** @var UserQuery $query */
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -44,7 +43,8 @@ class User extends ElementResolver
             return $query;
         }
 
-        if (! GqlHelper::canQueryAllUsers()) {
+        $canQuerySoloUser = Edition::get() === Edition::Solo && GqlHelper::canSchema('usergroups.solo');
+        if (! $canQuerySoloUser && ! GqlHelper::canQueryAllUsers()) {
             if ($groups = Arr::pull($arguments, 'group')) {
                 $query->group($groups);
             }
@@ -57,7 +57,7 @@ class User extends ElementResolver
 
             if (Edition::get() < Edition::Pro) {
                 $availableGroupUids = UserGroups::getAllGroups()->pluck('uid')->all();
-                $pairs['usergroups'] = array_filter($pairs['usergroups'] ?? [], fn ($uid): bool => in_array($uid, $availableGroupUids));
+                $pairs['usergroups'] = array_filter($pairs['usergroups'] ?? [], fn (string $uid): bool => in_array($uid, $availableGroupUids));
             }
 
             $allowedGroupIds = array_filter(array_map(fn (string $uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null, $pairs['usergroups'] ?? []));
@@ -65,15 +65,7 @@ class User extends ElementResolver
             $query->groupId = $query->groupId ? array_intersect($allowedGroupIds, (array) $query->groupId) : $allowedGroupIds;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (BadMethodCallException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
-            }
-        }
+        static::applyArguments($query, $arguments);
 
         if (! GqlHelper::canQueryUsers()) {
             return ElementCollection::empty();

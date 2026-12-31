@@ -32,7 +32,7 @@ class TypeRegistryCompatibility
             return;
         }
 
-        $registry->defer(static function() use ($registry, $component, $eventName, $attribute, $eventClass) {
+        $registry->defer(static function() use ($registry, $component, $eventName, $attribute, $eventClass): void {
             $types = $registry->types();
             $event = new $eventClass([$attribute => $types->all()]);
             $component->trigger($eventName, $event);
