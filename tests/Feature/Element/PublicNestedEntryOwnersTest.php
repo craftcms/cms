@@ -235,7 +235,12 @@ it('lets schemas tied to a user return nested entries within entries the user ca
     $inOwn = $nestedIn($ownOnlySection, $user);
     $inPeerInOwnOnly = $nestedIn($ownOnlySection, $peer);
     $inHidden = $nestedIn($hiddenSection, $peer);
-    $ids = [$inPeer, $inOwn, $inPeerInOwnOnly, $inHidden];
+    // Nested entries within those nested entries follow the same outermost owners
+    $doublyNested = fn (int $id): int => publicNestedEntry(EntryElement::find()->id($id)->status(null)->one());
+    $doublyInPeer = $doublyNested($inPeer);
+    $doublyInPeerInOwnOnly = $doublyNested($inPeerInOwnOnly);
+    $doublyInHidden = $doublyNested($inHidden);
+    $ids = [$inPeer, $inOwn, $inPeerInOwnOnly, $inHidden, $doublyInPeer, $doublyInPeerInOwnOnly, $doublyInHidden];
 
     actingAs(UserModel::findOrFail($user->id));
     $gql = app(Gql::class);
@@ -253,7 +258,7 @@ it('lets schemas tied to a user return nested entries within entries the user ca
     $rootIds = array_map(intval(...), array_column($result['data']['entries'], 'id'));
     sort($rootIds);
 
-    $expected = [$inPeer, $inOwn];
+    $expected = [$inPeer, $inOwn, $doublyInPeer];
     sort($expected);
     expect($fieldIds)->toBe($expected)
         ->and($rootIds)->toBe($expected);
