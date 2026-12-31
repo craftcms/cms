@@ -191,6 +191,22 @@ class AuthenticatedSchemaTest extends TestCase
         self::assertSame($expected, $titles);
     }
 
+    public function testArchivedEntriesTheUserCanViewCanBeQueried(): void
+    {
+        Craft::$app->getUserPermissions()->saveUserPermissions($this->user->id, [
+            'accessCp',
+            'editSite:' . Craft::$app->getSites()->getPrimarySite()->uid,
+            'viewEntries:' . self::OWN_ONLY_SECTION,
+        ]);
+        $this->user = Craft::$app->getUsers()->getUserById($this->user->id);
+        Craft::$app->getUser()->setIdentity($this->user);
+        $this->ownEntry->archived = true;
+        Craft::$app->getElements()->saveElement($this->ownEntry, false);
+
+        $result = $this->execute(Craft::$app->getGql()->getSchemaForUser($this->user), "{ entries(id: {$this->ownEntry->id}, archived: true) { title } }");
+        self::assertSame([['title' => 'Mine']], $result['data']['entries']);
+    }
+
     public function testParseRefsOnlyResolvesElementsTheUserCanView(): void
     {
         $elements = Craft::$app->getElements();

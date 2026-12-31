@@ -129,7 +129,8 @@ class Entry extends ElementResolver
                     ->sectionId($sectionIds)
                     ->editable()
                     ->site('*')
-                    ->status(null)
+                    // Any status, including archived, which `status(null)` leaves out
+                    ->status([EntryElement::STATUS_ENABLED, EntryElement::STATUS_DISABLED, EntryElement::STATUS_ARCHIVED])
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->revisions(null)
