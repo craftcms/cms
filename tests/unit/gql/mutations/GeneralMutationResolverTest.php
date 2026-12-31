@@ -17,11 +17,13 @@ use craft\elements\Entry;
 use craft\elements\Tag;
 use craft\elements\User;
 use craft\fields\Matrix;
+use craft\fields\Number;
 use craft\gql\base\ElementMutationResolver;
 use craft\gql\base\Mutation;
 use craft\gql\base\MutationResolver;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\resolvers\mutations\Entry as EntryMutationResolver;
+use craft\gql\types\input\NumberData as NumberDataInput;
 use craft\helpers\StringHelper;
 use craft\models\GqlSchema;
 use craft\models\Section;
@@ -429,6 +431,42 @@ class GeneralMutationResolverTest extends TestCase
 
         // Ensure scenario changed for enabled elements with the default scenario
         self::assertNotSame($scenario, $entry->getScenario());
+    }
+
+    public function testClearingInputObjectFieldsWithNull(): void
+    {
+        $values = [];
+        $entry = $this->make(Entry::class, [
+            'setFieldValueFromRequest' => function ($name, $value) use (&$values): void {
+                $values[$name] = $value;
+            },
+        ]);
+        $query = $this->make(EntryQuery::class, [
+            'one' => $entry,
+        ]);
+
+        Craft::$app->set('elements', $this->make(Elements::class, [
+            'saveElement' => true,
+            'createElementQuery' => $query,
+        ]));
+
+        $mutationResolver = $this->make(EntryMutationResolver::class, [
+            'getEntryElement' => $entry,
+            'saveElement' => fn ($entry) => $entry,
+            'performStructureOperations' => true,
+            'argumentTypeDefsByName' => [
+                'distance' => NumberDataInput::getType(),
+            ],
+            'identifyEntry' => $query,
+        ]);
+
+        $field = new Number(['handle' => 'distance', 'showUnit' => true]);
+        $this->invokeStaticMethod(Mutation::class, 'prepareResolver', [$mutationResolver, [$field]]);
+
+        $mutationResolver->saveEntry(null, ['distance' => null], null, $this->make(ResolveInfo::class));
+
+        self::assertArrayHasKey('distance', $values);
+        self::assertNull($values['distance']);
     }
 
     public function testNestedNormalizers(): void

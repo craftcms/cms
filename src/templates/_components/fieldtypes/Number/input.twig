@@ -1,9 +1,13 @@
 {% from '_includes/forms' import text %}
+{% import '_includes/forms' as forms %}
 
 {%- set id = id ?? field.getInputId() %}
 {%- set descriptionId = descriptionId ?? "#{id}-desc" %}
 {%- set prefix = field.prefix ?? false %}
-{%- set suffix = field.suffix ?? false %}
+{%- set units = units ?? [] %}
+{%- set unit = unit ?? null %}
+{#- A single unit is shown as the input’s suffix, and several as a select beside it #}
+{%- set suffix = units|length == 1 ? units[0].label : (units|length ? false : (field.suffix ?? false)) %}
 {%- set hasPrefix = prefix is not same as(false) %}
 {%- set hasSuffix = suffix is not same as(false) %}
 {%- set currencyLabel = currencyLabel ?? false %}
@@ -33,7 +37,7 @@
         {% set config = {
             type: field.step ? 'number' : 'text',
             id: id,
-            name: formatNumber ? "#{field.handle}[value]" : field.handle,
+            name: formatNumber or units|length ? "#{field.handle}[value]" : field.handle,
             value: value,
             inputmode: field.decimals ? 'decimal' : 'numeric',
             step: field.step,
@@ -58,7 +62,19 @@
     </div>
     {% if hasSuffix %}
         <div aria-hidden="true">
-            {{ suffix|t('site')|md(inlineOnly=true,encode=true)|raw }}
+            {{ units|length ? suffix : suffix|t('site')|md(inlineOnly=true,encode=true)|raw }}
         </div>
+    {% endif %}
+    {% if units|length == 1 %}
+        {{ hiddenInput("#{field.handle}[unit]", unit) }}
+    {% elseif units|length %}
+        {{ forms.select({
+            name: "#{field.handle}[unit]",
+            options: units,
+            value: unit,
+            inputAttributes: {
+                aria: {label: field.name ? '{label} unit'|t('app', {label: field.getUiLabel()}) : 'Unit'|t('app')},
+            },
+        }) }}
     {% endif %}
 </div>

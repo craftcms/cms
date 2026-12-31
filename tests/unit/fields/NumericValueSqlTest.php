@@ -13,6 +13,8 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\FieldInterface;
+use craft\db\Query;
+use craft\db\Table;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
@@ -20,6 +22,7 @@ use craft\fields\Money;
 use craft\fields\Number;
 use craft\fields\PlainText;
 use craft\fields\Range;
+use craft\helpers\Json;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
@@ -85,6 +88,59 @@ class NumericValueSqlTest extends TestCase
 
         $valueSql = $this->entryType->getFieldLayout()->getFieldByHandle('numericValue')->getValueSql();
         self::assertSame([$ids[1], $ids[3], $ids[2], $ids[0]], $query()->orderBy(new Expression($valueSql))->ids());
+    }
+
+    public function testValuesSavedBeforeAndAfterShowingAUnitCompareAndSort(): void
+    {
+        $field = new Number(['decimals' => 3, 'min' => null]);
+        $ids = $this->_saveEntries($field, [10.5, -2.25]);
+
+        foreach ([4.75, 2.125] as $value) {
+            $entry = new Entry([
+                'sectionId' => $this->section->id,
+                'typeId' => $this->entryType->id,
+                'title' => (string)$value,
+            ]);
+            /** @var Number $layoutField */
+            $layoutField = $entry->getFieldLayout()->getFieldByHandle('numericValue');
+            $layoutField->showUnit = true;
+            $layoutField->units = ['mile'];
+            $entry->setFieldValue('numericValue', ['value' => $value, 'unit' => 'mile']);
+            if (!Craft::$app->getElements()->saveElement($entry)) {
+                throw new RuntimeException('Could not save the entry: ' . implode(', ', $entry->getFirstErrors()));
+            }
+            $ids[] = $entry->id;
+        }
+
+        $layoutElement = $layoutField->layoutElement;
+        $content = (new Query())
+            ->select('content')
+            ->from(Table::ELEMENTS_SITES)
+            ->where(['elementId' => $ids[2]])
+            ->scalar();
+        self::assertEquals(['value' => 4.75, 'unit' => 'mile'], Json::decode($content)[$layoutElement->uid]);
+
+        $query = function (?string $value = null) use ($ids): EntryQuery {
+            $query = Entry::find()->id($ids)->orderBy('elements.id');
+            Craft::configure($query, ['numericValue' => $value]);
+            return $query;
+        };
+
+        self::assertSame([$ids[0], $ids[2]], $query('>= 4')->ids());
+        self::assertSame([$ids[1], $ids[3]], $query('< 4')->ids());
+        self::assertSame([$ids[2]], $query('4.75')->ids());
+        self::assertSame([$ids[1], $ids[3], $ids[2], $ids[0]], $query()->orderBy(new Expression($layoutField->getValueSql()))->ids());
+        // Range fields, which Number fields can be converted to, read both shapes too
+        $range = new Range(['min' => -10, 'max' => 20]);
+        $range->layoutElement = $layoutField->layoutElement;
+        self::assertSame([$ids[1], $ids[3], $ids[2], $ids[0]], $query()->orderBy(new Expression($range->getValueSql()))->ids());
+        // So do Money fields
+        $money = new Money(['currency' => 'USD']);
+        $money->layoutElement = $layoutField->layoutElement;
+        self::assertSame([$ids[1], $ids[3], $ids[2], $ids[0]], $query()->orderBy(new Expression($money->getValueSql()))->ids());
+
+        // The unit is a string, even on PostgreSQL, which casts the value to a number
+        self::assertSame([$ids[2], $ids[3]], $query()->andWhere(new Expression(sprintf("%s = 'mile'", $layoutField->getValueSql('unit'))))->ids());
     }
 
     #[DataProvider('incompatibleValues')]

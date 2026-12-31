@@ -20,6 +20,11 @@ use craft\test\TestCase;
  */
 class RangeTest extends TestCase
 {
+    public function testValuesSavedByNumberFieldsThatShowedAUnitKeepTheirNumber(): void
+    {
+        self::assertSame(42, (new Range())->normalizeValue(['value' => 42, 'unit' => 'meter'], null));
+    }
+
     public function testPreviewHtmlShowsSuffixAsText(): void
     {
         $field = new Range(['suffix' => '<i>s</i>']);

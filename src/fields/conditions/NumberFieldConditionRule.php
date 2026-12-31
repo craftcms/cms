@@ -3,6 +3,7 @@
 namespace craft\fields\conditions;
 
 use craft\base\conditions\BaseNumberConditionRule;
+use craft\fields\data\NumberData;
 use Money\Money;
 
 /**
@@ -24,6 +25,8 @@ class NumberFieldConditionRule extends BaseNumberConditionRule implements FieldC
     {
         if ($value instanceof Money) {
             $value = (float)$value->getAmount();
+        } elseif ($value instanceof NumberData) {
+            $value = $value->value;
         }
 
         /** @var int|float|null $value */

@@ -89,7 +89,9 @@
     disabled: readOnly,
 }) }}
 
+{# The unit takes the suffix’s place #}
 {{ forms.textField({
+    fieldClass: ['number-suffix-field', field.showUnit ? 'hidden']|filter,
     label: "Suffix Text"|t('app'),
     instructions: "Text that should be shown after the input."|t('app'),
     id: 'suffix',
@@ -317,3 +319,61 @@
     data: {'error-key': 'previewFormat'},
     disabled: readOnly,
 }, previewFormatInput) }}
+
+{{ forms.lightswitchField({
+    label: 'Show Unit'|t('app'),
+    instructions: 'Whether authors should choose a unit along with the number.'|t('app'),
+    id: 'show-unit',
+    name: 'showUnit',
+    on: field.showUnit,
+    toggle: 'number-unit-settings',
+    reverseToggle: '.number-suffix-field',
+    disabled: readOnly,
+}) }}
+
+<div id="number-unit-settings"{% if not field.showUnit %} class="hidden"{% endif %}>
+    {{ forms.selectField({
+        label: 'Unit Type'|t('app'),
+        id: 'unit-type',
+        name: 'unitType',
+        options: unitTypes|map(type => {label: type.label, value: type.value}),
+        value: field.unitType,
+        toggle: true,
+        targetPrefix: 'unit-type-',
+        errors: field.getErrors('unitType'),
+        disabled: readOnly,
+    }) }}
+
+    {# Each unit type has its own setting, so switching types doesn’t carry the selection over #}
+    {% for type in unitTypes %}
+        <div id="unit-type-{{ type.value }}"{% if type.value != field.unitType %} class="hidden"{% endif %}>
+            {{ forms.checkboxSelectField({
+                label: 'Units'|t('app'),
+                instructions: 'Which units should authors be able to choose from? The first one is selected by default.'|t('app'),
+                id: "units-#{type.value}",
+                name: "units[#{type.value}]",
+                options: type.units,
+                values: type.values,
+                sortable: true,
+                required: true,
+                errors: type.value == field.unitType ? field.getErrors('units') : [],
+                data: {'error-key': 'units'},
+                disabled: readOnly,
+            }) }}
+        </div>
+    {% endfor %}
+
+    {% if showGqlMode %}
+        {{ forms.selectField({
+            label: 'GraphQL Mode'|t('app'),
+            id: 'graphql-mode',
+            name: 'graphqlMode',
+            options: [
+                {label: 'Full data'|t('app'), value: 'full'},
+                {label: 'Number only'|t('app'), value: 'number'},
+            ],
+            value: field.fullGraphqlData ? 'full' : 'number',
+            disabled: readOnly,
+        }) }}
+    {% endif %}
+</div>
