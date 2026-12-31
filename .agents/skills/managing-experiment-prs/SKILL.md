@@ -43,6 +43,8 @@ Once they agree:
 
 Feedback links must be public too. A link to a cms-internal PR shows a 404 to everyone outside the team.
 
+The experiment can be prepared before the feature moves, while its owner decides, as long as nothing is pushed. Build the experiment branch from the local feature branch, but write the public names, `feature/<name>` and `origin/feature/<name>`, in links and merge commit messages, so nothing needs rewriting once the branch is public. Leave out the "Share feedback" link until the public feature PR exists.
+
 The person who opens the experiment PR owns the experiment, including its updates, graduation or cancellation. The feature PR's author owns the feature branch; ask before pushing to it.
 
 GitHub deletes a PR's branch when it merges, so `experiment/<handle>` only exists while an experiment PR is open. Always start it fresh from `origin/6.x-canary-src`, as the steps below do, and refer to the feature branch as `origin/feature/<name>`.
@@ -63,6 +65,8 @@ These apply to the feature branch, because its code and migrations run on Canary
 1. Open the feature PR from `feature/<name>` (or the branch it already has) against its release branch, as usual.
 2. Pick a camelCase handle, such as `entryWorkflows`. It names the experiment's migration track, `experiment:<handle>`.
 3. Decide where feedback goes, such as the feature PR or a discussion in craftcms/cms. That URL, and the feature's docs once they exist, become the experiment's `links`. Until the docs are published, link the page on the feature branch, such as `https://github.com/craftcms/cms/blob/feature/<name>/docs/<page>.md`. That link breaks when the feature PR merges and GitHub deletes its branch, until the experiment graduates.
+
+   Readers see that page as GitHub renders it, so make it read well there: use GitHub's heading slugs for anchors, avoid VuePress components such as `<Journey>`, and don't link to generated reference pages, such as `reference/config/general.md#<setting>`, whose content comes from includes GitHub doesn't render. Describe the setting on the page itself instead.
 4. Create the experiment branch from the feature branch and merge `6.x-canary-src` into it:
    ```sh
    git fetch origin
@@ -71,12 +75,15 @@ These apply to the feature branch, because its code and migrations run on Canary
    ```
 5. Add the wiring commit, "Make <feature> an experiment":
    - Move each of the feature's migrations, unchanged and with the same filename, from `src/Database/Migrations/` to `src/Experiment/Migrations/<Name>/` with `git mv`. Keeping the name and contents lets git follow the move in later merges, and leaves the files identical to the release branch's once the experiment graduates. It doesn't stop sites from running them again: graduation runs them on Craft's track, which is why they must check before every change.
-   - Remove everything the feature's migrations add from `src/Database/Migrations/Install.php`: its tables, its columns on core tables, and every index and foreign key on either, so fresh installs only get them by installing the experiment.
-   - Register the experiment in `src/Experiment/ExperimentsServiceProvider.php`, with its name, a description of what to try, `migrationsPath`, and `links` keyed by their labels, such as `'Share feedback'` and `'Documentation'`. If uninstalling could break work in progress, such as queued jobs that write to the feature's tables, add an `uninstallBlocker` that returns why it can't be uninstalled yet. Add each experiment's `register()` call as its own block at the end of `boot()`, so experiments merging at the same time conflict as little as possible.
+   - Remove everything the feature's migrations add from `src/Database/Migrations/Install.php`: its tables, its columns on core tables, and every index and foreign key on either, so fresh installs only get them by installing the experiment. PHPStan reads the schema from the install path, so a model property backed by a removed core column, such as `EntryType::$schema`, then needs a `@property` docblock on the model, as `ImportPlan` has.
+   - Register the experiment in `src/Experiment/ExperimentsServiceProvider.php`, with its name, a description of what to try, `migrationsPath` (left out when the feature has no migrations, so the runtime gates below are all it needs), and `links` keyed by their labels, such as `'Share feedback'` and `'Documentation'`. If uninstalling could break work in progress, such as queued jobs that write to the feature's tables, add an `uninstallBlocker` that returns why it can't be uninstalled yet. Add each experiment's `register()` call as its own block at the end of `boot()`, so experiments merging at the same time conflict as little as possible.
    - Gate where the feature starts, not every line, so the wiring stays small and survives merges. Admins pass every permission check, so permissions alone don't gate anything:
      - Routes: add `RequireExperiment::class.':<handle>'` to each route's existing `middleware()` call rather than wrapping them in a new group, which would re-indent them and conflict with every later merge.
      - Console commands: `use RequiresExperiment;` with an `experiment()` method returning the handle. It fails before the command prompts for anything.
      - Nav items, permissions, field types, element actions, event handlers, and anything else that reads the feature's tables, such as garbage collection: `app(Experiments::class)->isInstalled('<handle>')`.
+     - MCP tools: Craft finds them by scanning a directory, so there's no registration to wrap. Hide them with a `DiscoveringCapability` listener in `ExperimentsServiceProvider` while the experiment isn't installed.
+     - GraphQL: leave the feature's queries out of `getQueries()` and its schema permissions out of `Gql.php` with the same check, and hide fields it adds to existing types with a `GqlTypeFieldsResolving` listener.
+     - Config settings: when the feature is also off until a setting turns it on, such as `markdownResponses->enabled`, installing the experiment doesn't turn it on. Put the experiment check beside the config check, and name the setting in the experiment's description, so admins know to set it.
 6. Run `vendor/bin/pest tests/Feature/Experiment/ExperimentsTest.php`, which runs `assertExperimentRoundTrips()` on every registered experiment, then the feature's tests. The test database installs every registered experiment, so they run as they do for an admin who installed it. Then check by hand that uninstalling it (`php vendor/bin/testbench craft:experiment:uninstall <handle> --force`) 404s the routes and hides the rest.
 7. Open the experiment PR into `6.x-canary-src`, titled `[6.x-canary-src] <feature> experiment`, following the `pr` skill apart from release notes. Link the feature PR and where feedback goes, and say what to try.
 8. Merge it with a merge commit, never squashed. The feature commits then stay ancestors of `6.x-canary-src`, so the feature PR's merge syncs in cleanly later. The push starts a Canary build; check that it publishes with `gh run list -w canary-release.yml`.
@@ -97,6 +104,8 @@ Check every merge for:
 - **The feature's schema in `Install.php`.** When the feature branch adds or changes its tables, its core columns, or their indexes or foreign keys in `src/Database/Migrations/Install.php`, those changes merge back in, and fresh installs would get them without installing the experiment. Remove them again in the merge commit, so the experiment's migrations stay the only place they're created.
 - **Changes to a moved migration.** Git usually follows the rename. A change to a migration that already merged into `6.x-canary-src` breaks the rule above; move it to a new migration on the feature branch.
 - **New entry points** that need a gate.
+- **Moved docs.** When the feature branch moves a page within `docs/`, such as `docs/sitemaps.md` to `docs/system/sitemaps.md`, update the experiment's Documentation link in the merge commit.
+- **New Composer dependencies.** Git conflicts on `composer.lock`, or merges it into a lock that doesn't match. Take `6.x-canary-src`'s `composer.lock` and `composer.json`, add the feature's new requirement to `composer.json`, then run `COMPOSER_ROOT_VERSION=6.x-dev composer update <package> --with-dependencies`. Without `COMPOSER_ROOT_VERSION`, Composer can guess the root version from the branch name, and `craftcms/cms-assets`, which requires `self.version`, resolves to `dev-experiment/<handle>`. Then check that `git diff origin/6.x-canary-src -- composer.lock` only adds the new packages and changes `content-hash`. Bring the dependency in the same way when starting an experiment.
 
 Open a PR from `experiment/<handle>` into `6.x-canary-src` for each round of changes, titled `[6.x-canary-src] Update the <feature> experiment`, and merge it with a merge commit.
 
