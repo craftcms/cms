@@ -126,6 +126,10 @@ Prior to Craft 5.5.0, this behavior was governed by two settings (**Show the Tit
 
 You also have control over the labels used to identify your entries in [chips and cards](../../system/elements.md#chips-cards), with the **UI Label Format** setting. <Since ver="5.9.0" feature="Entry type UI label formats" />
 
+### Structured Data
+
+The **Structured Data** tab sets how entries of the type are described in the [JSON-LD](../../development/json-ld.md#entry-type-settings) graph on their pages: their schema.org type, and which fields fill its properties. The same mapping fills [Open Graph tags](../../development/open-graph.md).
+
 ### Translation Settings
 
 Most localization behavior is determined by [section](#sections) and [field](../../system/fields.md) settings, but the translation of titles and slugs is governed by entry types.

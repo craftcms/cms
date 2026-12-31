@@ -29,6 +29,7 @@ use CraftCms\Cms\Twig\Events\PageStarting;
 use CraftCms\Cms\Twig\Events\TwigCreated;
 use CraftCms\Cms\Twig\Twig;
 use CraftCms\Cms\View\Enums\Position;
+use CraftCms\Cms\View\Events\PagePlaceholdersReplacing;
 use CraftCms\Cms\View\Events\PageTemplateRendered;
 use CraftCms\Cms\View\Events\PageTemplateRendering;
 use CraftCms\Cms\View\Events\TemplateRendered;
@@ -1833,7 +1834,7 @@ class View extends \yii\web\View
      * Returns HTML that should replace page placeholders after page template rendering.
      *
      * This method renders all registered assets (head, body-begin, body-end) into
-     * HTML strings and returns them as an array. It is called by the `PageEnded` event
+     * HTML strings and returns them as an array. It is called by the `PagePlaceholdersReplacing` event
      * listener in {@see self::registerEvents()} to populate the event properties
      * that `TemplateRenderer::renderPageTemplate()` uses for placeholder replacement.
      *
@@ -2295,7 +2296,10 @@ JS;
 
         Event::listen(function (PageEnded $event): void {
             Craft::$app->getView()->trigger(self::EVENT_END_PAGE);
+        });
 
+        // Render the assets after every PageEnded listener, such as core's JSON-LD, has registered its own
+        Event::listen(function (PagePlaceholdersReplacing $event): void {
             $html = Craft::$app->getView()->placeholderHtml();
             $event->headHtml = $html['headHtml'];
             $event->bodyBeginHtml = $html['bodyBeginHtml'];

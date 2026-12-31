@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
+ * @property array<string, mixed>|null $schema
+ *
  * @since 6.0.0
  */
 class EntryType extends BaseModel
@@ -40,6 +42,7 @@ class EntryType extends BaseModel
             'showPostDateField' => 'bool',
             'showExpiryDateField' => 'bool',
             'allowLineBreaksInTitles' => 'bool',
+            'schema' => 'json',
         ];
     }
 

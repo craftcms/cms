@@ -98,6 +98,7 @@ jobs:
           git checkout --force "$HEAD_SHA"
           composer config version "6.x-dev"
           composer install --no-interaction --no-progress
+          composer generate-schema-org
           scripts/benchmark-setup.sh
           if [ -d "$RUNNER_TEMP/base" ]; then
             vendor/bin/tally accept "$RUNNER_TEMP/base"

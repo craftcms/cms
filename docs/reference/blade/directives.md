@@ -46,7 +46,7 @@ The lists below are grouped based on the classes they appear in.
 &rarr; `CraftCms\Cms\Blade\Directives\PageLifecycleDirective`
 
 `@craftHead`
-:   Adds a hook for injecting HTML fragments registered for the `<head>` tag.
+:   Adds a hook for injecting HTML fragments registered for the `<head>` tag, including the page’s [JSON-LD](../../development/json-ld.md) graph and [Open Graph tags](../../development/open-graph.md).
 
 `@craftBeginBody`
 :   Adds a hook for injecting HTML fragments registered for opening `<body>` tag.

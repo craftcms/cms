@@ -257,6 +257,7 @@
 - Added the `CraftCms\Cms\MarkdownResponses\Events\MarkdownConverting` and `MarkdownConverted` events.
 
 #### General
+- Sites and entry types now have a “Structured Data” tab for JSON-LD settings. A site’s tab sets the organization or person that publishes it, with its name, logo, and profile links. An entry type’s tab sets the schema.org type of its entries, which defaults to `Article`, and maps its fields to that type’s properties. It lists each type’s most common properties first and leaves out properties that are already mapped, and a new mapping starts with `description` and `image`. Article entry types can also publish their authors’ names, which is off by default.
 - GraphQL is now managed from Settings → GraphQL, which has the API’s status, its endpoint, the public schema’s settings, and the other schemas. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - The GraphQL API is now disabled by default. Upgraded sites keep it enabled if they have a private schema or an enabled public schema, unless `enableGql` was `false`. ([#20958](https://github.com/craftcms/cms/discussions/20958), [#21744](https://github.com/craftcms/cms/pull/21744))
 - Routes in Settings → Routes can now point to controller actions, from a “Route the request to” setting that suggests the app’s controller actions as well as templates. ([#21353](https://github.com/craftcms/cms/pull/21353))
@@ -316,6 +317,10 @@
 
 #### Templates
 - `{% cache %}` tags and cached GraphQL results now refresh when an entry they could include goes live or expires, without a scheduled job. ([#978](https://github.com/craftcms/cms/issues/978), [#9170](https://github.com/craftcms/cms/discussions/9170), [#11743](https://github.com/craftcms/cms/issues/11743), [#16038](https://github.com/craftcms/cms/issues/16038))
+- Twig pages, and Blade pages whose layout prints `@craftHead`, now get a JSON-LD graph in their `<head>`. It describes the site’s publisher, the site, the page, the page’s breadcrumb trail, and the entry as its entry type’s schema.org type, filled from its mapped fields. The breadcrumb trail runs from the homepage, through the entry’s structure ancestors or the elements its URI starts with, to the entry.
+- Added the `jsonLd` Twig global and `JsonLd` facade. Templates change the page’s graph with `add()`, `merge()`, `remove()`, `disable()`, and `use()`, and `{% cache %}` tags replay those calls. Craft adds the graph to the `<head>` of Twig pages and of Blade pages whose layout prints `@craftHead`, and `breadcrumbs()` returns the breadcrumb trail for templates that show it.
+- Added the `og` Twig global and `Og` facade, for a page’s Open Graph and X card tags. Templates set values with `set()`, `tag()`, and `fromElement()`, which reads the entry type’s mapped fields, and `{% cache %}` tags replay those calls. Craft adds the tags to the `<head>` of pages that set any.
+- Added the `images.shareTransform` config setting, which sets the transform for Open Graph and X card images. It defaults to a 1200×630 crop.
 - It’s now possible to load Blade views within Twig templates. ([#19148](https://github.com/craftcms/cms/pull/19148))
 - Craft now registers several Blade directives, bringing near feature parity with Twig templating. ([#19148](https://github.com/craftcms/cms/pull/19148))
 - Improved Twig attribute access on Eloquent models to resolve missing and null attributes, casts, accessors, and relations through Eloquent property access, while preserving explicit method calls. ([#20165](https://github.com/craftcms/cms/pull/20165))
@@ -423,6 +428,12 @@
 - Added `CraftCms\Cms\Field\Field::tableAttributeAlignment()`, and element types’ table attributes can now set `align` to `end` to right-align their element index columns. ([#20782](https://github.com/craftcms/cms/pull/20782))
 
 #### Plugins
+- Added `CraftCms\Cms\JsonLd\Events\SchemaGraphResolving`, for changing a page’s JSON-LD graph.
+- Added `CraftCms\Cms\JsonLd\Vocabulary`, for checking schema.org types and their properties.
+- Added `CraftCms\Cms\OpenGraph\Events\OpenGraphTagsRendering`, for changing a page’s Open Graph and X card tags.
+- Added `CraftCms\Cms\PageMeta\Events\BreadcrumbsResolving`, for changing a page’s breadcrumb trail.
+- Added `CraftCms\Cms\PageMeta\CallRecorders`, for page state that `{% cache %}` tags replay.
+- Added `CraftCms\Cms\View\Events\PagePlaceholdersReplacing`.
 - Added `CraftCms\Cms\Utility\Utility::contentMaxWidth()`, which utilities can override to cap their page’s content at the control panel’s readable width and center it, as the System Messages and Yii2 Loose Ends utilities now do.
 - Added `CraftCms\Cms\Element\ElementLocks`. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
 - Added `CraftCms\Cms\Field\Assets::getUploadVolume()`. ([#21151](https://github.com/craftcms/cms/pull/21151))
