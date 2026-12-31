@@ -714,17 +714,17 @@ export default class CraftField extends FormControl(LitElement) {
     }
   }
 
+  /** Whether the label gets a required indicator or translation icon. */
+  private get __hasLabelDecorations(): boolean {
+    return Boolean(this.label) && (this.required || this.translatable);
+  }
+
   /**
    * Renders the required indicator inside the label node, so "Required" is
    * part of the control's name, and the translation icon right after it, so
    * its name isn't. Both live in the light DOM, like the server-rendered
    * markup.
    */
-  /** Whether the label gets a required indicator or translation icon. */
-  private get __hasLabelDecorations(): boolean {
-    return Boolean(this.label) && (this.required || this.translatable);
-  }
-
   private __syncLabelDecorations(): void {
     const labelNode = this._labelNode;
     if (!labelNode) {

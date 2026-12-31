@@ -1,15 +1,15 @@
 # `craft-tooltip` accessibility
 
-Follows the WAI-ARIA APG [Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/) pattern.
+Follows [Tooltips & Toggletips](https://inclusive-components.design/tooltips-toggletips/) (Heydon Pickering, Inclusive Components). A tooltip names an icon-only control or describes a control with visible text, and shows on hover and keyboard focus. The WAI-ARIA APG [Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/) pattern covers the same roles and keys.
 
 **Not for** (use another component instead):
 
 - Content with links, buttons, form controls or anything else focusable. A tooltip's content can't take focus (→ `craft-popover`).
 - Information someone needs to complete a task, which a touch user can't hover to find (→ visible help text, such as `craft-field`'s instructions, or `craft-info-icon`).
-- Extra detail opened by pressing a button and kept open until dismissed (→ `craft-info-icon`, which drives `craft-tooltip` with `trigger="manual"` and `invoker-relation="none"`).
+- Extra detail opened by pressing a button and kept open until dismissed: a toggletip (→ `craft-info-icon`).
 - A label or description on an element that can't take keyboard focus. Keyboard users never see it.
 
-A change that needs any of these is a different pattern. Don't add a mode to `craft-tooltip` for it.
+A change that needs any of these is a different pattern. Don't add a mode to `craft-tooltip` for it. The one exception is `invoker-relation="none"` with `trigger="manual"`, which exist only so `craft-info-icon` can draw its toggletip's bubble. Nothing else uses them.
 
 ## Requirements
 
