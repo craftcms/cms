@@ -353,7 +353,7 @@ trait QueriesEagerly
      * Raw orders are passed as expressions. Returns `null` if any of them can't be carried over to another query,
      * such as raw orders with bindings, or subquery orders.
      *
-     * @return list<array{0: string|ExpressionContract, 1: 'asc'|'desc'|null}>|null
+     * @return list<ExpressionContract|array{0: string|ExpressionContract, 1: 'asc'|'desc'}>|null
      */
     private function eagerLoadOrderBy(Builder $query): ?array
     {
@@ -377,7 +377,7 @@ trait QueriesEagerly
 
         foreach ($orders as $order) {
             if (($order['type'] ?? null) === 'Raw') {
-                $orderBy[] = [new Expression($order['sql']), null];
+                $orderBy[] = new Expression($order['sql']);
             } elseif (isset($order['column'], $order['direction']) && (is_string($order['column']) || $order['column'] instanceof ExpressionContract)) {
                 $orderBy[] = [$order['column'], $order['direction']];
             } else {

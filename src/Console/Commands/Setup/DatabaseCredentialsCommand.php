@@ -149,7 +149,7 @@ class DatabaseCredentialsCommand extends Command
                 'database' => $this->database,
                 'prefix' => $this->prefix,
                 'schema' => $this->schema ?? null,
-            ], fn (mixed $value): bool => ! is_null($value) && $value !== ''));
+            ], fn (mixed $value): bool => $value !== null && $value !== ''));
 
             if ($this->driver === 'sqlite') {
                 $this->database = $config['database'];
@@ -232,7 +232,7 @@ class DatabaseCredentialsCommand extends Command
         PromptTask::run('Saving database credentials to your .env file...', function (Logger $logger): void {
             $path = app()->environmentFilePath();
 
-            if (! is_null(Env::get('DB_URL'))) {
+            if (Env::get('DB_URL') !== null) {
                 $database = implode('/', array_map(rawurlencode(...), explode('/', $this->database)));
                 $url = $this->driver === 'sqlite'
                     ? "sqlite:///$database"

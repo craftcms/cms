@@ -362,7 +362,7 @@ class EmbeddedNestedElementScope implements EmbeddedIndexScope
             $this->request->integer('ownerSiteId'),
         );
 
-        abort_if(is_null($owner), 400, 'Invalid owner params');
+        abort_if($owner === null, 400, 'Invalid owner params');
 
         return $this->owner = $owner;
     }

@@ -57,7 +57,7 @@ readonly class RoutesController
     {
         $route = $this->routes->getProjectConfigRoutes()->firstWhere('uid', $uid);
 
-        abort_if(is_null($route), 404, 'Route not found');
+        abort_if($route === null, 404, 'Route not found');
 
         return $this->editResponse($route, isNew: false);
     }
@@ -130,7 +130,7 @@ readonly class RoutesController
 
             throw ValidationException::withMessages([
                 ...$errors,
-                ...($destinationErrors ? ['destination' => $destinationErrors] : []),
+                ...($destinationErrors !== [] ? ['destination' => $destinationErrors] : []),
             ]);
         }
 

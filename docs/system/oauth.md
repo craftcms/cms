@@ -165,7 +165,7 @@ Plugins can [register their own OAuth resources](../extend/oauth.md).
 
 ## GraphQL
 
-When the [GraphQL API](../development/graphql.md) is enabled, Craft registers a `graphql` resource, at the primary site’s `actions/graphql/api` endpoint.
+When the [GraphQL API](../development/graphql.md) and its authenticated access are enabled in <Journey path="Settings, GraphQL" />, Craft registers a `graphql` resource at the GraphQL endpoint.
 It has two access levels: `graphql:read` tokens can only run queries, and `graphql:write` tokens can also run mutations.
 Any active user with the **Access the authenticated GraphQL API** (`accessGraphql`) permission may authorize a client.
 

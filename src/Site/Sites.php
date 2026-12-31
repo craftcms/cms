@@ -495,7 +495,7 @@ class Sites
 
         try {
             $siteModel = $this->getSiteModel($siteUid, true);
-            $isNewSite = is_null($siteModel->id);
+            $isNewSite = $siteModel->id === null;
             $group = SiteGroups::getGroupByUid($groupUid);
 
             // Shared attributes

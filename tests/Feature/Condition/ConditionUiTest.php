@@ -17,6 +17,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Conditions\MoneyFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Money;
+use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Models\User;
@@ -156,7 +157,7 @@ it('visually hides condition rule field labels', function () {
         'value' => 'Foo',
     ]);
     $payload = app(UiResolver::class)->resolve($rule->getUi(), new UiContext);
-    $fields = array_filter($payload->nodes, fn ($node) => $node->component === 'craft:field');
+    $fields = array_filter($payload->nodes, fn (NodePayload $node) => $node->component === 'craft:field');
 
     expect($fields)->not->toBeEmpty();
     expect(array_column(array_column($fields, 'props'), 'labelSrOnly'))

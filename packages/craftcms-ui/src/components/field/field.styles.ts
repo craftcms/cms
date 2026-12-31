@@ -97,6 +97,23 @@ export default css`
     position: static;
   }
 
+  /* With end actions, the group fills the rest of the row, so they can sit
+     at its end while the other actions stay beside the label. */
+  .field-actions--fill {
+    flex: 1 0 auto;
+  }
+
+  /* End actions, such as a “Hide” checkbox, are controls rather than part of
+     the label, so their text doesn't take the heading's weight. */
+  .field-actions__end {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: inherit;
+    align-items: center;
+    margin-inline-start: auto;
+    font-weight: normal;
+  }
+
   .field-actions--after-text {
     margin-inline-start: var(--_label-text-bearing);
   }

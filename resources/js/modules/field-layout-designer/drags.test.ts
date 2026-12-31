@@ -1,10 +1,35 @@
 import {afterEach, expect, it, vi} from 'vite-plus/test';
-import {TabDrag} from './drags';
+import {Garnish} from '@craftcms/garnish';
+import {BaseDrag, TabDrag} from './drags';
 
 afterEach(() => {
   vi.restoreAllMocks();
   delete (HTMLElement.prototype as any).animate;
   document.body.innerHTML = '';
+  Garnish.scrollContainer = window;
+});
+
+it('finds the item under the pointer when the page content is scrolled', () => {
+  // The control panel scrolls its content pane rather than the window.
+  const $pane = document.createElement('main');
+  document.body.append($pane);
+  Object.defineProperty($pane, 'scrollTop', {value: 300});
+  Garnish.scrollContainer = $pane;
+
+  const items = [0, 60, 120].map((top) => {
+    const $item = document.createElement('div');
+    vi.spyOn($item, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, top, 200, 50)
+    );
+    $pane.append($item);
+    return $item;
+  });
+
+  const drag = new BaseDrag({} as any);
+  Object.assign(drag, {$items: items, mouseX: 100, mouseY: 145});
+  drag.setMidpoints();
+
+  expect(drag.getClosestItem()).toBe(items[2]);
 });
 
 /** Starts dragging a tab, ready for `onDragStop()`. */

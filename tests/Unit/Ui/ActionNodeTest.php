@@ -55,13 +55,14 @@ it('binds values and errors to the action control, not the field control', funct
         ->and($field->children[0]->control->path)->toBe(['labelHidden']);
 });
 
-it('renders actions into the field’s actions slot', function () {
+it('renders actions into the field’s end-actions slot', function () {
     $payload = app(UiResolver::class)->resolve(actionsUi(), new UiContext(
         values: ['labelHidden' => true],
     ));
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
-    $action = $crawler->filter('craft-field [slot="actions"]');
+    $action = $crawler->filter('craft-field [slot="end-actions"]');
 
     expect($action)->toHaveCount(1)
+        ->and($crawler->filter('craft-field [slot="actions"]'))->toHaveCount(0)
         ->and($action->filter('input[type="checkbox"][name="labelHidden"]'))->toHaveCount(1);
 });

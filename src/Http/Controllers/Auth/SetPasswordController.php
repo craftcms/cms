@@ -83,7 +83,7 @@ readonly class SetPasswordController extends AuthenticationController
             ->addSelect('users.password')
             ->first();
 
-        abort_if(is_null($user), 400, 'Invalid user UUID: '.$request->input('uid'));
+        abort_if($user === null, 400, 'Invalid user UUID: '.$request->input('uid'));
 
         try {
             $status = PasswordFacade::broker()->reset(

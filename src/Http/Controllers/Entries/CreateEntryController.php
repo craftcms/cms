@@ -138,7 +138,7 @@ readonly class CreateEntryController
 
         $section = $this->sections->getSectionByHandle($sectionHandle);
 
-        abort_if(is_null($section), 400, "Invalid section handle: $sectionHandle");
+        abort_if($section === null, 400, "Invalid section handle: $sectionHandle");
 
         return $section;
     }
@@ -149,10 +149,10 @@ readonly class CreateEntryController
 
         if ($siteId) {
             $site = $this->sites->getSiteById($siteId);
-            abort_if(is_null($site), 400, "Invalid site ID: $siteId");
+            abort_if($site === null, 400, "Invalid site ID: $siteId");
         } else {
             $site = app(RequestedSite::class)->get();
-            abort_if(is_null($site), 403, 'User not authorized to edit content in any sites.');
+            abort_if($site === null, 403, 'User not authorized to edit content in any sites.');
         }
 
         $editableSiteIds = $this->sites->getEditableSiteIdsForSection($section);
@@ -185,7 +185,7 @@ readonly class CreateEntryController
 
         $type = collect($entry->getAvailableEntryTypes())->firstWhere('handle', $typeHandle);
 
-        abort_if(is_null($type), 400, "Invalid entry type handle: $typeHandle");
+        abort_if($type === null, 400, "Invalid entry type handle: $typeHandle");
 
         $entry->typeId = $type->id;
     }

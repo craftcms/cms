@@ -653,7 +653,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
         }
 
         // If the value is still empty, return null
-        if (empty($value)) {
+        if ($value === []) {
             return null;
         }
 

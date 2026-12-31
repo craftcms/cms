@@ -647,8 +647,12 @@ body:not(.dragging) .fld-element {
   gap: var(--c-spacing-xs);
 }
 
+/* Centered on the label's first line. The glyph is centered in the box with
+   flex, since as inline content it would sit on the baseline, below center. */
 .fld-element-icon {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   align-self: start;
   position: relative;
   inset-block-start: calc((1lh - 1em) / 2);
@@ -690,6 +694,25 @@ body:not(.dragging) .fld-element {
   font-weight: normal;
   color: var(--c-text-default);
   margin: 0;
+}
+
+/* How a collapsible heading's section starts out */
+.fld-element-label > .fld-collapsible-indicator {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-inline-start: var(--c-spacing-xs);
+  color: var(--c-text-quiet);
+}
+
+.fld-collapsible-indicator svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fld-collapsible-indicator:dir(rtl) svg {
+  scale: -1 1;
 }
 
 /* UI element dividers (horizontal rule / line break) */

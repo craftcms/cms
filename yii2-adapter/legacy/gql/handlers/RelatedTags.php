@@ -11,6 +11,9 @@ namespace craft\gql\handlers;
 use craft\elements\Tag;
 use craft\gql\base\RelationArgumentHandler;
 use craft\gql\resolvers\elements\Tag as TagResolver;
+use craft\gql\types\input\criteria\TagRelation;
+use GraphQL\Type\Definition\InputObjectType;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -19,6 +22,7 @@ use craft\gql\resolvers\elements\Tag as TagResolver;
  */
 class RelatedTags extends RelationArgumentHandler
 {
+    #[Override]
     protected string $argumentName = 'relatedToTags';
 
     protected function handleArgument($argumentValue): mixed
@@ -30,5 +34,10 @@ class RelatedTags extends RelationArgumentHandler
     protected function elementResolverClass(): ?string
     {
         return TagResolver::class;
+    }
+
+    protected function criteriaType(): ?InputObjectType
+    {
+        return TagRelation::getType();
     }
 }

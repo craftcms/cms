@@ -992,7 +992,7 @@ class View extends \yii\web\View
         $registryState = $this->registry()->clearCssBuffer();
         $this->_cssBufferDepth--;
 
-        return array_map(fn ($v): string => (string) $v, $registryState);
+        return array_map(fn (\Stringable|string $v): string => (string) $v, $registryState);
     }
 
     /**

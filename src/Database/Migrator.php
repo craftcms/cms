@@ -30,7 +30,7 @@ class Migrator extends \Illuminate\Database\Migrations\Migrator
             $this->setPaths(['@migrations']);
         }
 
-        if (is_null($track)) {
+        if ($track === null) {
             $this->setPaths([database_path('migrations')]);
         }
 

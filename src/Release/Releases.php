@@ -935,7 +935,7 @@ class Releases
             $errors = array_values(array_unique($errors));
 
             $target = $releases[$item->releaseId]->publishedAt ?? now();
-            $siteEntries = array_filter($siteDrafts, fn ($siteDraft): bool => $siteDraft instanceof Entry);
+            $siteEntries = array_filter($siteDrafts, fn (ElementInterface $siteDraft): bool => $siteDraft instanceof Entry);
             if (array_any($siteEntries, fn (Entry $entry): bool => $entry->postDate !== null && $entry->postDate > $target)) {
                 $warnings[] = t('This entry will remain pending in at least one site at the release time.');
             }

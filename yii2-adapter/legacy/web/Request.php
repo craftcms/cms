@@ -28,6 +28,7 @@ use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Override;
 use yii\base\InvalidConfigException;
 use yii\di\Instance;
 use yii\web\BadRequestHttpException;
@@ -70,6 +71,7 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      * @deprecated in 6.0.0. [[getUserIP()]] gets the client IP from Laravel, which only reads forwarded headers from
      * [trusted proxies](https://laravel.com/docs/13.x/requests#configuring-trusted-proxies).
      */
+    #[Override]
     public $ipHeaders = [
         'Client-IP',
         'X-Forwarded-For',

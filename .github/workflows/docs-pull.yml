@@ -37,8 +37,8 @@ jobs:
         with:
           repository: craftcms/docs
           path: .craftcms-docs
+          # A full clone, because pull.sh fetches from it, and Git won't send blobs that a partial clone doesn't have
           fetch-depth: 0
-          filter: blob:none
 
       - name: Pull
         env:

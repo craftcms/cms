@@ -305,7 +305,7 @@ trait HasCustomFields
      */
     private function _layoutElementUidsToFieldHandles(array $layoutElementUids): array
     {
-        if (! $layoutElementUids) {
+        if ($layoutElementUids === []) {
             return [];
         }
 

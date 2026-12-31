@@ -411,7 +411,7 @@ class ScaleSeeder extends Seeder
                 Number::class => $i % 1000,
                 Lightswitch::class => $i % 2 === 0,
                 Dropdown::class => $i % 3 === 0 ? 'green' : 'red',
-                Entries::class => $related ? array_slice($related, -min(3, count($related))) : [],
+                Entries::class => $related !== [] ? array_slice($related, -min(3, count($related))) : [],
                 default => null,
             };
 

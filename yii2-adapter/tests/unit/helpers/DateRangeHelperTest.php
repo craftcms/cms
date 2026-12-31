@@ -101,7 +101,7 @@ class DateRangeHelperTest extends TestCase
     {
         $now = DateTimeHelper::now();
         $dateInterval = DateRange::dateIntervalByTimePeriod($length, $periodType);
-        $this->assertEquals((clone $now)->add($expected)->getTimestamp(), (clone $now)->add($dateInterval)->getTimestamp());
+        $this->assertSame((clone $now)->add($expected)->getTimestamp(), (clone $now)->add($dateInterval)->getTimestamp());
     }
 
     /**

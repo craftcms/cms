@@ -138,11 +138,11 @@ class EntryTypesController
     {
         $entryType ??= EntryTypeModel::find($request->input('entryTypeId'));
 
-        abort_if(is_null($entryType), 404, 'Entry type not found');
+        abort_if($entryType === null, 404, 'Entry type not found');
 
         $entryTypeData = $this->entryTypes->getEntryTypeById($entryType->id);
 
-        abort_if(is_null($entryTypeData), 404, 'Entry type not found');
+        abort_if($entryTypeData === null, 404, 'Entry type not found');
 
         $response = new CpScreenResponse()
             ->editUrl($entryTypeData->getCpEditUrl())
@@ -241,7 +241,7 @@ class EntryTypesController
 
         if ($entryTypeId) {
             $entryTypeId = (int) $entryTypeId;
-            abort_if(is_null($entryType = $this->entryTypes->getEntryTypeById($entryTypeId)), 400, "Invalid entry type ID: $entryType");
+            abort_if(($entryType = $this->entryTypes->getEntryTypeById($entryTypeId)) === null, 400, "Invalid entry type ID: $entryType");
 
             $saveAsNew = $request->boolean('saveAsNew');
             if ($saveAsNew) {
@@ -319,11 +319,11 @@ class EntryTypesController
     {
         $entryType ??= EntryTypeModel::find($request->input('entryTypeId'));
 
-        abort_if(is_null($entryType), 404, 'Entry type not found');
+        abort_if($entryType === null, 404, 'Entry type not found');
 
         $entryTypeData = $this->entryTypes->getEntryTypeById($entryType->id);
 
-        abort_if(is_null($entryTypeData), 404, 'Entry type not found');
+        abort_if($entryTypeData === null, 404, 'Entry type not found');
 
         if (! $this->entryTypes->deleteEntryType($entryTypeData)) {
             return $this->asFailure(t('Couldn’t delete “{name}”.', [
@@ -402,7 +402,7 @@ class EntryTypesController
         $settingsNamespace = $request->input('settingsNamespace');
         $settings = array_filter(Arr::get($postedSettings, $settingsNamespace, []));
 
-        if (! empty($settings)) {
+        if ($settings !== []) {
             foreach ($settings as $key => $value) {
                 $entryType->{$key} = $value;
             }
@@ -465,7 +465,7 @@ class EntryTypesController
         $id = (int) $request->input('id');
         $original = $this->entryTypes->getEntryTypeById($id);
 
-        abort_if(is_null($original), 400, "Invalid entry type ID: $id");
+        abort_if($original === null, 400, "Invalid entry type ID: $id");
 
         $entryType = clone $original;
         $entryType->original = $original;
