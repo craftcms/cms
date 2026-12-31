@@ -29,7 +29,7 @@ it('marks where each layout group ends, so the designer can put its elements in 
         ));
 
     $html = app(FieldLayoutDesigner::class)->html($layout);
-    $elements = (new Crawler($html))
+    $elements = new Crawler($html)
         ->filter('.fld-tabcontent > .fld-element, .fld-tabcontent > .fld-group-end')
         ->each(fn (Crawler $node) => $node->matches('.fld-group-end') ? 'end' : $node->attr('data-uid'));
 
