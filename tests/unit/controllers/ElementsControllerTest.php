@@ -11,6 +11,7 @@ namespace crafttests\unit\controllers;
 use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\FieldInterface;
+use craft\behaviors\DraftBehavior;
 use craft\controllers\ElementsController;
 use craft\elements\Address;
 use craft\elements\Entry;
@@ -27,6 +28,7 @@ use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use RuntimeException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /**
@@ -360,6 +362,187 @@ class ElementsControllerTest extends TestCase
         ];
     }
 
+    /**
+     * @see https://github.com/craftcms/cms/issues/22423
+     */
+    public function testBulkDuplicateKeepsDraftsAsDrafts(): void
+    {
+        $userId = Craft::$app->getUser()->getId();
+        $live = $this->_entry('Live');
+        $draft = Craft::$app->getDrafts()->createDraft($live, $userId, 'My Draft', 'My notes');
+        $draft->setFieldValue('text', 'Draft');
+        self::assertTrue(Craft::$app->getElements()->saveElement($draft), implode(', ', $draft->getFirstErrors()));
+        $unpublishedDraft = $this->_unpublishedDraft('Unpublished draft');
+
+        $response = $this->_bulkDuplicate([$live, $draft, $unpublishedDraft], [
+            'sectionId' => $this->section->id,
+            'siteId' => $live->siteId,
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        [$newLive, $newDraft, $newUnpublishedDraft] = array_map(
+            fn (array $info): Entry => Entry::find()->id($info['id'])->siteId($live->siteId)->status(null)->drafts(null)->one(),
+            $response->data['newElements'],
+        );
+
+        self::assertSame('Live', $newLive->getFieldValue('text'));
+        self::assertFalse($newLive->getIsDraft());
+        self::assertSame(Entry::STATUS_LIVE, $newLive->getStatus());
+
+        foreach (['Draft' => $newDraft, 'Unpublished draft' => $newUnpublishedDraft] as $text => $entry) {
+            self::assertSame($text, $entry->getFieldValue('text'));
+            self::assertTrue($entry->getIsUnpublishedDraft());
+            self::assertSame($this->section->id, $entry->sectionId);
+            /** @var DraftBehavior $draftBehavior */
+            $draftBehavior = $entry->getBehavior('draft');
+            self::assertSame('First draft', $draftBehavior->draftName);
+            self::assertNull($draftBehavior->draftNotes);
+            self::assertSame($userId, $draftBehavior->creatorId);
+        }
+
+        // The copied draft is still a draft of the live entry
+        $draft = Entry::find()->draftId($draft->draftId)->siteId($live->siteId)->status(null)->one();
+        self::assertInstanceOf(Entry::class, $draft);
+        self::assertSame($live->id, $draft->getCanonicalId());
+    }
+
+    /**
+     * A provisional draft gets deleted when it’s duplicated as an unpublished draft, but copying it shouldn’t do that.
+     */
+    public function testBulkDuplicateKeepsProvisionalDraft(): void
+    {
+        $live = $this->_entry('Live');
+        $draft = Craft::$app->getDrafts()->createDraft($live, Craft::$app->getUser()->getId(), provisional: true);
+
+        $response = $this->_bulkDuplicate([$draft], ['sectionId' => $this->section->id, 'siteId' => $live->siteId]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertTrue(Entry::find()->draftId($draft->draftId)->provisionalDrafts()->siteId($live->siteId)->status(null)->exists());
+    }
+
+    /**
+     * Nested entries shouldn’t be drafts themselves, and Matrix fields wouldn’t show them after they’re pasted.
+     */
+    public function testBulkDuplicateIntoOwnerDoesNotCreateDrafts(): void
+    {
+        $owner = $this->_entry('Owner');
+        $attributes = ['sectionId' => null, 'typeId' => $this->groupEntryType->id, 'fieldId' => $this->groupsField->id, 'ownerId' => $owner->id];
+        $nested = $this->_entry('Nested', $attributes);
+        // New nested entries are unpublished drafts until their owner is saved
+        $newNested = $this->_unpublishedDraft('New nested', $attributes);
+
+        $newOwner = $this->_unpublishedDraft('New owner');
+        $response = $this->_bulkDuplicate([$nested, $newNested], [
+            'primaryOwnerId' => $newOwner->id,
+            'ownerId' => $newOwner->id,
+            'fieldId' => $this->groupsField->id,
+            'siteId' => $owner->siteId,
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame(
+            ['Nested', 'New nested'],
+            Entry::find()
+                ->ownerId($newOwner->id)
+                ->siteId($owner->siteId)
+                ->status(null)
+                ->orderBy(['elements.id' => SORT_ASC])
+                ->collect()
+                ->map(fn (Entry $entry): mixed => $entry->getFieldValue('text'))
+                ->all(),
+        );
+    }
+
+    /**
+     * Users who can’t save live entries should still be able to paste drafts.
+     */
+    public function testBulkDuplicateDraftWithoutSavePermission(): void
+    {
+        $site = Craft::$app->getSites()->getSiteByHandle('testSite1');
+        $live = $this->_entry('Live');
+        $draft = $this->_unpublishedDraft('Draft');
+        $user = new User(['username' => 'contributor', 'email' => 'contributor@example.com', 'active' => true]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($user));
+
+        try {
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, [
+                'accessCp',
+                "editSite:$site->uid",
+                "viewEntries:{$this->section->uid}",
+                "viewPeerEntries:{$this->section->uid}",
+                "viewPeerEntryDrafts:{$this->section->uid}",
+                "createEntries:{$this->section->uid}",
+            ]);
+            Craft::$app->getUser()->setIdentity($user);
+            $attributes = ['sectionId' => $this->section->id, 'siteId' => $site->id];
+
+            $response = $this->_bulkDuplicate([$draft], $attributes);
+            self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+            self::assertNotNull($response->data['newElements'][0]['draftId']);
+
+            $this->expectException(ForbiddenHttpException::class);
+            $this->_bulkDuplicate([$live], $attributes);
+        } finally {
+            Craft::$app->getElements()->deleteElement($user, true);
+        }
+    }
+
+    private function _newEntry(string $text, array $attributes): Entry
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'siteId' => Craft::$app->getSites()->getSiteByHandle('testSite1')->id,
+            ...$attributes,
+        ]);
+        $entry->setFieldValue('text', $text);
+        return $entry;
+    }
+
+    private function _entry(string $text, array $attributes = []): Entry
+    {
+        $entry = $this->_newEntry($text, $attributes);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry), implode(', ', $entry->getFirstErrors()));
+        return $entry;
+    }
+
+    private function _unpublishedDraft(string $text, array $attributes = []): Entry
+    {
+        $entry = $this->_newEntry($text, $attributes);
+        self::assertTrue(Craft::$app->getDrafts()->saveElementAsDraft($entry, Craft::$app->getUser()->getId()));
+        return $entry;
+    }
+
+    /**
+     * Pastes elements, with the same params as `Craft.cp.pasteElements()`.
+     *
+     * @param Entry[] $entries
+     */
+    private function _bulkDuplicate(array $entries, array $newAttributes): Response
+    {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([
+            'elements' => array_map(fn (Entry $entry): array => [
+                'type' => Entry::class,
+                'id' => $entry->id,
+                'draftId' => $entry->draftId,
+                'fieldId' => $entry->fieldId,
+                'ownerId' => $entry->ownerId,
+                'siteId' => $entry->siteId,
+            ], $entries),
+            'newAttributes' => $newAttributes,
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new ElementsController('elements', Craft::$app);
+        $controller->enableCsrfValidation = false;
+        self::assertTrue($controller->beforeAction($controller->createAction('bulk-duplicate')));
+        $response = $controller->actionBulkDuplicate();
+        self::assertInstanceOf(Response::class, $response);
+        return $response;
+    }
+
     protected function _before(): void
     {
         parent::_before();
@@ -408,7 +591,7 @@ class ElementsControllerTest extends TestCase
             'name' => 'Test Addresses Owner',
             'handle' => 'testAddressesOwner',
         ]);
-        $this->entryType->setFieldLayout($this->_fieldLayout($this->addressesField, $this->groupsField));
+        $this->entryType->setFieldLayout($this->_fieldLayout($this->addressesField, $this->groupsField, $this->textField));
         if (!Craft::$app->getEntries()->saveEntryType($this->entryType)) {
             throw new RuntimeException('Could not save entry type.');
         }
