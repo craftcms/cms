@@ -48,6 +48,7 @@ class ExperimentsServiceProvider extends ServiceProvider
             description: 'Serve XML sitemaps at `sitemap.xml` for every section with URLs, and choose the sections, volumes and entries they include from Settings → Sitemaps. Those settings are saved to project config, so they deploy to environments that haven’t installed the experiment.',
             links: [
                 'Documentation' => 'https://github.com/craftcms/cms/blob/feature/sitemaps/docs/system/sitemaps.md',
+                'Share feedback' => 'https://github.com/craftcms/cms/pull/22431',
             ],
         ));
         Event::listen(DiscoveringCapability::class, function (DiscoveringCapability $event) use ($experiments): void {
