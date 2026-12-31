@@ -221,7 +221,10 @@ test('NumberData formats the number with its unit for the formatting locale', fu
         expect(new NumberData(0.0000001, 'meter')->format())->toBe('0.0000001 m')
             ->and(new NumberData(2, 'hour')->format())->toBe('2 hr')
             ->and(UnitType::unitName('hour'))->toBe('Hour')
-            ->and(new NumberData(2, 'hour')->getUnitType())->toBe(UnitType::Duration);
+            ->and(new NumberData(2, 'hour')->getUnitType())->toBe(UnitType::Duration)
+            // Integers too large for a float to hold exactly aren't rounded
+            ->and(new NumberData(9007199254740993, 'meter')->format())->toBe('9,007,199,254,740,993 m')
+            ->and(new NumberData(-9223372036854775807, 'meter')->format(1))->toBe('-9,223,372,036,854,775,807.0 m');
     });
 });
 
