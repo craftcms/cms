@@ -15,7 +15,12 @@
       buttonVariant?: ButtonVariant;
       /** Puts a filter box at the top — worth it once the list is long. */
       searchable?: boolean;
-      /** Passed to the invoker; see `craft-button`'s `flush`. */
+      /**
+       * Passed to the invoker; see `craft-button`'s `flush`. Defaults to every
+       * side, and Vue gives an `undefined` binding the default too, so pass
+       * `false` for none. Only flush a side with no other button beside it,
+       * which it would cover (WCAG 2.5.8).
+       */
       flush?: boolean | string;
       /** Passed to the invoker; see `craft-button`'s `inherit`. */
       inherit?: boolean;
