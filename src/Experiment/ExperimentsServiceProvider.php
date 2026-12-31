@@ -72,6 +72,16 @@ class ExperimentsServiceProvider extends ServiceProvider
         });
 
         $experiments->register(new Experiment(
+            handle: 'markdownResponses',
+            name: 'Markdown responses',
+            description: 'Serve front-end pages as Markdown at their `.md` URLs, to `Accept: text/markdown` requests, and to AI crawlers. Turn it on with the `markdownResponses` config setting, such as `CRAFT_MARKDOWN_RESPONSES_ENABLED=true`.',
+            links: [
+                'Documentation' => 'https://github.com/craftcms/cms/blob/feature/markdown-responses/docs/development/markdown-responses.md',
+                'Share feedback' => 'https://github.com/craftcms/cms/pull/22430',
+            ],
+        ));
+
+        $experiments->register(new Experiment(
             handle: 'sitemaps',
             name: 'XML sitemaps',
             description: 'Serve XML sitemaps at `sitemap.xml` for every section with URLs, and choose the sections, volumes and entries they include from Settings → Sitemaps. Those settings are saved to project config, so they deploy to environments that haven’t installed the experiment.',

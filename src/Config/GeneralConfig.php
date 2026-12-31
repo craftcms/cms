@@ -826,6 +826,58 @@ class GeneralConfig extends BaseConfig
     public bool $preloadSingles = false;
 
     /**
+     * @var MarkdownResponsesConfig Settings for serving Markdown versions of front-end pages.
+     *
+     * When enabled, Craft renders a page as usual and converts its HTML to Markdown if the request URL ends in `.md` or the
+     * request includes an `Accept: text/markdown` header. Craft redirects requests whose `User-Agent` header matches
+     * `detectViaUserAgents` to the `.md` URL, and caches converted Markdown for guests until it expires or an element on the
+     * page changes.
+     *
+     * Supported settings:
+     *
+     * - `enabled`: Whether Craft serves front-end pages as Markdown. Defaults to `false`.
+     * - `detectViaMdSuffix`: Whether `.md` URLs return Markdown. Defaults to `true`.
+     * - `detectViaAcceptHeader`: Whether `Accept: text/markdown` requests receive Markdown at the page's URL. Defaults to `true`.
+     * - `detectViaUserAgents`: Case-insensitive user-agent substrings that redirect to the `.md` URL.
+     * - `driver`: The HTML-to-Markdown converter driver. Defaults to `'league'`.
+     * - `preprocessors`: Invokable classes that modify the HTML before conversion.
+     * - `postprocessors`: Invokable classes that modify the Markdown after conversion.
+     * - `excludedUriPatterns`: Site-relative URI patterns that Craft never serves as Markdown.
+     * - `cache`: Whether Craft caches converted Markdown for guests. Defaults to `true`.
+     * - `cacheDuration`: Maximum time, in seconds, to cache converted Markdown. Defaults to `86400`.
+     * - `ignoredQueryParams`: Query parameters excluded from cache keys.
+     * - `contentSignals`: Signals for the `Content-Signal` header on Markdown responses. Defaults to `[]`.
+     *
+     * Each list setting has a method that appends to the list without replacing existing entries: `addUserAgents()`,
+     * `addPreprocessors()`, `addPostprocessors()`, `addExcludedUriPatterns()`, and `addIgnoredQueryParams()`.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->markdownResponses(\CraftCms\Cms\Config\MarkdownResponsesConfig::create()
+     *     ->enabled()
+     *     ->addExcludedUriPatterns('account/*')
+     *     ->addUserAgents('Applebot-Extended')
+     * )
+     * ```
+     * ```shell Environment Override
+     * CRAFT_MARKDOWN_RESPONSES='{"enabled":true}'
+     * # or set individual settings
+     * CRAFT_MARKDOWN_RESPONSES_ENABLED=true
+     * CRAFT_MARKDOWN_RESPONSES_EXCLUDED_URI_PATTERNS='account/*,cart'
+     * ```
+     * :::
+     *
+     * You can also override individual settings with `CRAFT_MARKDOWN_RESPONSES_{SETTING}` environment variables, such as
+     * `CRAFT_MARKDOWN_RESPONSES_ENABLED`. They take precedence over `CRAFT_MARKDOWN_RESPONSES`, and list settings accept
+     * comma-separated values.
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     */
+    public MarkdownResponsesConfig $markdownResponses;
+
+    /**
      * @var McpConfig Administrative MCP transport and authentication configuration.
      *
      * @group System
@@ -1115,6 +1167,7 @@ class GeneralConfig extends BaseConfig
         $this->security = SecurityConfig::create();
         $this->slugs = SlugsConfig::create();
         $this->templates = TemplatesConfig::create();
+        $this->markdownResponses = MarkdownResponsesConfig::create();
         $this->mcp = McpConfig::create();
         $this->users = UsersConfig::create();
 
@@ -1928,6 +1981,29 @@ class GeneralConfig extends BaseConfig
     public function preloadSingles(bool $value = true): self
     {
         $this->preloadSingles = $value;
+
+        return $this;
+    }
+
+    /**
+     * Settings for serving Markdown versions of front-end pages.
+     *
+     * ```php
+     * ->markdownResponses(\CraftCms\Cms\Config\MarkdownResponsesConfig::create()
+     *     ->enabled()
+     * )
+     * ```
+     *
+     * @group System
+     *
+     * @since 6.0.0
+     * @see $markdownResponses
+     *
+     * @param  MarkdownResponsesConfig|array<string, mixed>|string  $value
+     */
+    public function markdownResponses(MarkdownResponsesConfig|array|string $value): self
+    {
+        $this->markdownResponses->merge($value);
 
         return $this;
     }

@@ -192,6 +192,7 @@ module.exports = {
         'development/forms',
         'development/accessibility',
         'development/graphql',
+        'development/markdown-responses',
         'development/collections',
       ],
     },
