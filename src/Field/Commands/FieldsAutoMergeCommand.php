@@ -152,7 +152,7 @@ class FieldsAutoMergeCommand extends Command
             ProjectConfig::flush();
         }
 
-        if (! empty($migrationPaths)) {
+        if ($migrationPaths !== []) {
             $this->components->success(sprintf(<<<'EOD'
             Fields merged. Commit the new content migrations and your project config changes,
             and run `%s` on other environments for the changes to take effect.

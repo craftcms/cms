@@ -11,6 +11,7 @@ use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
@@ -42,7 +43,7 @@ it('exposes native widget settings as typed UIs', function () {
             new UiContext(namespace: 'settings'),
         );
         $nodes = flattenUiNodes(array_map(
-            fn ($node): array => $node->jsonSerialize(),
+            fn (NodePayload $node): array => $node->jsonSerialize(),
             $payload->nodes,
         ));
         $controls = collect($nodes)->pluck('control')->filter()->values();
@@ -81,7 +82,7 @@ it('resolves widget values errors and modes through the shared UI system', funct
         'path' => ['settings', 'url'],
         'messages' => ['Enter a valid feed URL.'],
     ]])->and(array_map(
-        fn ($node): ControlMode => $node->control->mode,
+        fn (NodePayload $node): ControlMode => $node->control->mode,
         $payload->nodes,
     ))->each->toBe(ControlMode::ReadOnly);
 });

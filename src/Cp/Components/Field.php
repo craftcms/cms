@@ -85,6 +85,8 @@ class Field extends ViewComponent
 
     protected string|Htmlable|Stringable|ViewComponent|null $actions = null;
 
+    protected string|Htmlable|Stringable|ViewComponent|null $endActions = null;
+
     protected ?string $attribute = null;
 
     protected ?string $errorKey = null;
@@ -262,12 +264,25 @@ class Field extends ViewComponent
     }
 
     /**
-     * Field-level actions (hide-label toggles, copy-value buttons, field
-     * settings menus). Strings are trusted HTML.
+     * Field-level actions (copy-value buttons, field settings menus), shown
+     * beside the label. Strings are trusted HTML.
      */
     public function actions(string|Htmlable|Stringable|ViewComponent|null $actions): static
     {
         $this->actions = $actions;
+
+        return $this;
+    }
+
+    /**
+     * Field-level controls shown at the end of the heading, such as a “Hide”
+     * checkbox. Strings are trusted HTML.
+     *
+     * @since 6.0.0
+     */
+    public function endActions(string|Htmlable|Stringable|ViewComponent|null $endActions): static
+    {
+        $this->endActions = $endActions;
 
         return $this;
     }
@@ -399,6 +414,7 @@ class Field extends ViewComponent
             $warning !== '' ? $this->renderSlot('warning', new HtmlString($this->parseNotice($warning))) : '',
             $this->renderSlot('label-extra', $this->trustedHtml($this->labelExtra)),
             $this->renderSlot('actions', $this->trustedHtml($this->actions)),
+            $this->renderSlot('end-actions', $this->trustedHtml($this->endActions)),
             $this->renderSlot('heading-prefix', $this->trustedHtml($this->headingPrefix)),
             $this->renderSlot('heading-suffix', $this->trustedHtml($this->headingSuffix)),
             $errors !== [] ? $this->renderSlot('feedback', new HtmlString($this->errorListHtml($errors))) : '',

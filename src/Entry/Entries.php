@@ -264,7 +264,7 @@ class Entries
                                     ->status(null)
                                     ->ids();
 
-                                if (! empty($childIds)) {
+                                if ($childIds !== []) {
                                     $childIdsBySite[$siteId] = $childIds;
                                 }
                             }

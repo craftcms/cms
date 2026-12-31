@@ -217,7 +217,7 @@ class MigrateCommand extends Command implements Isolatable
             $this->updates->updateCraftVersionInfo();
         }
 
-        if (empty($migrationsByTrack)) {
+        if ($migrationsByTrack === []) {
             $this->components->success('No new migrations found. Your system is up to date.');
 
             // A failed run may have left the site down; with nothing left to migrate on any track, bring it back up

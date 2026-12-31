@@ -445,7 +445,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         $password = $this->getAuthPasswordAuthenticatable();
 
-        if (is_null($password)) {
+        if ($password === null) {
             return null;
         }
 
@@ -1407,7 +1407,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return [
             'label' => $this->getName(),
             'src' => $urls[$size] ?? null,
-            'srcset' => $urls ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
+            'srcset' => $urls !== [] ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
             'animated' => $urls && in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true) ? true : null,
             'style' => "--c-avatar-color-start: var(--color-$color1-500); --c-avatar-color-end: var(--color-$color2-500)",
         ];
@@ -1467,7 +1467,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn ($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn (string $name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         [$color1, $color2] = $this->photoColors();
 
@@ -2327,11 +2327,13 @@ XML;
                 return $formatter->asDatetime($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             t('Login fail count') => function () use ($formatter) {
-                if (! $this->isLocked()) {
+                // Locking the account resets the counter, so show the limit that triggered the lockout.
+                $maxInvalidLogins = Cms::config()->security->maxInvalidLogins;
+                if (! $this->isLocked() || ! $maxInvalidLogins) {
                     return false;
                 }
 
-                return $formatter->asDecimal($this->invalidLoginCount, 0);
+                return $formatter->asDecimal($maxInvalidLogins, 0);
             },
         ];
     }
@@ -2556,7 +2558,7 @@ XML;
             $addressesField = new Addresses;
             $addressData = $addressesField->normalizeValueForImport($item['addresses'], $importer, $this);
 
-            if (empty($addressData)) {
+            if ($addressData === []) {
                 return;
             }
 

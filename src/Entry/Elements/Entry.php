@@ -54,6 +54,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\Gql\Attributes\Gql;
@@ -1926,7 +1927,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         return array_values(array_filter(
             $field->getFieldLayoutProviders(),
-            fn ($provider): bool => $provider instanceof EntryType,
+            fn (FieldLayoutProviderInterface $provider): bool => $provider instanceof EntryType,
         ));
     }
 

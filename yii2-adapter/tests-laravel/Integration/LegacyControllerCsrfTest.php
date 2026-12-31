@@ -107,8 +107,10 @@ it('keeps validating CSRF tokens for actions a legacy controller doesn’t opt o
 
 class CsrfOptOutTestController extends \craft\web\Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionHandle(): \yii\web\Response
@@ -119,6 +121,7 @@ class CsrfOptOutTestController extends \craft\web\Controller
 
 class CsrfBeforeActionOptOutTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function beforeAction($action): bool
@@ -145,6 +148,7 @@ class CsrfProtectedTestController extends \craft\web\Controller
 {
     public static int $beforeActionCalls = 0;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function beforeAction($action): bool

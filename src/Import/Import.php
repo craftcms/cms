@@ -666,7 +666,7 @@ class Import
             $dataSourcedMatchCriteria = array_filter($dataSourcedMatchCriteria, filled(...));
         }
 
-        if (! empty($importerConfigLevelCriteria) || ! empty($dataSourcedMatchCriteria)) {
+        if ($importerConfigLevelCriteria !== [] || ! empty($dataSourcedMatchCriteria)) {
             // values from the incoming data are matched on literally, not as query param syntax (e.g. `*`, `not 5`)
             $matchCriteria = array_map(
                 fn ($value) => is_string($value) ? Query::escapeParam($value) : $value,
@@ -683,7 +683,7 @@ class Import
         );
 
         // if this level has any additional match criteria, use it
-        if (! empty($levelAdditionalMatchCriteria)) {
+        if ($levelAdditionalMatchCriteria !== []) {
             $matchCriteria = array_replace($data['matchCriteria'] ?? [], $levelAdditionalMatchCriteria);
             $data = ['matchCriteria' => $matchCriteria] + $data;
         }

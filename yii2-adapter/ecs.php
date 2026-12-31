@@ -1,7 +1,9 @@
 <?php
 
 use craft\ecs\SetList;
+use PhpCsFixer\Fixer\ControlStructure\YodaStyleFixer;
 use PhpCsFixer\Fixer\FunctionNotation\FunctionDeclarationFixer;
+use PhpCsFixer\Fixer\LanguageConstruct\IsNullFixer;
 use PhpCsFixer\Fixer\Phpdoc\NoEmptyPhpdocFixer;
 use PhpCsFixer\Fixer\Phpdoc\NoSuperfluousPhpdocTagsFixer;
 use PhpCsFixer\Fixer\Phpdoc\PhpdocTrimFixer;
@@ -33,7 +35,13 @@ return static function (ECSConfig $ecsConfig): void {
     $ecsConfig->ruleWithConfiguration(FunctionDeclarationFixer::class, [
         'closure_function_spacing' => FunctionDeclarationFixer::SPACING_ONE,
     ]);
+    $ecsConfig->ruleWithConfiguration(YodaStyleFixer::class, [
+        'equal' => false,
+        'identical' => false,
+        'less_and_greater' => false,
+    ]);
     $ecsConfig->rules([
+        IsNullFixer::class,
         NoEmptyPhpdocFixer::class,
         PhpdocTrimFixer::class,
     ]);

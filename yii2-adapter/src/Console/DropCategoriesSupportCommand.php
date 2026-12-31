@@ -12,16 +12,19 @@ use CraftCms\Yii2Adapter\DeprecatedConcepts;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 class DropCategoriesSupportCommand extends Command
 {
     use ConfirmableTrait;
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:drop-categories-support
         {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
+    #[Override]
     protected $description = 'Drops support for categories';
 
     public function handle(Migrator $migrator): int

@@ -173,3 +173,38 @@ it('lets each allowed state reopen only its own owners', function (): void {
         ->and(publicGqlIds(['elements.inactive:read']))->toContain($disabled)->not->toContain($draftOnly)
         ->and(publicGqlIds(['elements.drafts:read']))->toContain($draftOnly)->not->toContain($disabled);
 });
+
+it('lets a field that isn’t eager-loaded return nested entries of public owners in the schema’s sections only', function (): void {
+    // Such as a CKEditor field's `entries`, which queries the entries its content references by ID
+    $owner = publicNestedOwner(publicOwnerFactory()->create());
+    $live = publicNestedEntry($owner);
+    $doublyNested = publicNestedEntry(EntryElement::find()->id($live)->status(null)->one());
+    $draftOnly = publicNestedEntry(app(Drafts::class)->createDraft($owner));
+    $disabledOwner = publicNestedOwner(publicOwnerFactory()->create());
+    DB::table(Table::ELEMENTS)->where('id', $disabledOwner->id)->update(['enabled' => false]);
+    $disabled = publicNestedEntry($disabledOwner);
+
+    $otherSection = Section::factory()->withEntryTypes($this->ownerType, $this->blockType)->create();
+    Sections::refreshSections();
+    $otherSectionOwner = publicNestedOwner(EntryModel::factory()->forSection($otherSection)->forEntryType($this->ownerType)->create());
+    $otherSectionNested = publicNestedEntry($otherSectionOwner);
+
+    app(Gql::class)->setActiveSchema(new GqlSchema([
+        'name' => 'One section',
+        'scope' => ["sections.{$this->section->uid}:read"],
+    ]));
+    $ids = [$owner->id, $live, $doublyNested, $draftOnly, $disabled, $otherSectionOwner->id, $otherSectionNested];
+    $fieldIds = fn (array $arguments) => array_map(intval(...), EntryResolver::prepareQuery((object) [
+        'field' => EntryElement::find()->id($ids)->status(null)->drafts(null)->revisions(null),
+    ], $arguments, 'field')->ids());
+
+    expect($fieldIds([]))->toContain($owner->id, $live, $doublyNested);
+
+    foreach ([[], ['id' => null, 'fieldId' => null, 'ownerId' => [$otherSectionOwner->id]]] as $arguments) {
+        expect($fieldIds($arguments))
+            ->not->toContain($draftOnly)
+            ->not->toContain($disabled)
+            ->not->toContain($otherSectionOwner->id)
+            ->not->toContain($otherSectionNested);
+    }
+});

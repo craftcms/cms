@@ -47,13 +47,13 @@ readonly class StructuresController
         $this->requireSessionAuthorization("editStructure:$structureId");
 
         abort_if(
-            is_null($this->structure = $structures->getStructureById($structureId)),
+            ($this->structure = $structures->getStructureById($structureId)) === null,
             404,
             'Structure not found.'
         );
 
         abort_if(
-            is_null($elementType = $elements->getElementTypeById($elementId)),
+            ($elementType = $elements->getElementTypeById($elementId)) === null,
             404,
             'Element not found.'
         );
@@ -113,7 +113,7 @@ readonly class StructuresController
         $element = $elements->getElementById($elementId, null, $this->element->siteId);
 
         abort_if(
-            is_null($element) || ! $this->isInStructure($elementId),
+            $element === null || ! $this->isInStructure($elementId),
             400,
             "Invalid element ID: $elementId",
         );

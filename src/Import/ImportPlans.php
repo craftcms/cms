@@ -136,7 +136,7 @@ class ImportPlans
     {
         if ($this->importPlans === null) {
             $dbImportPlans = array_map(
-                fn ($row): ImportPlan => new ImportPlanData((array) $row + ['editable' => true]),
+                fn (\stdClass $row): ImportPlan => new ImportPlanData((array) $row + ['editable' => true]),
                 $this->_importPlanQuery()->get()->all(),
             );
 
@@ -220,7 +220,7 @@ class ImportPlans
      */
     public function getImportPlanByHandle(?string $handle, bool $editableOnly = false): ?ImportPlanData
     {
-        if (is_null($handle)) {
+        if ($handle === null) {
             return null;
         }
 

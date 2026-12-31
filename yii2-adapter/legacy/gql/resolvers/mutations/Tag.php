@@ -15,6 +15,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use GraphQL\Error\Error;
 use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Facades\DB;
+use Override;
 use Throwable;
 
 /**
@@ -26,6 +27,7 @@ use Throwable;
  */
 class Tag extends ElementMutationResolver
 {
+    #[Override]
     protected array $immutableAttributes = ['id', 'uid', 'groupId'];
 
     /**

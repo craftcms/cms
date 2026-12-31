@@ -11,6 +11,7 @@ namespace craft\console\controllers;
 use Craft;
 use craft\console\Controller;
 use craft\helpers\Console;
+use Override;
 use ParseError;
 use yii\console\ExitCode;
 
@@ -23,6 +24,7 @@ use yii\console\ExitCode;
  */
 class ExecController extends Controller
 {
+    #[Override]
     public $defaultAction = 'exec';
 
     /**

@@ -65,3 +65,24 @@ it('opens the hidden region a disclosure button shows, such as a details panel, 
 
   expect(panel.hidden).toBe(false);
 });
+
+it('opens the collapsed sections an element is in', async () => {
+  document.body.innerHTML = `
+    <craft-disclosure label="Outer">
+      <div slot="content">
+        <craft-disclosure label="Inner" heading-level="2" searchable>
+          <div slot="content"><input id="field"></div>
+        </craft-disclosure>
+      </div>
+    </craft-disclosure>`;
+  await customElements.whenDefined('craft-disclosure');
+  const field = document.getElementById('field')!;
+  expect(field.checkVisibility({contentVisibilityAuto: true})).toBe(false);
+
+  await revealElement(field);
+
+  expect(
+    [...document.querySelectorAll('craft-disclosure')].map(({open}) => open)
+  ).toEqual([true, true]);
+  expect(field.checkVisibility()).toBe(true);
+});

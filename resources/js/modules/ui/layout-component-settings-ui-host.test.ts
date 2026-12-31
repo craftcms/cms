@@ -74,13 +74,14 @@ function mountHost(): Host {
   return host;
 }
 
-it('renders action controls into the field’s actions slot', async () => {
+it('renders action controls into the field’s end-actions slot', async () => {
   const host = mountHost();
   await nextTick();
 
   const checkbox = host.querySelector('craft-checkbox');
   expect(checkbox).not.toBeNull();
-  expect(checkbox?.closest('[slot="actions"]')).not.toBeNull();
+  expect(checkbox?.closest('[slot="end-actions"]')).not.toBeNull();
+  expect(host.querySelector('[slot="actions"]')).toBeNull();
   expect(checkbox?.getAttribute('name')).toBe('settings[labelHidden]');
 });
 

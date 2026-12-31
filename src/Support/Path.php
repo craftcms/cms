@@ -292,9 +292,9 @@ class Path
         // Make sure it's *not* within a system directory though
         $systemDirs = app(self::class)->system();
         $systemDirs = array_map(self::normalizePath(...), $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn ($value): bool => $value !== false);
+        $systemDirs = array_filter($systemDirs, fn (string|false $value): bool => $value !== false);
 
-        return array_all($systemDirs, fn ($dir): bool => ! str_starts_with($path, (string) $dir));
+        return array_all($systemDirs, fn (string $dir): bool => ! str_starts_with($path, $dir));
     }
 
     private function aliasOrDefault(string $alias, string $path): string

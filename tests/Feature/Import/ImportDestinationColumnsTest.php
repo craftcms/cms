@@ -22,6 +22,7 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\Support\ImportFixtures;
+use Illuminate\Database\Eloquent\Model;
 
 it('marks non-container fields as not a container', function () {
     $plainTextField = Field::factory()->create([
@@ -251,7 +252,7 @@ it('enters a field’s default value with the input its type and settings call f
     Fields::refreshFields();
 
     $fieldLayoutModel = FieldLayout::factory()
-        ->withContentTab(array_map(fn ($field) => CustomField::make($field->handle), $fields))
+        ->withContentTab(array_map(fn (\Illuminate\Database\Eloquent\Collection|Model $field) => CustomField::make($field->handle), $fields))
         ->create();
 
     $fieldLayout = app(FieldsService::class)->getLayoutByUid($fieldLayoutModel->uid);
@@ -286,7 +287,7 @@ it('gives each destination column its field type’s icon', function () {
     Fields::refreshFields();
 
     $fieldLayoutModel = FieldLayout::factory()
-        ->withContentTab(array_map(fn ($field) => CustomField::make($field->handle), $fields))
+        ->withContentTab(array_map(fn (\Illuminate\Database\Eloquent\Collection|Model $field) => CustomField::make($field->handle), $fields))
         ->create();
 
     $fieldLayout = app(FieldsService::class)->getLayoutByUid($fieldLayoutModel->uid);

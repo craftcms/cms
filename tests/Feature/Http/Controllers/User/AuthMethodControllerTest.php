@@ -36,6 +36,17 @@ it('requires login', function () {
 });
 
 describe('setupHtml', function () {
+    it('requires password confirmation', function () {
+        Session::forget('auth.password_confirmed_at');
+        Authenticator::create(['userId' => User::findOne()->id, 'auth2faSecret' => 'JBSWY3DPEHPK3PXP']);
+
+        postJson(action([AuthMethodController::class, 'setupHtml']), [
+            'method' => TOTP::class,
+        ])
+            ->assertStatus(423)
+            ->assertDontSee('JBSW');
+    });
+
     it('validates method parameter is required', function () {
         postJson(action([AuthMethodController::class, 'setupHtml']), [])
             ->assertJsonValidationErrorFor('method');

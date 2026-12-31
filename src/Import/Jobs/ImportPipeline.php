@@ -51,7 +51,7 @@ class ImportPipeline extends Job
             return;
         }
 
-        if (empty($this->steps)) {
+        if ($this->steps === []) {
             ImportService::releaseRunLock($this->importPlan, $this->runId);
 
             return;

@@ -23,6 +23,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\Support\ImportFixtures;
 use CraftCms\Cms\User\Models\User;
+use Illuminate\Database\Eloquent\Model;
 
 beforeEach(function () {
     $this->import = app(Import::class);
@@ -38,7 +39,7 @@ beforeEach(function () {
     $this->relatedUser = User::factory()->createElement();
     $this->relatedAsset = Asset::factory()->createElement();
 
-    $layoutElements = array_map(fn ($field) => CustomField::make($field->handle), $allFields);
+    $layoutElements = array_map(fn (\Illuminate\Database\Eloquent\Collection|Model $field) => CustomField::make($field->handle), $allFields);
 
     $seed = ImportFixtures::seedEntry($layoutElements, ['name' => 'With Relation Fields', 'handle' => 'withRelationFields']);
 

@@ -11,6 +11,7 @@ namespace crafttests\fixtures;
 use craft\records\Site;
 use craft\test\ActiveFixture;
 use CraftCms\Cms\Support\Facades\Sites;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -19,8 +20,10 @@ use CraftCms\Cms\Support\Facades\Sites;
  */
 class SitesFixture extends ActiveFixture
 {
+    #[Override]
     public $modelClass = Site::class;
 
+    #[Override]
     public $dataFile = __DIR__ . '/data/sites.php';
 
     public function load(): void

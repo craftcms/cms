@@ -377,7 +377,7 @@ function createAssetTestUser(array $permissions): User
         public function can($abilities, $arguments = []): bool
         {
             if (is_array($abilities)) {
-                return array_all($abilities, fn ($ability) => $this->can($ability, $arguments));
+                return array_all($abilities, fn (string|UnitEnum $ability) => $this->can($ability, $arguments));
             }
 
             return in_array($abilities, $this->grantedPermissions, true);

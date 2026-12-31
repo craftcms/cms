@@ -1022,7 +1022,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             value: $value,
         ));
 
-        if (empty($event->entryTypes)) {
+        if ($event->entryTypes === []) {
             throw new RuntimeException('At least one entry type is required.');
         }
 

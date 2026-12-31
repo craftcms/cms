@@ -63,7 +63,7 @@ class ImportPlanStepUiViewModel extends ViewModel
                 ->tip($this->canSave ? t('Type `./` to browse the project folder, or `@` for an alias.') : null)
                 ->required(),
             // shown with the source, which decides whether they apply
-            ...(empty($dataTypeNodes) ? [] : [
+            ...($dataTypeNodes === [] ? [] : [
                 Scope::make('settings', $dataTypeNodes, uid: 'import-step-data-type'),
             ]),
             UiField::make(t('Importer Type'), Choice::make('type')
@@ -71,7 +71,7 @@ class ImportPlanStepUiViewModel extends ViewModel
                 ->placeholder(t('Please select'))
                 ->reactive())
                 ->instructions(t('What this step imports.')),
-            ...(empty($settingsNodes) ? [] : [
+            ...($settingsNodes === [] ? [] : [
                 Scope::make('settings', [
                     Group::make('import-step-settings', $settingsNodes)->flat()->dependsOn('type'),
                 ]),

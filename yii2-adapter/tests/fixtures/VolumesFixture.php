@@ -12,6 +12,7 @@ use craft\records\Volume;
 use craft\test\ActiveFixture;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
+use Override;
 
 /**
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -20,10 +21,13 @@ use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
  */
 class VolumesFixture extends ActiveFixture
 {
+    #[Override]
     public $modelClass = Volume::class;
 
+    #[Override]
     public $dataFile = __DIR__ . '/data/volumes.php';
 
+    #[Override]
     public $depends = [FieldLayoutFixture::class, FsFixture::class];
 
     public function load(): void
