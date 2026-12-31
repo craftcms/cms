@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Field;
 
 use Closure;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
-use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\Cp;
 use CraftCms\Cms\Cp\Enums\ChipThumbSize;
 use CraftCms\Cms\Cp\FormFields;
@@ -17,9 +16,9 @@ use CraftCms\Cms\Database\Expressions\FixedOrderExpression;
 use CraftCms\Cms\Database\Expressions\JsonContains;
 use CraftCms\Cms\Database\Expressions\OrderByPlaceholderExpression;
 use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Element\Conditions\Contracts\CurrentUserConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\ElementConditionGroup;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Data\Thumb;
@@ -1492,15 +1491,13 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             return [];
         }
 
-        $condition = $this->importSelectionCondition();
-
-        $lookup = function (array $wanted) use ($attribute, $rootOwner, $condition): array {
-            $ids = $this->selectableElementIds($wanted, $attribute, $rootOwner, $condition, live: true);
+        $lookup = function (array $wanted) use ($attribute, $rootOwner): array {
+            $ids = $this->selectableElementIds($wanted, $attribute, $rootOwner, live: true);
             $missing = array_values(array_filter($wanted, fn (string $value): bool => ! isset($ids[mb_strtolower($value)])));
 
             // values without a live match fall back to elements in any status, as the element selector offers them too
             if ($missing !== []) {
-                $ids += $this->selectableElementIds($missing, $attribute, $rootOwner, $condition, live: false);
+                $ids += $this->selectableElementIds($missing, $attribute, $rootOwner, live: false);
             }
 
             return $ids;
@@ -1509,7 +1506,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         // the same values are looked up again for each item; a selection condition can depend on the item, though
         $ids = match (true) {
             $wanted === [] => [],
-            $condition !== null => $lookup($wanted),
+            $this->getSelectionCondition() !== null => $lookup($wanted),
             default => ImportLookups::remember($importer, implode('|', [
                 $this->uid ?? spl_object_id($this),
                 $attribute,
@@ -1544,17 +1541,19 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     /**
      * Returns the lowest ID of the selectable elements whose attribute matches each value, keyed by lowercased value.
      *
-     * Elements are queried much as the field’s element selector lists them: from the field’s configured sources, with the
-     * given selection condition (see `importSelectionCondition()`) and the field’s criteria, in its target site, as
-     * canonical elements and unpublished drafts.
+     * Elements are queried much as the field’s element selector lists them: from the field’s configured sources, with
+     * its selection condition and criteria, in its target site, as canonical elements and unpublished drafts. Rules
+     * on the current user, in the selection condition and the sources’ own conditions, are treated as met (see
+     * `ElementConditionGroup::withCurrentUserRulesMet()`), for the reason `importSourceKeys()` gives.
      *
      * @param  list<string>  $values
      * @return array<string, int>
      */
-    private function selectableElementIds(array $values, string $attribute, ?ElementInterface $rootOwner, ?ElementConditionInterface $condition, bool $live): array
+    private function selectableElementIds(array $values, string $attribute, ?ElementInterface $rootOwner, bool $live): array
     {
         $elementType = static::elementType();
         $elementIndexes = app(ElementIndexes::class);
+        $condition = $this->getSelectionCondition();
 
         if ($condition instanceof ElementCondition) {
             $condition->forQuery = true;
@@ -1588,10 +1587,11 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 ? $query->whereParam('elements.uid', $param, caseInsensitive: true)
                 : $query->{$attribute}($param);
 
-            $elements = $query
+            // the conditions are applied when the query runs
+            $elements = ElementConditionGroup::withCurrentUserRulesMet(fn () => $query
                 ->reorder()
                 ->orderBy('elements.id')
-                ->all();
+                ->all());
 
             foreach ($elements as $element) {
                 $key = mb_strtolower((string) $element->{$attribute});
@@ -1617,59 +1617,6 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     protected function importSourceKeys(?ElementInterface $rootOwner): array|string|null
     {
         return $this->allowMultipleSources ? $this->sources : [$this->source];
-    }
-
-    /**
-     * Returns the field’s selection condition as an import’s lookup of related elements applies it: with the rules
-     * that depend on the current user (see `CurrentUserConditionRuleInterface`), such as the “Viewable” rule new Entries
-     * and Assets fields get, treated as met, for the reason `importSourceKeys()` gives.
-     */
-    private function importSelectionCondition(): ?ElementConditionInterface
-    {
-        $condition = $this->getSelectionCondition();
-
-        if ($condition === null) {
-            return null;
-        }
-
-        $config = $condition->getConfig();
-        $rules = self::withCurrentUserRulesMet($config['conditionRules']);
-
-        if ($rules === null) {
-            return null;
-        }
-
-        /** @var ElementConditionInterface */
-        return Conditions::createCondition([...$config, 'conditionRules' => $rules]);
-    }
-
-    /**
-     * Returns a condition group’s config without the rules that depend on the current user, as though they were met,
-     * or null when that meets the whole group.
-     *
-     * @param  array{operator?: string, rules?: list<array<string, mixed>>}  $group
-     * @return array{operator?: string, rules: list<array<string, mixed>>}|null
-     */
-    private static function withCurrentUserRulesMet(array $group): ?array
-    {
-        $rules = [];
-
-        foreach ($group['rules'] ?? [] as $rule) {
-            if (isset($rule['rules'])) {
-                $rule = self::withCurrentUserRulesMet($rule);
-                $met = $rule === null;
-            } else {
-                $met = is_string($rule['class'] ?? null) && is_a($rule['class'], CurrentUserConditionRuleInterface::class, true);
-            }
-
-            if (! $met) {
-                $rules[] = $rule;
-            } elseif (($group['operator'] ?? GroupOperator::And->value) === GroupOperator::Or->value) {
-                return null;
-            }
-        }
-
-        return $rules === [] ? null : [...$group, 'rules' => $rules];
     }
 
     /**

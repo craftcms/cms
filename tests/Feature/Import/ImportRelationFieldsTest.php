@@ -17,13 +17,16 @@ use CraftCms\Cms\Entry\Import\EntryImporter;
 use CraftCms\Cms\Entry\Import\EntryImportTransformer;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Assets as AssetsField;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Users as UsersField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Import\Import;
 use CraftCms\Cms\Import\Importers\BaseImporter;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\ImportLog;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -304,7 +307,7 @@ describe('matching related elements by an attribute', function () {
         ImportLog::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_contains($message, '“elsewhere”'))->once();
     });
 
-    it('relates elements without a signed-in user, ignoring only the selection condition’s rules on the current user', function () {
+    it('relates elements without a signed-in user, ignoring only the rules on the current user in its selection condition and sources', function () {
         $otherSection = Section::factory()->withEntryTypes($this->entryType)->create(['minAuthors' => 0]);
         ($this->createEntry)('elsewhere', section: $otherSection);
         $sectionRule = fn (Section $section) => ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [$section->uid]];
@@ -313,11 +316,20 @@ describe('matching related elements by an attribute', function () {
             'elementType' => $elementType,
             'conditionRules' => ['operator' => 'and', 'rules' => $rules],
         ];
-        Fields::saveField(tap(Fields::getFieldByHandle('myEntries'), fn (EntriesField $field) => $field->setSelectionCondition($condition(EntryCondition::class, EntryElement::class, [
-            ['class' => EntryViewableConditionRule::class, 'value' => true],
-            ['operator' => 'or', 'rules' => [['class' => EntrySavableConditionRule::class, 'value' => true], $sectionRule($otherSection)]],
-            $sectionRule($this->section),
-        ]))));
+        app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, EntryElement::class), [
+            ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
+            ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:viewable', 'label' => 'Viewable', 'condition' => $condition(EntryCondition::class, EntryElement::class, [
+                ['class' => EntryViewableConditionRule::class, 'value' => true],
+            ])],
+        ]);
+        Fields::saveField(tap(Fields::getFieldByHandle('myEntries'), function (?FieldInterface $field) use ($condition, $sectionRule, $otherSection) {
+            $field->sources = ['custom:viewable'];
+            $field->setSelectionCondition($condition(EntryCondition::class, EntryElement::class, [
+                ['class' => EntryViewableConditionRule::class, 'value' => true],
+                ['operator' => 'or', 'rules' => [['class' => EntrySavableConditionRule::class, 'value' => true], $sectionRule($otherSection)]],
+                $sectionRule($this->section),
+            ]));
+        }));
         Fields::saveField(tap(Fields::getFieldByHandle('myAssets'), fn (AssetsField $field) => $field->setSelectionCondition($condition(AssetCondition::class, AssetElement::class, [
             ['class' => AssetViewableConditionRule::class, 'value' => true],
         ]))));
