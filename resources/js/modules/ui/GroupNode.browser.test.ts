@@ -419,6 +419,17 @@ it('puts the line between inline groups in a collapsible section too', async () 
   expect(lines()).toEqual(['two']);
 });
 
+it('leaves a fieldset’s name to its legend', async () => {
+  await mountNodes([
+    layoutGroup('box', {label: 'Box', fieldset: true, viewMode: 'grouped'}),
+  ]);
+  const group = document.querySelector('[data-ui-node="box"]')!;
+
+  expect(group.localName).toBe('fieldset');
+  expect(group.querySelector(':scope > legend')?.textContent).toBe('Box');
+  expect(group.hasAttribute('aria-labelledby')).toBe(false);
+});
+
 it('follows changes to its label and view mode when the form refreshes', async () => {
   const node = shallowRef(
     layoutGroup('box', {label: 'Box', labelHidden: true, viewMode: 'inline'})

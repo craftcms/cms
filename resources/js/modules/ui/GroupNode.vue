@@ -126,12 +126,16 @@
         : inheritedHeadingLevel.value
     )
   );
-  /** Its label names it, as nothing else says which fields it holds. */
+  /**
+   * Its label names it, as nothing else says which fields it holds. A
+   * fieldset's legend already does.
+   */
   const isNamedGroup = computed(() =>
     Boolean(
       props.node.props.viewMode &&
       isSection.value &&
-      !props.node.props.collapsible
+      !props.node.props.collapsible &&
+      !props.node.props.fieldset
     )
   );
   /** The box or pane its fields are in, if any. */

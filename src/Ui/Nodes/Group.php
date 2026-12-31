@@ -123,7 +123,8 @@ class Group extends Container implements FieldGridItem
             $attributes['class'] = trim(($attributes['class'] ?? '')." width-{$node->props['width']}");
         }
 
-        if (isset($node->props['viewMode'])) {
+        // A collapsible inline group's disclosure already sets it apart, as in `GroupNode.vue`.
+        if (isset($node->props['viewMode']) && (! $collapsible || in_array($node->props['viewMode'], ['grouped', 'pane'], true))) {
             $attributes['class'] = trim(($attributes['class'] ?? '')." group-view-mode group-view-mode--{$node->props['viewMode']}");
         }
 

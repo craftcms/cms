@@ -108,6 +108,14 @@ it('passes its outlet to the client, and renders in place in server-rendered HTM
         ->and(renderGroup($group)->filter('[data-ui-node="asset-location"]')->count())->toBe(1);
 });
 
+it('leaves the view mode’s box and divider off collapsible inline groups, as their disclosure sets them apart', function () {
+    $classes = fn (string $viewMode): string => renderGroup(locationGroup()->viewMode($viewMode)->collapsible())
+        ->filter('[data-ui-node="asset-location"]')->attr('class') ?? '';
+
+    expect($classes('inline'))->not->toContain('group-view-mode')
+        ->and($classes('grouped'))->toContain('group-view-mode--grouped');
+});
+
 it('gives a named group’s label an ID that’s unique to the form it’s in', function () {
     $render = function (string $namespace): Crawler {
         $payload = app(UiResolver::class)->resolve(

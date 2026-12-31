@@ -5,9 +5,9 @@ import {
 } from 'dom-accessibility-api';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 import type CraftSlidePickerButton from '@craftcms/ui/components/slide-picker-button/slide-picker-button';
-import {Element} from './element';
+import {Element, GROUP_END_TYPE} from './element';
 import {fldElementData} from './support';
-import type {Tab} from './tab';
+import {Tab} from './tab';
 
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ok: false}));
 
@@ -67,25 +67,28 @@ it('offers every width in the FieldWidth enum', () => {
   expect(button.value).toBe(33);
 });
 
-it('moves elements into and out of layout groups’ boxes with Move up and Move down', () => {
-  const $tab = document.createElement('div');
-  document.body.append($tab);
-  const syncElementOrder = vi.fn();
-  const tab = {syncElementOrder} as unknown as Tab;
-  const make = (uid: string, attrs: Record<string, string> = {}) => {
-    const element = Object.create(Element.prototype) as Element;
-    element.tab = tab;
-    element.uid = uid;
-    element.$container = document.createElement('div');
-    element.$container.className = 'fld-element';
-    element.$container.dataset.uid = uid;
-    for (const [name, value] of Object.entries(attrs)) {
-      element.$container.setAttribute(name, value);
-    }
-    fldElementData.set(element.$container, element);
-    return element;
-  };
-  const group = make('group', {
+/** A designer element, without the UI that `initUi()` adds. */
+function makeElement(
+  tab: Tab,
+  uid: string,
+  attrs: Record<string, string> = {}
+): Element {
+  const element = Object.create(Element.prototype) as Element;
+  element.tab = tab;
+  element.uid = uid;
+  element.$container = document.createElement('div');
+  element.$container.className = 'fld-element';
+  element.$container.dataset.uid = uid;
+  for (const [name, value] of Object.entries(attrs)) {
+    element.$container.setAttribute(name, value);
+  }
+  fldElementData.set(element.$container, element);
+  return element;
+}
+
+/** A layout group with its box, as `initGroupUi()` builds it. */
+function makeGroup(tab: Tab, uid: string, endUid: string | null = null) {
+  const group = makeElement(tab, uid, {
     'data-type': 'CraftCms-Cms-FieldLayout-LayoutElements-LayoutGroup',
     'data-ends-group': '',
   });
@@ -93,10 +96,20 @@ it('moves elements into and out of layout groups’ boxes with Move up and Move 
   group.$body = document.createElement('div');
   group.$body.className = 'fld-group__body';
   group.$container.append(group.$body);
-  const field = make('field');
-  const heading = make('heading', {'data-ends-group': ''});
-  const inGroup = make('in-group');
-  group.$body.append(inGroup.$container);
+  group.endUid = endUid;
+  return group;
+}
+
+it('moves elements into and out of layout groups’ boxes with Move up and Move down', () => {
+  const $tab = document.createElement('div');
+  document.body.append($tab);
+  const syncElementOrder = vi.fn();
+  const tab = {syncElementOrder} as unknown as Tab;
+  const group = makeGroup(tab, 'group');
+  const field = makeElement(tab, 'field');
+  const heading = makeElement(tab, 'heading', {'data-ends-group': ''});
+  const inGroup = makeElement(tab, 'in-group');
+  group.$body!.append(inGroup.$container);
   $tab.append(field.$container, group.$container, heading.$container);
   const order = () =>
     Array.from($tab.querySelectorAll('.fld-element')).map(
@@ -120,4 +133,60 @@ it('moves elements into and out of layout groups’ boxes with Move up and Move 
   heading.moveUp();
   expect(order()).toEqual(['field', 'heading', 'group', 'in-group']);
   expect(syncElementOrder).toHaveBeenCalledTimes(5);
+});
+
+it('saves a layout group’s elements, then its end, after it as they move', () => {
+  const designer: any = {
+    config: {
+      tabs: [
+        {
+          uid: 'one',
+          name: 'One',
+          // Saved out of order, and without the group's end
+          elements: [{uid: 'b'}, {uid: 'group'}, {uid: 'a'}, {uid: 'in-group'}],
+        },
+        {uid: 'two', name: 'Two', elements: [{uid: 'c'}]},
+      ],
+    },
+    tabElements: () => [one.$container, two.$container],
+  };
+  const makeTab = (uid: string): Tab => {
+    const tab = Object.create(Tab.prototype) as Tab;
+    tab.designer = designer;
+    tab.uid = uid;
+    tab.$container = document.createElement('div');
+    tab.$tabContent = document.createElement('div');
+    tab.$container.append(tab.$tabContent);
+    document.body.append(tab.$container);
+    return tab;
+  };
+  const one = makeTab('one');
+  const two = makeTab('two');
+  const group = makeGroup(one, 'group');
+  const [a, inGroup, b] = ['a', 'in-group', 'b'].map((uid) =>
+    makeElement(one, uid)
+  );
+  const c = makeElement(two, 'c');
+  group.$body!.append(inGroup!.$container);
+  one.$tabContent.append(a!.$container, group.$container, b!.$container);
+  two.$tabContent.append(c.$container);
+  const uids = (tab: Tab) =>
+    tab.config.elements.map((config: any) =>
+      config.type === GROUP_END_TYPE ? 'end' : config.uid
+    );
+
+  b!.moveUp();
+  expect(uids(one)).toEqual(['a', 'group', 'in-group', 'b', 'end']);
+
+  inGroup!.moveUp();
+  expect(uids(one)).toEqual(['a', 'in-group', 'group', 'b', 'end']);
+
+  // Dragged to the other tab, after its field
+  two.$tabContent.append(group.$container);
+  group.moveToTab(two);
+  two.syncElementOrder();
+  expect(uids(one)).toEqual(['a', 'in-group']);
+  expect(uids(two)).toEqual(['c', 'group', 'b', 'end']);
+  expect(group.tab).toBe(two);
+  expect(b!.tab).toBe(two);
 });
