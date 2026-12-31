@@ -72,7 +72,7 @@ Canary is based on the `craftcms/cms` branch for the next release:
 
 | Newest Craft release | Canary is based on | Canary versions | Branch alias |
 | --- | --- | --- | --- |
-| `6.0.0-beta.4` | `6.x` | `6.0.0-beta.4+YYYYMMDD.<commit>` | `6.0.999.x-dev` |
+| `6.0.0-beta.7` | `6.x` | `6.0.0-beta.7+YYYYMMDD.<commit>` | `6.0.999.x-dev` |
 | `6.0.3` | `6.1` | `6.0.3+YYYYMMDD.<commit>` | `6.1.999.x-dev` |
 
 Feature pull requests target the next minor release's branch, so Canary needs the same code.
@@ -91,6 +91,8 @@ A feature that's also open as a pull request against its release branch merges i
 
 `6.x-canary-src` never merges into a release branch.
 
+The [`managing-experiment-prs`](../.agents/skills/managing-experiment-prs/SKILL.md) skill covers an experiment's whole life: making a feature an experiment, updating it, graduating it once the feature ships, and cancelling it.
+
 ## Workflows
 
 ### Canary release
@@ -105,7 +107,7 @@ The workflow also publishes `yii2-adapter/` to `craftcms/yii2-adapter`'s `6.x-ca
 
 [`canary-sync.yml`](workflows/canary-sync.yml) merges the branch Canary is based on into `6.x-canary-src` each time a push to that branch changes what builds are made of, then starts a release. Pushes that only change docs, tests or tooling wait for the next one that does, since each build makes Canary sites update themselves; the list of paths is in the workflow. It only runs for the branch named by the `CANARY_UPSTREAM_BRANCH` repository variable, and you can run it with `gh workflow run canary-sync.yml --ref 6.x`. The Actions tab only offers Run workflow for workflows on the default branch.
 
-When a merge conflicts, it opens a `sync/6.x-canary-src` pull request for a person to resolve instead.
+When a merge conflicts, it opens a `sync/6.x-canary-src` pull request for a person to resolve instead. Until that pull request merges, Canary gets none of the release branch's changes, and new experiments should wait for it, since their merges would inherit its conflicts. Check for one with `gh pr list --base 6.x-canary-src --head sync/6.x-canary-src`.
 
 ### Moving to the next minor release
 
