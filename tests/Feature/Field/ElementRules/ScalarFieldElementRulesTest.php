@@ -174,6 +174,25 @@ test('Number fields only accept units removed from their settings on values that
     'a removed unit on a new value' => [true, ['value' => 8, 'unit' => 'mile'], false],
 ]);
 
+test('archived elements keep a unit removed from the settings', function (bool $unarchive) {
+    $result = EntryModel::factory()
+        ->withField('distance', Number::class, ['showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer', 'mile']], value: new NumberData(5, 'mile'))
+        ->createElementWithFields();
+    $result->element->archived = true;
+    expect(Elements::saveElement($result->element))->toBeTrue();
+
+    $element = Entry::find()->id($result->element->id)->archived()->one();
+    $element->archived = ! $unarchive;
+    $element->getFieldLayout()->getFieldByHandle('distance')->units = ['kilometer'];
+    $element->setFieldValue('distance', ['value' => 8, 'unit' => 'mile']);
+    $element->validate();
+
+    expect($element->errors()->get('distance'))->toBe([]);
+})->with([
+    'still archived' => [false],
+    'being unarchived' => [true],
+]);
+
 test('drafts keep a unit removed from the settings when they’re applied', function (string $unit, bool $valid) {
     $result = EntryModel::factory()
         ->withField('distance', Number::class, ['showUnit' => true, 'unitType' => 'distance', 'units' => ['kilometer', 'mile']], value: new NumberData(5, 'mile'))
