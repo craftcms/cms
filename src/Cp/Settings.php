@@ -101,6 +101,12 @@ class Settings
             ];
         }
 
+        $settings[$label]['sitemaps'] = [
+            'url' => route('craft.cp.settings.sitemaps.index'),
+            'iconName' => 'sitemap',
+            'label' => t('Sitemaps'),
+        ];
+
         $settings[$label]['users'] = [
             'iconName' => 'user-group',
             'label' => t('Users'),

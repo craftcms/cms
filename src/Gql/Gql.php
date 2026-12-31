@@ -42,6 +42,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Shared\Models\Info;
+use CraftCms\Cms\Sitemap\Gql\SitemapQuery;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -605,6 +606,19 @@ class Gql
         // Users
         $label = t('Users');
         [$queries[$label], $mutations[$label]] = $this->userSchemaComponents();
+
+        // Sitemaps
+        $label = t('Sitemaps');
+        $queries[$label] = [
+            SitemapQuery::COMPONENT.':read' => [
+                'label' => t('Query for XML sitemaps'),
+                'authenticated' => true,
+                'info' => t('Adds a “{query}” query that returns XML sitemaps. Sitemaps list entries and files from every included section and volume, including ones the schema can’t access.', [
+                    'query' => 'sitemap',
+                ]),
+            ],
+        ];
+        $mutations[$label] = [];
 
         // Eloquent elements
         foreach (app(EloquentElements::class)->types() as $elementType) {

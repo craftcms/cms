@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+- Added automatic XML sitemaps at `sitemap.xml`, with a shared index per host and per-site, paginated sitemaps for each section with URLs and, once included, each volume with public URLs. Craft serves sitemaps only as a fallback when nothing else handles the URL, skips them when disabled or when `disallowRobots` or `headlessMode` is enabled, and exposes them to headless front ends through the `sitemap` GraphQL query (“Query for XML sitemaps”). Sitemap responses can be cached by CDNs for an hour.
+- Added Settings → Sitemaps, where administrators can enable or disable XML sitemaps, set the number of URLs per page, exclude sections or plugin sources, include volumes, and filter channel and structure entries or volume assets with a condition. Craft builds sitemaps as a logged-out visitor, so the condition doesn’t offer rules that depend on the current user, such as “Viewable”.
+- Added the `sitemaps_get` and `sitemaps_update` MCP tools for reading and updating Settings → Sitemaps as an administrator.
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
+- Added `CraftCms\Cms\Sitemap\SitemapSources`, `CraftCms\Cms\Sitemap\Contracts\SitemapSourceInterface`, `CraftCms\Cms\Sitemap\Contracts\ElementSitemapSourceInterface`, and `CraftCms\Cms\Sitemap\Sources\ElementSitemapSource` so plugins can register custom sitemap sources, with optional element criteria on Settings → Sitemaps.
+- Added `CraftCms\Cms\Sitemap\Events\SitemapRendering` and `CraftCms\Cms\Sitemap\Events\SitemapUrlResolving` events for replacing a sitemap response or modifying and excluding individual URLs.
+- Added `CraftCms\Cms\Element\Conditions\ElementCondition::$excludedRuleTypes` to hide specific rule types from the condition builder.
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))

@@ -148,6 +148,11 @@ class ProjectConfig
 
     public const string PATH_SECTIONS = 'sections';
 
+    /**
+     * @since 6.0.0
+     */
+    public const string PATH_SITEMAPS = 'sitemaps';
+
     public const string PATH_SITES = 'sites';
 
     public const string PATH_SITE_GROUPS = 'siteGroups';
