@@ -6,6 +6,7 @@ use CraftCms\Cms\Import\Data\CompoundMappingColumn;
 use CraftCms\Cms\Import\Data\MappingColumn;
 use CraftCms\Cms\Import\Data\SourceColumn;
 use CraftCms\Cms\Import\ImportHelper;
+use CraftCms\Cms\Support\Attributes\Importable;
 use CraftCms\Cms\Tests\Support\Import\TestImporter;
 use Twig\Sandbox\SecurityError;
 
@@ -674,4 +675,42 @@ it('renders a template without the incoming data’s reserved keys, while still 
     );
 
     expect($result)->toBe(['title' => 'Ada', 'matchCriteria' => ['title' => 'Ada']]);
+});
+
+it('reads importable property defaults without a deprecation, leaving a property without one null', function () {
+    $target = new class
+    {
+        #[Importable('count', 'Count')]
+        public int $count;
+
+        #[Importable('title', 'Title')]
+        public string $title = 'Untitled';
+    };
+    $importer = new class extends TestImporter
+    {
+        public static string $target;
+
+        #[Override]
+        public static function targetClass(): string
+        {
+            return self::$target;
+        }
+    };
+    $importer::$target = $target::class;
+
+    $deprecations = [];
+    set_error_handler(function (int $errno, string $message) use (&$deprecations): bool {
+        $deprecations[] = $message;
+
+        return true;
+    }, E_DEPRECATED);
+
+    try {
+        $defaults = array_column(ImportHelper::getImportableProperties($importer), 'defaultValue', 'name');
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($deprecations)->toBe([])
+        ->and($defaults)->toBe(['count' => null, 'title' => 'Untitled']);
 });

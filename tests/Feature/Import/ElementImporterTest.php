@@ -95,7 +95,8 @@ it('gives an importer built in code the defaults one built from a step gets', fu
 
     expect($inCode->transformer)->toBeInstanceOf(UserImporter::getDefaultTransformer())
         ->and($inCode->fieldLayout)->not->toBeNull()
-        ->and($inCode->fieldLayout)->toBe($fromStep->fieldLayout);
+        ->and($inCode->fieldLayout)->toBe($fromStep->fieldLayout)
+        ->and(new EntryImporter()->transformer)->toBeInstanceOf(EntryImporter::getDefaultTransformer());
 });
 
 it('registers a concrete ElementImporter subclass per core importable element type', function (string $importerClass, string $elementClass) {
