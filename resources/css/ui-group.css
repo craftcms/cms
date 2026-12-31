@@ -1,0 +1,55 @@
+/* Groups' view modes (`CraftCms\Cms\Ui\Nodes\Group::viewMode()`), for forms
+   rendered with Vue and with PHP alike. Their fields are in a `.ui-layout` or
+   `.ui-node-list` from Vue, or a `craft-field-group` or `.ui-layout` from PHP. */
+.group-view-mode {
+  /* Columns with long content mustn't widen the grid. */
+  min-inline-size: 0;
+}
+
+.group-view-mode > .group-label {
+  margin-block: 0 var(--c-spacing-lg);
+  font-size: var(--c-text-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* As a Content Block field's "grouped" and "pane" view modes, with the label
+   above; see `content-block.css`. */
+.group-view-mode--grouped > .group-label,
+.group-view-mode--pane > .group-label {
+  margin-block-end: var(--c-spacing-md);
+}
+
+:is(.group-view-mode--grouped, .group-view-mode--pane)
+  > :is(.ui-node-list, .ui-layout, craft-field-group) {
+  /* Puts a changed field's bar on its edge, rather than out in the page's margin. */
+  --c-field-indicator-inset: var(--c-spacing-lg);
+  padding: var(--c-spacing-lg);
+  border: 1px solid var(--c-color-neutral-border-quiet);
+  border-radius: var(--c-radius-md);
+}
+
+.group-view-mode--pane > :is(.ui-node-list, .ui-layout, craft-field-group) {
+  background-color: var(--c-surface-sunken);
+}
+
+/* A box's edge already sets the columns on both sides of it apart. */
+:is(
+    .group-view-mode--grouped,
+    .group-view-mode--pane
+  )[data-follows-column]::before,
+:is(.group-view-mode--grouped, .group-view-mode--pane)
+  + [data-follows-column]::before {
+  display: none;
+}
+
+/* Nothing else shows where one inline group ends and the next one starts. The
+   space under the line is the gap that's above it. A group without a width is
+   full width. */
+.group-view-mode--inline:is(.width-100, :not([class*='width-']))
+  + .group-view-mode--inline:is(.width-100, :not([class*='width-'])) {
+  padding-block-start: var(
+    --gap,
+    var(--c-field-group-gap, var(--c-spacing-lg))
+  );
+  border-block-start: 1px solid var(--c-color-neutral-border-quiet);
+}

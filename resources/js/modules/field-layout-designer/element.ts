@@ -13,6 +13,13 @@ import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {showError} from '@/modules/messages/messages';
 import '@craftcms/ui/components/slide-picker-button/slide-picker-button';
 
+/** The `data-type` of a layout group's selector. */
+const GROUP_TYPE = 'CraftCms-Cms-FieldLayout-LayoutElements-LayoutGroup';
+
+/** The config type of the element that marks where a layout group ends. */
+export const GROUP_END_TYPE =
+  'CraftCms\\Cms\\FieldLayout\\LayoutElements\\LayoutGroupEnd';
+
 /**
  * A single layout element (field or UI element) within a {@link Tab}. Native DOM
  * port of the legacy `Craft.FieldLayoutDesigner.Element`. The action menu uses the
@@ -34,6 +41,10 @@ export class Element extends Base {
   hasSettings = false;
   defaultHandle: any = null;
   fieldId: any = null;
+  /** A layout group's box, which holds its elements. */
+  $body: HTMLElement | null = null;
+  /** The UID of the element that marks where a layout group ends. */
+  endUid: string | null = null;
 
   constructor(tab: Tab, $container: any) {
     super();
@@ -49,6 +60,10 @@ export class Element extends Base {
       this.config = Object.assign(JSON.parse($container.dataset.config), {
         uid: this.uid,
       });
+    }
+
+    if (this.isGroup) {
+      this.endUid = isNew ? uuid() : null;
     }
 
     this.initUi();
@@ -75,8 +90,58 @@ export class Element extends Base {
     $container.removeAttribute('data-keywords');
   }
 
+  /** Whether this is a layout group, which holds the elements in its box. */
+  get isGroup(): boolean {
+    return this.$container.dataset.type === GROUP_TYPE;
+  }
+
+  /** Whether this would end a layout group, so it can't go in one. */
+  get endsGroup(): boolean {
+    return hasAttr(this.$container, 'data-ends-group');
+  }
+
+  /** The elements in a layout group's box. */
+  get childElements(): Element[] {
+    return Array.from(this.$body?.children ?? []).flatMap(($child) => {
+      const element = fldElementData.get($child);
+      return element ? [element] : [];
+    });
+  }
+
+  /**
+   * Puts the selector's contents in a header above the group's box, which
+   * takes over the box of any selector this one replaces.
+   */
+  private initGroupUi(): HTMLElement {
+    const $head = document.createElement('div');
+    $head.className = 'fld-group__head';
+    $head.append(...Array.from(this.$container.childNodes as NodeList));
+
+    this.$body ??= document.createElement('div');
+    this.$body.className = 'fld-group__body';
+    this.$body.dataset.empty = t('Drag fields here');
+
+    // Named by its label, so screen readers say which group a field is in.
+    const $label = $head.querySelector('.fld-element-label h4');
+    if ($label) {
+      $label.id ||= `fld-group-label-${this.uid}`;
+      this.$container.setAttribute('role', 'group');
+      this.$container.setAttribute('aria-labelledby', $label.id);
+    }
+
+    this.$container.classList.add('fld-group');
+    this.$container.append($head, this.$body);
+
+    return $head;
+  }
+
   initUi(): void {
     fldElementData.set(this.$container, this);
+
+    // Where the width picker and action menu go.
+    const $chrome: HTMLElement = this.isGroup
+      ? this.initGroupUi()
+      : this.$container;
 
     this.isMandatory = hasAttr(this.$container, 'data-mandatory');
     this.isField = this.$container.classList.contains('fld-field');
@@ -125,7 +190,7 @@ export class Element extends Base {
         });
       });
 
-      this.$container.appendChild(widthSlider);
+      $chrome.appendChild(widthSlider);
     }
 
     // create the action menu
@@ -141,7 +206,14 @@ export class Element extends Base {
     this.$actionBtn = menu;
 
     if (this.hasSettings && !readOnly) {
-      this.addListener(this.$container, 'dblclick', () => {
+      this.addListener(this.$container, 'dblclick', (ev: any) => {
+        // Not when it's one of the elements in a layout group's box.
+        if (
+          (ev.target as HTMLElement | null)?.closest('.fld-element') !==
+          this.$container
+        ) {
+          return;
+        }
         this.createSettings();
       });
     }
@@ -191,8 +263,9 @@ export class Element extends Base {
 
       const prev = this.$container.previousElementSibling;
       const next = this.$container.nextElementSibling;
-      const hasPrev = !!(prev && prev.matches('.fld-element'));
-      const hasNext = !!(next && next.matches('.fld-element'));
+      // Elements in a layout group's box can also move out of it.
+      const hasPrev = !!(prev?.matches('.fld-element') || this.$parentGroup);
+      const hasNext = !!(next?.matches('.fld-element') || this.$parentGroup);
 
       if (hasPrev || hasNext) {
         if (items.length) {
@@ -235,7 +308,7 @@ export class Element extends Base {
       return items;
     };
 
-    this.$container.appendChild(menu);
+    $chrome.appendChild(menu);
 
     // Pull the actions button's icon up against the width picker, which is
     // flush on that side too.
@@ -337,20 +410,56 @@ export class Element extends Base {
     });
   }
 
-  moveUp(): void {
-    const $prev = this.$container.previousElementSibling;
-    if ($prev && $prev.matches('.fld-element')) {
-      $prev.before(this.$container);
-      this.updatePositionInConfig();
-    }
+  /** The layout group whose box this is in, if any. */
+  private get $parentGroup(): HTMLElement | null {
+    return this.$container.parentElement?.classList.contains('fld-group__body')
+      ? this.$container.parentElement.parentElement
+      : null;
   }
 
+  /** The layout group box this would step into from the given sibling. */
+  private boxOf($sibling: globalThis.Element | null): HTMLElement | null {
+    return !this.endsGroup && $sibling?.matches('.fld-group')
+      ? (fldElementData.get($sibling)?.$body ?? null)
+      : null;
+  }
+
+  /**
+   * Moves the element up, into the end of a layout group's box above it, or
+   * out of the top of the box it's in.
+   */
+  moveUp(): void {
+    const $prev = this.$container.previousElementSibling;
+    const $box = this.boxOf($prev);
+    if ($box) {
+      $box.append(this.$container);
+    } else if ($prev?.matches('.fld-element')) {
+      $prev.before(this.$container);
+    } else if (this.$parentGroup) {
+      this.$parentGroup.before(this.$container);
+    } else {
+      return;
+    }
+    this.updatePositionInConfig();
+  }
+
+  /**
+   * Moves the element down, into the start of a layout group's box below it,
+   * or out of the bottom of the box it's in.
+   */
   moveDown(): void {
     const $next = this.$container.nextElementSibling;
-    if ($next && $next.matches('.fld-element')) {
+    const $box = this.boxOf($next);
+    if ($box) {
+      $box.prepend(this.$container);
+    } else if ($next?.matches('.fld-element')) {
       $next.after(this.$container);
-      this.updatePositionInConfig();
+    } else if (this.$parentGroup) {
+      this.$parentGroup.after(this.$container);
+    } else {
+      return;
     }
+    this.updatePositionInConfig();
   }
 
   async applyConfig(
@@ -461,11 +570,8 @@ export class Element extends Base {
     if (index !== -1) {
       tabConfig.elements[index] = config;
     } else {
-      const siblings = Array.from(
-        this.$container.parentElement.querySelectorAll(':scope > .fld-element')
-      );
-      const newIndex = siblings.indexOf(this.$container);
-      tabConfig.elements.splice(newIndex, 0, config);
+      // Put in place by updatePositionInConfig().
+      tabConfig.elements.push(config);
     }
     this.tab.config = tabConfig;
   }
@@ -478,19 +584,35 @@ export class Element extends Base {
   }
 
   updatePositionInConfig(): void {
+    this.tab.syncElementOrder();
+  }
+
+  /**
+   * Moves the element's config to another tab, which it was dragged to,
+   * along with a layout group's elements and end.
+   */
+  moveToTab(tab: Tab): void {
+    const moving = [this, ...this.childElements];
+    const uids = new Set<string>(moving.map((element) => element.uid));
+    if (this.endUid) {
+      uids.add(this.endUid);
+    }
+
+    const configs = this.tab.config.elements.filter((c: any) =>
+      uids.has(c.uid)
+    );
     this.tab.updateConfig((config: any) => {
-      const elementConfig = this.config;
-      const oldIndex = this.index;
-      const siblings = Array.from(
-        this.$container.parentElement.querySelectorAll(':scope > .fld-element')
-      );
-      const newIndex = siblings.indexOf(this.$container);
-      if (oldIndex !== -1) {
-        config.elements.splice(oldIndex, 1);
-      }
-      config.elements.splice(newIndex, 0, elementConfig);
+      config.elements = config.elements.filter((c: any) => !uids.has(c.uid));
       return config;
     });
+    tab.updateConfig((config: any) => {
+      config.elements.push(...configs);
+      return config;
+    });
+
+    for (const element of moving) {
+      element.tab = tab;
+    }
   }
 
   override destroy(): void {
@@ -511,12 +633,17 @@ export class Element extends Base {
       }
     }
 
+    // A layout group's elements stay in the layout, where the group was. The
+    // config already has them there, between the group and its end.
+    const children = this.childElements;
+    if (children.length) {
+      this.$container.before(...children.map((child) => child.$container));
+    }
+
     this.tab.updateConfig((config: any) => {
-      const index = this.index;
-      if (index === -1) {
-        return false;
-      }
-      config.elements.splice(index, 1);
+      config.elements = config.elements.filter(
+        (c: any) => c.uid !== this.uid && c.uid !== this.endUid
+      );
       return config;
     });
 

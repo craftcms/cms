@@ -6,7 +6,16 @@
   import '@craftcms/ui/components/spinner/spinner';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useMounted} from '@vueuse/core';
-  import {computed, inject, provide, ref, watch, type InjectionKey} from 'vue';
+  import {
+    computed,
+    inject,
+    provide,
+    ref,
+    useId,
+    watch,
+    type ComputedRef,
+    type InjectionKey,
+  } from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiLayoutList from './UiLayoutList.vue';
   import {collapsedState, rememberCollapsedState} from './collapsedSections';
@@ -34,6 +43,11 @@
     expanded?: boolean;
     /** Puts a collapsible group's button in a heading — see `Nodes\Group::heading()`. */
     heading?: boolean;
+    /** Sets the group apart from the fields around it — see `Nodes\Group::viewMode()`. */
+    viewMode?: 'inline' | 'grouped' | 'pane';
+    /** The label's level, when it's under a heading that isn't one of the groups it's in. */
+    headingLevel?: number;
+    labelHidden?: boolean;
     /** Renders the group as one field rather than a section — see `Nodes\Group`. */
     asField?: boolean;
     /** Renders the children straight into the surrounding grid — see `Nodes\Group`. */
@@ -71,23 +85,66 @@
     (event: 'change', change: UiChange): void;
   }>();
   /** Nested sections take the next heading level down. */
-  const headingLevelKey: InjectionKey<number> = Symbol.for(
+  const headingLevelKey: InjectionKey<ComputedRef<number>> = Symbol.for(
     'craft.ui.groupHeadingLevel'
   );
-  const headingLevel = inject(headingLevelKey, 2);
-  const isCollapsibleHeading = Boolean(
-    props.node.props.collapsible &&
-    props.node.props.heading &&
-    !props.node.props.asField
+  const inheritedHeadingLevel = inject(
+    headingLevelKey,
+    computed(() => 2)
   );
-  const isSection = Boolean(
-    props.node.props.label &&
-    !props.node.props.asField &&
-    (!props.node.props.collapsible || isCollapsibleHeading)
+  // Computed, as a refresh replaces the node's props without remounting it.
+  const headingLevel = computed(
+    () => props.node.props.headingLevel ?? inheritedHeadingLevel.value
   );
-  if (isSection) {
-    provide(headingLevelKey, Math.min(headingLevel + 1, 6));
-  }
+  const labelId = useId();
+  const isCollapsibleHeading = computed(() =>
+    Boolean(
+      props.node.props.collapsible &&
+      props.node.props.heading &&
+      !props.node.props.asField
+    )
+  );
+  /** Its label only names it, so there's no heading. */
+  const isLabelHidden = computed(() =>
+    Boolean(
+      props.node.props.label &&
+      props.node.props.labelHidden &&
+      !props.node.props.collapsible &&
+      !props.node.props.asField
+    )
+  );
+  const isSection = computed(() =>
+    Boolean(
+      props.node.props.label &&
+      !isLabelHidden.value &&
+      !props.node.props.asField &&
+      (!props.node.props.collapsible || isCollapsibleHeading.value)
+    )
+  );
+  provide(
+    headingLevelKey,
+    computed(() =>
+      isSection.value
+        ? Math.min(headingLevel.value + 1, 6)
+        : inheritedHeadingLevel.value
+    )
+  );
+  /**
+   * Its label names it, as nothing else says which fields it holds. A
+   * fieldset's legend already does.
+   */
+  const isNamedGroup = computed(() =>
+    Boolean(
+      props.node.props.viewMode &&
+      isSection.value &&
+      !props.node.props.collapsible &&
+      !props.node.props.fieldset
+    )
+  );
+  /** The box or pane its fields are in, if any. */
+  const isFramed = computed(() =>
+    ['grouped', 'pane'].includes(props.node.props.viewMode ?? '')
+  );
   const refreshingFields = useOptionalUiRenderer()?.refreshingFields;
   const loading = computed(() => {
     if (!props.node.props.dependsOn) {
@@ -139,7 +196,7 @@
   );
 
   const open = ref(
-    (isCollapsibleHeading ? collapsedState(props.node.uid) : undefined) ??
+    (isCollapsibleHeading.value ? collapsedState(props.node.uid) : undefined) ??
       props.node.props.expanded ??
       false
   );
@@ -170,7 +227,7 @@
     const target = event.target as Element;
 
     if (
-      isCollapsibleHeading &&
+      isCollapsibleHeading.value &&
       target.closest('[slot="invoker"]')?.parentElement === event.currentTarget
     ) {
       rememberCollapsedState(
@@ -309,14 +366,24 @@
       "
       :label="node.props.collapsible ? node.props.label : undefined"
       :heading-level="isCollapsibleHeading ? headingLevel : undefined"
-      :appearance="isCollapsibleHeading ? 'plain' : undefined"
+      :appearance="
+        node.props.collapsible && (isCollapsibleHeading || isFramed)
+          ? 'plain'
+          : undefined
+      "
       :searchable="isCollapsibleHeading || undefined"
+      :role="isNamedGroup || isLabelHidden ? 'group' : undefined"
+      :aria-label="isLabelHidden ? node.props.label : undefined"
+      :aria-labelledby="isNamedGroup ? labelId : undefined"
       .open="node.props.collapsible ? open : undefined"
       :class="{
         [`width-${node.props.width}`]: Boolean(node.props.width),
         hidden: Boolean(node.props.hidden),
         'group-container': true,
         'collapsible-heading': isCollapsibleHeading,
+        [`group-view-mode group-view-mode--${node.props.viewMode}`]: Boolean(
+          node.props.viewMode && (isFramed || !node.props.collapsible)
+        ),
       }"
       :hidden="node.props.hidden || undefined"
       :data-ui-node="node.uid"
@@ -343,7 +410,9 @@
           {{ errorSummary }}
         </strong>
       </div>
-      <template v-if="!node.props.collapsible && node.props.label">
+      <template
+        v-if="!node.props.collapsible && node.props.label && !isLabelHidden"
+      >
         <legend
           v-if="node.props.fieldset"
           :class="{'sr-only': node.props.labelSrOnly}"
@@ -353,6 +422,7 @@
         <component
           :is="`h${headingLevel}`"
           v-else
+          :id="isNamedGroup ? labelId : undefined"
           :class="{
             'group-label': true,
             [`cp-h${headingLevel}`]: true,
@@ -368,7 +438,11 @@
           node.props.layout ??
           (isCollapsibleHeading ? undefined : {direction: 'vertical'})
         "
-        :field-group="isCollapsibleHeading ? {separated: true} : undefined"
+        :field-group="
+          isCollapsibleHeading || node.props.viewMode
+            ? {separated: true}
+            : undefined
+        "
         :class="{'group-fields-loading': showLoading}"
         :nodes="node.children ?? []"
         :values="values"

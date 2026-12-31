@@ -38,5 +38,15 @@ class ExperimentsServiceProvider extends ServiceProvider
                 ? t('Wait for the running imports to finish before uninstalling “Content importing”.')
                 : null,
         ));
+
+        $experiments->register(new Experiment(
+            handle: 'layoutGroups',
+            name: 'Layout groups',
+            description: 'Group fields in field layouts with the new Layout Group element.',
+            migrationsPath: __DIR__.'/Migrations/LayoutGroups',
+            links: [
+                'Share feedback' => 'https://github.com/craftcms/cms/pull/22411',
+            ],
+        ));
     }
 }
