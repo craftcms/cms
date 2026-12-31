@@ -25,6 +25,7 @@ public function boot(ImportPlans $importPlans): void
                 ->site('default')
                 ->section('news')
                 ->entryType('article')
+                ->map(['authorIds' => 'authorIds'])
                 ->matchCriteria(['slug' => 'slug']),
         ]));
 }
@@ -32,11 +33,13 @@ public function boot(ImportPlans $importPlans): void
 
 Each step needs every setting its importer requires, such as an entry step’s site, section, and entry type. A plan with an invalid step is skipped and logged as a warning when plans are listed.
 
+If the section needs authors, a step that can create entries must map `authorIds` or give it a default with `defaultValues()`. The example’s items carry their own `authorIds`, so it maps that key to itself. A map passes keys it doesn’t mention straight through, so the step’s other keys still import by name.
+
 `register()` only stores the factory. Craft calls it through the container the first time it lists plans, so the factory can type-hint its own dependencies. The registered handle becomes the plan’s handle.
 
 Registering a handle twice throws an exception. Call `remove()` with one or more handles to unregister plans, such as to replace one another package registered.
 
-Steps in registered plans usually set no map: incoming keys are matched to attributes and fields by name, and a [transformer](#transformers) does the rest. A step can still set a `map()`, `matchCriteria()`, and `templates()`, just like a step saved from the control panel.
+Steps in registered plans usually map only the keys that need it, such as `authorIds` above: other incoming keys are matched to attributes and fields by name, and a [transformer](#transformers) does the rest. A step can set a `map()`, `matchCriteria()`, and `templates()`, just like a step saved from the control panel.
 
 ## Importers
 
