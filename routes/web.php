@@ -65,7 +65,7 @@ if (OAuth::isAvailable()) {
 
         Route::prefix($routes->cpTriggerRoutePrefix())->middleware('craft.cp')->group(function (): void {
             Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect']);
-            // The licensing screen's wait could outlast the authorization code
+            // Like the site callback, skip the licensing screen, whose wait could outlast the authorization code
             Route::get('oauth/{provider}/callback', [OAuthController::class, 'callback'])->withoutMiddleware(EnforceLicenses::class);
         });
     });
