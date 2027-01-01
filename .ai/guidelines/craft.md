@@ -26,6 +26,7 @@ All UI — PHP view components, Twig templates, Vue components, and the Lit web 
 - Use `composer fix-cs`, `composer phpstan`, and `composer ci` for repository-wide PHP checks.
 - Run JavaScript tooling through pnpm (`pnpm vp test run …`, `pnpm vp run build:ui`). The repo requires pnpm, so `npm` and `npx` fail with `EBADDEVENGINES`.
 - Pass `--no-interaction` to Artisan commands.
+- Pest's test impact analysis replays cached results for tests your changes don't affect, so a test can report passing on a clean checkout without running. Pass `--no-tia` when comparing a test's result against the base branch.
 
 ## Routes
 
