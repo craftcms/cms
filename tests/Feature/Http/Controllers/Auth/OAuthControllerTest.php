@@ -196,19 +196,23 @@ describe('callback flow', function () {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         actingAs($user);
         configureOAuthControllerProvider(['trustsEmail' => true], ['test', 'other']);
-        session()->put(OAuth::CONNECT_SESSION_KEY, [
+        $connectRequest = [
             'provider' => 'test',
             'userId' => $user->id,
-        ]);
-
-        completeOAuthControllerCallback([
+            'cp' => true,
+        ];
+        session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
+        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
             'id' => 'provider-user-site',
             'email' => $user->email,
-        ], provider: $provider)
+        ]);
+
+        get(oauthControllerCallbackUrl(provider: $provider))
             ->assertRedirect(Url::siteUrl(app(GeneralConfig::class)->routing->getPostLoginRedirect()));
 
         expect(Auth::id())->toBe($user->id)
-            ->and(oauthControllerHasLinkedIdentity($provider, 'provider-user-site', $user->id))->toBeTrue();
+            ->and(oauthControllerHasLinkedIdentity($provider, 'provider-user-site', $user->id))->toBeTrue()
+            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
     })->with(['same provider' => 'test', 'other provider' => 'other']);
 
     test('site callback leaves a control panel connection alone', function (bool $providerFails) {
