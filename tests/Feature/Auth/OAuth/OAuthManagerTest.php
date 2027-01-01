@@ -253,7 +253,8 @@ test('named aliases keep credentials scopes and cached drivers isolated', functi
 })->with([false, true]);
 
 describe('button rendering', function () {
-    test('cp callback url uses the control panel url without a site param', function () {
+    test('cp callback url uses the control panel url without a site param', function (string $cpTrigger) {
+        Cms::config()->routing->cpTrigger = $cpTrigger;
         Site::factory()->create(['handle' => 'french', 'baseUrl' => 'https://localhost/fr']);
         Cms::config()->routing->baseCpUrl = 'https://cp.example.test/';
         actingAs(UserModel::first());
@@ -263,8 +264,8 @@ describe('button rendering', function () {
         $provider = $manager->getProviderDefinition('test');
 
         expect(Url::cpUrl('foo'))->toContain('site=')
-            ->and($manager->callbackPath($provider, true))->toBe('https://cp.example.test/admin/oauth/test/callback');
-    });
+            ->and($manager->callbackPath($provider, true))->toBe("https://cp.example.test/$cpTrigger/oauth/test/callback");
+    })->with(['admin', 'oauth']);
 
     test('default login button uses a single cp trigger', function () {
         configureOAuthManagerProvider();
