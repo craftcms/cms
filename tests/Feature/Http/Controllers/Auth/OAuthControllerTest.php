@@ -199,6 +199,25 @@ describe('callback flow', function () {
         'after an abandoned cp sign-in with another provider' => true,
     ]);
 
+    test('site callbacks ignore an abandoned identity connection', function (string $provider) {
+        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        actingAs($user);
+        configureOAuthControllerProvider(['trustsEmail' => true], ['test', 'other']);
+        session()->put(OAuth::CONNECT_SESSION_KEY, [
+            'provider' => 'test',
+            'userId' => $user->id,
+        ]);
+
+        completeOAuthControllerCallback([
+            'id' => 'provider-user-site',
+            'email' => $user->email,
+        ], provider: $provider)
+            ->assertRedirect(Url::siteUrl(app(GeneralConfig::class)->routing->getPostLoginRedirect()));
+
+        expect(Auth::id())->toBe($user->id)
+            ->and(oauthControllerHasLinkedIdentity($provider, 'provider-user-site', $user->id))->toBeTrue();
+    })->with(['same provider' => 'test', 'other provider' => 'other']);
+
     test('callback creates a new user, links the identity, and assigns groups', function () {
         UserGroups::saveGroup($group = new UserGroup([
             'name' => 'Members',

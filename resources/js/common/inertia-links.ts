@@ -53,6 +53,12 @@ export function visitControlPanelLink(event: MouseEvent): void {
   }
 
   const config = ConfigService.getInstance();
+
+  // Front-end pages, such as the login screen, don’t get the control panel’s URL.
+  if (!config.get('baseCpUrl')) {
+    return;
+  }
+
   const url = parsedUrl(link.href);
 
   // An `href` the browser can’t parse isn’t followed anyway.
