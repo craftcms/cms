@@ -488,7 +488,7 @@
             "dist": {
                 "type": "path",
                 "url": "..",
-                "reference": "818cca12ba67bf37569eedb4e6a0197940bb5441"
+                "reference": "0db3df2733e6c19c8e72f410709d7397b4c3f361"
             },
             "require": {
                 "bacon/bacon-qr-code": "^3.0",
@@ -547,7 +547,7 @@
                 "yiisoft/translator-message-php": "^1.1"
             },
             "conflict": {
-                "spomky-labs/cbor-php": "<3.4.5",
+                "spomky-labs/cbor-php": "<3.4.5 || >=3.5.0,<3.5.2",
                 "spomky-labs/pki-framework": "<1.6.5",
                 "web-auth/cose-lib": "<4.9.0"
             },
