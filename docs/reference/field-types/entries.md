@@ -34,11 +34,11 @@ Entries fields have the following settings:
 
 - **Sources** — Which sections (or other entry index sources) the field should be able to relate entries from.
 - **Selectable Entries Condition** — Rules that determine which entries should be available for selection.
-- **Maintain Hierarchy** — When selecting from a [structure section](../element-types/entries.md#structures), should the entries’ order and hierarchy be preserved? (This option is available only when _all_ the selected **Sources** are structures.)
+- **Maintain Hierarchy** — When selecting from a [structure section](../element-types/entries.md#structures), should the entries’ order and hierarchy be preserved? (This option is available only when _all_ the selected **Sources** are structures.) Selecting an entry also relates its ancestors, and the selector’s structured table view checks them along with it.
 
   When **enabled**, the following options become available:
 
-  - **Branch Limit** — How many distinct “branches” of a structure can be selected?
+  - **Branch Limit** — How many distinct “branches” of a structure can be selected? A branch is a single path down the structure, so an entry and its ancestors count as one branch, while two sibling entries count as two. Once the limit is reached, the selector’s structured table view disables entries in other branches.
 
   When **disabled**, these options are available:
 

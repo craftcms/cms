@@ -583,4 +583,379 @@ describe('structure sources', () => {
     expect(rows[1]!.style.getPropertyValue('--structure-level')).toBe('2');
     expect(rows[0]!.querySelector('.cp-table-structure-toggle')).not.toBeNull();
   });
+
+  // https://github.com/craftcms/cms/issues/1847
+  describe('with a branch limit', () => {
+    const tree = [
+      ['Food', 1],
+      ['Fruit', 2],
+      ['Apple', 3],
+      ['Gala', 4],
+      ['Fuji', 4],
+      ['Banana', 3],
+      ['Cavendish', 4],
+      ['Veg', 2],
+      ['Drinks', 1],
+      ['Tea', 2],
+    ] as const;
+
+    /** The tree's rows, with the structure bounds the server sends. */
+    const rows = (() => {
+      let bound = 0;
+      const out = tree.map(([label, level], i) => ({
+        id: i + 1,
+        label,
+        title: label,
+        level,
+        lft: 0,
+        rgt: 0,
+        hasDescendants: (tree[i + 1]?.[1] ?? 0) > level,
+      }));
+      const open: typeof out = [];
+
+      for (const row of out) {
+        while (open.length && open.at(-1)!.level >= row.level) {
+          open.pop()!.rgt = ++bound;
+        }
+        row.lft = ++bound;
+        open.push(row);
+      }
+      while (open.length) {
+        open.pop()!.rgt = ++bound;
+      }
+
+      return out;
+    })();
+
+    function mountTree(
+      branchLimit: number | null,
+      {
+        branchElementIds = () => [],
+        disabledElementIds = () => [],
+        selectAncestors = false,
+        multiSelect,
+        mode = 'structure',
+        hidden = [],
+        bounds = true,
+      }: {
+        branchElementIds?: () => number[];
+        disabledElementIds?: () => number[];
+        selectAncestors?: boolean;
+        multiSelect?: boolean;
+        mode?: string;
+        /** Whether rows carry their structure bounds. */
+        bounds?: boolean;
+        /** Rows a selectable-entries condition leaves out. */
+        hidden?: string[];
+      } = {}
+    ) {
+      const section = {
+        type: 'native',
+        key: 'section:abc',
+        label: 'Topics',
+        structureId: 1,
+      };
+      scope = effectScope();
+      const index = scope.run(() =>
+        useModalElementIndex({
+          action: 'element-selector-modals/body',
+          initial: indexData(undefined, {
+            source: section,
+            sources: [section],
+            viewState: {mode},
+            viewModes: [
+              {mode: 'structure', title: 'Structure', icon: 'structure'},
+              {mode: 'table', title: 'Table', icon: 'table'},
+            ],
+            structure: {id: 1, editable: false, maxLevels: null},
+            data: rows
+              .filter(({label}) => !hidden.includes(label))
+              .map(({lft, rgt, ...row}) => (bounds ? {...row, lft, rgt} : row)),
+          } as Partial<ContentIndexData>),
+          params: {elementType: 'Entry'},
+          branchLimit: () => branchLimit,
+          branchElementIds,
+          disabledElementIds,
+          selectAncestors: () => selectAncestors,
+          multiSelect,
+        })
+      )!;
+
+      const row = (label: string) =>
+        index.view.table
+          .getRowModel()
+          .rows.find(({original}) => original.label === label)!;
+
+      return {
+        index,
+        /** Checks or unchecks a row as clicking it would. */
+        toggle: async (label: string, checked: boolean, shiftKey = false) => {
+          index.view.selection.selectRow(row(label), {checked, shiftKey});
+          await nextTick();
+          await nextTick();
+        },
+        /** The rows that can't be selected right now. */
+        disabled: () =>
+          index.view.table
+            .getRowModel()
+            .rows.filter((r) => !r.getCanSelect())
+            .map(({original}) => original.label),
+        selected: () =>
+          index.selectedElements.value.map(({id}) => tree[id - 1]![0]).sort(),
+        /** The rows marked to fade, as they can't be chosen. */
+        faded: () =>
+          index.view.elementIndex.data
+            .filter(
+              (r) => index.itemBehavior.attrs?.(r)?.['data-unselectable'] === ''
+            )
+            .map(({label}) => label),
+      };
+    }
+
+    it.each([
+      ['their structure bounds', true],
+      ['their levels alone', false],
+    ])(
+      'keeps rows along the selected branch selectable, at every level, going by %s',
+      async (_, bounds) => {
+        const {toggle, disabled} = mountTree(1, {bounds});
+        expect(disabled()).toEqual([]);
+
+        // A level-2 choice: both level-3 children stay open, other branches close
+        await toggle('Fruit', true);
+        expect(disabled()).toEqual(['Veg', 'Drinks', 'Tea']);
+
+        // A level-3 choice: its sibling's branch closes, its level-4 children stay open
+        await toggle('Apple', true);
+        expect(disabled()).toEqual([
+          'Banana',
+          'Cavendish',
+          'Veg',
+          'Drinks',
+          'Tea',
+        ]);
+
+        await toggle('Gala', true);
+        expect(disabled()).toEqual([
+          'Fuji',
+          'Banana',
+          'Cavendish',
+          'Veg',
+          'Drinks',
+          'Tea',
+        ]);
+
+        // Unchecking gives back each earlier state
+        await toggle('Gala', false);
+        expect(disabled()).toEqual([
+          'Banana',
+          'Cavendish',
+          'Veg',
+          'Drinks',
+          'Tea',
+        ]);
+        await toggle('Apple', false);
+        expect(disabled()).toEqual(['Veg', 'Drinks', 'Tea']);
+        await toggle('Fruit', false);
+        expect(disabled()).toEqual([]);
+      }
+    );
+
+    it('keeps other branches selectable until the limit is reached', async () => {
+      const {toggle, disabled} = mountTree(2);
+
+      await toggle('Apple', true);
+      expect(disabled()).toEqual([]);
+
+      await toggle('Drinks', true);
+      expect(disabled()).toEqual(['Banana', 'Cavendish', 'Veg']);
+    });
+
+    it('counts related elements toward the limit', async () => {
+      let related = [4];
+      const {toggle, disabled} = mountTree(2, {
+        branchElementIds: () => related,
+      });
+
+      await toggle('Banana', true);
+      expect(disabled()).toContain('Drinks');
+      expect(disabled()).not.toContain('Cavendish');
+
+      // Read afresh, as a reused modal's relations change
+      related = [];
+      await toggle('Banana', false);
+      await toggle('Banana', true);
+      expect(disabled()).not.toContain('Drinks');
+    });
+
+    it('keeps related elements’ branches when trimming a select-all', async () => {
+      // Tea's branch is taken, so the select-all keeps one more: Food's
+      const {index, selected} = mountTree(2, {branchElementIds: () => [10]});
+
+      index.view.table.toggleAllRowsSelected(true);
+      await nextTick();
+      await nextTick();
+
+      expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+    });
+
+    it('tells branches apart when a condition hides the row between them', async () => {
+      // Without Banana, Cavendish follows Apple one level down, but it's in Banana's branch
+      const {toggle, disabled} = mountTree(1, {hidden: ['Banana']});
+
+      await toggle('Apple', true);
+      expect(disabled()).toContain('Cavendish');
+      expect(disabled()).not.toContain('Gala');
+    });
+
+    it('trims a select-all to the branches that fit, as the field would', async () => {
+      const {index, selected} = mountTree(1);
+
+      index.view.table.toggleAllRowsSelected(true);
+      await nextTick();
+      await nextTick();
+
+      expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+    });
+
+    it('fades the rows that can’t be chosen', async () => {
+      const {toggle, faded} = mountTree(1, {disabledElementIds: () => [10]});
+      expect(faded()).toEqual(['Tea']);
+
+      await toggle('Fruit', true);
+      expect(faded()).toEqual(['Veg', 'Drinks', 'Tea']);
+    });
+
+    describe('selecting ancestors', () => {
+      it('selects a row’s ancestors with it', async () => {
+        const {toggle, selected} = mountTree(null, {selectAncestors: true});
+
+        await toggle('Gala', true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+
+        // A second branch brings only the ancestors it doesn't share
+        await toggle('Cavendish', true);
+        expect(selected()).toEqual([
+          'Apple',
+          'Banana',
+          'Cavendish',
+          'Food',
+          'Fruit',
+          'Gala',
+        ]);
+      });
+
+      it('deselects a row’s descendants with it, which would bring it back', async () => {
+        const {toggle, selected} = mountTree(null, {selectAncestors: true});
+
+        await toggle('Gala', true);
+        await toggle('Tea', true);
+        await toggle('Fruit', false);
+        expect(selected()).toEqual(['Drinks', 'Food', 'Tea']);
+      });
+
+      it('goes by structure bounds when a condition hides the row between branches', async () => {
+        // Without Banana, Cavendish follows Apple one level down, but it's in Banana's branch
+        const {toggle, selected} = mountTree(null, {
+          selectAncestors: true,
+          hidden: ['Banana'],
+        });
+
+        await toggle('Cavendish', true);
+        expect(selected()).toEqual(['Cavendish', 'Food', 'Fruit']);
+
+        await toggle('Apple', true);
+        await toggle('Apple', false);
+        expect(selected()).toEqual(['Cavendish', 'Food', 'Fruit']);
+      });
+
+      it('goes by levels without structure bounds', async () => {
+        const {toggle, selected} = mountTree(null, {
+          selectAncestors: true,
+          bounds: false,
+        });
+
+        await toggle('Gala', true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+        await toggle('Fruit', false);
+        expect(selected()).toEqual(['Food']);
+      });
+
+      it('keeps the ancestors a Shift-click range leaves out', async () => {
+        const {toggle, selected} = mountTree(null, {selectAncestors: true});
+
+        await toggle('Apple', true);
+        await toggle('Fuji', true, true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Fuji', 'Gala']);
+      });
+
+      it('keeps the selection when a Shift-click range narrows it', async () => {
+        const {toggle, selected} = mountTree(null, {selectAncestors: true});
+
+        await toggle('Gala', true);
+        await toggle('Apple', true, true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+      });
+
+      it('leaves an ancestor that’s already related alone', async () => {
+        const {toggle, selected} = mountTree(null, {
+          selectAncestors: true,
+          disabledElementIds: () => [1],
+        });
+
+        await toggle('Apple', true);
+        expect(selected()).toEqual(['Apple', 'Fruit']);
+      });
+
+      it('keeps within the branch limit', async () => {
+        const {toggle, selected, disabled} = mountTree(1, {
+          selectAncestors: true,
+        });
+
+        await toggle('Gala', true);
+        expect(selected()).toEqual(['Apple', 'Food', 'Fruit', 'Gala']);
+        expect(disabled()).toEqual([
+          'Fuji',
+          'Banana',
+          'Cavendish',
+          'Veg',
+          'Drinks',
+          'Tea',
+        ]);
+      });
+
+      it('isn’t done unless asked', async () => {
+        const {toggle, selected} = mountTree(null);
+
+        await toggle('Gala', true);
+        expect(selected()).toEqual(['Gala']);
+      });
+    });
+
+    it('selects one row at a time when it can’t select more', async () => {
+      // A replacement, say, with room for two branches
+      const {toggle, selected} = mountTree(2, {multiSelect: false});
+
+      await toggle('Gala', true);
+      await toggle('Fuji', true);
+      expect(selected()).toEqual(['Fuji']);
+    });
+
+    it('lets a single choice move to another branch, since it replaces the last', async () => {
+      const {toggle, disabled, selected} = mountTree(1, {multiSelect: false});
+
+      await toggle('Gala', true);
+      expect(disabled()).toEqual([]);
+
+      await toggle('Tea', true);
+      expect(selected()).toEqual(['Tea']);
+    });
+
+    it('leaves a flat listing alone, which can’t show which rows share a branch', async () => {
+      const {toggle, disabled} = mountTree(1, {mode: 'table'});
+
+      await toggle('Fruit', true);
+      expect(disabled()).toEqual([]);
+    });
+  });
 });

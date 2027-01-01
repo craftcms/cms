@@ -1825,6 +1825,8 @@ abstract class ContentIndexViewModel extends ViewModel
 
         return [
             'level' => (int) $element->level,
+            'lft' => isset($element->lft) ? (int) $element->lft : null,
+            'rgt' => isset($element->rgt) ? (int) $element->rgt : null,
             'hasDescendants' => $hasDescendants,
             'siteId' => $element->siteId,
         ];

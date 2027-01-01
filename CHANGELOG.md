@@ -56,6 +56,9 @@
 - PNG image transforms now get the highest compression level when the `images.optimizeFilesize` config setting is enabled. ([#22315](https://github.com/craftcms/cms/pull/22315))
 - GraphQL queries are no longer validated more strictly when `devMode` is enabled, so fields defined by an interface’s implementing types can be selected without inline fragments in both modes. ([#7165](https://github.com/craftcms/cms/issues/7165))
 - Added the `security.statefulDomains` config setting, which lets first-party front ends authenticate GraphQL API requests with Craft’s session. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
+- Relation fields that maintain hierarchy now disable elements in other branches within their selector modals once the branch limit is reached. ([#1847](https://github.com/craftcms/cms/issues/1847))
+- Selecting an element in a relation field’s selector modal now selects its ancestors too, when the field maintains hierarchy.
+- Fixed a bug where element selector modals allowed selecting multiple elements when replacing an element, or when the field had room for only one more. ([#22289](https://github.com/craftcms/cms/pull/22289))
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.

@@ -98,7 +98,13 @@ vi.mock('./ElementPicker.vue', async () => {
   return {
     default: define({
       name: 'ElementPickerStub',
-      props: ['action', 'initial', 'params', 'disabledElementIds'],
+      props: [
+        'action',
+        'initial',
+        'params',
+        'disabledElementIds',
+        'multiSelect',
+      ],
       emits: [
         'selection-change',
         'choose',
@@ -252,6 +258,22 @@ describe('ElementSelectorModal', () => {
       elementType: 'CraftCms\\Cms\\Entry\\Elements\\Entry',
     });
     unmount();
+  });
+
+  it('passes the controller’s multiSelect to the index', async () => {
+    const single = controller();
+    const {unmount} = await mountModal(single);
+    await single.open();
+    await nextTick();
+    expect(stub.lastProps!.multiSelect).toBe(false);
+    unmount();
+
+    const multi = controller({multiSelect: true});
+    const mounted = await mountModal(multi);
+    await multi.open();
+    await nextTick();
+    expect(stub.lastProps!.multiSelect).toBe(true);
+    mounted.unmount();
   });
 
   it('routes the index’s selection into the controller', async () => {

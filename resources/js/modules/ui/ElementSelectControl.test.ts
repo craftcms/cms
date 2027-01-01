@@ -1212,6 +1212,40 @@ describe('ElementSelectControl', () => {
       expect(root.querySelector('craft-reorder-button')).toBeNull();
     });
 
+    // https://github.com/craftcms/cms/issues/1847
+    it('hands the selector its branch limit and the related elements that count toward it', async () => {
+      const root = await mountHierarchy([1, 2], {branchLimit: 2});
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+
+      expect(settings.branchLimit).toBe(2);
+      expect(settings.branchElementIds()).toEqual([1, 2]);
+      // The field relates ancestors too, so the selector selects them
+      expect(settings.selectAncestors()).toBe(true);
+    });
+
+    it('counts nothing related toward a branch limit of 1, which replaces it', async () => {
+      const root = await mountHierarchy([1, 2], {branchLimit: 1});
+      (root.querySelector('[data-element-select-add]') as HTMLElement).click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+
+      expect(settings.branchLimit).toBe(1);
+      expect(settings.branchElementIds()).toEqual([]);
+    });
+
+    it('counts nothing related toward the limit while replacing an element', async () => {
+      const root = await mountHierarchy([1, 2, 3], {branchLimit: 2});
+      menuItem(menus(root)[2], 'Replace').click();
+      await flushSelector();
+      const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
+
+      expect(settings.branchElementIds()).toEqual([]);
+      // A replacement is a single element
+      expect(settings.selectAncestors()).toBe(false);
+    });
+
     it('removes descendants along with their ancestor', async () => {
       const root = await mountHierarchy([1, 2, 3]);
       menuItem(menus(root)[0], 'Remove').click();

@@ -20,6 +20,11 @@
     initial: ContentIndexData;
     params: Record<string, unknown>;
     disabledElementIds?: number[];
+    /** See `useModalElementIndex`. */
+    multiSelect?: boolean;
+    branchLimit?: number | null;
+    branchElementIds?: () => number[];
+    selectAncestors?: () => boolean;
     /** Picks folders rather than elements; see `useModalElementIndex`. */
     selectFolders?: boolean;
     disabledFolderIds?: number[];
@@ -50,6 +55,10 @@
     initial: props.initial,
     params: props.params,
     disabledElementIds: () => props.disabledElementIds ?? [],
+    multiSelect: props.multiSelect,
+    branchLimit: () => props.branchLimit ?? null,
+    branchElementIds: () => props.branchElementIds?.() ?? [],
+    selectAncestors: () => props.selectAncestors?.() ?? false,
     selectFolders: props.selectFolders,
     disabledFolderIds: () => props.disabledFolderIds ?? [],
     readOnly: props.readOnly,
@@ -221,6 +230,19 @@
   .modal-element-index {
     display: grid;
     height: 100%;
+  }
+
+  // Rows that can't be chosen, such as already-related elements or ones past
+  // a branch limit. A half-faded checkbox is hard to tell from an enabled
+  // one, so theirs is a solid gray box instead.
+  :deep(tr[data-unselectable]) {
+    cursor: not-allowed;
+
+    craft-checkbox > input:disabled:not(:checked) {
+      opacity: 1;
+      border-color: transparent;
+      background-color: var(--c-color-neutral-fill-normal);
+    }
   }
 
   // Embedded in a screen rather than a modal: the index flows with the page,

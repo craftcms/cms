@@ -23,6 +23,9 @@ export interface ElementIndexRow extends InlineEditableRow {
   viewUrl?: string | null;
   /** The row's depth in the tree (1-based). Structure mode only. */
   level?: number;
+  /** The element's structure bounds, which the row order and levels can't stand in for once rows are filtered out. Structure mode only. */
+  lft?: number | null;
+  rgt?: number | null;
   /** Whether the row has descendants the index would list (its toggle). */
   hasDescendants?: boolean;
   /** The element's site, as `structures/move-element` requires. */
