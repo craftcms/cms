@@ -390,6 +390,8 @@ class Money extends Field implements
             'name' => $this->handle,
             'type' => MoneyType::getType(),
             'description' => $this->instructions,
+            // MCP describes values nested in other fields’ input, such as Matrix entries, with this field’s own schema
+            'inputSchema' => $this->getInputSchema(),
         ];
     }
 
@@ -398,6 +400,17 @@ class Money extends Field implements
      */
     public function getInputSchema(): array
     {
-        return ['type' => 'number'];
+        $currency = new Currency($this->currency);
+        $description = "An integer amount in the minor unit of $this->currency.";
+
+        if ($this->_isoCurrencies->contains($currency)) {
+            $example = MoneyHelper::toDecimal(new MoneyLibrary(1234, $currency));
+            $description .= " For example, 1234 is $example $this->currency.";
+        }
+
+        return [
+            'type' => 'integer',
+            'description' => $description,
+        ];
     }
 }
