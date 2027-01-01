@@ -34,8 +34,30 @@ Number fields have the following settings:
 - **Size** — The input’s [`size` attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input#size).
 - **Default Value** — The default value that should be applied for new elements.
 - **Prefix Text** — Text that should be displayed before the input.
-- **Suffix Text** — Text that should be displayed after the input.
+- **Suffix Text** — Text that should be displayed after the input. Hidden while **Show Unit** is enabled.
 - **Preview Format** — How field values will be formatted within element indexes.
+- **Show Unit** — Whether authors should choose a unit along with the number. See [Units](#units).
+
+### Units <Since ver="5.13.0" feature="Number field units" />
+
+Enable **Show Unit** to store a unit with each number. Then choose a **Unit Type**, and which of its units authors can choose from:
+
+| Unit Type | Units
+| - | -
+| Distance | `millimeter`, `centimeter`, `meter`, `kilometer`, `inch`, `foot`, `yard`, `mile`
+| Duration | `millisecond`, `second`, `minute`, `hour`, `day`, `week`, `month`, `year`
+| File Size | `byte`, `kilobyte`, `megabyte`, `gigabyte`, `terabyte`
+| Weight | `milligram`, `gram`, `kilogram`, `ounce`, `pound`
+
+All of the type’s units are selected by default. Drag them to change their order: the first one is selected for new values, and for values saved before the field showed a unit.
+
+When more than one unit is selected, authors choose one from a menu beside the number. A single unit is shown after the input, in place of the suffix text.
+
+Values can only be saved with one of the selected units, whether they come from the control panel, GraphQL, or a front-end form. When you deselect a unit, values that already have it keep it until someone chooses another unit.
+
+Units are identified by their [CLDR](https://cldr.unicode.org/) names, which JavaScript’s [`Intl.NumberFormat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#unit) also accepts. Their labels and names are translated for each locale.
+
+When GraphQL is enabled, the **GraphQL Mode** setting determines whether the field’s [GraphQL](#graphql) values include the unit. New fields default to **Full data**; existing fields default to **Number only**, so existing queries continue to work.
 
 ## Development
 
@@ -81,6 +103,40 @@ $value = $entry->myFieldHandle;
 
 That will give you the number value for the field, or `null` if there is no value.
 
+When the field [shows a unit](#units), you get a `NumberData` object instead, with the number and its unit:
+
+::: code
+```twig
+{% if entry.myFieldHandle %}
+  {# Output the number and unit, formatted for the current locale (e.g. `1,234.5 km`): #}
+  {{ entry.myFieldHandle }}
+
+  {# Output a fixed number of decimal places (e.g. `1,234.50 km`): #}
+  {{ entry.myFieldHandle.format(2) }}
+
+  {# The number: #}
+  {{ entry.myFieldHandle.value }}
+
+  {# The unit’s CLDR name (e.g. `kilometer`), short label (e.g. `km`), and name (e.g. `Kilometer`): #}
+  {{ entry.myFieldHandle.unit }}
+  {{ entry.myFieldHandle.unitLabel }}
+  {{ entry.myFieldHandle.unitName }}
+{% endif %}
+```
+```php
+if ($entry->myFieldHandle) {
+    echo $entry->myFieldHandle; // 1,234.5 km
+    echo $entry->myFieldHandle->format(2); // 1,234.50 km
+    echo $entry->myFieldHandle->value; // 1234.5
+    echo $entry->myFieldHandle->unit; // kilometer
+    echo $entry->myFieldHandle->getUnitLabel(); // km
+    echo $entry->myFieldHandle->getUnitName(); // Kilometer
+}
+```
+:::
+
+Use `value` with the filters below, since they expect a number.
+
 To format the number with proper thousands separators (e.g. `,`), use the [number](../twig/filters.md#number) filter:
 
 ::: code
@@ -104,6 +160,27 @@ If the number will always be an integer, pass `decimals=0` to format the number 
 :::
 
 
+### GraphQL
+
+Number fields return their number. When the field [shows a unit](#units) and its **GraphQL Mode** is **Full data**, it returns an object instead, with `value`, `unit`, `unitLabel`, `unitName`, `unitType`, and `formatted` fields. `formatted` takes an optional `decimals` argument.
+
+```gql
+query Trails {
+  entries(section: "trails") {
+    title
+    ... on trail_Entry {
+      length {
+        value
+        unit
+        formatted(decimals: 1)
+      }
+    }
+  }
+}
+```
+
+Mutations take a `NumberDataInput` object for these fields, with a `value` and a `unit`. Without a `unit`, the field’s first unit is used.
+
 ### Saving Number Fields
 
 If you have an element form, such as an [entry form](kb:entry-form), that needs to contain a number field, you can use this template as a starting point:
@@ -125,4 +202,26 @@ If you have an element form, such as an [entry form](kb:entry-form), that needs 
   max="{{ field.max }}"
   step="{{ field.step }}"
   value="{{ value }}">
+```
+
+When the field [shows a unit](#units), post the number as `value` and the unit as `unit`:
+
+```twig
+<input
+  type="number"
+  name="fields[myFieldHandle][value]"
+  min="{{ field.min }}"
+  max="{{ field.max }}"
+  step="{{ field.step }}"
+  value="{{ value.value ?? value }}">
+
+<select name="fields[myFieldHandle][unit]">
+  {% for unit in field.units %}
+    {{ tag('option', {
+      value: unit,
+      text: unit,
+      selected: (value.unit ?? null) == unit,
+    }) }}
+  {% endfor %}
+</select>
 ```

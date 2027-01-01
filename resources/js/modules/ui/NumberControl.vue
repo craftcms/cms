@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import {t} from '@craftcms/ui/utilities/translate';
+  import '@craftcms/ui/components/select/select';
   import {computed} from 'vue';
   import {inputName, isRecord} from './runtime';
   import TextControl from './TextControl.vue';
@@ -11,11 +13,17 @@
 
   defineOptions({inheritAttrs: false});
 
-  /** A number formatted for its locale, such as `1,999.5` in `en-US`. */
-  type NumberValue = {value: string | null; locale: string};
+  /**
+   * A number formatted for its locale, such as `1,999.5` in `en-US`, or a raw
+   * number held with a unit.
+   */
+  type NumberValue = {value: string | null; locale?: string; unit?: string};
+  type NumberUnit = {label: string; value: string};
 
   const props = defineProps<{
-    control: UiControlPayload<TextControlProps>;
+    control: UiControlPayload<
+      TextControlProps & {units?: NumberUnit[]; unitLabel?: string}
+    >;
     value: UiValue;
     label?: string;
     editable: boolean;
@@ -38,15 +46,37 @@
       return undefined;
     }
 
-    return typeof props.value.locale === 'string'
-      ? props.value.locale
+    if (typeof props.value.locale === 'string') {
+      return props.value.locale;
+    }
+
+    // A raw number held with a unit, such as a bare number after its first
+    // edit, stays raw. With units, every record without a locale is raw, even
+    // one that gets the first unit by default.
+    return 'unit' in props.value || props.control.props.units
+      ? undefined
       : props.control.props.locale;
   });
+  // With units, the value is always held as `value` and `unit` keys, and the
+  // first unit is chosen by default.
+  const units = computed(() => props.control.props.units ?? null);
+  const unit = computed(() => {
+    if (!units.value) {
+      return undefined;
+    }
+
+    const current = isRecord(props.value) ? props.value.unit : undefined;
+
+    return units.value.some((option) => option.value === current)
+      ? (current as string)
+      : units.value[0]?.value;
+  });
+  const keyed = computed(() => !!locale.value || !!units.value);
   const text = computed(() =>
     isRecord(props.value) ? (props.value.value ?? null) : props.value
   );
   const inputControl = computed(() =>
-    locale.value
+    keyed.value
       ? {...props.control, path: [...props.control.path, 'value']}
       : props.control
   );
@@ -88,15 +118,39 @@
     }
   }
 
+  function numberValue(value: string | null, unitValue?: string): NumberValue {
+    return {
+      // An empty number is reported as the server sends it, so populating the
+      // field on load doesn't read as an edit.
+      value: value === '' ? null : value,
+      ...(locale.value ? {locale: locale.value} : {}),
+      ...(unitValue ? {unit: unitValue} : {}),
+    };
+  }
+
   function onUpdate(value: string, kind?: UiChangeKind): void {
     emit(
       'update:value',
-      // An empty number is reported as the server sends it, so populating the
-      // field on load doesn't read as an edit.
-      locale.value
-        ? {value: value === '' ? null : value, locale: locale.value}
-        : value,
+      keyed.value ? numberValue(value, unit.value) : value,
       kind
+    );
+  }
+
+  function onUnitChange(event: Event): void {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement)) {
+      return;
+    }
+
+    emit(
+      'update:value',
+      numberValue(
+        text.value === null || text.value === undefined
+          ? null
+          : String(text.value),
+        select.value
+      ),
+      'discrete'
     );
   }
 </script>
@@ -105,13 +159,45 @@
   <TextControl
     v-bind="$attrs"
     :control="inputControl"
-    :value="locale ? text : value"
+    :value="keyed ? text : value"
     :label="label"
     :editable="editable"
     :invalid="invalid"
     :required="required"
     @input="onInput"
     @update:value="onUpdate"
+  />
+  <!-- Beside the input, in the field's suffix slot, so the input keeps the
+       field's label. -->
+  <craft-select
+    v-if="units && units.length > 1"
+    slot="suffix"
+    class="ms-xs"
+    :label="control.props.unitLabel ?? t('Unit')"
+    label-sr-only
+    .disabled="!editable"
+  >
+    <select
+      slot="input"
+      :name="editable ? `${inputName(control.path)}[unit]` : ''"
+      :disabled="!editable"
+      @change="onUnitChange"
+    >
+      <option
+        v-for="option in units"
+        :key="option.value"
+        :value="option.value"
+        :selected="option.value === unit"
+      >
+        {{ option.label }}
+      </option>
+    </select>
+  </craft-select>
+  <input
+    v-if="editable && units && units.length === 1"
+    type="hidden"
+    :name="`${inputName(control.path)}[unit]`"
+    :value="unit"
   />
   <input
     v-if="editable && locale"

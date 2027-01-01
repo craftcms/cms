@@ -238,8 +238,8 @@ abstract class ElementMutationResolver extends MutationResolver
                 // Find the relevant type def
                 $argumentTypeDef = $argumentTypeDefsByName[$argumentName];
 
-                // If it's an input object, traverse that
-                if ($argumentTypeDef instanceof InputObjectType) {
+                // If it's an input object, traverse that, unless it was set to null
+                if ($argumentTypeDef instanceof InputObjectType && is_array($value)) {
                     if (! empty($argumentTypeDef->getFields())) {
                         $value = $this->_traverseAndNormalizeArguments($argumentTypeDef->getFields(), $value);
                     }

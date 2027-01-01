@@ -1072,7 +1072,8 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
                 default => null,
             };
 
-            if ($this instanceof Number) {
+            // Number fields' other keys, such as `unit`, aren't numbers
+            if ($this instanceof Number && $castType !== null) {
                 $pattern = $castType === 'INTEGER'
                     ? '^[+-]?[0-9]+$'
                     : '^[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$';

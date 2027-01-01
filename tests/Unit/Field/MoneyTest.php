@@ -88,6 +88,8 @@ test('normalizeValue', function (mixed $money, string $value, ?string $defaultVa
             'locale' => 'nl',
         ], '123', null,
     ],
+    // Saved by a Number field that showed a unit, before the field was converted
+    'number-with-unit' => [['value' => 1050, 'unit' => 'mile'], '1050', null],
 ]);
 
 test('getTableAttributeHtml', function (mixed $value, string $expected, ?string $locale = null) {

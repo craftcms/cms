@@ -12,6 +12,7 @@ use CraftCms\Cms\Gql\Events\ElementPopulating;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\ElementMutationResolver;
 use CraftCms\Cms\Gql\Types\Input\ContentBlock;
+use CraftCms\Cms\Gql\Types\Input\NumberData as NumberDataInput;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
@@ -220,4 +221,15 @@ it('keeps nested argument types local regardless of input order', function () {
     foreach ([$arguments, array_reverse($arguments, true), $arguments] as $inputArguments) {
         expect($resolver->publicNormalizeArguments($info, $inputArguments))->toEqual($expected);
     }
+});
+
+it('leaves input object arguments set to null, to clear them', function () {
+    $info = Mockery::mock(ResolveInfo::class);
+    $info->fieldDefinition = new FieldDefinition([
+        'name' => 'save',
+        'type' => Type::string(),
+        'args' => ['distance' => NumberDataInput::getType()],
+    ]);
+
+    expect(createConcreteElementMutationResolver()->publicNormalizeArguments($info, ['distance' => null]))->toBe(['distance' => null]);
 });

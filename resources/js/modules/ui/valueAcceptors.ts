@@ -188,10 +188,37 @@ const text: UiValueAcceptor = (control, {value}) => {
 
 const number: UiValueAcceptor = (control, snapshot) => {
   const {value} = snapshot;
-  const {locale, min, max} = propsOf(control);
+  const {locale, min, max, units} = propsOf(control);
 
   if (isBlank(value)) {
     return true;
+  }
+
+  // A unit has to be one the control offers. Numbers without one get its first.
+  if (
+    isRecord(value) &&
+    value.unit !== undefined &&
+    !(
+      Array.isArray(units) &&
+      units.some((unit) => isRecord(unit) && unit.value === value.unit)
+    )
+  ) {
+    return false;
+  }
+
+  // Raw numbers held with a unit, or without one in a control that offers
+  // units, which NumberControl keeps raw, even in the controls that format
+  // numbers for a locale
+  if (
+    isRecord(value) &&
+    value.locale === undefined &&
+    ('unit' in value || Array.isArray(units))
+  ) {
+    return (
+      isBlank(value.value) ||
+      (isNumeric(value.value) &&
+        text(control, {...snapshot, value: value.value}))
+    );
   }
 
   // Bare numbers are raw, and NumberControl keeps them raw even in the

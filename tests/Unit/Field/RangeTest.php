@@ -15,7 +15,9 @@ test('normalizeValue', function (mixed $value, int|float|null $expected) {
     'empty string' => ['', null],
     'null' => [null, null],
     'non-numeric string' => ['abc', null],
-    'array without locale' => [['value' => '5'], null],
+    // Saved by a Number field that showed a unit, before the field was converted
+    'array without locale' => [['value' => '5'], 5],
+    'number with a unit' => [['value' => 42, 'unit' => 'meter'], 42],
 ]);
 
 test('getPreviewHtml shows the suffix as text', function () {

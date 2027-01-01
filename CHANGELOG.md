@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Number fields now have a “Show Unit” setting, which lets authors choose a unit along with the number. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22319](https://github.com/craftcms/cms/pull/22319))
+- Added `CraftCms\Cms\Field\Data\NumberData`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22319](https://github.com/craftcms/cms/pull/22319))
+- Added `CraftCms\Cms\Field\Enums\UnitType`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22319](https://github.com/craftcms/cms/pull/22319))
+- Added `CraftCms\Cms\Field\Number::$fullGraphqlData`, `$showUnit`, `$unitType`, and `$units`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22319](https://github.com/craftcms/cms/pull/22319))
+- Added `CraftCms\Cms\Gql\Types\NumberData`, `CraftCms\Cms\Gql\Types\Generators\NumberDataType`, and `CraftCms\Cms\Gql\Types\Input\NumberData`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22319](https://github.com/craftcms/cms/pull/22319))
+- Added `CraftCms\Cms\Ui\Controls\Number::units()`. ([#2884](https://github.com/craftcms/cms/issues/2884), [#22319](https://github.com/craftcms/cms/pull/22319))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))

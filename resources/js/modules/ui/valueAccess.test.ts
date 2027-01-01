@@ -110,6 +110,45 @@ describe('acceptsValue', () => {
     // A bare number stays raw in them, within the same bounds.
     expect(takes(formatted, '1999.5')).toBe(true);
     expect(takes(formatted, '2000.01')).toBe(false);
+    // Numbers held with a unit take only the units the control offers.
+    const units = [
+      {label: 'mi', value: 'mile'},
+      {label: 'km', value: 'kilometer'},
+    ];
+    const withUnits = control('craft:number', {min: 1, max: 10, units});
+    expect(takes(withUnits, {value: '5', unit: 'kilometer'})).toBe(true);
+    expect(takes(withUnits, {value: '5', unit: 'pound'})).toBe(false);
+    expect(takes(withUnits, {value: '11', unit: 'mile'})).toBe(false);
+    expect(
+      takes(control('craft:number', {units}), {value: 'abc', unit: 'mile'})
+    ).toBe(false);
+    expect(takes(withUnits, '5')).toBe(true);
+    expect(
+      takes(control('craft:number', {units, locale: 'de-DE'}), {
+        value: '1.234,5',
+        locale: 'de-DE',
+        unit: 'mile',
+      })
+    ).toBe(true);
+    // Bare numbers stay raw in locale-formatted controls with units too.
+    expect(
+      takes(control('craft:number', {units, locale: 'de-DE'}), '1234.5')
+    ).toBe(true);
+    // Raw numbers held with a unit stay raw in locale-formatted controls too.
+    expect(
+      takes(control('craft:number', {units, locale: 'de-DE'}), {
+        value: '1234.5',
+        unit: 'mile',
+      })
+    ).toBe(true);
+    // Raw numbers without a unit get the control's first unit.
+    expect(takes(withUnits, {value: '5'})).toBe(true);
+    expect(takes(withUnits, {value: '11'})).toBe(false);
+    expect(
+      takes(control('craft:number', {units, locale: 'de-DE'}), {
+        value: '1234.5',
+      })
+    ).toBe(true);
     // A native number input can't hold a formatted number.
     expect(
       takes(control('craft:number', {}), {value: '1,999', locale: 'en-US'})
