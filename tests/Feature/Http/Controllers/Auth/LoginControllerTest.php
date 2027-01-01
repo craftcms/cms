@@ -119,6 +119,7 @@ test('showLogin passes OAuth buttons to a site template, which prints them witho
     $templatesDir = sys_get_temp_dir().'/craft-login-oauth-test-'.uniqid();
     File::ensureDirectoryExists($templatesDir);
     File::put($templatesDir.'/login.twig', $template);
+    $originalTemplatesPath = Aliases::getAll()['@templates'] ?? null;
     Aliases::set('@templates', $templatesDir);
     TemplateMode::set(TemplateMode::Site);
 
@@ -129,6 +130,9 @@ test('showLogin passes OAuth buttons to a site template, which prints them witho
             ->assertSee('id="craft-web-components"', escape: false);
     } finally {
         File::deleteDirectory($templatesDir);
+        $originalTemplatesPath === null
+            ? Aliases::remove('@templates')
+            : Aliases::set('@templates', $originalTemplatesPath);
     }
 })->with([
     'with a head() tag' => '<head>{{ head() }}</head>{% for button in oauthLoginButtons %}{{ button }}{% endfor %}',
