@@ -7,33 +7,82 @@ on:
       - 6.x
     tags:
       - '*'
+  # craftcms/cms requires `craftcms/cms-assets: self.version`, so a PR branch such as feature/foo is only
+  # installable with Composer once cms-assets has a matching feature/foo branch. Publish one per PR, built
+  # from the PR's own assets, and delete it when the PR closes. GitHub skips these events while a PR conflicts
+  # with 6.x; run the workflow manually on the branch if it needs assets before the conflict is resolved.
+  pull_request:
+    types: [opened, synchronize, reopened, edited, closed]
+    branches:
+      - 6.x
 
 permissions:
   contents: read
-
-# A tag push and its accompanying branch push (e.g. cutting a release) can trigger two runs for the same
-# commit at the same instant. Queue same-commit runs instead of letting them install frontend dependencies
-# concurrently, since simultaneous installs hit the private FontAwesome kit registry with the same token
-# and can come back with an incomplete package.
-concurrency:
-  group: sync-cms-assets-${{ github.sha }}
-  cancel-in-progress: false
+  pull-requests: read
 
 jobs:
   sync:
     name: Sync CMS assets
-    # Forks must not push to craftcms/cms-assets
-    if: github.repository == 'craftcms/cms'
+    # Forks must not push to craftcms/cms-assets, and fork PRs don't get the secrets this needs.
+    # A PR edit only needs a build when it retargets the PR to 6.x.
+    if: >-
+      github.repository == 'craftcms/cms' && (
+        github.event_name != 'pull_request' || (
+          github.event.action != 'closed' &&
+          (github.event.action != 'edited' || github.event.changes.base) &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          !startsWith(github.head_ref, '5.') && !startsWith(github.head_ref, '4.')
+        )
+      )
+    # A tag push and its accompanying branch push (e.g. cutting a release) can trigger two runs for the same
+    # commit at the same instant. Queue same-commit runs instead of letting them install frontend dependencies
+    # concurrently, since simultaneous installs hit the private FontAwesome kit registry with the same token
+    # and can come back with an incomplete package. Other runs queue per destination cms-assets branch, so
+    # PR and manual runs for one branch never race. On the job, so runs that skip it, such as PR title
+    # edits, can't take a pending sync's place in the group.
+    concurrency:
+      group: >-
+        sync-cms-assets-${{
+          (github.ref_type == 'tag' || github.ref_name == '6.x') && github.sha ||
+          format('{0}:{1}', github.event.pull_request.head.repo.full_name || github.repository, github.head_ref || github.ref_name)
+        }}
+      # Every pending run waits its turn, so a stale rerun can't replace a queued build or cleanup
+      queue: max
     runs-on: ubuntu-24.04
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
+      - name: Check branch name
+        # The split action passes the branch name to the shell unquoted
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: |
+          if [[ ! "$BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::Can't publish cms-assets for branch \"$BRANCH\". Use only letters, numbers, ., _, / and -."
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          # Build the PR branch itself, not its merge with the base branch. For PR and manual runs, check out
+          # the branch's current tip rather than the event's commit, so a rerun of an older run can't publish
+          # stale assets.
+          ref: ${{ github.head_ref || (github.event_name == 'workflow_dispatch' && github.ref) || github.sha }}
+
+      - name: Fetch event commit
+        # The split action takes its commit message from `git show $GITHUB_SHA`, which may not be the checkout
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: git fetch --no-tags --depth 1 origin "$GITHUB_SHA"
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
           tools: composer:v2
+
+      - name: Set version
+        # A detached checkout gives Composer no branch to infer the root version from
+        run: composer config version "6.x-dev"
 
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@v1.21.2
@@ -68,8 +117,19 @@ jobs:
           test -f cms-assets/resources/legacy/theme/dist/cp.css || { echo "::error::Missing cms-assets/resources/legacy/theme/dist/cp.css"; exit 1; }
           test -f cms-assets/resources/icons/index.php || { echo "::error::Missing cms-assets/resources/icons/index.php"; exit 1; }
 
+      - name: Check PR state
+        # A rerun of an older run must not recreate the branch of a PR that has since closed
+        id: pr
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          state=$(gh pr view "$PR_URL" --json state --jq .state)
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+
       - name: Monorepo Split
-        if: "!startsWith(github.ref, 'refs/tags/')"
+        if: "!startsWith(github.ref, 'refs/tags/') && steps.pr.outputs.state != 'CLOSED' && steps.pr.outputs.state != 'MERGED'"
         uses: danharrin/monorepo-split-github-action@v2.3.0
         env:
           GITHUB_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
@@ -77,9 +137,17 @@ jobs:
           package_directory: 'cms-assets'
           repository_organization: 'craftcms'
           repository_name: 'cms-assets'
-          branch: ${{ github.head_ref || github.ref_name }}
+          branch: ${{ env.BRANCH }}
           user_name: 'shinybrad'
           user_email: 'shinybrad@pixelandtonic.com'
+
+      - name: Verify split
+        # The split action doesn't fail when creating or pushing the branch fails
+        if: "!startsWith(github.ref, 'refs/tags/') && steps.pr.outputs.state != 'CLOSED' && steps.pr.outputs.state != 'MERGED'"
+        run: |
+          published="$RUNNER_TEMP/cms-assets-published"
+          git clone --quiet --depth 1 --branch "$BRANCH" https://github.com/craftcms/cms-assets.git "$published"
+          diff -rq --exclude=.git cms-assets "$published" || { echo "::error::cms-assets $BRANCH doesn't match this build"; exit 1; }
 
       - name: Monorepo Split
         if: "startsWith(github.ref, 'refs/tags/')"
@@ -94,3 +162,45 @@ jobs:
           branch: '6.x'
           user_name: 'shinybrad'
           user_email: 'shinybrad@pixelandtonic.com'
+
+  delete-branch:
+    name: Delete CMS assets branch
+    # Never delete a version branch, such as 6.x, when a PR from it into another branch closes
+    if: >-
+      github.repository == 'craftcms/cms' &&
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(fromJSON('["main", "6.x", "6.x-canary"]'), github.head_ref)
+    # The sync job's group, so a sync still running when the PR closes can't recreate the branch afterward
+    concurrency:
+      group: sync-cms-assets-${{ github.event.pull_request.head.repo.full_name }}:${{ github.head_ref }}
+      # Every pending run waits its turn, so a stale rerun can't replace a queued build or cleanup
+      queue: max
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          # A rerun of an older close event must not delete the branch of a PR that has since reopened
+          # or of a newer PR from the same branch
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base 6.x --state open --json number --jq length)
+          if [ "$open" -gt 0 ]; then
+            echo "An open PR still uses $BRANCH, so cms-assets keeps its branch"
+            exit 0
+          fi
+          repo="https://x-access-token:${GITHUB_TOKEN}@github.com/craftcms/cms-assets.git"
+          # git push needs a local repository, even to delete a remote branch
+          git init --quiet
+          status=0
+          git ls-remote --exit-code "$repo" "refs/heads/$BRANCH" > /dev/null || status=$?
+          if [ "$status" -eq 0 ]; then
+            git push "$repo" --delete "refs/heads/$BRANCH"
+          elif [ "$status" -eq 2 ]; then
+            echo "cms-assets has no $BRANCH branch"
+          else
+            exit "$status"
+          fi
