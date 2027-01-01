@@ -88,6 +88,30 @@ class ComposerTest extends TestCase
         ];
     }
 
+    #[DataProvider('pharAvailabilityDataProvider')]
+    public function testPharAvailability(?string $composerOutput, string $pharOutput, bool $available): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            self::markTestSkipped('Windows installs Composer as composer.bat.');
+        }
+
+        if ($composerOutput !== null) {
+            $this->writeExecutable('echo ' . var_export($composerOutput, true) . ';');
+        }
+        $this->writeExecutable('echo ' . var_export($pharOutput, true) . ';', name: 'composer.phar');
+
+        self::assertSame($available, (new Composer())->getIsAvailable());
+    }
+
+    public static function pharAvailabilityDataProvider(): array
+    {
+        return [
+            'only composer.phar' => [null, 'Composer version 2.11.4 2026-12-09', true],
+            'outdated composer, supported composer.phar' => ['Composer version 2.1.99 2021-01-01', 'Composer version 2.11.4 2026-12-09', true],
+            'outdated composer.phar' => [null, 'Composer version 2.1.99 2021-01-01', false],
+        ];
+    }
+
     #[DataProvider('uiAvailabilityDataProvider')]
     public function testUiCacheDoesNotAffectFreshChecks(bool $available): void
     {
@@ -138,7 +162,7 @@ class ComposerTest extends TestCase
     }
 
     #[DataProvider('executableDataProvider')]
-    public function testSystemComposerExecutionAndRollback(string $extension): void
+    public function testSystemComposerExecutionAndRollback(string $extension, string $name = 'composer'): void
     {
         $this->writeExecutable(<<<'PHP'
 if (in_array('--version', $argv, true)) {
@@ -147,7 +171,7 @@ if (in_array('--version', $argv, true)) {
 }
 echo json_encode(['arguments' => array_slice($argv, 1), 'home' => getenv('COMPOSER_HOME')]);
 exit(is_file(__DIR__ . '/fail') ? 1 : 0);
-PHP, $extension);
+PHP, $extension, $name);
         $jsonPath = "$this->directory/composer.json";
         file_put_contents($jsonPath, '{"require":{}}');
         file_put_contents("$this->directory/composer.lock", '{}');
@@ -180,17 +204,17 @@ PHP, $extension);
     {
         return DIRECTORY_SEPARATOR === '\\'
             ? ['batch' => ['bat'], 'command' => ['cmd']]
-            : ['shell' => ['']];
+            : ['shell' => [''], 'composer.phar' => ['', 'composer.phar']];
     }
 
-    private function writeExecutable(string $code, string $extension = 'bat'): void
+    private function writeExecutable(string $code, string $extension = 'bat', string $name = 'composer'): void
     {
-        file_put_contents("$this->directory/composer.php", "<?php\n$code\n");
+        file_put_contents("$this->directory/$name.php", "<?php\n$code\n");
         if (DIRECTORY_SEPARATOR === '\\') {
-            file_put_contents("$this->directory/composer.$extension", '@echo off' . "\r\n" . '"' . PHP_BINARY . '" "%~dp0composer.php" %*');
+            file_put_contents("$this->directory/$name.$extension", '@echo off' . "\r\n" . '"' . PHP_BINARY . '" "%~dp0' . $name . '.php" %*');
         } else {
-            file_put_contents("$this->directory/composer", "#!/bin/sh\nexec " . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$this->directory/composer.php") . ' "$@"');
-            chmod("$this->directory/composer", 0755);
+            file_put_contents("$this->directory/$name", "#!/bin/sh\nexec " . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$this->directory/$name.php") . ' "$@"');
+            chmod("$this->directory/$name", 0755);
         }
     }
 
