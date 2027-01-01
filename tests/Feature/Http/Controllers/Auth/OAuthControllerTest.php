@@ -178,6 +178,7 @@ describe('callback flow', function () {
         session()->put(OAuth::CONNECT_SESSION_KEY, [
             'provider' => 'test',
             'userId' => $user->id,
+            'cp' => true,
         ]);
         app()->maintenanceMode()->activate([]);
 
@@ -209,6 +210,27 @@ describe('callback flow', function () {
         expect(Auth::id())->toBe($user->id)
             ->and(oauthControllerHasLinkedIdentity($provider, 'provider-user-site', $user->id))->toBeTrue();
     })->with(['same provider' => 'test', 'other provider' => 'other']);
+
+    test('site callback signs in instead of finishing an abandoned control panel connection', function () {
+        $cpUser = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        $siteUser = UserModel::factory()->active()->createElement();
+        configureOAuthControllerProvider(['trustsEmail' => true]);
+        $connectRequest = [
+            'provider' => 'test',
+            'userId' => $cpUser->id,
+            'cp' => true,
+        ];
+        session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
+
+        completeOAuthControllerCallback([
+            'id' => 'provider-site-user',
+            'email' => $siteUser->email,
+        ])->assertRedirect(Url::siteUrl(app(GeneralConfig::class)->routing->getPostLoginRedirect()));
+
+        expect(Auth::id())->toBe($siteUser->id)
+            ->and(oauthControllerHasLinkedIdentity('test', 'provider-site-user', $siteUser->id))->toBeTrue()
+            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
+    });
 
     test('callback creates a new user, links the identity, and assigns groups', function () {
         UserGroups::saveGroup($group = new UserGroup([

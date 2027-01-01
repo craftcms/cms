@@ -265,7 +265,7 @@ it('connects a provider without showing the licensing screen first', function ()
     $license->shouldReceive('issues')->andReturn([['Craft Pro', 'Trial', ['type' => 'cms-edition', 'edition' => 'pro']]]);
     app()->instance(License::class, $license);
     configureSignInProvider();
-    session()->put(OAuth::CONNECT_SESSION_KEY, ['provider' => 'test', 'userId' => Auth::id()]);
+    session()->put(OAuth::CONNECT_SESSION_KEY, ['provider' => 'test', 'userId' => Auth::id(), 'cp' => true]);
 
     try {
         get(cp_url('myaccount/sign-in-providers'))->assertPaymentRequired();

@@ -57,7 +57,7 @@ readonly class OAuthController extends AuthenticationController
             $socialiteUser = $oauthManager->buildProvider($definition, $isCpRequest)->user();
             $identity = $oauthManager->resolveIdentity($definition, $socialiteUser);
 
-            if ($isCpRequest && $connectRequest = $this->pullConnectRequest($request)) {
+            if ($connectRequest = $this->pullConnectRequest($request, $isCpRequest)) {
                 try {
                     $user = $request->craftUser()?->asElement();
 
@@ -163,7 +163,7 @@ readonly class OAuthController extends AuthenticationController
                 previous: $e,
             );
         } catch (Throwable $e) {
-            if ($isCpRequest && $this->pullConnectRequest($request) !== null) {
+            if ($this->pullConnectRequest($request, $isCpRequest) !== null) {
                 return $this->connectFailedResponse(t('Authentication failed.'), $e);
             }
 
@@ -225,13 +225,22 @@ readonly class OAuthController extends AuthenticationController
     }
 
     /**
-     * @return array{provider?: string, userId?: int}|null
+     * Pulls the connect request only when the callback comes back where the connection started.
+     * Otherwise an abandoned control panel connection would turn a later site sign-in into a connection.
+     *
+     * @return array{provider?: string, userId?: int, cp?: bool}|null
      */
-    private function pullConnectRequest(Request $request): ?array
+    private function pullConnectRequest(Request $request, bool $isCpRequest): ?array
     {
-        $connectRequest = $request->session()->pull(OAuth::CONNECT_SESSION_KEY);
+        $connectRequest = $request->session()->get(OAuth::CONNECT_SESSION_KEY);
 
-        return is_array($connectRequest) ? $connectRequest : null;
+        if (! is_array($connectRequest) || ($connectRequest['cp'] ?? null) !== $isCpRequest) {
+            return null;
+        }
+
+        $request->session()->forget(OAuth::CONNECT_SESSION_KEY);
+
+        return $connectRequest;
     }
 
     private function connectSuccessResponse(string $message): Response
