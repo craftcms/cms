@@ -11,6 +11,7 @@ use CraftCms\Cms\Auth\Concerns\PadsEnumerationSensitiveResponses;
 use CraftCms\Cms\Auth\Enums\AuthError;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\InvalidUserToken;
+use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -212,7 +213,8 @@ abstract readonly class AuthenticationController
 
     protected function maybeLoginUserAfterAccountActivation(User $user): bool
     {
-        if (! Cms::config()->users->autoLoginAfterAccountActivation) {
+        // Activation doesn't sign anyone in on the front end when sign-in is limited to OAuth providers
+        if (! Cms::config()->users->autoLoginAfterAccountActivation || app(OAuth::class)->isOAuthOnly(request()->isCpRequest())) {
             return false;
         }
 

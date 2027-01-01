@@ -6,6 +6,10 @@ vi.mock('@inertiajs/vue3', async () => ({
   ...(await vi.importActual('@inertiajs/vue3')),
   usePage: () => ({props: pageProps}),
 }));
+const announce = vi.fn();
+vi.mock('@/common/composables/useAnnouncer', () => ({
+  useAnnouncer: () => ({announce}),
+}));
 vi.mock('@/common/composables/useCraftData', () => ({
   default: () => ({general: {useEmailAsUsername: false}}),
 }));
@@ -25,6 +29,7 @@ afterEach(() => {
   app?.unmount();
   root?.remove();
   pageProps.messages = [];
+  announce.mockClear();
 });
 
 function mount(props: Record<string, unknown>) {
@@ -35,12 +40,7 @@ function mount(props: Record<string, unknown>) {
 }
 
 it('opens the reset password form when the server asks for it', async () => {
-  root = document.createElement('div');
-  document.body.append(root);
-  app = createApp({
-    render: () => h(Login, {action: '/login', showResetPasswordForm: true}),
-  });
-  app.mount(root);
+  mount({showResetPasswordForm: true});
   await nextTick();
 
   const form = root.querySelector('craft-login-form') as any;
@@ -66,4 +66,5 @@ it('shows only the OAuth buttons and sign-in errors when sign-in is OAuth-only',
   expect(root.querySelector('craft-callout')?.textContent).toContain(
     'No account matches.'
   );
+  expect(announce).toHaveBeenCalledWith('No account matches.');
 });

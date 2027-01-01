@@ -9,6 +9,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Events\UserPhotoSaving;
 use CraftCms\Cms\User\Models\UserGroup;
@@ -810,3 +811,25 @@ it('activates, notifies, and logs in public registrants based on user settings',
     'deactivated, no verification' => [true, false, false, User::STATUS_INACTIVE, null, false],
     'deactivated, no verification, deferred password' => [true, false, true, User::STATUS_INACTIVE, null, false],
 ]);
+
+it('doesn’t log users in after registration when sign-in is limited to OAuth providers', function () {
+    Edition::set(Edition::Pro);
+    ProjectConfig::set('users.requireEmailVerification', false);
+    Cms::config()->users->autoLoginAfterAccountActivation = true;
+    Cms::config()->users->oauthOnlySiteLogin()->oauthProviders([
+        'test' => [
+            'driver' => FakeOAuthProvider::class,
+            'clientId' => 'client-id',
+            'clientSecret' => 'client-secret',
+        ],
+    ]);
+
+    post(action(SaveUserController::class), [
+        'email' => 'oauth-only@example.com',
+        'password' => 'password123',
+    ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(Auth::check())->toBeFalse();
+});

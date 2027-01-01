@@ -19,6 +19,7 @@ use CraftCms\Cms\Http\Controllers\Users\PasswordController;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Tests\TestClasses\OAuth\FailingButtonRenderer;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -813,6 +814,7 @@ test('custom login templates can tell whether password sign-in is enabled', func
     $templates = sys_get_temp_dir().'/craft-login-template-'.uniqid();
     File::ensureDirectoryExists($templates);
     File::put($templates.'/login.twig', 'password: {{ passwordLoginEnabled ? "on" : "off" }}');
+    $originalTemplatesPath = Aliases::getAll()['@templates'] ?? null;
     Aliases::set('@templates', $templates);
     TemplateMode::set(TemplateMode::Site);
     Edition::set(Edition::Pro);
@@ -830,8 +832,29 @@ test('custom login templates can tell whether password sign-in is enabled', func
         get('/login')->assertOk()->assertSeeText("password: $expected");
     } finally {
         File::deleteDirectory($templates);
+        $originalTemplatesPath === null
+            ? Aliases::remove('@templates')
+            : Aliases::set('@templates', $originalTemplatesPath);
     }
 })->with([
     'oauthOnlySiteLogin' => [true, 'off'],
     'password sign-in' => [false, 'on'],
 ]);
+
+test('oauthOnlySiteLogin keeps password sign-in when no provider’s button renders', function () {
+    Edition::set(Edition::Pro);
+    Cms::config()->routing->loginPath = 'login';
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+    Cms::config()->users->oauthOnlySiteLogin()->oauthProviders([
+        'test' => [
+            'driver' => FakeOAuthProvider::class,
+            'clientId' => 'client-id',
+            'clientSecret' => 'client-secret',
+            'buttonRenderer' => FailingButtonRenderer::class,
+        ],
+    ]);
+
+    get('/login')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('oauthOnly', false));
+
+    postJson(action_url('users/login'), ['loginName' => User::findOne()->email, 'password' => 'craftcms2018!!'])->assertOk();
+});

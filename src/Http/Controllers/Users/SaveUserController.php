@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
+use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -638,7 +639,8 @@ readonly class SaveUserController
      */
     private function maybeLoginUserAfterAccountActivation(User $user): bool
     {
-        if (! $this->generalConfig->users->autoLoginAfterAccountActivation) {
+        // Activation doesn't sign anyone in on the front end when sign-in is limited to OAuth providers
+        if (! $this->generalConfig->users->autoLoginAfterAccountActivation || app(OAuth::class)->isOAuthOnly(request()->isCpRequest())) {
             return false;
         }
 

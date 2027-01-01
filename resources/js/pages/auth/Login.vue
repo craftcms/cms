@@ -1,6 +1,7 @@
 <script setup lang="ts">
-  import {computed, ref} from 'vue';
+  import {computed, onMounted, ref, watch} from 'vue';
   import {usePage} from '@inertiajs/vue3';
+  import {useAnnouncer} from '@/common/composables/useAnnouncer';
   import useCraftData from '@/common/composables/useCraftData';
   import AuthBase from '@/common/layouts/AuthBase.vue';
   import '@/modules/auth/components/login/login-form.js';
@@ -45,6 +46,17 @@
   useMessageOutlet('login', (message) => {
     loginError.value = message.message;
   });
+
+  // The sign-in form announces its own errors, but the OAuth-only pane has
+  // nothing that would, so screen reader users wouldn't hear the failure.
+  const {announce} = useAnnouncer();
+  const announceLoginError = () => {
+    if (props.oauthOnly && loginError.value) {
+      announce(loginError.value);
+    }
+  };
+  onMounted(announceLoginError);
+  watch(loginError, announceLoginError);
 </script>
 
 <template>
