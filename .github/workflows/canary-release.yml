@@ -56,11 +56,13 @@ jobs:
       - name: Build assets
         run: |
           php ./scripts/copyicons.php
+          php ./scripts/generate-schema-org.php
           rm -rf cms-assets/resources/build cms-assets/resources/legacy
           vp run build:all
           test -f cms-assets/resources/build/manifest.json
           test -f cms-assets/resources/legacy/cpcompat/dist/craft.js
           test -f cms-assets/resources/icons/index.php
+          test -f cms-assets/resources/schema-org/vocabulary.php
 
       - name: Publish the build
         run: |
@@ -71,7 +73,7 @@ jobs:
           .github/scripts/canary.sh build "$version"
 
           git add -A src/Cms.php composer.json composer.lock .gitattributes yii2-adapter/composer.json
-          git add -f cms-assets/resources/build cms-assets/resources/legacy cms-assets/resources/icons
+          git add -f cms-assets/resources/build cms-assets/resources/legacy cms-assets/resources/icons cms-assets/resources/schema-org
           # The repo's pre-commit hooks lint staged files, and the build only adds generated changes
           git commit -q --no-verify -m "Craft CMS Canary $version" -m "Built from $GITHUB_SHA."
           git push -q --force origin HEAD:refs/heads/6.x-canary
