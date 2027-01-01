@@ -13,7 +13,7 @@ class LocaleTest extends TestCase
     #[DataProvider('languageIdDataProvider')]
     public function testLanguageId(string $expected, string $locale): void
     {
-        self::assertSame($expected, Locale::languageId($locale));
+        $this->assertSame($expected, Locale::languageId($locale));
     }
 
     /**
@@ -36,7 +36,7 @@ class LocaleTest extends TestCase
     #[DataProvider('orientationDataProvider')]
     public function testOrientation(string $expected, string $locale): void
     {
-        self::assertSame($expected, (new Locale($locale))->getOrientation());
+        $this->assertSame($expected, (new Locale($locale))->getOrientation());
     }
 
     /**

@@ -147,11 +147,14 @@ class OAuth
     }
 
     /**
+     * @param  bool|null  $isCpRequest  Whether the buttons link to the control panel’s redirect routes. Defaults to
+     *                                  whether this is a control panel request. The `context` query param doesn't
+     *                                  count, so a site page can’t be made to reveal control panel URLs.
      * @return HtmlString[]
      */
     public function getLoginButtons(?bool $isCpRequest = null): array
     {
-        $isCpRequest ??= $this->isCpRequest();
+        $isCpRequest ??= request()->isCpRequest();
 
         return $this->getProviderDefinitions()
             ->map(function (ProviderDefinition $provider) use ($isCpRequest): ?HtmlString {
@@ -172,14 +175,14 @@ class OAuth
     /**
      * Whether users can only sign in with OAuth providers, per the `oauthOnlySiteLogin` setting.
      *
-     * The setting only applies to the front end, and only while a provider is available, so users always have
-     * some way to sign in.
+     * The setting only applies to the front end, and only while a provider's sign-in button renders, so users
+     * always have some way to sign in.
      */
     public function isOAuthOnly(bool $isCpRequest): bool
     {
         return ! $isCpRequest
             && $this->generalConfig->users->oauthOnlySiteLogin
-            && $this->getProviderDefinitions()->isNotEmpty();
+            && $this->getLoginButtons(false) !== [];
     }
 
     public function buildProvider(ProviderDefinition $provider, ?bool $isCpRequest = null): SocialiteProvider

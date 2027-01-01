@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub;
 use Craft;
 use craft\elements\Category as CategoryElement;
@@ -73,7 +74,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'volumes',
             [
-                'getAllVolumes' => fn () => static::mockVolumes(),
+                'getAllVolumes' => fn (): array => static::mockVolumes(),
             ]
         );
 
@@ -83,8 +84,8 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'entries',
             [
-                'getAllSections' => fn () => array_filter(array_map(fn (array $context) => $context['section'], $contexts)),
-                'getAllEntryTypes' => fn () => array_filter(array_map(fn (array $context) => $context['entryType'], $contexts)),
+                'getAllSections' => fn (): array => array_filter(array_map(fn (array $context) => $context['section'], $contexts)),
+                'getAllEntryTypes' => fn (): array => array_filter(array_map(fn (array $context) => $context['entryType'], $contexts)),
             ],
         );
 
@@ -92,7 +93,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'globals',
             [
-                'getAllSets' => fn () => static::mockGlobalSets(),
+                'getAllSets' => fn (): array => static::mockGlobalSets(),
             ]
         );
 
@@ -100,7 +101,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'categories',
             [
-                'getAllGroups' => fn () => static::mockCategoryGroups(),
+                'getAllGroups' => fn (): array => static::mockCategoryGroups(),
             ]
         );
 
@@ -108,7 +109,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Craft::$app,
             'tags',
             [
-                'getAllTagGroups' => fn () => static::mockTagGroups(),
+                'getAllTagGroups' => fn (): array => static::mockTagGroups(),
             ]
         );
     }
@@ -121,7 +122,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Test interfaces running type generators.
      *
-     * @dataProvider interfaceDataProvider
      * @param string $gqlInterfaceClass The interface class being tested
      * @phpstan-param class-string<SingularTypeInterface> $gqlInterfaceClass
      * @param callable $getAllContexts The callback that provides an array of all contexts for generated types
@@ -129,6 +129,7 @@ class InterfaceAndGeneratorTest extends TestCase
      * @param callable|null $generator The type generator that should be called
      * @param bool $preloaded Whether the type sholud be preloaded
      */
+    #[DataProvider('interfaceDataProvider')]
     public function testInterfacesGeneratingTypes(
         string $gqlInterfaceClass,
         callable $getAllContexts,
@@ -146,11 +147,11 @@ class InterfaceAndGeneratorTest extends TestCase
             $typeName = $getTypeNameByContext($context);
 
             // Make sure the specific type entity exists and can be loaded.
-            self::assertInstanceOf(ObjectType::class, TypeLoader::loadType($typeName));
+            $this->assertInstanceOf(ObjectType::class, TypeLoader::loadType($typeName));
 
             // Make sure the generated types are pre-loaded, when asserting valid.
             if ($preloaded) {
-                self::assertArrayHasKey($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap());
+                $this->assertArrayHasKey($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap());
             }
         }
     }
@@ -188,24 +189,24 @@ class InterfaceAndGeneratorTest extends TestCase
         ]);
         TableRowType::generateTypes($tableField);
         $typeName = TableRowType::getName($tableField);
-        self::assertNotFalse(GqlEntityRegistry::getEntity($typeName));
-        self::assertInstanceOf(ObjectType::class, TypeLoader::loadType($typeName));
+        $this->assertNotFalse(GqlEntityRegistry::getEntity($typeName));
+        $this->assertInstanceOf(ObjectType::class, TypeLoader::loadType($typeName));
     }
 
 
     public static function interfaceDataProvider(): array
     {
         return [
-            [AssetInterface::class, fn () => static::mockVolumes(), [AssetElement::class, 'gqlTypeName']],
+            [AssetInterface::class, fn (): array => static::mockVolumes(), [AssetElement::class, 'gqlTypeName']],
             [
                 EntryInterface::class,
-                fn () => array_filter(array_map(fn (array $context) => $context['entryType'], static::mockEntryContexts())),
+                fn (): array => array_filter(array_map(fn (array $context) => $context['entryType'], static::mockEntryContexts())),
                 [EntryElement::class, 'gqlTypeName'],
                 [EntryTypeGenerator::class, 'generateType'],
                 false,
             ],
-            [CategoryInterface::class, fn () => static::mockCategoryGroups(), [CategoryElement::class, 'gqlTypeName']],
-            [TagInterface::class, fn () => static::mockTagGroups(), [TagElement::class, 'gqlTypeName']],
+            [CategoryInterface::class, fn (): array => static::mockCategoryGroups(), [CategoryElement::class, 'gqlTypeName']],
+            [TagInterface::class, fn (): array => static::mockTagGroups(), [TagElement::class, 'gqlTypeName']],
         ];
     }
 
@@ -220,7 +221,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Stub::make(Volume::class, [
                 'uid' => 'volume-uid-1',
                 'handle' => 'mockVolume1',
-                '__call' => fn ($name) => match ($name) {
+                '__call' => fn ($name): array => match ($name) {
                     'getCustomFields' => [],
                     default => throw new UnknownMethodException("Calling unknown method: $name()"),
                 },
@@ -228,7 +229,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Stub::make(Volume::class, [
                 'uid' => 'volume-uid-2',
                 'handle' => 'mockVolume2',
-                '__call' => fn ($name) => match ($name) {
+                '__call' => fn ($name): array => match ($name) {
                     'getCustomFields' => [
                         Stub::make(PlainText::class, ['name' => 'Mock Field', 'handle' => 'mockField']),
                     ],
@@ -333,7 +334,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Stub::make(GlobalSetElement::class, [
                 'uid' => 'globalset-uid-1',
                 'handle' => 'mockGlobal',
-                '__call' => fn ($name) => match ($name) {
+                '__call' => fn ($name): array => match ($name) {
                     'getCustomFields' => [
                         Stub::make(PlainText::class, ['name' => 'Mock Field', 'handle' => 'mockField']),
                     ],
@@ -354,7 +355,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Stub::make(CategoryGroup::class, [
                 'uid' => 'categoyGroup-uid-1',
                 'handle' => 'mockCategoryGroup',
-                '__call' => fn ($name) => match ($name) {
+                '__call' => fn ($name): array => match ($name) {
                     'getCustomFields' => [
                         Stub::make(PlainText::class, ['name' => 'Mock Field', 'handle' => 'mockField']),
                     ],
@@ -375,7 +376,7 @@ class InterfaceAndGeneratorTest extends TestCase
             Stub::make(TagGroup::class, [
                 'uid' => 'tagGroup-uid-1',
                 'handle' => 'mockTagGroup',
-                '__call' => fn ($name) => match ($name) {
+                '__call' => fn ($name): array => match ($name) {
                     'getCustomFields' => [
                         Stub::make(PlainText::class, ['name' => 'Mock Field', 'handle' => 'mockField']),
                     ],

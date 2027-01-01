@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\UserPasswordValidator;
@@ -16,8 +17,6 @@ use TypeError;
 use UnitTester;
 
 /**
- * Class PasswordValidatorTest.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
@@ -30,11 +29,8 @@ class PasswordValidatorTest extends TestCase
 
     protected ExampleModel $model;
 
-    /**
-     * @dataProvider passwordValidationDataProvider
-     * @param string|null $currentPass
-     */
-    public function testValidation(string $inputValue, bool $mustValidate, string $currentPass = null): void
+    #[DataProvider('passwordValidationDataProvider')]
+    public function testValidation(string $inputValue, bool $mustValidate, ?string $currentPass = null): void
     {
         $this->model->exampleParam = $inputValue;
 
@@ -45,15 +41,13 @@ class PasswordValidatorTest extends TestCase
         $this->passwordValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
-    /**
-     * @dataProvider customConfigDataProvider
-     */
+    #[DataProvider('customConfigDataProvider')]
     public function testCustomConfig(mixed $input, bool $mustValidate, int $min, int $max): void
     {
         $passVal = new UserPasswordValidator(['min' => $min, 'max' => $max]);
@@ -61,15 +55,13 @@ class PasswordValidatorTest extends TestCase
         $passVal->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 
-    /**
-     * @dataProvider forceDiffValidationDataProvider
-     */
+    #[DataProvider('forceDiffValidationDataProvider')]
     public function testForceDiffValidation(bool $mustValidate, string $input, string $currentPassword): void
     {
         $this->passwordValidator->forceDifferent = true;
@@ -78,9 +70,9 @@ class PasswordValidatorTest extends TestCase
         $this->passwordValidator->validateAttribute($this->model, 'exampleParam');
 
         if ($mustValidate) {
-            self::assertArrayNotHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayNotHasKey('exampleParam', $this->model->getErrors());
         } else {
-            self::assertArrayHasKey('exampleParam', $this->model->getErrors());
+            $this->assertArrayHasKey('exampleParam', $this->model->getErrors());
         }
     }
 

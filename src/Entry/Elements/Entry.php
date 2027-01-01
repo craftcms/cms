@@ -54,6 +54,7 @@ use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\Gql\Attributes\Gql;
@@ -1912,7 +1913,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         return array_values(array_filter(
             $field->getFieldLayoutProviders(),
-            fn ($provider): bool => $provider instanceof EntryType,
+            fn (FieldLayoutProviderInterface $provider): bool => $provider instanceof EntryType,
         ));
     }
 
@@ -2412,10 +2413,26 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[Override]
     protected function htmlAttributes(string $context): array
     {
+        return $this->entryHtmlAttributes();
+    }
+
+    /**
+     * @internal
+     *
+     * @return array<string, mixed>
+     */
+    public function indexHtmlAttributes(string $context, bool $movable): array
+    {
+        return $this->resolveHtmlAttributes($context, $this->entryHtmlAttributes($movable));
+    }
+
+    /** @return array<string, array<string, scalar>> */
+    private function entryHtmlAttributes(?bool $movable = null): array
+    {
         return [
             'data' => [
                 'entry-type-id' => $this->getType()->id,
-                'movable' => $this->canMove(),
+                'movable' => $movable ?? $this->canMove(),
             ],
         ];
     }

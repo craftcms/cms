@@ -15,6 +15,7 @@ use CraftCms\Cms\Condition\Events\ConditionRulesResolving;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
 use CraftCms\Cms\Field\Conditions\GeneratedFieldConditionRule;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Json;
@@ -293,7 +294,7 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
         }
 
         if ($rule instanceof GeneratedFieldConditionRule) {
-            return array_all($this->getFieldLayouts(), fn ($layout): bool => ! in_array($rule->fieldUid, array_column($layout->getGeneratedFields(), 'uid'), true));
+            return array_all($this->getFieldLayouts(), fn (FieldLayout $layout): bool => ! in_array($rule->fieldUid, array_column($layout->getGeneratedFields(), 'uid'), true));
         }
 
         return false;
@@ -333,14 +334,23 @@ abstract class BaseCondition extends Component implements ConditionInterface, Pr
             return false;
         }
 
-        // A rule whose class is among the selectable types' is valid without creating every selectable rule, which
-        // can be costly, with one for each custom field in the condition's field layouts. Selectability only depends
-        // on a rule's class. Anything else is checked against the selectable rules themselves.
-        if ($this->hasConditionRuleType($rule) && $this->isConditionRuleSelectable($rule)) {
-            return true;
+        // Creating every selectable rule can be costly, with one for each custom field in the condition's field
+        // layouts, so start with the selectable types of the rule's class. Creating one confirms the container still
+        // resolves it to that class. The rule itself is checked for selectability, as saved rules can be selectable
+        // when new ones aren't, such as Site rules with values on single-site installs. Anything else is checked
+        // against all the selectable rules.
+        foreach ($this->selectableConditionRuleTypesFor($rule) as $type) {
+            $typeClass = is_string($type) ? $type : ($type['class'] ?? null);
+            if ($typeClass !== $rule::class) {
+                continue;
+            }
+
+            if ($this->createConditionRule($type)::class === $rule::class && $this->isConditionRuleSelectable($rule)) {
+                return true;
+            }
         }
 
-        return array_any($this->getSelectableConditionRules(), fn ($selectableRule): bool => $rule::class === $selectableRule::class);
+        return array_any($this->getSelectableConditionRules(), fn (ConditionRuleInterface $selectableRule): bool => $rule::class === $selectableRule::class);
     }
 
     /** @internal */

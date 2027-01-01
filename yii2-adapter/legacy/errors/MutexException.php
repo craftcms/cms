@@ -13,9 +13,6 @@ use yii\base\Exception;
  */
 class MutexException extends Exception
 {
-    /**
-     * Constructor
-     */
     public function __construct(
         public string $name,
         string $message = '',

@@ -189,19 +189,17 @@ class RouteRegistrar
             return [null, null, null, []];
         }
 
-        $routes = $this->router->getRoutes()->getRoutes();
-
         // OAuth routes would replace existing routes at their paths, so the authorization endpoint needs them all free
-        $authorizationRoute = $this->path($routes, $settings->enabled, $settings->authorizationRoute);
+        $authorizationRoute = $this->path($settings->enabled, $settings->authorizationRoute);
 
-        if ($authorizationRoute !== null && $this->resources->conflictIn($routes, $settings->oauthResource(), 'mcp') !== null) {
+        if ($authorizationRoute !== null && $this->resources->conflict($settings->oauthResource(), 'mcp') !== null) {
             $authorizationRoute = null;
         }
 
         return [
-            $this->path($routes, $settings->enabled, $settings->route),
+            $this->path($settings->enabled, $settings->route),
             $authorizationRoute,
-            $settings->isCpRoute($settings->publicRoute) ? null : $this->path($routes, $settings->publicEnabled, $settings->publicRoute),
+            $settings->isCpRoute($settings->publicRoute) ? null : $this->path($settings->publicEnabled, $settings->publicRoute),
             $settings->discoverableServers(),
         ];
     }
@@ -242,12 +240,11 @@ class RouteRegistrar
         }
     }
 
-    /** @param Route[] $routes */
-    private function path(array $routes, bool $enabled, string $route): ?string
+    private function path(bool $enabled, string $route): ?string
     {
         $path = trim($route, '/');
 
-        return $enabled && $path !== '' && $this->conflicts->findIn($routes, $path) === null ? $path : null;
+        return $enabled && $path !== '' && $this->conflicts->find($path) === null ? $path : null;
     }
 
     private function registerEndpoint(string $name, string $path, bool $authenticated, bool $public, bool $cp): void

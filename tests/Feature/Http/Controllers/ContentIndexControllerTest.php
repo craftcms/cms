@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
 use CraftCms\Cms\Element\Events\ElementSourceTableAttributesResolving;
 use CraftCms\Cms\Element\Exporters\Raw;
+use CraftCms\Cms\Element\Queries\Events\ElementHydrated;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -62,7 +63,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
-use Mockery\MockInterface;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function CraftCms\Cms\cp_url;
@@ -480,7 +480,7 @@ it('renders a page load that names no view mode for the view state the browser p
         'all' => true,
     ])->assertNoContent();
 
-    $response = get("/{$this->cpTrigger}/content/entries".($requestQuery ? '?'.http_build_query($requestQuery) : ''))
+    $response = get("/{$this->cpTrigger}/content/entries".($requestQuery !== [] ? '?'.http_build_query($requestQuery) : ''))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('data', 2)
@@ -611,20 +611,76 @@ it('paginates elements via query params', function () {
         );
 });
 
-it('does not render element chips when only pagination is requested', function () {
+it('returns page ranges and links without loading entries when only pagination is requested', function () {
     EntryModel::factory()->count(3)->create();
 
-    $this->partialMock(ElementHtml::class, fn (MockInterface $mock) => $mock
-        ->shouldReceive('elementChipHtml')->never());
+    $entries = [];
+    Event::listen(function (ElementHydrated $event) use (&$entries): void {
+        if ($event->element instanceof EntryElement) {
+            $entries[] = $event->element->id;
+        }
+    });
 
-    get("/{$this->cpTrigger}/content/entries", [
+    $page = Cms::config()->routing->getPageTriggerParam();
+    $url = route('craft.cp.content.index', ['page' => 'entries', 'per_page' => 2]);
+    $headers = [
         'X-Inertia' => 'true',
         'X-Inertia-Partial-Component' => 'content/Index',
         'X-Inertia-Partial-Data' => 'pagination',
-    ])
+    ];
+
+    get($url, $headers)
         ->assertOk()
         ->assertJsonPath('props.pagination.total', 3)
+        ->assertJsonPath('props.pagination.from', 1)
+        ->assertJsonPath('props.pagination.to', 2)
+        ->assertJsonPath('props.pagination.next_page_url', "$url&$page=2")
         ->assertJsonMissingPath('props.data');
+
+    get("$url&$page=99", $headers)
+        ->assertOk()
+        ->assertJsonPath('props.pagination.current_page', 2)
+        ->assertJsonPath('props.pagination.from', 3)
+        ->assertJsonPath('props.pagination.to', 3)
+        ->assertJsonPath('props.pagination.prev_page_url', "$url&$page=1")
+        ->assertJsonPath('props.pagination.next_page_url', null);
+
+    get("$url&status=trashed", $headers)
+        ->assertOk()
+        ->assertJsonPath('props.pagination.total', 0)
+        ->assertJsonPath('props.pagination.from', null)
+        ->assertJsonPath('props.pagination.to', null);
+
+    expect($entries)->toBeEmpty();
+});
+
+it('only resolves the source layouts when a partial reload needs field metadata', function () {
+    $fixture = EntryModel::factory()
+        ->withField('director', PlainText::class, value: 'Bong')
+        ->createElementWithFields();
+    $column = 'field:'.$fixture->field('director')->uid;
+    $layoutsResolved = false;
+    Event::listen(function (ElementFieldLayoutsResolving $event) use (&$layoutsResolved): void {
+        if ($event->elementType === EntryElement::class && $event->source === '*') {
+            $layoutsResolved = true;
+        }
+    });
+
+    $url = route('craft.cp.content.index', ['page' => 'entries']);
+    $headers = [
+        'X-Inertia' => 'true',
+        'X-Inertia-Partial-Component' => 'content/Index',
+        'X-Inertia-Partial-Data' => 'data,viewState',
+    ];
+    get($url, $headers)->assertOk()
+        ->assertJsonPath('props.data.0.id', $fixture->element->id)
+        ->assertJsonStructure(['props' => ['data' => [['postDate']]]]);
+    expect($layoutsResolved)->toBeFalse();
+
+    get($url.'?'.http_build_query(['columns' => ['id', $column]]), $headers)->assertOk()
+        ->assertJsonPath('props.viewState.tableColumns', ['id', $column])
+        ->assertJsonPath("props.data.0.$column", 'Bong');
+    expect($layoutsResolved)->toBeTrue();
 });
 
 it('selects identity presence with users without separate lookups when rendering entry pages', function (bool $showAuthors) {
@@ -1542,6 +1598,29 @@ it('offers only the fields of the sections All entries lists', function () {
         );
 });
 
+it('offers a renamed field instance column on All entries when a listed section shares it', function () {
+    $field = FieldModel::factory()->create(['name' => 'Shared', 'handle' => 'shared', 'type' => PlainText::class]);
+    $section = fn () => Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout(FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'sharedText', 'label' => 'Shared text']),
+    ]))->create())->create();
+    // The column takes its key from the unlisted section's instance, which comes first
+    $section();
+    $listed = $section();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    actingAs(UserModel::factory()->withPermissions(['accessCp', "viewEntries:$listed->uid"])->createElement());
+    // Console requests can edit every section
+    new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
+
+    get(route('craft.cp.content.index', ['page' => 'entries']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tableColumns', fn ($columns) => collect($columns)->where('label', 'Shared text')->count() === 1)
+            ->where('sortOptions', fn ($options) => collect($options)->where('label', 'Shared text')->isNotEmpty())
+        );
+});
+
 it('labels a field with its own name where a layout hides its label', function () {
     $field = FieldModel::factory()->create(['name' => 'Plain Text', 'handle' => 'plainText', 'type' => PlainText::class]);
     $section = fn (?string $label) => Section::factory()->withEntryTypes(EntryType::factory()
@@ -1657,7 +1736,7 @@ it('leaves out the source crumb on a page with only one source', function () {
             ->where('crumbs.0.label', 'Team')
         );
 
-    expect(array_map(fn ($crumb) => $crumb['label'], EntryElement::find()->id($entry->id)->one()->getCrumbs()))->toBe(['Team']);
+    expect(array_map(fn (ActionItem|array $crumb) => $crumb['label'], EntryElement::find()->id($entry->id)->one()->getCrumbs()))->toBe(['Team']);
 });
 
 it('adds an unlinked section crumb whose switcher links the section’s own index URL', function () {

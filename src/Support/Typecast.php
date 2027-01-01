@@ -132,8 +132,15 @@ class Typecast
     {
         foreach ($properties as $name => &$value) {
             $type = self::$propertyTypes[$class][$name] ??= self::resolvePropertyType($class, $name);
-            if ($type !== false) {
-                self::castValue($type, $value);
+            if ($type === false) {
+                continue;
+            }
+
+            [$typeName, $allowsNull] = $type;
+            if ($allowsNull && ($value === null || $value === '')) {
+                $value = null;
+            } elseif (get_debug_type($value) !== $typeName) {
+                self::castValue($typeName, $allowsNull, $value);
             }
         }
     }
@@ -184,19 +191,8 @@ class Typecast
         return self::isInt($value) ? (int) $value : (float) $value;
     }
 
-    /**
-     * @param  array{string, bool}  $type
-     */
-    private static function castValue(array $type, mixed &$value): void
+    private static function castValue(string $typeName, bool $allowsNull, mixed &$value): void
     {
-        [$typeName, $allowsNull] = $type;
-
-        if ($allowsNull && ($value === null || $value === '')) {
-            $value = null;
-
-            return;
-        }
-
         switch ($typeName) {
             case self::TYPE_BOOL:
                 if ($value === null || is_scalar($value)) {

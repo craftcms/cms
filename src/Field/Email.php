@@ -89,7 +89,7 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
     #[Override]
     public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
-        return $value !== '' ? $value : null;
+        return $value === '' || $value === [] ? null : $value;
     }
 
     #[Override]
@@ -128,9 +128,8 @@ class Email extends Field implements InlineEditableFieldInterface, InputSchemaFi
         if (! is_string($value) || $value === '') {
             return '';
         }
-        $value = Html::encode($value);
 
-        return Html::tag('craft-link', "<a href=\"mailto:$value\">$value</a>");
+        return Html::tag('craft-link', Html::tag('a', Html::encode($value), ['href' => "mailto:$value"]));
     }
 
     #[Override]

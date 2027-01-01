@@ -148,14 +148,12 @@ export function useModalElementIndex(options: Options) {
   );
 
   /**
-   * Whether a search is on screen that could reach into the subfolders of the
-   * folder being listed, as the assets index offers.
+   * Whether a search or filters on screen could reach into the subfolders of
+   * the folder being listed, as the assets index offers.
    */
-  const canSearchSubfolders = computed(() => {
-    const payload = index.payload.value as ModalIndexData;
-
-    return Boolean(payload.search) && Boolean(payload.canSearchSubfolders);
-  });
+  const canSearchSubfolders = computed(() =>
+    Boolean((index.payload.value as ModalIndexData).canSearchSubfolders)
+  );
 
   const includeSubfolders = computed(() =>
     Boolean((index.payload.value as ModalIndexData).includeSubfolders)

@@ -25,6 +25,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Routing\CompiledRouteCollection;
+use Illuminate\Routing\Route as RouteBase;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\File;
@@ -258,7 +259,7 @@ it('serves the MCP endpoint ahead of Settings → Routes routes that match its p
 
     expect(array_filter(
         Route::getRoutes()->getRoutes(),
-        fn ($route): bool => $route->uri() === 'mcp' && $route->getControllerClass() === ProjectConfigRouteController::class,
+        fn (RouteBase $route): bool => $route->uri() === 'mcp' && $route->getControllerClass() === ProjectConfigRouteController::class,
     ))->toHaveCount(1);
 })->with(['route collection' => [false], 'compiled route collection' => [true]]);
 

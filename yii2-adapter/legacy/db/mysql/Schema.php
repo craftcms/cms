@@ -22,6 +22,7 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use mikehaertl\shellcommand\Command as ShellCommand;
+use Override;
 use PDO;
 use PDOException;
 use yii\base\ErrorException;
@@ -41,6 +42,7 @@ class Schema extends \yii\db\mysql\Schema
     public const TYPE_LONGTEXT = 'longtext';
     public const TYPE_ENUM = 'enum';
 
+    #[Override]
     public $columnSchemaClass = ColumnSchema::class;
 
     /**

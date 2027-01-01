@@ -164,12 +164,15 @@
 
 ### Conditions
 - Text condition rules now have a “does not contain” operator. ([#21940](https://github.com/craftcms/cms/discussions/21940), [#21944](https://github.com/craftcms/cms/pull/21944))
+- Text condition rules now have “does not begin with” and “does not end with” operators. ([#16276](https://github.com/craftcms/cms/pull/16276), [#22264](https://github.com/craftcms/cms/pull/22264))
+- Condition rules’ operator menus are now only as wide as the selected operator. ([#22264](https://github.com/craftcms/cms/pull/22264))
 - Added support for nested condition groups. ([#19587](https://github.com/craftcms/cms/pull/19587))
 - Saved element conditions, such as custom sources’ and Recent Entries widgets’ criteria, now load faster on sites with many custom fields. Their rules are checked without loading every field layout, unless they’re rules for fields.
 
 ### Fields & Field Layouts
 - Added sidebar field layout tabs, whose fields are shown in element edit forms’ details sidebar. ([#20005](https://github.com/craftcms/cms/pull/20005))
 - Field layout tabs can now have icons. ([#20005](https://github.com/craftcms/cms/pull/20005))
+- Heading field layout elements now have a “Collapsible” setting, which lets authors collapse everything up to the next heading or horizontal rule. ([#14016](https://github.com/craftcms/cms/discussions/14016), [#22336](https://github.com/craftcms/cms/pull/22336))
 - Added a new core Markdown field type. ([#18960](https://github.com/craftcms/cms/pull/18960))
 - Added a “Selectable {Type} Condition” setting to Link and Markdown fields’ Entry and Asset link types. ([#19622](https://github.com/craftcms/cms/pull/19622))
 - Added a “Default Row Values” setting to Table fields. ([#3621](https://github.com/craftcms/cms/issues/3621))
@@ -182,6 +185,7 @@
 - Table cell validation errors now name the column. ([#19998](https://github.com/craftcms/cms/pull/19998))
 - Table columns with invalid settings are now flagged in the Table field’s settings, and link setting validation errors in Link, Markdown, and Table fields now name the setting. ([#19998](https://github.com/craftcms/cms/pull/19998))
 - Added support for configuring field layout field instruction positions.
+- Field layout elements’ widths can now be set to thirds in the field layout designer. ([#22334](https://github.com/craftcms/cms/pull/22334))
 - Field layouts with a card view designer now show it and the content tab designer in “Content” and “Appearance” tabs, with Generated Fields in the Content tab. ([#20001](https://github.com/craftcms/cms/pull/20001)), ([#20003](https://github.com/craftcms/cms/pull/20003))
 - Generated fields and entry title formats now show dates in their site’s locale, the way element cards show them, when their template outputs a date directly, such as `{postDate}` or a Date field’s `{startDate}`. Entry types’ UI label formats now show those dates the same way, in the user’s locale. Filters still get the date, so `{startDate|date('Y')}` works as before. Generated fields are now also rendered in their site’s language, like entry title formats. ([#20467](https://github.com/craftcms/cms/pull/20467), [#20526](https://github.com/craftcms/cms/pull/20526), [#20527](https://github.com/craftcms/cms/pull/20527))
 - Entry type and volume settings pages now have “Settings”, “Content”, and “Appearance” tabs, so the field layout and card appearance no longer sit below the general settings. ([#20214](https://github.com/craftcms/cms/discussions/20214), [#20658](https://github.com/craftcms/cms/pull/20658))
@@ -199,6 +203,8 @@
 - Fixed a bug where saving an unchanged field could write settings that didn’t match project config. ([#21408](https://github.com/craftcms/cms/pull/21408))
 - Link fields can now be eager-loaded, and fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Fixed an error that occurred on PHP 8.5 when loading Number fields with settings outside PHP’s integer range. ([#22123](https://github.com/craftcms/cms/pull/22123))
+- Fixed errors that could occur when editing or sorting entries after changing a field’s type or removing a link type. ([#22253](https://github.com/craftcms/cms/pull/22253))
+- Fixed a bug where changing a Dropdown field to Radio Buttons turned option group headings into options with blank values. ([#22247](https://github.com/craftcms/cms/pull/22247))
 
 ### Mail
 - Removed legacy `projectConfig.email` mail settings and mail transport adapter configuration in favor of Laravel's `mail` config and drivers.
@@ -215,6 +221,7 @@
 - The current user’s own First Name and Last Name fields, and the Full Name, First Name, Last Name, and Organization fields of their own addresses, now have `autocomplete` tokens, so browsers and password managers can fill them in. ([#20407](https://github.com/craftcms/cms/pull/20407))
 - Dashboard widgets’ column counts and field layout elements’ widths are now changed from a larger slider in a popover, opened by a button that shows the current size, so they meet the minimum target size for pointer and touch input. ([#20681](https://github.com/craftcms/cms/pull/20681))
 - Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
+- Element cards shown in a grid now shrink to fit narrow screens, such as at 400% zoom. ([#22451](https://github.com/craftcms/cms/pull/22451))
 
 ### Administration
 
@@ -267,7 +274,7 @@
   - `allowUppercaseInSlug`, `limitAutoSlugsToAscii`, `slugWordSeparator`, and `maxSlugIncrement`, which are now `slugs.allowUppercase`, `slugs.limitAutoToAscii`, `slugs.wordSeparator`, and `slugs.maxIncrement`.
 - Added the `routing`, `security`, `users`, and `garbageCollection` config settings, which hold routing, security, user, and garbage collection settings as `CraftCms\Cms\Config\RoutingConfig`, `SecurityConfig`, `UsersConfig`, and `GarbageCollectionConfig` objects. They replace these config settings, which still work and log a deprecation warning:
   - `actionTrigger`, `activateAccountSuccessPath`, `addTrailingSlashesToUrls`, `baseCpUrl`, `cpTrigger`, `invalidUserTokenPath`, `loginPath`, `logoutPath`, `pageTrigger`, `postCpLoginRedirect`, `postLoginRedirect`, `postLogoutRedirect`, `setPasswordPath`, `setPasswordRequestPath`, `setPasswordSuccessPath`, `siteToken`, `tokenParam`, `useSslOnTokenizedUrls`, `verifyEmailPath`, and `verifyEmailSuccessPath`, which are now `routing.actionTrigger`, `routing.activateAccountSuccessPath`, `routing.addTrailingSlashesToUrls`, `routing.baseCpUrl`, `routing.cpTrigger`, `routing.invalidUserTokenPath`, `routing.loginPath`, `routing.logoutPath`, `routing.pageTrigger`, `routing.postCpLoginRedirect`, `routing.postLoginRedirect`, `routing.postLogoutRedirect`, `routing.setPasswordPath`, `routing.setPasswordRequestPath`, `routing.setPasswordSuccessPath`, `routing.siteToken`, `routing.tokenParam`, `routing.useSslOnTokenizedUrls`, `routing.verifyEmailPath`, and `routing.verifyEmailSuccessPath`.
-  - `cooldownDuration`, `defaultRateLimit`, `defaultRateLimitDuration`, `defaultTokenDuration`, `disable2fa`, `invalidLoginWindowDuration`, `maxInvalidLogins`, `preventUserEnumeration`, `previewTokenDuration`, `rememberUsernameDuration`, and `storeUserIps`, which are now `security.cooldownDuration`, `security.defaultRateLimit`, `security.defaultRateLimitDuration`, `security.defaultTokenDuration`, `security.disable2fa`, `security.invalidLoginWindowDuration`, `security.maxInvalidLogins`, `security.preventUserEnumeration`, `security.previewTokenDuration`, `security.rememberUsernameDuration`, and `security.storeUserIps`.
+  - `cooldownDuration`, `defaultRateLimit`, `defaultRateLimitDuration`, `defaultTokenDuration`, `disable2fa`, `invalidLoginWindowDuration`, `maxInvalidLogins`, `preventUserEnumeration`, `previewTokenDuration`, `rememberUsernameDuration`, `statefulDomains`, and `storeUserIps`, which are now `security.cooldownDuration`, `security.defaultRateLimit`, `security.defaultRateLimitDuration`, `security.defaultTokenDuration`, `security.disable2fa`, `security.invalidLoginWindowDuration`, `security.maxInvalidLogins`, `security.preventUserEnumeration`, `security.previewTokenDuration`, `security.rememberUsernameDuration`, `security.statefulDomains`, and `security.storeUserIps`.
   - `autoLoginAfterAccountActivation`, `deferPublicRegistrationPassword`, `extraLastNamePrefixes`, `extraNameSalutations`, `extraNameSuffixes`, `showFirstAndLastNameFields`, and `useEmailAsUsername`, which are now `users.autoLoginAfterAccountActivation`, `users.deferPublicRegistrationPassword`, `users.extraLastNamePrefixes`, `users.extraNameSalutations`, `users.extraNameSuffixes`, `users.showFirstAndLastNameFields`, and `users.useEmailAsUsername`.
   - `purgePendingUsersDuration`, `purgeUnsavedDraftsDuration`, and `softDeleteDuration`, which are now `garbageCollection.purgePendingUsersDuration`, `garbageCollection.purgeUnsavedDraftsDuration`, and `garbageCollection.softDeleteDuration`.
 - Added the `cp` config setting, which holds control panel settings as a `CraftCms\Cms\Config\CpConfig` object. It replaces the `accessibilityDefaults`, `cpHeadTags`, `defaultCpLanguage`, `defaultCpLocale`, `disabledUtilities`, and `systemTemplateCss` config settings, which are now `cp.accessibilityDefaults`, `cp.headTags`, `cp.defaultLanguage`, `cp.defaultLocale`, `cp.disabledUtilities`, and `cp.systemTemplateCss`. The old settings and their environment variables still work, and log a deprecation warning.
@@ -402,6 +409,7 @@
 - Fixed a bug where aborting an update after a failed database backup left the system in maintenance mode. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
 - Fixed a bug where PostgreSQL database restores could report success after a SQL error, leaving the database partly restored. ([#21907](https://github.com/craftcms/cms/pull/21907))
+- Fixed a bug where UUID keys in project config YAML files weren’t sorted alphabetically. ([#12710](https://github.com/craftcms/cms/issues/12710))
 
 ### Extensibility
 - Updated jQuery to 4. jQuery Migrate is loaded with it and restores the APIs jQuery 4 removed, logging a warning when they’re used. ([#21569](https://github.com/craftcms/cms/pull/21569))

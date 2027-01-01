@@ -501,14 +501,14 @@ it('previews Matrix fields in Content Blocks as cards, and doesn’t call them u
     ])->assertOk()
         ->assertJsonPath('unchanged', false);
 
-    $matrixModes = fn (string $side): array => collect(Arr::dot($response->json("preview.$side.nodes")))
-        ->filter(fn ($value, string $key) => str_ends_with($key, 'control.props.viewMode'))
-        ->values()
-        ->all();
-
-    // The Content Block’s own control has a view mode too.
-    expect($matrixModes('current'))->toContain(Matrix::VIEW_MODE_CARDS)->not->toContain(Matrix::VIEW_MODE_INDEX)
-        ->and($matrixModes('proposed'))->toContain(Matrix::VIEW_MODE_CARDS)->not->toContain(Matrix::VIEW_MODE_INDEX);
+    foreach (['current', 'proposed'] as $side) {
+        $matrix = $response->json("preview.$side.nodes.0.control.uis.0.nodes.0.children.0.control.props");
+        expect($matrix['viewMode'])->toBe(Matrix::VIEW_MODE_CARDS)
+            ->and($matrix['manager']['canCreate'])->toBeFalse()
+            ->and($matrix['manager']['canPaste'])->toBeFalse()
+            ->and($matrix['manager']['sortable'])->toBeFalse()
+            ->and(array_column($matrix['cards'][0]['actionMenuItems'], 'label'))->toBe(['Copy entry']);
+    }
 });
 
 it('compares Matrix revisions from the nested entry’s Versions panel', function (bool $versioned) {

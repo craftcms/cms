@@ -194,7 +194,7 @@ readonly class PluginsController
 
         $plugin = $this->plugins->getPlugin($handle);
 
-        abort_if(is_null($plugin), 404, 'Plugin not found.');
+        abort_if($plugin === null, 404, 'Plugin not found.');
 
         // Save and continue editing posts no `redirect`. Return to the settings
         // page, as Craft 5's form did, rather than to the Referer, which browsers
@@ -236,7 +236,7 @@ readonly class PluginsController
         ]);
         $plugin = $this->plugins->getPlugin($handle);
 
-        abort_if(is_null($plugin), 404, 'Plugin not found.');
+        abort_if($plugin === null, 404, 'Plugin not found.');
 
         return new JsonResponse([
             'ui' => $this->settingsUi->refresh($plugin, $data['values'], $data['scope']),

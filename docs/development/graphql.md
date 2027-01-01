@@ -19,25 +19,19 @@ You can also execute GraphQL queries from [Twig templates](templates.md) with th
 
 ### Setting Up Your API Endpoint
 
-By default, none of your content is publicly accessible via GraphQL—you must explicitly authorize resources by defining a route and configuring one or more public or private [schemas](#define-your-schemas).
+By default, none of your content is publicly accessible via GraphQL—you must explicitly enable the API and configure one or more public or private [schemas](#define-your-schemas).
 
-#### Create a GraphQL Route
+#### Enable the API
 
-The GraphQL endpoint is always available via its [action path](../system/routing.md), at `/actions/graphql/api`.
-If you would prefer to access the API via a more concise path, create a [URL rule](../system/routing.md#advanced-routing-with-url-rules) in `routes/web.php` that maps to the `CraftCms\Cms\Http\Controllers\Gql\ApiController` controller.
-The following rule would make the GraphQL API available at `/api`:
+The GraphQL API is disabled by default.
+Enable it in <Journey path="Settings, GraphQL" />, where you can also change its **Endpoint**.
+Craft serves the API at `/graphql` by default, and registers the endpoint’s route itself.
 
-```php
-use CraftCms\Cms\Http\Controllers\Gql\ApiController;
-
-Route::any('api', ApiController::class);
-```
-
-These routes are _not_ evaluated when <config5:headlessMode> is enabled; you must use the built-in action URLs.
+If your `routes/web.php` file sends the endpoint’s path to `CraftCms\Cms\Http\Controllers\Gql\ApiController`, remove that route. Craft logs a deprecation warning until you do.
 
 ::: tip
 Craft sets an `access-control-allow-origin: *` header by default on GraphQL responses.
-The scope can be limited using Laravel’s [CORS config](laravel:routing#cors), so long as it applies to each way the API can be accessed (the default action path as well as any custom routes).
+The scope can be limited using Laravel’s [CORS config](laravel:routing#cors), so long as it applies to the GraphQL endpoint.
 :::
 
 #### Define Your Schemas
@@ -104,10 +98,10 @@ A variety of clients can communicate with Craft’s GraphQL API.
 
 ### CURL
 
-Assuming your project lives at `https://my-project.ddev.site` and your [route](#create-a-graphql-route) was configured like the example above, you can confirm the [public schema](#define-your-schemas) is working by sending a `{ping}` query to it via the command line:
+Assuming your project lives at `https://my-project.ddev.site` and the [API is enabled](#enable-the-api) at its default endpoint, you can confirm the [public schema](#define-your-schemas) is working by sending a `{ping}` query to it via the command line:
 
 ```bash
-curl -H "Content-Type: application/graphql" -d '{ping}' https://my-project.ddev.site/api
+curl -H "Content-Type: application/graphql" -d '{ping}' https://my-project.ddev.site/graphql
 ```
 
 If you get a `pong` in your response, your GraphQL API is up and running!
@@ -152,23 +146,23 @@ A GraphQL request can have three main formats:
   ```bash
   curl \
     --data-urlencode "query={ping}" \
-    http://my-project.ddev.site/api
+    http://my-project.ddev.site/graphql
   # or
-  curl https://my-project.ddev.site/api?query=%7Bping%7D
+  curl https://my-project.ddev.site/graphql?query=%7Bping%7D
   ```
 2. **A `POST` request with an `application/json` content type** and the GraphQL query defined by a `query` key:
   ```bash
   curl \
     -H "Content-Type: application/json" \
     -d '{"query":"{ping}"}' \
-    https://my-project.ddev.site/api
+    https://my-project.ddev.site/graphql
   ```
 3. **A `POST` request with an `application/graphql` content type** and the GraphQL query defined by the raw request body:
   ```bash
   curl \
     -H "Content-Type: application/graphql" \
     -d '{ping}' \
-    https://my-project.ddev.site/api
+    https://my-project.ddev.site/graphql
   ```
 
 Note that `curl` implicitly uses `-X POST` when supplying body params with `-d`.
@@ -185,7 +179,7 @@ curl \
         "query": "query($id:[Int]) { entries(id: $id) { id, title } }",
         "variables": { "id": [1, 2, 3] }
       }' \
-  https://my-project.ddev.site/api
+  https://my-project.ddev.site/graphql
 ```
 
 #### Querying a Private Schema
@@ -198,7 +192,7 @@ curl \
   -H "Authorization: Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
   -H "Content-Type: application/graphql" \
   -d '{ entries { id } }' \
-  https://my-project.ddev.site/api
+  https://my-project.ddev.site/graphql
 ```
 
 ::: warning
@@ -231,12 +225,13 @@ curl \
   -H "Authorization: Bearer {access-token}" \
   -H "Content-Type: application/graphql" \
   -d '{ currentUser { id, fullName } }' \
-  https://my-project.ddev.site/api
+  https://my-project.ddev.site/graphql
 ```
 
 Craft constructs the schema for an authorized request based on that user’s [permissions](../system/user-management.md#permissions) (and the token’s scopes), rather than a [predefined](#define-your-schemas) one.
 For example: entries in a section are only queryable if the user has the corresponding `viewEntries:{uuid}` permission; drafts, revisions, and disabled elements are only available to users with control panel access.
 The request runs as that user, so queries only return elements they can view, and mutations are only allowed if they can save, delete, or create drafts of the element in question.
+Nested entries, like those in Matrix and CKEditor fields, are returned when the user can view the entry they ultimately belong to. <Since ver="5.13.0" feature="Nested entries in authenticated GraphQL requests following their owners’ permissions" />
 
 ::: warning
 Category, tag, and global sets are not accessible via authenticated requests.
@@ -247,13 +242,111 @@ The user also decides how much access a token gets when they authorize an app or
 - `graphql:read` (“Read only”) — The token can run queries.
 - `graphql:write` (“Read and write”) — The token can run queries and [mutations](#mutations).
 
-To create a personal access token, go to <Journey path="My Account, Tokens" /> and click **New token**. This requires an [elevated session](../system/user-management.md#elevated-sessions). Give the token a name, select the scopes it should have, and choose when it expires (7, 30, or 90 days, or one year). The token is only shown once, so copy it right away. The **Tokens** screen also lists the apps you’ve authorized. From there you can rename personal tokens, and revoke tokens or an app’s access. The screen only appears when an API offers personal access tokens. GraphQL does this whenever <config5:enableGql> is on.
+To create a personal access token, go to <Journey path="My Account, Tokens" /> and click **New token**. This requires an [elevated session](../system/user-management.md#elevated-sessions). Give the token a name, select the scopes it should have, and choose when it expires (7, 30, or 90 days, or one year). The token is only shown once, so copy it right away. The **Tokens** screen also lists the apps you’ve authorized. From there you can rename personal tokens, and revoke tokens or an app’s access. The screen only appears when an API offers personal access tokens. GraphQL does this while **Enable authenticated access** is on in <Journey path="Settings, GraphQL" />.
 
 Authenticated requests can use the [`currentUser` query](#the-currentuser-query) to get the user that authorized the token.
 
 ::: tip
 Results for authenticated requests are [cached](#caching) separately for each user, and vary by their current permissions.
 :::
+
+#### Authenticating with the Session <Since ver="5.13.0" feature="Session authentication for GraphQL" />
+
+A first-party front end, such as a single-page app on `shop.example.com`, can sign users in with Craft’s own login and send GraphQL requests as them, without OAuth or tokens in the browser. Craft keeps the user signed in with its session cookie, as it does for Twig templates. This works like [Laravel Sanctum’s SPA authentication](https://laravel.com/docs/sanctum#spa-authentication), without installing Sanctum.
+
+List the front end’s domains in the [`security.statefulDomains`](../reference/config/security.md#statefuldomains) config setting:
+
+```php
+// config/craft/general.php
+->security(\CraftCms\Cms\Config\SecurityConfig::create()
+    ->statefulDomains([
+        'shop.example.com',
+        'localhost:3000',
+    ])
+)
+```
+
+Each domain is a host name, plus the port if it isn’t the default. Domains can contain `*` wildcards, such as `*.example.com`. The setting can also be set with a `CRAFT_SECURITY_STATEFUL_DOMAINS` environment variable, as a comma-separated list.
+
+The front end then:
+
+1. Gets a CSRF token from the `users/session-info` action.
+2. Signs the user in by posting their credentials to the `users/login` action.
+3. Sends GraphQL requests to the API with the CSRF token in an `X-CSRF-Token` header.
+4. Signs the user out by posting to the logout path (`routing.logoutPath`, which is `logout` by default).
+
+Every request has to include credentials, so the browser sends the session cookie:
+
+```js
+const craft = 'https://cms.example.com';
+
+async function csrfToken() {
+  const response = await fetch(`${craft}/actions/users/session-info`, {
+    credentials: 'include',
+    headers: {Accept: 'application/json'},
+  });
+  return (await response.json()).csrfTokenValue;
+}
+
+async function login(loginName, password) {
+  const response = await fetch(`${craft}/actions/users/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-Token': await csrfToken(),
+    },
+    body: JSON.stringify({loginName, password}),
+  });
+  if (!response.ok) {
+    throw new Error((await response.json()).message);
+  }
+}
+
+async function graphql(query, variables = {}) {
+  const response = await fetch(`${craft}/graphql`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-Token': await csrfToken(),
+    },
+    body: JSON.stringify({query, variables}),
+  });
+  return response.json();
+}
+
+await login('jane@example.com', 'correct horse battery staple');
+const {data} = await graphql('{ currentUser { fullName } }');
+```
+
+The CSRF token changes when the user signs in or out, so fetch a new one afterwards. Clients that read the `XSRF-TOKEN` cookie and send it back in an `X-XSRF-TOKEN` header, as Axios does, work too.
+
+Which schema a request gets depends on who is signed in:
+
+| Visitor | Schema |
+| --- | --- |
+| Signed-in user with the “Access the GraphQL API” permission | Built from their [permissions](../system/user-management.md#permissions), like an [access token](#authenticating-as-a-user) with the `graphql:write` scope |
+| Signed-in user without that permission | The public schema |
+| Guest | The public schema |
+
+Session requests have to be `POST` requests. A session request from another origin that sends an invalid CSRF token, and a signed-in user’s request that sends none, gets a `419` response. As with Craft’s forms, requests from Craft’s own origin pass the CSRF check by their origin alone. Guests can leave out the token, and their requests are treated like any other public request.
+
+Plugins can tell that a request runs with the session from `CraftCms\Cms\Gql\Data\GqlSchema::$session`.
+
+Craft sends listed domains CORS headers that allow credentials (`Access-Control-Allow-Origin: <origin>` and `Access-Control-Allow-Credentials: true`), and answers their preflight requests. Requests from other domains don’t get the session, even when they send its cookie.
+
+::: tip
+Results for session requests aren’t [cached](#caching), since they can depend on the session.
+:::
+
+::: warning
+Browsers only send Craft’s session cookie to a front end on the same site, which means the same registrable domain, such as `shop.example.com` and `cms.example.com`. A front end on an unrelated domain should use [OAuth](#authenticating-as-a-user) instead.
+:::
+
+Requests with an `Authorization` header or an `X-Craft-Gql-Token` header ignore the session and use their token, so the same front end can still send token requests.
 
 ## Examples
 
@@ -353,6 +446,27 @@ query PositiveReviews {
   }
 }
 ```
+
+Custom fields that return other elements, like [relational fields](#relationships), take arguments of their own. A custom field’s arguments, and the arguments of the fields nested within it, are only accepted when the custom field is selected within a fragment on a type that defines it:
+
+```graphql{5-12}
+query ReviewsWithResponses {
+  entries(section: "reviews") {
+    title
+
+    ... on review_Entry {
+      responses(limit: 3) {
+        title
+        children(limit: 1) {
+          title
+        }
+      }
+    }
+  }
+}
+```
+
+A query that passes any of those arguments outside of a fragment like this one gets a validation error in place of its results. This is the case whether or not `APP_DEBUG` is enabled, and for queries executed with the [`gql()` function](../reference/twig/functions.md#gql) in Twig.
 
 ::: tip
 Mouseover any token in the GraphiQL editor to view introspections, or open the **Documentation Explorer** to learn about the acceptable argument types for each [field type](../reference/field-types/README.md).

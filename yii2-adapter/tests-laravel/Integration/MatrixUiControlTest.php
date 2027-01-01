@@ -45,11 +45,11 @@ use Symfony\Component\DomCrawler\Crawler;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->actingAs(User::factory()->admin()->create());
 });
 
-it('preserves owner-specific Matrix creation choices while rendering existing excluded types', function() {
+it('preserves owner-specific Matrix creation choices while rendering existing excluded types', function(): void {
     $types = EntryTypeModel::factory()->withFieldLayout()->count(3)->sequence(
         ['name' => 'Existing', 'handle' => 'existing', 'hasTitleField' => true],
         ['name' => 'First choice', 'handle' => 'firstChoice'],
@@ -65,7 +65,7 @@ it('preserves owner-specific Matrix creation choices while rendering existing ex
     expect(Elements::saveElement($owner))->toBeTrue();
     $owner = Entry::find()->id($model->id)->one();
     $field = Fields::getFieldByHandle('blocks');
-    Event::listen(EntryTypesForFieldResolving::class, function($event) use ($owner) {
+    Event::listen(EntryTypesForFieldResolving::class, function($event) use ($owner): void {
         if ($event->element?->id === $owner->id) {
             $event->entryTypes = [$event->entryTypes[2], $event->entryTypes[1]];
         }
@@ -82,7 +82,7 @@ it('preserves owner-specific Matrix creation choices while rendering existing ex
         ->and($html)->toContain('Existing content');
 });
 
-it('renders legacy Matrix content read-only without granting editing permissions', function(string $viewMode) {
+it('renders legacy Matrix content read-only without granting editing permissions', function(string $viewMode): void {
     $entryType = EntryTypeModel::factory()->create([
         'name' => 'Card',
         'handle' => 'card',
@@ -138,7 +138,7 @@ it('renders legacy Matrix content read-only without granting editing permissions
     'index' => LegacyMatrix::VIEW_MODE_INDEX,
 ]);
 
-it('shows nested entry validation errors in legacy field layout forms', function(string $fieldType) {
+it('shows nested entry validation errors in legacy field layout forms', function(string $fieldType): void {
     $entryType = EntryTypeModel::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField(['required' => true])]))
         ->create(['name' => 'Card', 'handle' => 'card', 'hasTitleField' => true]);
@@ -166,7 +166,7 @@ it('shows nested entry validation errors in legacy field layout forms', function
     'plugin Matrix' => PluginMatrixUiField::class,
 ]);
 
-it('refreshes native Matrix controls after deletion in Global Set content forms', function(bool $insideBlock, string $viewMode, bool $plugin = false) {
+it('refreshes native Matrix controls after deletion in Global Set content forms', function(bool $insideBlock, string $viewMode, bool $plugin = false): void {
     $this->artisan('craft:add-global-sets-support', ['--no-interaction' => true])->assertSuccessful();
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create([
         'name' => 'Card',
@@ -270,7 +270,7 @@ it('refreshes native Matrix controls after deletion in Global Set content forms'
     'plugin index inside blocks' => [true, LegacyMatrix::VIEW_MODE_INDEX, true],
 ]);
 
-it('names legacy field inputs inside nested blocks by the block namespace and layout handle', function(string $fieldType) {
+it('names legacy field inputs inside nested blocks by the block namespace and layout handle', function(string $fieldType): void {
     $legacyField = Field::factory()->create(['name' => 'Target', 'handle' => 'target3', 'type' => NestedLegacyTargetField::class]);
     $layoutElement = ['type' => CustomField::class, 'uid' => Str::uuid()->toString(), 'fieldUid' => $legacyField->uid, 'handle' => 'target'];
 
@@ -305,14 +305,14 @@ it('names legacy field inputs inside nested blocks by the block namespace and la
     $name = LegacyHtml::namespace([...$scope, 'fields', 'target']);
 
     expect($control)->not->toBeNull()
-        ->and(new Crawler($control['props']['fragment']['html'])->filter('input')->each(fn(Crawler $input) => $input->attr('name')))
+        ->and(new Crawler($control['props']['fragment']['html'])->filter('input')->each(fn(Crawler $input): ?string => $input->attr('name')))
         ->toBe([$name, "{$name}[]"]);
 })->with([
     'Matrix' => Matrix::class,
     'Content Block' => ContentBlock::class,
 ]);
 
-it('saves untouched legacy relation fields in nested entries from the values their HTML captured', function(string $fieldType) {
+it('saves untouched legacy relation fields in nested entries from the values their HTML captured', function(string $fieldType): void {
     $targetIds = [EntryModel::factory()->createElement()->id, EntryModel::factory()->createElement()->id];
     $legacyField = Field::factory()->create(['name' => 'Target', 'handle' => 'target3', 'type' => $fieldType]);
     $entryType = EntryTypeModel::factory()

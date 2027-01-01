@@ -24,7 +24,7 @@ class UrlRuleTest extends TestCase
     public function testUrlRule(): void
     {
         $rule = new UrlRule(['template' => 'templates/index', 'pattern' => '{handle}', 'variables' => ['2', '22']]);
-        self::assertSame('templates/render', $rule->route);
-        self::assertSame(['template' => 'templates/index', 'variables' => ['2', '22']], $rule->params);
+        $this->assertSame('templates/render', $rule->route);
+        $this->assertSame(['template' => 'templates/index', 'variables' => ['2', '22']], $rule->params);
     }
 }

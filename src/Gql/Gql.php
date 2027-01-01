@@ -254,7 +254,7 @@ class Gql
     }
 
     /**
-     * @param  bool  $debug  Whether debugging validation rules should be allowed.
+     * @param  bool  $debug  Whether the query is being executed in debug mode
      * @param  bool  $isIntrospectionQuery  Whether this is an introspection query
      */
     /** @return list<ValidationRule> */
@@ -262,13 +262,15 @@ class Gql
     {
         $validationRules = DocumentValidator::defaultRules();
 
-        if (! $debug) {
-            // Remove the rules which would generate a full schema just for a nice message, to avoid performance hit.
-            unset(
-                $validationRules[KnownTypeNames::class],
-                $validationRules[FieldsOnCorrectType::class],
-            );
-        }
+        // Remove the rules which would generate a full schema, and would reject fields selected on an interface
+        // that only its implementing types define
+        unset(
+            $validationRules[KnownTypeNames::class],
+            $validationRules[FieldsOnCorrectType::class],
+        );
+
+        // Without `FieldsOnCorrectType`, GraphQL can’t validate the arguments of every field
+        $validationRules[ArgumentsOnDefinedFields::class] = new ArgumentsOnDefinedFields;
 
         $generalConfig = Cms::config();
 
@@ -284,8 +286,8 @@ class Gql
             }
         }
 
-        if (! $generalConfig->gql->enableIntrospection && craftAuth()->guest()) {
-            $validationRules[DisableIntrospection::class] = new DisableIntrospection(0);
+        if (! $this->allowsIntrospection()) {
+            $validationRules[DisableIntrospection::class] = new DisableIntrospection(DisableIntrospection::ENABLED);
         }
 
         event($event = new GqlValidationRulesResolving(
@@ -302,7 +304,7 @@ class Gql
      * @param  string  $query  The query string to execute.
      * @param  array<string, mixed>|null  $variables  The variables to use.
      * @param  string|null  $operationName  The operation name.
-     * @param  bool  $debugMode  Whether debug mode validations rules should be used for GraphQL.
+     * @param  bool  $debugMode  Whether to include debug messages and traces in errors.
      * @return array<string, mixed>
      */
     public function executeQuery(
@@ -1238,6 +1240,11 @@ class Gql
         return $this->_typeDefinitions[$typeName];
     }
 
+    private function allowsIntrospection(): bool
+    {
+        return Cms::config()->gql->enableIntrospection || ! craftAuth()->guest();
+    }
+
     /** @param array<string, mixed>|null $variables */
     private function _getCacheKey(
         GqlSchema $schema,
@@ -1250,6 +1257,11 @@ class Gql
         $generalConfig = Cms::config();
 
         if (! $generalConfig->gql->enableCaching) {
+            return null;
+        }
+
+        // Results for session requests can depend on the session
+        if ($schema->session) {
             return null;
         }
 
@@ -1267,6 +1279,7 @@ class Gql
             $cacheKey = self::CACHE_TAG.
                 '::'.Sites::getCurrentSite()->id.
                 '::'.$schema->uid.
+                ($this->allowsIntrospection() ? '' : '::no-introspection').
                 '::'.md5($query).
                 '::'.serialize($rootValue).
                 '::'.Info::fetch()->configVersion.

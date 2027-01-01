@@ -9,7 +9,6 @@ use CraftCms\Cms\Http\Middleware\ResolveSite;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Matching\ValidatorInterface;
 use Illuminate\Routing\Route;
-use Illuminate\Routing\Router;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
@@ -51,15 +50,9 @@ class ProjectConfigRouteValidator implements ValidatorInterface
      */
     private function matchesEndpoint(Request $request): bool
     {
-        foreach (app(Router::class)->getRoutes()->getRoutes() as $route) {
-            if (
-                array_any(self::ENDPOINT_MARKERS, fn (string $marker): bool => ! empty($route->defaults[$marker]))
-                && $route->matches($request)
-            ) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            app(ProjectConfigRoutes::class)->endpointRoutes(),
+            fn (Route $route): bool => $route->matches($request),
+        );
     }
 }

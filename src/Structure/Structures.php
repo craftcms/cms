@@ -183,8 +183,6 @@ class Structures
     }
 
     /**
-     * Saves a structure
-     *
      * @return bool Whether the structure was saved successfully
      */
     public function saveStructure(Structure $structure): bool

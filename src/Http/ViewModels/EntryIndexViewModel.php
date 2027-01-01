@@ -142,7 +142,8 @@ class EntryIndexViewModel extends ContentIndexViewModel
                 $columnKey = match (true) {
                     $field instanceof ContentBlock => "contentBlock|$field->uid|".($layoutElement->handle ?? $field->handle),
                     $layoutElement->handle === null => "field|$field->uid",
-                    default => "fieldInstance|$layoutElement->uid",
+                    // Instances that share a column stay offered when any listed section has one
+                    default => 'fieldInstance|'.ElementSources::fieldInstanceColumnKey($layoutElement),
                 };
                 $elementColumnKeys[$layoutElement->uid] = $columnKey;
                 $columnKeys[] = $columnKey;
@@ -186,9 +187,13 @@ class EntryIndexViewModel extends ContentIndexViewModel
         }
 
         $maxLevels = $element->getSection()?->maxLevels;
+        $movable = $element->canMove();
+        if ($this->rowState?->element === $element) {
+            $this->rowState->entryMovable = $movable;
+        }
 
         return [
-            'movable' => $element->canMove(),
+            'movable' => $movable,
             'acceptsChildren' => ! $maxLevels || (int) $element->level < $maxLevels,
         ];
     }

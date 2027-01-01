@@ -154,21 +154,16 @@ readonly class SaveElementController
         DB::beginTransaction();
 
         try {
-            // Remove existing ownership data for the element within the canonical owner,
+            // Remove existing ownership data for the element within the canonical owner and its current primary owner
+            // (which is the canonical owner's own canonical element, if the owner is a derivative of a derivative),
             // and for its canonical element within the derivative
             DB::table(Table::ELEMENTS_OWNERS)
                 ->where('elementId', $element->id)
-                ->where('ownerId', $owner->getCanonicalId())
+                ->whereIn('ownerId', array_unique([$owner->getCanonicalId(), $primaryOwnerId]))
                 ->orWhere(fn (Builder $query) => $query
                     ->where('elementId', $element->getCanonicalId())
                     ->where('ownerId', $owner->id)
                 )
-                ->delete();
-
-            // Remove existing ownership data for the element within the canonical owner
-            DB::table(Table::ELEMENTS_OWNERS)
-                ->where('elementId', $element->id)
-                ->where('ownerId', $owner->getCanonicalId())
                 ->delete();
 
             // Remove the draft data, but preserve the canonicalId

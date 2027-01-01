@@ -149,9 +149,9 @@ class Cp extends Component
             return app(FieldLayoutDesigner::class)->html($fieldLayout, $config);
         });
 
-        Event::listen(function (CpNavItemsResolving $event) {
+        Event::listen(function (CpNavItemsResolving $event): void {
             if (YiiEvent::hasHandlers(self::class, 'registerCpNavItems')) {
-                $items = array_map(function (NavItem $navItem) {
+                $items = array_map(function (NavItem $navItem): array {
                     $item = $navItem->toArray();
                     $item['url'] ??= $item['href'] ?? null;
 
@@ -162,11 +162,11 @@ class Cp extends Component
 
                 YiiEvent::trigger(self::class, 'registerCpNavItems', $yiiEvent);
 
-                $event->navItems = array_map(fn (array $item) => new NavItem($item), $yiiEvent->navItems);
+                $event->navItems = array_map(fn (array $item): NavItem => new NavItem($item), $yiiEvent->navItems);
             }
         });
 
-        Event::listen(function (FormActionsResolving $event) {
+        Event::listen(function (FormActionsResolving $event): void {
             if (\yii\base\Event::hasHandlers(self::class, self::EVENT_REGISTER_FORM_ACTIONS)) {
                 $yiiEvent = new FormActionsEvent(['formActions' => $event->formActions]);
 

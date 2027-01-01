@@ -95,13 +95,13 @@ class LooseEndsUtility extends Utility
         Cache::forever(LooseEndsStore::FINDING_COUNT_CACHE_KEY, count($findings));
 
         $items = [
-            ...array_map(fn(Finding $finding) => self::findingItem($finding), $findings),
-            ...$usages->map(fn(stdClass $row) => self::usageItem($row))->all(),
+            ...array_map(fn(Finding $finding): array => self::findingItem($finding), $findings),
+            ...$usages->map(fn(stdClass $row): array => self::usageItem($row))->all(),
         ];
         $sections = [];
 
         foreach (Section::cases() as $section) {
-            $sectionItems = array_values(array_filter($items, fn(array $item) => $item['section'] === $section));
+            $sectionItems = array_values(array_filter($items, fn(array $item): bool => $item['section'] === $section));
 
             if ($sectionItems === []) {
                 continue;
@@ -122,7 +122,7 @@ class LooseEndsUtility extends Utility
                 }
 
                 if ($source !== '') {
-                    $sectionItems = array_values(array_filter($sectionItems, fn(array $item) => self::itemSource($item) === $source));
+                    $sectionItems = array_values(array_filter($sectionItems, fn(array $item): bool => self::itemSource($item) === $source));
                 }
             }
 
@@ -174,7 +174,7 @@ class LooseEndsUtility extends Utility
             return [];
         }
 
-        uasort($plugins, fn(array $a, array $b) => strnatcasecmp($a['label'], $b['label']));
+        uasort($plugins, fn(array $a, array $b): int => strnatcasecmp($a['label'], $b['label']));
 
         $projectCount = count($items) - array_sum(array_column($plugins, 'count'));
 

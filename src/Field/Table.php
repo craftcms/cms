@@ -108,7 +108,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
 
     public function hasMissingCellTypes(): bool
     {
-        return array_any($this->columns, fn ($column): bool => $this->cellType($column) instanceof MissingTableCell);
+        return array_any($this->columns, fn (array $column): bool => $this->cellType($column) instanceof MissingTableCell);
     }
 
     #[Override]
@@ -504,9 +504,6 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
         ];
     }
 
-    /**
-     * Validates the table data.
-     */
     public function validateTableData(mixed $value, Closure $fail, ?string $attribute = null): void
     {
         if (empty($value)) {
@@ -594,7 +591,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
         }
 
         // Normalize the values and make them accessible from both the col IDs and the handles
-        $value = array_values($value);
+        $value = array_values(array_filter($value, is_array(...)));
 
         if ($this->staticRows) {
             // get the order of the default rows
@@ -604,6 +601,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
             if (! empty($order)) {
                 // if there's no rowIds, add them
                 if (Arr::containsRecursive($value, 'rowId') === false) {
+                    $value = array_slice($value, 0, count($order));
                     foreach ($value as $key => &$row) {
                         $row['rowId'] = $order[$key];
                     }
@@ -655,7 +653,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
         }
 
         // If the value is still empty, return null
-        if (empty($value)) {
+        if ($value === []) {
             return null;
         }
 

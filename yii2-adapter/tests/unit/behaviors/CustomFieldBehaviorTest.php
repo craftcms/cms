@@ -37,8 +37,8 @@ class CustomFieldBehaviorTest extends TestCase
         }
 
         $cBehavior = new CustomFieldBehavior();
-        self::assertFalse(property_exists($cBehavior, 'testRetrofittingDontWork1'));
-        self::assertArrayHasKey('testRetrofittingDontWork1', CustomFieldBehavior::$fieldHandles);
+        $this->assertFalse(property_exists($cBehavior, 'testRetrofittingDontWork1'));
+        $this->assertArrayHasKey('testRetrofittingDontWork1', CustomFieldBehavior::$fieldHandles);
 
         // Cleanup and remove the column from the content table.
         if (!app(Fields::class)->deleteField($field)) {

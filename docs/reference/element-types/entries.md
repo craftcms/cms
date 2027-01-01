@@ -339,7 +339,7 @@ const query = `{
 const token = route.query.token;
 
 // Build the URL, with `query` and `token` params:
-const { data: gql } = await useFetch('https://my-project.ddev.site/api', {
+const { data: gql } = await useFetch('https://my-project.ddev.site/graphql', {
   params: { query, token },
 });
 </script>
@@ -352,7 +352,7 @@ const { data: gql } = await useFetch('https://my-project.ddev.site/api', {
 </template>
 ```
 
-This assumes you have defined a [GraphQL API route](../../development/graphql.md#setting-up-your-api-endpoint) of `api`, and that the previewed entry will reliably have (at least) a slug set. When the `token` param is omitted, Nuxt ignores it and the GraphQL API will respond as though it were any other request for an entry with the given slug.
+This assumes the [GraphQL API](../../development/graphql.md#setting-up-your-api-endpoint) is enabled at its default endpoint, `/graphql`, and that the previewed entry will reliably have (at least) a slug set. When the `token` param is omitted, Nuxt ignores it and the GraphQL API will respond as though it were any other request for an entry with the given slug.
 
 </Block>
 

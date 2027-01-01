@@ -2,7 +2,12 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Condition\BaseCondition;
+use CraftCms\Cms\Condition\BaseConditionGroup;
+use CraftCms\Cms\Condition\BaseConditionRule;
+use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
+use CraftCms\Cms\Condition\Events\ConditionRulesResolving;
 use CraftCms\Cms\Element\Conditions\DateCreatedConditionRule;
 use CraftCms\Cms\Element\Conditions\DateUpdatedConditionRule;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
@@ -15,6 +20,146 @@ use CraftCms\Cms\Entry\Conditions\PostDateConditionRule;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Conditions\TypeConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
+use Illuminate\Support\Facades\Event;
+
+class ValidationTestConditionGroup extends BaseConditionGroup {}
+
+class ValidationTestCondition extends BaseCondition
+{
+    /** @var list<string|array{class: string}> */
+    public array $ruleTypes = [];
+
+    public static function createGroup(): ConditionGroupInterface
+    {
+        return new ValidationTestConditionGroup;
+    }
+
+    protected function selectableConditionRules(): array
+    {
+        return $this->ruleTypes;
+    }
+}
+
+abstract class ValidationTestConditionRule extends BaseConditionRule
+{
+    /** @var array<string, int> The number of rules created, by class */
+    public static array $created = [];
+
+    public ?string $key = null;
+
+    public function __construct(object|array $config = [])
+    {
+        parent::__construct($config);
+        self::$created[static::class] = (self::$created[static::class] ?? 0) + 1;
+    }
+
+    public function getLabel(): string
+    {
+        return static::class;
+    }
+}
+
+class UsedValidationTestConditionRule extends ValidationTestConditionRule {}
+
+class UnusedValidationTestConditionRule extends ValidationTestConditionRule {}
+
+class ReplacementValidationTestConditionRule extends UsedValidationTestConditionRule {}
+
+class UnselectableValidationTestConditionRule extends ValidationTestConditionRule
+{
+    public static function isSelectable(): bool
+    {
+        return false;
+    }
+}
+
+class ProjectConfigUnsupportedValidationTestConditionRule extends ValidationTestConditionRule
+{
+    public static function supportsProjectConfig(): bool
+    {
+        return false;
+    }
+}
+
+/**
+ * @param  list<string|array{class: string}>  $ruleTypes
+ * @param  list<array<string, mixed>>  $rules
+ */
+function validationTestCondition(array $ruleTypes, array $rules, bool $forProjectConfig = false): ValidationTestCondition
+{
+    return new ValidationTestCondition([
+        'ruleTypes' => $ruleTypes,
+        'forProjectConfig' => $forProjectConfig,
+        'conditionRules' => $rules,
+    ]);
+}
+
+describe('rule validation', function () {
+    beforeEach(function () {
+        ValidationTestConditionRule::$created = [];
+    });
+
+    it('only creates selectable rules of the same class to validate a rule', function () {
+        $unusedTypes = array_map(
+            fn (int $i): array => ['class' => UnusedValidationTestConditionRule::class, 'key' => "unused$i"],
+            range(1, 100),
+        );
+
+        $condition = validationTestCondition([...$unusedTypes, UsedValidationTestConditionRule::class], [
+            ['class' => UsedValidationTestConditionRule::class],
+        ]);
+
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1)
+            ->and(ValidationTestConditionRule::$created[UnusedValidationTestConditionRule::class] ?? 0)->toBe(0)
+            // The condition builder still gets every selectable rule
+            ->and($condition->getSelectableConditionRules())->toHaveCount(101);
+    });
+
+    it('rejects rules that aren’t selectable', function (array $ruleTypes, string $ruleClass, bool $forProjectConfig) {
+        validationTestCondition($ruleTypes, [['class' => $ruleClass]], $forProjectConfig);
+    })->with([
+        'not offered' => [[UsedValidationTestConditionRule::class], UnusedValidationTestConditionRule::class, false],
+        'not selectable' => [[UnselectableValidationTestConditionRule::class], UnselectableValidationTestConditionRule::class, false],
+        'subclass of an offered type' => [[UsedValidationTestConditionRule::class], ReplacementValidationTestConditionRule::class, false],
+        'no project config support' => [[ProjectConfigUnsupportedValidationTestConditionRule::class], ProjectConfigUnsupportedValidationTestConditionRule::class, true],
+    ])->throws(InvalidArgumentException::class, 'Invalid condition rule');
+
+    it('accepts rule types registered by events', function () {
+        Event::listen(ConditionRulesResolving::class, function (ConditionRulesResolving $event) {
+            if ($event->condition instanceof ValidationTestCondition) {
+                $event->conditionRules[] = UsedValidationTestConditionRule::class;
+            }
+        });
+
+        $condition = validationTestCondition([], [
+            ['class' => UsedValidationTestConditionRule::class],
+        ]);
+
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1);
+    });
+
+    it('rejects rules whose type is replaced in the container', function () {
+        app()->bind(UsedValidationTestConditionRule::class, UnusedValidationTestConditionRule::class);
+
+        // The condition offers UnusedValidationTestConditionRule rules now, so a UsedValidationTestConditionRule
+        // created without the container isn't valid
+        validationTestCondition([UsedValidationTestConditionRule::class], [new UsedValidationTestConditionRule]);
+    })->throws(InvalidArgumentException::class, 'Invalid condition rule');
+
+    it('accepts rule types replaced in the container', function (string $replacement) {
+        app()->bind(UsedValidationTestConditionRule::class, $replacement);
+
+        $condition = validationTestCondition([UsedValidationTestConditionRule::class], [
+            ['class' => UsedValidationTestConditionRule::class],
+        ]);
+
+        expect($condition->getConditionRules()->getRules())->toHaveCount(1)
+            ->and($condition->getConditionRules()->getRules()[0])->toBeInstanceOf($replacement);
+    })->with([
+        'by a subclass' => [ReplacementValidationTestConditionRule::class],
+        'by another class' => [UnusedValidationTestConditionRule::class],
+    ]);
+});
 
 describe('setConditionRules() from config arrays', function () {
     it('creates rules from array configs', function () {
@@ -188,7 +333,7 @@ describe('getSelectableConditionRules()', function () {
         $condition = new ElementCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
 
-        $ruleClasses = array_map(fn ($rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
 
         expect($ruleClasses)->toContain(TitleConditionRule::class);
         expect($ruleClasses)->toContain(SlugConditionRule::class);
@@ -201,7 +346,7 @@ describe('getSelectableConditionRules()', function () {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
 
-        $ruleClasses = array_map(fn ($rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
 
         // EntryCondition should include parent rules
         expect($ruleClasses)->toContain(TitleConditionRule::class);
@@ -230,7 +375,7 @@ describe('forProjectConfig filtering', function () {
         $condition->forProjectConfig = true;
 
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn ($rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
 
         // IdConditionRule returns false from supportsProjectConfig()
         expect($ruleClasses)->not->toContain(IdConditionRule::class);
@@ -241,7 +386,7 @@ describe('forProjectConfig filtering', function () {
         $condition->forProjectConfig = false;
 
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn ($rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
 
         expect($ruleClasses)->toContain(IdConditionRule::class);
     });
@@ -251,7 +396,7 @@ describe('forProjectConfig filtering', function () {
         $condition->forProjectConfig = true;
 
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn ($rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
 
         // TitleConditionRule supports project config (default true)
         expect($ruleClasses)->toContain(TitleConditionRule::class);

@@ -27,6 +27,6 @@ class MarkdownHelperTest extends TestCase
 5. Five
 MD;
 
-        self::assertStringContainsString('<ol start="3">', Markdown::process($md));
+        $this->assertStringContainsString('<ol start="3">', Markdown::process($md));
     }
 }

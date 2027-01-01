@@ -58,7 +58,7 @@ trait QueriesUniqueElements
         $preferSites = collect($elementQuery->preferSites ?? [])
             ->map(fn (string|int $preferSite) => match (true) {
                 is_numeric($preferSite) => $preferSite,
-                ! is_null($site = Sites::getSiteByHandle($preferSite)) => $site->id,
+                ($site = Sites::getSiteByHandle($preferSite)) !== null => $site->id,
                 default => null,
             })
             ->filter()

@@ -10,6 +10,7 @@ namespace crafttests\unit\web\twig;
 
 use ArrayIterator;
 use ArrayObject;
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\test\TestCase;
 use craft\test\TestSetup;
@@ -67,9 +68,6 @@ class ExtensionTest extends TestCase
 {
     protected View $view;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
@@ -631,19 +629,19 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("icu:YYYY-MM-dd") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("Y-m-d") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '2021-01-20',
             '{{ d|date("php:Y-m-d") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -655,19 +653,19 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("icu:HH:mm:ss") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '10:00:00',
             '{{ d|time("php:h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -679,19 +677,19 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("icu:YYYY-MM-dd HH:mm:ss") }}',
-            compact('d')
+            ['d' => $d]
         );
 
         // PHP format
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("Y-m-d h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
         $this->testRenderResult(
             '2021-01-20 10:00:00',
             '{{ d|datetime("php:Y-m-d h:i:s") }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -701,7 +699,7 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             $d->format(DateTime::ATOM),
             '{{ d|atom }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -711,7 +709,7 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             $d->format(DateTime::RSS),
             '{{ d|rss }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
@@ -721,14 +719,14 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             $d->format(DateTime::RFC7231),
             '{{ d|httpdate }}',
-            compact('d')
+            ['d' => $d]
         );
     }
 
     public function test_encenc_filter(): void
     {
         $enc = renderString('{{ "foo"|encenc }}');
-        self::assertStringStartsWith('base64:', $enc);
+        $this->assertStringStartsWith('base64:', $enc);
     }
 
     public function test_filter_filter(): void
@@ -757,7 +755,7 @@ class ExtensionTest extends TestCase
         );
 
         // invalid value
-        self::expectException(RuntimeError::class);
+        $this->expectException(RuntimeError::class);
         renderString('{% do "foo"|group("bar") %}');
     }
 
@@ -765,7 +763,7 @@ class ExtensionTest extends TestCase
     {
         $result = renderString('{{ "test"|hash }}');
 
-        self::assertEquals(Crypt::decrypt($result), 'test');
+        $this->assertEquals(Crypt::decrypt($result), 'test');
 
         $this->testRenderResult(
             '098f6bcd4621d373cade4e832627b4f6',
@@ -799,13 +797,13 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             '1',
             '{{ array|indexOf("Smith") }}',
-            compact('array')
+            ['array' => $array]
         );
 
         $this->testRenderResult(
             '-1',
             '{{ array|indexOf("Doe") }}',
-            compact('array')
+            ['array' => $array]
         );
     }
 
@@ -838,9 +836,8 @@ class ExtensionTest extends TestCase
     /**
      * @throws LoaderError
      * @throws SyntaxError
-     *
-     * @dataProvider addressFilterDataProvider
      */
+    #[DataProvider('addressFilterDataProvider')]
     public function test_address_filter(string $renderString, array $variables, string $expected): void
     {
         $this->testRenderResult($expected, $renderString, $variables);
@@ -1096,7 +1093,7 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             'yes',
             '{{ array != shuffle(array) or array != shuffle(array) ? "yes" : "no" }}',
-            compact('array')
+            ['array' => $array]
         );
 
         $this->testRenderResult(
@@ -1113,21 +1110,21 @@ class ExtensionTest extends TestCase
         $path = dirname(__DIR__, 3) . '/_data/assets/files/craft-logo.svg';
         $contents = file_get_contents($path);
 
-        $svg = renderString('{{ svg(path) }}', compact('path'));
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertStringContainsString('id="Symbols"', $svg);
+        $svg = renderString('{{ svg(path) }}', ['path' => $path]);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertStringContainsString('id="Symbols"', $svg);
 
-        $svg = renderString('{{ svg(contents) }}', compact('contents'));
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertRegExp('/id="\w+\-Symbols"/', $svg);
+        $svg = renderString('{{ svg(contents) }}', ['contents' => $contents]);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertRegExp('/id="\w+\-Symbols"/', $svg);
 
-        $svg = renderString('{{ svg(contents, namespace=false) }}', compact('contents'));
-        self::assertStringStartsWith('<svg', $svg);
-        self::assertStringContainsString('id="Symbols"', $svg);
+        $svg = renderString('{{ svg(contents, namespace=false) }}', ['contents' => $contents]);
+        $this->assertStringStartsWith('<svg', $svg);
+        $this->assertStringContainsString('id="Symbols"', $svg);
 
         // deprecated
-        $svg = renderString('{{ svg(contents, class="foobar") }}', compact('contents'));
-        self::assertStringContainsString('class="foobar"', $svg);
+        $svg = renderString('{{ svg(contents, class="foobar") }}', ['contents' => $contents]);
+        $this->assertStringContainsString('class="foobar"', $svg);
     }
 
     public function test_tag_function(): void
@@ -1195,7 +1192,7 @@ class ExtensionTest extends TestCase
             '{{ h1({html: "<script>alert(\'Hello\');</script>"}) }}'
         );
 
-        self::expectException(RuntimeError::class);
+        $this->expectException(RuntimeError::class);
         $this->view->renderString("{{ heading(7, 'Hello') }}");
     }
 
@@ -1272,9 +1269,7 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider collectFunctionDataProvider
-     */
+    #[DataProvider('collectFunctionDataProvider')]
     public function test_collect_function(string $expectedClass, array $items): void
     {
         $this->testRenderResult(
@@ -1341,15 +1336,12 @@ EOL;
         TemplateMode $templateMode = TemplateMode::Site,
     ) {
         $result = renderString($renderString, $variables, $templateMode);
-        self::assertSame(
+        $this->assertSame(
             $expectedString,
             $result
         );
     }
 
-    /**
-     * {@inheritdoc}
-     */
     protected function _before(): void
     {
         parent::_before();

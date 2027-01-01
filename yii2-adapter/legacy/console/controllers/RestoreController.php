@@ -10,6 +10,7 @@ namespace craft\console\controllers;
 
 use craft\console\Controller;
 use craft\helpers\Console;
+use Override;
 
 /**
  * DEPRECATED. Use `db:restore` instead.
@@ -20,6 +21,7 @@ use craft\helpers\Console;
  */
 class RestoreController extends Controller
 {
+    #[Override]
     public $defaultAction = 'db';
 
     /**

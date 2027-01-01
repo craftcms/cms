@@ -25,6 +25,7 @@ use CraftCms\Cms\Support\Url;
 use DateTime;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
+use Override;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\db\Expression;
@@ -90,6 +91,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public ?string $channel = null;
 
+    #[Override]
     public $commandClass = Command::class;
 
     /**
@@ -641,7 +643,7 @@ EOD;
     /**
      * Pushes a new job to the proxy queue.
      */
-    private function pushProxyJob(string $id, ?int $priority, ?int $delay, ?int $ttr)
+    private function pushProxyJob(string $id, ?int $priority, ?int $delay, ?int $ttr): void
     {
         $job = new Proxy([
             'queue' => $this->componentId(),

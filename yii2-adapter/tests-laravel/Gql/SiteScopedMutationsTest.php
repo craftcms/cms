@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 
 uses(DatabaseTestCase::class);
 
-beforeEach(function() {
+beforeEach(function(): void {
     $this->artisan('craft:add-categories-support --force --no-interaction')->assertSuccessful();
     $this->artisan('craft:add-tags-support --force --no-interaction')->assertSuccessful();
 
@@ -37,7 +37,7 @@ beforeEach(function() {
     Sites::refreshSites();
 });
 
-afterEach(function() {
+afterEach(function(): void {
     DeprecatedConcepts::resetSupport();
 });
 
@@ -46,7 +46,7 @@ function siteScopedLegacyElement(string $type): Category|Tag
     if ($type === 'category') {
         $group = new CategoryGroup(['name' => 'Topics', 'handle' => 'topics']);
         $group->setSiteSettings(array_map(
-            fn(int $siteId) => new CategoryGroup_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
+            fn(int $siteId): CategoryGroup_SiteSettings => new CategoryGroup_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
             Sites::getAllSiteIds()->all(),
         ));
         expect(Craft::$app->getCategories()->saveGroup($group))->toBeTrue();
@@ -82,7 +82,7 @@ function siteScopedLegacySiteCount(int $elementId): int
         ->count();
 }
 
-it('refuses to delete an element that exists in sites outside the schema', function(string $type) {
+it('refuses to delete an element that exists in sites outside the schema', function(string $type): void {
     $element = siteScopedLegacyElement($type);
     $resource = $type === 'category' ? "categorygroups.{$element->getGroup()->uid}" : "taggroups.{$element->getGroup()->uid}";
 
@@ -92,7 +92,7 @@ it('refuses to delete an element that exists in sites outside the schema', funct
             'scope' => [
                 "$resource:read",
                 "$resource:delete",
-                ...array_map(fn(Site $site) => "sites.$site->uid:read", $sites),
+                ...array_map(fn(Site $site): string => "sites.$site->uid:read", $sites),
             ],
         ]));
     };
@@ -101,7 +101,7 @@ it('refuses to delete an element that exists in sites outside the schema', funct
 
     $setSchema([$this->siteA]);
 
-    expect(fn() => siteScopedLegacyDelete($type, $element->id))
+    expect(fn(): bool => siteScopedLegacyDelete($type, $element->id))
         ->toThrow('Unable to perform the action.')
         ->and(siteScopedLegacySiteCount($element->id))->toBe(2);
 

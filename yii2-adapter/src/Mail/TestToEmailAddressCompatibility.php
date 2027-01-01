@@ -28,7 +28,7 @@ class TestToEmailAddressCompatibility
             }
         }
 
-        Event::listen(MessageSending::class, function(MessageSending $event) {
+        Event::listen(MessageSending::class, function(MessageSending $event): void {
             $testRecipients = $this->testRecipients();
 
             if ($testRecipients === []) {
@@ -53,7 +53,7 @@ class TestToEmailAddressCompatibility
     private function overrideRecipients(Email $message, array $testRecipients): void
     {
         $addresses = collect($testRecipients)
-            ->map(fn(string $name, string $address) => new Address($address, $name))
+            ->map(fn(string $name, string $address): Address => new Address($address, $name))
             ->all();
 
         $message

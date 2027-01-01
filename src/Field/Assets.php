@@ -201,7 +201,7 @@ class Assets extends BaseRelationField
         parent::__construct($config);
 
         // Add the “Viewable” rule by default
-        if (! isset($config['id']) && is_null($this->getSelectionCondition())) {
+        if (! isset($config['id']) && $this->getSelectionCondition() === null) {
             $condition = static::createSelectionCondition();
             $condition->getConditionRules()->addRule(new ViewableConditionRule(['value' => true]));
             $this->setSelectionCondition($condition);
@@ -1111,7 +1111,7 @@ class Assets extends BaseRelationField
                     } else {
                         $extensions = MimeTypes::getDefault()->getExtensions(strtolower($mimeType));
 
-                        if (empty($extensions)) {
+                        if ($extensions === []) {
                             continue;
                         }
 
@@ -1258,7 +1258,7 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment): string => trim($segment, '/'), [
+                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn (string $segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));

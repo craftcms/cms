@@ -107,7 +107,7 @@ class LooseEndsStore
 
     private function createTable(): void
     {
-        Schema::create(self::TABLE, function(Blueprint $table) {
+        Schema::create(self::TABLE, function(Blueprint $table): void {
             $table->increments('id');
             $table->string('key');
             $table->char('fingerprint', 40);

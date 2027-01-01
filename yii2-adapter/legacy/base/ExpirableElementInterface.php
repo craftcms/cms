@@ -23,8 +23,6 @@ if (false) {
     {
         /**
          * Returns the element’s expiration date/time.
-         *
-         * @return DateTime|null
          */
         public function getExpiryDate(): ?DateTime;
     }

@@ -66,15 +66,15 @@ class ElementMoved extends ActivityEventType
         return match (true) {
             $parent !== null && $previousSibling !== null => t(
                 'the position after {previousSibling} in {parent}',
-                compact('parent', 'previousSibling'),
+                ['parent' => $parent, 'previousSibling' => $previousSibling],
             ),
             $parent !== null => t(
                 'the first position in {parent}',
-                compact('parent'),
+                ['parent' => $parent],
             ),
             $previousSibling !== null => t(
                 'the position after {previousSibling} at the top level',
-                compact('previousSibling'),
+                ['previousSibling' => $previousSibling],
             ),
             default => t('the first position at the top level'),
         };

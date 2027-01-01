@@ -117,7 +117,7 @@ test('with loads relations once when creating results', function (string $mode) 
         ->and($result->entriesField->pluck('id')->all())->toBe([$relatedId]);
     Event::assertDispatchedTimes(ElementsEagerLoading::class, $mode === 'nested' ? 2 : 1);
     expect(collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'postDate') && in_array($relatedId, $query['bindings'], true)))->toHaveCount(1);
-    if (! in_array($mode, ['override', 'cursor'])) {
+    if (! in_array($mode, ['override', 'cursor'], true)) {
         expect($hydratedRelations[$expectedId])->toBe($result->entriesField);
     }
     if ($mode === 'nested') {

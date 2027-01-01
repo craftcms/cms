@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Field\Conditions;
 
 use CraftCms\Cms\Condition\BaseElementSelectConditionRule;
+use CraftCms\Cms\Database\Expressions\JsonContains;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
@@ -18,6 +19,8 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Ui\Contracts\Node;
 use Illuminate\Database\Query\Builder;
 use RuntimeException;
+use Tpetry\QueryExpressions\Operator\Comparison\IsNull;
+use Tpetry\QueryExpressions\Operator\Comparison\NotIsNull;
 
 use function CraftCms\Cms\t;
 
@@ -134,19 +137,19 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
                 case self::OPERATOR_RELATED_TO:
                     $query->where(function (Builder $query) use ($valueSql): void {
                         foreach ($this->getElementIds() as $id) {
-                            $query->orWhereJsonContains($valueSql, $id);
+                            $query->orWhere(new JsonContains($valueSql, $id));
                         }
                     });
                     break;
                 case self::OPERATOR_NOT_EMPTY:
                     $query->where(function (Builder $query) use ($valueSql): void {
-                        $query->whereNotNull($valueSql)
+                        $query->where(new NotIsNull($valueSql))
                             ->where($valueSql, '!=', '[]');
                     });
                     break;
                 case self::OPERATOR_EMPTY:
                     $query->where(function (Builder $query) use ($valueSql): void {
-                        $query->whereNull($valueSql)
+                        $query->where(new IsNull($valueSql))
                             ->orWhere($valueSql, '=', '[]');
                     });
                     break;

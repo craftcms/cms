@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\helpers\AdminTable;
 use craft\test\TestCase;
@@ -20,12 +21,10 @@ use craft\test\TestCase;
  */
 class AdminTableHelperTest extends TestCase
 {
-    /**
-     * @dataProvider paginationLinksDataProvider
-     */
+    #[DataProvider('paginationLinksDataProvider')]
     public function testPaginationLinks(array $expected, int $page, int $total, int $limit): void
     {
-        self::assertSame($expected, AdminTable::paginationLinks($page, $total, $limit));
+        $this->assertSame($expected, AdminTable::paginationLinks($page, $total, $limit));
     }
 
     public static function paginationLinksDataProvider(): array

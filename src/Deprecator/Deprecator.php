@@ -342,7 +342,7 @@ class Deprecator
                     is_bool($value) => $value ? 'true' : 'false',
                     is_string($value) => mb_convert_encoding(Str::limit($value, 64), 'UTF-8'),
                     is_array($value) => '['.$this->argsToString($value).']',
-                    is_null($value) => 'null',
+                    $value === null => 'null',
                     is_resource($value) => 'resource',
                     default => $value,
                 };

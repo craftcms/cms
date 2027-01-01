@@ -426,7 +426,15 @@ class Html
         if ($isVoid) {
             $htmlStart = $htmlEnd = null;
 
-            return compact('type', 'attributes', 'children', 'start', 'htmlStart', 'htmlEnd', 'end');
+            return [
+                'type' => $type,
+                'attributes' => $attributes,
+                'children' => $children,
+                'start' => $start,
+                'htmlStart' => $htmlStart,
+                'htmlEnd' => $htmlEnd,
+                'end' => $end,
+            ];
         }
 
         // Otherwise look for nested tags
@@ -466,7 +474,15 @@ class Html
             ];
         }
 
-        return compact('type', 'attributes', 'children', 'start', 'htmlStart', 'htmlEnd', 'end');
+        return [
+            'type' => $type,
+            'attributes' => $attributes,
+            'children' => $children,
+            'start' => $start,
+            'htmlStart' => $htmlStart,
+            'htmlEnd' => $htmlEnd,
+            'end' => $end,
+        ];
     }
 
     /**
@@ -864,8 +880,6 @@ class Html
     }
 
     /**
-     * Namespaces an input name.
-     *
      * @param  string  $inputName  The input name
      * @param  string|null  $namespace  The namespace
      * @return string The namespaced input name
@@ -880,8 +894,6 @@ class Html
     }
 
     /**
-     * Namespaces an ID.
-     *
      * @param  string  $id  The ID
      * @param  string|null  $namespace  The namespace
      * @return string The namespaced ID
@@ -1189,8 +1201,6 @@ class Html
     }
 
     /**
-     * Sanitizes an SVG.
-     *
      * @throws InvalidArgumentException if the SVG can’t be sanitized, such as when it’s malformed or its root isn’t `<svg>`
      */
     public static function sanitizeSvg(string $svg): string
@@ -1380,8 +1390,8 @@ class Html
 
                 return '';
             }
-            // Only local file paths are allowed, not stream wrapper URLs (`ftp://`, `phar://`, etc.)
-            if (str_contains($svg, '://') || ! is_file($svg) || ! File::isSvg($svg)) {
+            $contents = self::svgFileContents($svg);
+            if ($contents === null) {
                 if ($throwException) {
                     throw new InvalidArgumentException("Invalid SVG path: $svg");
                 }
@@ -1389,7 +1399,7 @@ class Html
 
                 return '';
             }
-            $svg = file_get_contents($svg);
+            $svg = $contents;
 
             // This came from a file path, so pretty good chance that the SVG can be trusted.
             $sanitize ??= false;
@@ -1424,6 +1434,36 @@ class Html
         }
 
         return $svg;
+    }
+
+    /**
+     * Returns the contents of a local SVG file, or `null` if the path isn’t for one.
+     */
+    private static function svgFileContents(string $path): ?string
+    {
+        // Only local file paths are allowed, not stream wrapper URLs (`ftp://`, `phar://`, etc.)
+        if (str_contains($path, '://') || ! is_file($path)) {
+            return null;
+        }
+
+        $contents = null;
+
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') {
+            $contents = file_get_contents($path);
+
+            // Detecting the MIME type is slow, so skip it if the file clearly contains an SVG
+            if ($contents !== false && preg_match('/^\s*(?:<\?xml\b[^>]*\?>\s*)?<svg[\s>]/i', $contents)) {
+                return $contents;
+            }
+        }
+
+        if (! File::isSvg($path)) {
+            return null;
+        }
+
+        $contents ??= file_get_contents($path);
+
+        return $contents === false ? null : $contents;
     }
 
     /** @param array<string, mixed> $options */

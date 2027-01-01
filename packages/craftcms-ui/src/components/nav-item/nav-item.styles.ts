@@ -25,8 +25,9 @@ export default css`
   .nav-item {
     display: grid;
     gap: var(--c-spacing-md);
-    /* An item with no icon needs no prefix track. */
-    grid-template-columns: 1fr auto;
+    /* An item with no icon needs no prefix track. The label's track can
+       shrink below its longest word, which the label then truncates. */
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     text-decoration: none;
     color: var(--c-nav-item-color, inherit);
@@ -51,6 +52,8 @@ export default css`
   .nav-item__action-item {
     text-decoration: none;
     color: inherit;
+    overflow: hidden;
+    text-overflow: ellipsis;
     ${trimmedTextBoxStyles}
 
     &::after {
@@ -109,7 +112,7 @@ export default css`
 
   .nav-item--prefixed {
     padding-inline: var(--_prefixed-padding-inline);
-    grid-template-columns: var(--_prefix-size) 1fr auto;
+    grid-template-columns: var(--_prefix-size) minmax(0, 1fr) auto;
 
     /* The icon sits closer to the label than the row's gap allows. */
     > .nav-item__action-item {

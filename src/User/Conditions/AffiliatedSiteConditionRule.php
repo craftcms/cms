@@ -24,11 +24,7 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof UserCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof UserCondition;
     }
 
     public function getLabel(): string

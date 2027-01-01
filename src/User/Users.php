@@ -735,8 +735,6 @@ class Users
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws Throwable if reasons
@@ -774,8 +772,8 @@ class Users
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
 
-        // If the user status is pending, let's activate them.
-        if ($userModel->pending) {
+        // If the user status is pending, let's activate them, unless they're suspended
+        if ($userModel->pending && ! $userModel->suspended) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
             $this->invalidateIndexCaches($user);
@@ -818,8 +816,6 @@ class Users
     }
 
     /**
-     * Suspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -994,8 +990,6 @@ class Users
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -1244,14 +1238,14 @@ class Users
         $newGroupIds = $event->newGroupIds;
 
         // Make sure the event hasn't left us with nothing to do
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             return true;
         }
 
         DB::beginTransaction();
         try {
             // Add the new groups
-            if (! empty($newGroupIds)) {
+            if ($newGroupIds !== []) {
                 DB::table(Table::USERGROUPS_USERS)
                     ->insert(array_map(fn (int $groupId): array => [
                         'userId' => $userId,
@@ -1262,7 +1256,7 @@ class Users
                     ], $newGroupIds));
             }
 
-            if (! empty($removedGroupIds)) {
+            if ($removedGroupIds !== []) {
                 DB::table(Table::USERGROUPS_USERS)
                     ->where('userId', $userId)
                     ->whereIn('groupId', $removedGroupIds)

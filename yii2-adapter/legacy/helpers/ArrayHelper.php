@@ -13,8 +13,6 @@ use CraftCms\Yii2Adapter\LooseEnds\LegacyUsage;
 use Illuminate\Support\Collection;
 
 /**
- * Class ArrayHelper
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated in 6.0.0. [[\CraftCms\Cms\Support\Arr]] should be used instead.
@@ -448,7 +446,7 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
      */
     public static function isNumeric(array $array): bool
     {
-        return Collection::make($array)->every(fn ($v) => is_numeric($v));
+        return Collection::make($array)->every(fn ($v): bool => is_numeric($v));
     }
 
     /**

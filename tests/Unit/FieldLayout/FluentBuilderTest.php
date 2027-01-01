@@ -221,6 +221,10 @@ it('builds UI elements fluently', function () {
     $template = Template::make('_includes/card')->templateMode(TemplateMode::Cp);
 
     expect(Heading::make('Metadata')->heading)->toBe('Metadata')
+        ->and(Heading::make('Metadata')->collapsible)->toBeNull()
+        ->and(Heading::make('Metadata')->collapsible()->collapsible)->toBe(Heading::COLLAPSIBLE_CLOSED)
+        // What the setting posts for “No, always open”
+        ->and(new Heading(['heading' => 'Metadata', 'collapsible' => ''])->collapsible)->toBeNull()
         ->and($tip->tip)->toBe('Careful')
         ->and($tip->dismissible)->toBeTrue()
         ->and($tip->style)->toBe(Tip::STYLE_WARNING)
@@ -316,14 +320,14 @@ it('adds elements with tab helpers', function () {
         ->getElements();
 
     expect($elements)->toHaveCount(8)
-        ->and(array_any($elements, fn ($element) => $element instanceof CustomField && $element->required))->toBeTrue()
-        ->and(array_any($elements, fn ($element) => $element instanceof Heading && $element->heading === 'Metadata'))->toBeTrue()
-        ->and(array_any($elements, fn ($element) => $element instanceof Tip && $element->dismissible))->toBeTrue()
-        ->and(array_any($elements, fn ($element) => $element instanceof Tip && $element->style === Tip::STYLE_WARNING))->toBeTrue()
-        ->and(array_any($elements, fn ($element) => $element instanceof Markdown))->toBeTrue()
-        ->and(array_any($elements, fn ($element) => $element instanceof Template))->toBeTrue()
-        ->and(array_any($elements, fn ($element) => $element instanceof HorizontalRule))->toBeTrue()
-        ->and(array_any($elements, fn ($element) => $element instanceof LineBreak))->toBeTrue();
+        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof CustomField && $element->required))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Heading && $element->heading === 'Metadata'))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Tip && $element->dismissible))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Tip && $element->style === Tip::STYLE_WARNING))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Markdown))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Template))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof HorizontalRule))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof LineBreak))->toBeTrue();
 });
 
 it('invalidates field caches when fields are added and removed', function () {

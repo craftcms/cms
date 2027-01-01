@@ -14,11 +14,8 @@ use craft\gql\base\ElementResolver;
 use craft\helpers\Gql as GqlHelper;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
-use yii\base\UnknownMethodException;
 
 /**
- * Class Category
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  * @deprecated in 6.0.0
@@ -40,15 +37,7 @@ class Category extends ElementResolver
             return $query;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->{$key}($value);
-            } catch (UnknownMethodException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
-            }
-        }
+        static::applyArguments($query, $arguments);
 
         $pairs = GqlHelper::extractAllowedEntitiesFromSchema('read');
 

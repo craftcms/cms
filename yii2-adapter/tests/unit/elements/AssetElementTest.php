@@ -50,7 +50,7 @@ class AssetElementTest extends TestCase
 
         config()->set('filesystems.disks.asset-element-test', ['driver' => 'local']);
         Cms::config()->assets->addTransformer('test', ['driver' => 'test']);
-        app(AssetTransformers::class)->extend('test', fn () => new class() implements AssetTransformDriver {
+        app(AssetTransformers::class)->extend('test', fn (): object => new class() implements AssetTransformDriver {
             public function definition(): AssetTransformDriverDefinition
             {
                 return new AssetTransformDriverDefinition();
@@ -73,6 +73,6 @@ class AssetElementTest extends TestCase
 
         $url = $asset->getUrl(['transform' => 'mockedTransform', 'width' => 200]);
 
-        self::assertSame('w=200&h=200', $url);
+        $this->assertSame('w=200&h=200', $url);
     }
 }

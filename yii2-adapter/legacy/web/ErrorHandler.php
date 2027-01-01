@@ -30,8 +30,6 @@ use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
- * Class ErrorHandler
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -215,7 +213,7 @@ class ErrorHandler extends \yii\web\ErrorHandler
             'message' => $e->getMessage(),
             'file' => $e->getFile(),
             'line' => $e->getLine(),
-            'trace' => array_map(function ($step) {
+            'trace' => array_map(function (array $step): array {
                 unset($step['args']);
                 return $step;
             }, $e->getTrace()),

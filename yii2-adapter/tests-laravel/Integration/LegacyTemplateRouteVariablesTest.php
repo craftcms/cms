@@ -37,7 +37,7 @@ it('forbids requesting template routes as actions', function(): void {
 });
 
 it('only takes template route variables from the route', function(): void {
-    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event) {
+    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event): void {
         $event->rules[] = new TemplateRouteVariablesTestUrlRule();
     });
 

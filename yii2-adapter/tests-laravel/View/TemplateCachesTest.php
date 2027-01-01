@@ -12,7 +12,7 @@ class TestAssetBundle extends AssetBundle
 {
 }
 
-beforeEach(function() {
+beforeEach(function(): void {
     Cache::flush();
     HtmlStack::clear();
     Sites::setCurrentSite(new Site([
@@ -25,7 +25,7 @@ beforeEach(function() {
     Craft::$app->getView()->assetBundles = [];
 });
 
-it('replays legacy asset bundles from cached template fragments', function() {
+it('replays legacy asset bundles from cached template fragments', function(): void {
     $cacheService = Craft::$app->getTemplateCaches();
     $view = Craft::$app->getView();
 

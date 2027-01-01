@@ -29,11 +29,7 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof EntryCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof EntryCondition;
     }
 
     public function getLabel(): string

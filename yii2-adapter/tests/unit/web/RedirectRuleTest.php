@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\TestCase;
 use craft\web\RedirectRule;
 use CraftCms\Cms\Support\Url;
@@ -24,9 +25,7 @@ class RedirectRuleTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider getMatchDataProvider
-     */
+    #[DataProvider('getMatchDataProvider')]
     public function testGetMatch(?string $expected, string $path, ?string $url, array $config): void
     {
         $this->tester->mockCraftMethods('request', [

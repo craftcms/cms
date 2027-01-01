@@ -15,8 +15,6 @@ use yii\db\ActiveRecord;
 use yii\validators\UniqueValidator as YiiUniqueValidator;
 
 /**
- * Class UniqueValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

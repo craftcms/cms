@@ -43,8 +43,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Test eager loading simple relational field, matrix field,
      * relational field within a matrix field
-     *
-     * @return void
      */
     public function testEagerLoadingScenario1(): void
     {
@@ -61,40 +59,36 @@ class EagerLoadingTest extends TestCase
             ])
             ->one();
 
-        self::assertNotNull($entry);
+        $this->assertNotNull($entry);
 
         // check if simple relational field e.g. related entry was eager loaded
-        self::assertNotEmpty($entry->getEagerLoadedElements('relatedEntry'));
+        $this->assertNotCount(0, $entry->getEagerLoadedElements('relatedEntry'));
 
         // check if matrix field was eager loaded
         $matrixSecond = $entry->getEagerLoadedElements('matrixSecond');
-        self::assertNotEmpty($matrixSecond);
+        $this->assertNotCount(0, $matrixSecond);
 
         // check if relational field inside a matrix field was eager loaded
-        self::assertNotEmpty($matrixSecond[0]->getEagerLoadedElements('entriesSubfield'));
+        $this->assertNotCount(0, $matrixSecond[0]->getEagerLoadedElements('entriesSubfield'));
 
         // check if eager loading field that's not part of the layout returns empty result
-        self::assertEmpty($matrixSecond[1]->getEagerLoadedElements('entriesSubfield'));
-        self::assertEmpty($entry->getEagerLoadedElements('matrixFirst'));
+        $this->assertEmpty($matrixSecond[1]->getEagerLoadedElements('entriesSubfield'));
+        $this->assertEmpty($entry->getEagerLoadedElements('matrixFirst'));
     }
 
     /**
      * Test if eager loading element attributes (e.g. revisions, descendants)
      * returns results (#12646, #12645)
-     *
-     * @return void
      */
     public function testEagerLoadingScenario2(): void
     {
         $entry = Entry::find()->sectionId(1004)->with(['revisions'])->one();
-        self::assertNotEmpty($entry->getEagerLoadedElements('revisions'));
+        $this->assertNotCount(0, $entry->getEagerLoadedElements('revisions'));
     }
 
     /**
      * Test eager loading relational field that doesn't exist,
      * exists, has content and is part of the layout, exists and is not part of the layout
-     *
-     * @return void
      */
     public function testEagerLoadingScenario3(): void
     {
@@ -147,7 +141,6 @@ class EagerLoadingTest extends TestCase
      * Test if removing a relational field, that was populated with content, from the layout
      * returns empty results
      *
-     * @return void
      * @throws Exception
      */
     public function testEagerLoadingScenario4(): void
@@ -161,16 +154,13 @@ class EagerLoadingTest extends TestCase
             ])
             ->one();
 
-        self::assertNotNull($entry);
-        self::assertEmpty($entry->getEagerLoadedElements('relatedEntry'));
+        $this->assertNotNull($entry);
+        $this->assertEmpty($entry->getEagerLoadedElements('relatedEntry'));
     }
 
     /**
      * Remove field by handle from layout by UUID
      *
-     * @param string $layoutUid
-     * @param string $fieldHandle
-     * @return void
      * @throws Exception
      */
     private function _removeFieldFromLayout(string $layoutUid, string $fieldHandle): void

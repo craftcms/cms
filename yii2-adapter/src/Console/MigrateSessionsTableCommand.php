@@ -10,16 +10,19 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 class MigrateSessionsTableCommand extends Command
 {
     use ConfirmableTrait;
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:migrate:sessions-table
         {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
+    #[Override]
     protected $description = 'Migrates the sessions table to the new format';
 
     public function handle(): int
@@ -41,8 +44,8 @@ class MigrateSessionsTableCommand extends Command
 
         $this->components->task(
             'Creating new sessions table',
-            function() {
-                Schema::create('sessions', function(Blueprint $table) {
+            function(): void {
+                Schema::create('sessions', function(Blueprint $table): void {
                     $table->string('id')->primary();
                     $table->foreignId('user_id')->nullable()->index();
                     $table->string('ip_address', 45)->nullable();
@@ -58,6 +61,6 @@ class MigrateSessionsTableCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn() => !Cms::config()->allowAdminChanges;
+        return fn(): bool => !Cms::config()->allowAdminChanges;
     }
 }

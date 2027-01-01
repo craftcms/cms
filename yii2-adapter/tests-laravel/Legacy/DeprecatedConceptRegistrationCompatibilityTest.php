@@ -23,9 +23,12 @@ use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\User\UserPermissions;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Yii2Adapter\DeprecatedConcepts;
+use CraftCms\Yii2Adapter\Policies\CategoryPolicy;
+use CraftCms\Yii2Adapter\Policies\GlobalSetPolicy;
+use CraftCms\Yii2Adapter\Policies\TagPolicy;
 use Illuminate\Support\Collection;
 
-afterEach(function() {
+afterEach(function (): void {
     DeprecatedConcepts::resetSupport();
     YiiEvent::off(LegacyElements::class, LegacyElements::EVENT_REGISTER_ELEMENT_TYPES);
     YiiEvent::off(LegacyArgumentManager::class, LegacyArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS);
@@ -33,7 +36,16 @@ afterEach(function() {
     YiiEvent::off(CpVariable::class, CpVariable::EVENT_REGISTER_CP_NAV_ITEMS);
 });
 
-it('finalizes registrations added by deprecated concepts after the early bridge setup', function() {
+it('reuses legacy element policies only within the current scope', function (string $class): void {
+    $policy = app($class);
+    expect(app($class))->toBe($policy);
+
+    app()->forgetScopedInstances();
+
+    expect(app($class))->not->toBe($policy);
+})->with([CategoryPolicy::class, GlobalSetPolicy::class, TagPolicy::class]);
+
+it('finalizes registrations added by deprecated concepts after the early bridge setup', function (): void {
     new ReflectionProperty(DeprecatedConcepts::class, 'supportsCategories')->setValue(null, true);
     new ReflectionProperty(DeprecatedConcepts::class, 'supportsGlobalSets')->setValue(null, true);
     new ReflectionProperty(DeprecatedConcepts::class, 'supportsTags')->setValue(null, true);
@@ -45,23 +57,23 @@ it('finalizes registrations added by deprecated concepts after the early bridge 
     $categories = Craft::$app->getCategories();
     $globals = Craft::$app->getGlobals();
 
-    Craft::$app->set('categories', Mockery::mock(LegacyCategories::class, function($mock) {
+    Craft::$app->set('categories', Mockery::mock(LegacyCategories::class, function ($mock): void {
         $mock->shouldReceive('getAllGroups')->andReturn([(object) [
             'name' => 'News',
             'uid' => 'news',
         ]]);
     }));
-    Craft::$app->set('globals', Mockery::mock(LegacyGlobals::class, function($mock) {
+    Craft::$app->set('globals', Mockery::mock(LegacyGlobals::class, function ($mock): void {
         $mock->shouldReceive('getAllSets')->andReturn([(object) [
             'name' => 'Company',
             'uid' => 'company',
         ]]);
     }));
 
-    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function($mock) {
+    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function ($mock): void {
         $mock->shouldReceive('getAllPlugins')->andReturn([]);
     }));
-    app()->instance(Utilities::class, Mockery::mock(Utilities::class, function($mock) {
+    app()->instance(Utilities::class, Mockery::mock(Utilities::class, function ($mock): void {
         $mock->shouldReceive('getAllUtilityTypes')->andReturn(Collection::make());
     }));
     UserGroups::shouldReceive('getAllGroups')->andReturn(Collection::make());
@@ -89,7 +101,7 @@ it('finalizes registrations added by deprecated concepts after the early bridge 
     }
 });
 
-it('adds Globals and Categories after the last content item inside a nav group', function() {
+it('adds Globals and Categories after the last content item inside a nav group', function (): void {
     new ReflectionProperty(DeprecatedConcepts::class, 'supportsCategories')->setValue(null, true);
     new ReflectionProperty(DeprecatedConcepts::class, 'supportsGlobalSets')->setValue(null, true);
     YiiEvent::off(CpVariable::class, CpVariable::EVENT_REGISTER_CP_NAV_ITEMS);
@@ -98,10 +110,10 @@ it('adds Globals and Categories after the last content item inside a nav group',
     $categories = Craft::$app->getCategories();
     $globals = Craft::$app->getGlobals();
 
-    Craft::$app->set('categories', Mockery::mock(LegacyCategories::class, function($mock) {
+    Craft::$app->set('categories', Mockery::mock(LegacyCategories::class, function ($mock): void {
         $mock->shouldReceive('getEditableGroupIds')->andReturn([1]);
     }));
-    Craft::$app->set('globals', Mockery::mock(LegacyGlobals::class, function($mock) {
+    Craft::$app->set('globals', Mockery::mock(LegacyGlobals::class, function ($mock): void {
         $mock->shouldReceive('getEditableSets')->andReturn([(object) ['name' => 'Company']]);
     }));
 

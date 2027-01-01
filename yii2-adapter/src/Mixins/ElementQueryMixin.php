@@ -25,7 +25,7 @@ class ElementQueryMixin
 
     public function setCachedResult(): Closure
     {
-        return function(array $elements) {
+        return function(array $elements): void {
             LegacyUsage::record('ElementQuery-setCachedResult', 'Calling ->setCachedResult on an ElementQuery is deprecated. Use ->setResultOverride() instead.');
 
             /** @phpstan-ignore-next-line */
@@ -35,7 +35,7 @@ class ElementQueryMixin
 
     public function clearCachedResult(): Closure
     {
-        return function() {
+        return function(): void {
             LegacyUsage::record('ElementQuery-clearCachedResult', 'Calling ->clearCachedResult on an ElementQuery is deprecated. Use ->clearResultOverride() instead.');
 
             /** @phpstan-ignore-next-line */
@@ -225,7 +225,7 @@ class ElementQueryMixin
      */
     public function joinElementTable(): Closure
     {
-        return function(string $table) {
+        return function(string $table): never {
             LegacyUsage::record(
                 'ElementQuery-joinElementTable',
                 'Calling ->joinElementTable on an ElementQuery is deprecated. Declare the table with the `$table` property on the element query class instead.',

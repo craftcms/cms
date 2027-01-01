@@ -98,7 +98,7 @@ class MailSettings extends Model
         $rules[] = [['fromEmail', 'replyToEmail'], 'email'];
         $rules[] = [['template'], TemplateValidator::class];
 
-        $rules[] = [['siteOverrides'], function () {
+        $rules[] = [['siteOverrides'], function (): void {
             foreach ($this->siteOverrides as $siteUid => $overrides) {
                 foreach (['fromEmail', 'replyToEmail'] as $key) {
                     if (isset($overrides[$key]) && !str_starts_with($overrides[$key], '$')) {
@@ -123,14 +123,11 @@ class MailSettings extends Model
     }
 
     /**
-     * Sets the site overrides.
-     *
-     * @param array $siteOverrides
      * @since 5.6.0
      * @deprecated 6.0.0 Use the email settings in Settings → Email instead.
      */
     public function setSiteOverrides(array $siteOverrides): void
     {
-        $this->siteOverrides = array_filter(array_map(fn (array $overrides) => array_filter($overrides), $siteOverrides));
+        $this->siteOverrides = array_filter(array_map(fn (array $overrides): array => array_filter($overrides), $siteOverrides));
     }
 }

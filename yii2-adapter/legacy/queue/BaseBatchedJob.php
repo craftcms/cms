@@ -69,9 +69,6 @@ abstract class BaseBatchedJob extends BaseJob
 
     private ?int $_totalItems = null;
 
-    /**
-     * {@inheritdoc}
-     */
     public function init(): void
     {
         parent::init();
@@ -122,9 +119,6 @@ abstract class BaseBatchedJob extends BaseJob
         return (int) ceil($this->totalItems() / $this->batchSize);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function execute($queue): void
     {
         $items = $this->data()->getSlice($this->itemOffset, $this->batchSize);
@@ -232,9 +226,6 @@ abstract class BaseBatchedJob extends BaseJob
     {
     }
 
-    /**
-     * {@inheritdoc}
-     */
     final public function getDescription(): ?string
     {
         $description = $this->description ?? $this->defaultDescription();

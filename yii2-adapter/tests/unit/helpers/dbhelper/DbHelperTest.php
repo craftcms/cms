@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers\dbhelper;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -59,9 +60,7 @@ class DbHelperTest extends TestCase
 
     protected bool $isMysql;
 
-    /**
-     * @dataProvider parseParamDataProvider
-     */
+    #[DataProvider('parseParamDataProvider')]
     public function testParseParam(
         ?array $expected,
         string $column,
@@ -70,12 +69,10 @@ class DbHelperTest extends TestCase
         bool $caseInsensitive = false,
         ?string $columnType = null,
     ): void {
-        self::assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive, $columnType));
+        $this->assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive, $columnType));
     }
 
-    /**
-     * @dataProvider parseParamLikeQueryDataProvider
-     */
+    #[DataProvider('parseParamLikeQueryDataProvider')]
     public function testParseParamLikeQuery(bool $expected, string $text, string $param): void
     {
         $text = Craft::$app->getDb()->quoteValue($text);
@@ -83,7 +80,7 @@ class DbHelperTest extends TestCase
             ->from(['t' => "(SELECT $text AS [[v]])"])
             ->where(Db::parseParam('t.v', $param))
             ->exists();
-        self::assertSame($expected, $matches);
+        $this->assertSame($expected, $matches);
     }
 
     public static function parseParamLikeQueryDataProvider(): array
@@ -97,36 +94,28 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider escapeParamDataProvider
-     */
+    #[DataProvider('escapeParamDataProvider')]
     public function testEscapeParam(string $expected, string $value): void
     {
-        self::assertSame($expected, Db::escapeParam($value));
+        $this->assertSame($expected, Db::escapeParam($value));
     }
 
-    /**
-     * @dataProvider isSafeOrderByDataProvider
-     */
+    #[DataProvider('isSafeOrderByDataProvider')]
     public function testIsSafeOrderBy(bool $expected, mixed $orderBy): void
     {
-        self::assertSame($expected, Db::isSafeOrderBy($orderBy));
+        $this->assertSame($expected, Db::isSafeOrderBy($orderBy));
     }
 
-    /**
-     * @dataProvider escapeCommasDataProvider
-     */
+    #[DataProvider('escapeCommasDataProvider')]
     public function testEscapeCommas(string $expected, string $value): void
     {
-        self::assertSame($expected, Db::escapeCommas($value));
+        $this->assertSame($expected, Db::escapeCommas($value));
     }
 
-    /**
-     * @dataProvider escapeForLikeDataProvider
-     */
+    #[DataProvider('escapeForLikeDataProvider')]
     public function testEscapeForLike(string $expected, string $value): void
     {
-        self::assertSame($expected, Db::escapeForLike($value));
+        $this->assertSame($expected, Db::escapeForLike($value));
     }
 
     public function testNormalizeModelParam(): void
@@ -134,70 +123,64 @@ class DbHelperTest extends TestCase
         $group1 = new UserGroup(['id' => 1]);
         $group2 = new UserGroup(['id' => 2]);
 
-        $normalizeUserGroup = fn ($item) => $item instanceof UserGroup ? $item->id : null;
+        $normalizeUserGroup = fn ($item): ?int => $item instanceof UserGroup ? $item->id : null;
 
         $value = $group1;
-        self::assertEquals(true, Db::normalizeParam($value, $normalizeUserGroup));
-        self::assertEquals([1], $value);
+        $this->assertEquals(true, Db::normalizeParam($value, $normalizeUserGroup));
+        $this->assertEquals([1], $value);
 
         $value = ['and', $group1, $group2];
-        self::assertEquals(true, Db::normalizeParam($value, $normalizeUserGroup));
-        self::assertEquals(['and', 1, 2], $value);
+        $this->assertEquals(true, Db::normalizeParam($value, $normalizeUserGroup));
+        $this->assertEquals(['and', 1, 2], $value);
 
         $value = null;
-        self::assertEquals(true, Db::normalizeParam($value, $normalizeUserGroup));
-        self::assertNull($value);
+        $this->assertEquals(true, Db::normalizeParam($value, $normalizeUserGroup));
+        $this->assertNull($value);
 
         $value = 'foo';
-        self::assertEquals(false, Db::normalizeParam($value, $normalizeUserGroup));
-        self::assertEquals('foo', $value);
+        $this->assertEquals(false, Db::normalizeParam($value, $normalizeUserGroup));
+        $this->assertEquals('foo', $value);
 
         $value = ['foo'];
-        self::assertEquals(false, Db::normalizeParam($value, $normalizeUserGroup));
-        self::assertEquals(['foo'], $value);
+        $this->assertEquals(false, Db::normalizeParam($value, $normalizeUserGroup));
+        $this->assertSame(['foo'], $value);
     }
 
-    /**
-     * @dataProvider parseColumnTypeDataProvider
-     */
+    #[DataProvider('parseColumnTypeDataProvider')]
     public function testParseColumnType(?string $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::parseColumnType($columnType));
+        $this->assertSame($expected, Db::parseColumnType($columnType));
     }
 
     /**
-     * @dataProvider getNumericalColumnTypeDataProvider
      * @throws \yii\base\Exception
      */
+    #[DataProvider('getNumericalColumnTypeDataProvider')]
     public function testGetNumericalColumnType(string $expected, ?int $min, ?int $max, ?int $decimals = null): void
     {
-        self::assertSame($expected, Db::getNumericalColumnType($min, $max, $decimals));
+        $this->assertSame($expected, Db::getNumericalColumnType($min, $max, $decimals));
     }
 
-    /**
-     * @dataProvider parseColumnLengthDataProvider
-     */
+    #[DataProvider('parseColumnLengthDataProvider')]
     public function testParseColumnLength(?int $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::parseColumnLength($columnType));
+        $this->assertSame($expected, Db::parseColumnLength($columnType));
     }
 
-    /**
-     * @dataProvider getSimplifiedColumnTypeDataProvider
-     */
+    #[DataProvider('getSimplifiedColumnTypeDataProvider')]
     public function testGetSimplifiedColumnType(string $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::getSimplifiedColumnType($columnType));
+        $this->assertSame($expected, Db::getSimplifiedColumnType($columnType));
     }
 
     /**
-     * @dataProvider deleteIfExistsDataProvider
      * @throws Exception
      * @todo Set this up with a fixture or a migration so that we can *actually* delete tables
      */
+    #[DataProvider('deleteIfExistsDataProvider')]
     public function testDeleteIfExists(int $expected, string $table, string|array $condition = '', array $params = []): void
     {
-        self::assertSame($expected, Db::deleteIfExists($table, $condition, $params));
+        $this->assertSame($expected, Db::deleteIfExists($table, $condition, $params));
     }
 
     /*
@@ -210,29 +193,27 @@ class DbHelperTest extends TestCase
         });
     }
 
-    /**
-     * @dataProvider prepareValueForDbDataProvider
-     */
+    #[DataProvider('prepareValueForDbDataProvider')]
     public function testPrepareValueForDb(mixed $expected, mixed $value): void
     {
-        self::assertSame($expected, Db::prepareValueForDb($value));
+        $this->assertSame($expected, Db::prepareValueForDb($value));
     }
 
     public function testPrepareDateForDb(): void
     {
         $date = new DateTime('2018-08-08 20:00:00', $this->utcTimezone);
-        self::assertSame($date->format('Y-m-d H:i:s'), Db::prepareDateForDb($date));
+        $this->assertSame($date->format('Y-m-d H:i:s'), Db::prepareDateForDb($date));
 
         $date = new DateTime('2018-08-08 20:00:00', $this->asiaTokyoTimezone);
         $dbPrepared = Db::prepareDateForDb($date);
 
         // Ensure db makes no changes.
-        self::assertSame('2018-08-08 20:00:00', $date->format('Y-m-d H:i:s'));
-        self::assertSame('Asia/Tokyo', $date->getTimezone()->getName());
+        $this->assertSame('2018-08-08 20:00:00', $date->format('Y-m-d H:i:s'));
+        $this->assertSame('Asia/Tokyo', $date->getTimezone()->getName());
 
         // Set the time to utc from tokyo and ensure its the same as that from prepare.
         $date->setTimezone($this->utcTimezone);
-        self::assertSame($date->format('Y-m-d H:i:s'), $dbPrepared);
+        $this->assertSame($date->format('Y-m-d H:i:s'), $dbPrepared);
 
         // One test to ensure that when a date time is passed in via, for example, string format but with a timezone
         // It is created as a \DateTime with its predefined timezone, set to system, set to utc and then formatted as MySql format.
@@ -241,88 +222,72 @@ class DbHelperTest extends TestCase
 
         $date->setTimezone($this->systemTimezone);
         $date->setTimezone($this->utcTimezone);
-        self::assertSame($date->format('Y-m-d H:i:s'), $preparedWithTz);
+        $this->assertSame($date->format('Y-m-d H:i:s'), $preparedWithTz);
 
         // Test that an invalid format will return null.
-        self::assertNull(Db::prepareDateForDb(['date' => '']));
+        $this->assertNull(Db::prepareDateForDb(['date' => '']));
     }
 
-    /**
-     * @dataProvider areColumnTypesCompatibleDataProvider
-     */
+    #[DataProvider('areColumnTypesCompatibleDataProvider')]
     public function testAreColumnTypesCompatible(bool $expected, string $typeA, string $typeB): void
     {
-        self::assertSame($expected, Db::areColumnTypesCompatible($typeA, $typeB));
+        $this->assertSame($expected, Db::areColumnTypesCompatible($typeA, $typeB));
     }
 
-    /**
-     * @dataProvider isNumericColumnTypeDataProvider
-     */
+    #[DataProvider('isNumericColumnTypeDataProvider')]
     public function testIsNumericColumnType(bool $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::isNumericColumnType($columnType));
+        $this->assertSame($expected, Db::isNumericColumnType($columnType));
     }
 
-    /**
-     * @dataProvider isTextualColumnTypeDataProvider
-     */
+    #[DataProvider('isTextualColumnTypeDataProvider')]
     public function testIsTextualColumnType(bool $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::isTextualColumnType($columnType));
+        $this->assertSame($expected, Db::isTextualColumnType($columnType));
     }
 
-    /**
-     * @dataProvider getTextualColumnStorageCapacityDataProvider
-     */
+    #[DataProvider('getTextualColumnStorageCapacityDataProvider')]
     public function testGetTextualColumnStorageCapacity(int|null|false $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
+        $this->assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
     }
 
-    /**
-     * @dataProvider getMaxAllowedValueForNumericColumnDataProvider
-     */
+    #[DataProvider('getMaxAllowedValueForNumericColumnDataProvider')]
     public function testGetMaxAllowedValueForNumericColumn(int|false $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::getMaxAllowedValueForNumericColumn($columnType));
+        $this->assertSame($expected, Db::getMaxAllowedValueForNumericColumn($columnType));
     }
 
-    /**
-     * @dataProvider getMinAllowedValueForNumericColumnDataProvider
-     */
+    #[DataProvider('getMinAllowedValueForNumericColumnDataProvider')]
     public function testGetMinAllowedValueForNumericColumn(int|false $expected, string $columnType): void
     {
-        self::assertSame($expected, Db::getMinAllowedValueForNumericColumn($columnType));
+        $this->assertSame($expected, Db::getMinAllowedValueForNumericColumn($columnType));
     }
 
-    /**
-     * @dataProvider prepareValuesForDbDataProvider
-     */
+    #[DataProvider('prepareValuesForDbDataProvider')]
     public function testPrepareValuesForDb(array $expected, mixed $values): void
     {
-        self::assertSame($expected, Db::prepareValuesForDb($values));
+        $this->assertSame($expected, Db::prepareValuesForDb($values));
     }
 
     public function testBatch(): void
     {
         $result = Db::batch((new Query())->from([Table::SITES]), 50);
-        self::assertFalse($result->each);
-        self::assertSame(50, $result->batchSize);
+        $this->assertFalse($result->each);
+        $this->assertSame(50, $result->batchSize);
     }
 
     public function testEach(): void
     {
         $result = Db::each((new Query())->from([Table::SITES]), 50);
-        self::assertTrue($result->each);
-        self::assertSame(50, $result->batchSize);
+        $this->assertTrue($result->each);
+        $this->assertSame(50, $result->batchSize);
     }
 
-    /**
-     * @dataProvider rawTableShortNameDataProvider
-     */
+    #[DataProvider('rawTableShortNameDataProvider')]
     public function testRawTableShortName(string $expected, string $name): void
     {
-        self::assertSame($expected, Db::rawTableShortName($name));
+        $this->assertSame($expected, Db::rawTableShortName($name));
     }
 
     public static function parseParamDataProvider(): array

@@ -69,10 +69,12 @@ See the Laravel documentation for details on configuring [queue drivers](laravel
 
 ### HTTP
 
-At the end of every site request, Craft checks whether the queue contains waiting jobs.
-If it does, a JavaScript snippet is injected into the page, triggering a second request from the client that kicks off a non-blocking background process.
-This is skipped for [Ajax requests](../development/forms.md#ajax), and responses that produced something other than HTML.
-The full implementation can be found in the `CraftCms\Cms\Http\Middleware\RunQueue` middleware.
+When a site page or control panel sign-in page is ready to send, Craft checks whether any jobs are waiting.
+If jobs are waiting and none are running, the `CraftCms\Cms\Queue\Listeners\InjectQueueRunner` listener adds a script to the HTML that asks the browser to start the queue in a separate request.
+Craft skips [Ajax requests](../development/forms.md#ajax) and non-HTML responses.
+
+Routes in the `craft.web` middleware group run the queue by default.
+You can opt other routes in with `->metadata(['craft.runQueue' => true])`, or opt a route out by setting `craft.runQueue` to `false`.
 
 ::: tip
 This behavior is enabled by default, but can be turned off by setting `queue.runAutomatically` to `false`.

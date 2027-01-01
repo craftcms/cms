@@ -30,11 +30,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof AssetCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof AssetCondition;
     }
 
     public const string UNIT_B = 'B';

@@ -10,17 +10,18 @@ namespace crafttests\fixtures;
 
 use craft\records\Session;
 use craft\test\ActiveFixture;
+use Override;
 
 /**
- * Class SessionsFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class SessionsFixture extends ActiveFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/sessions.php';
 
+    #[Override]
     public $modelClass = Session::class;
 }

@@ -55,8 +55,6 @@ class CommandTest
     protected int $eventChainItemsHandled = 0;
 
     /**
-     * CommandTest constructor.
-     *
      * @throws InvalidConfigException
      */
     public function __construct(ConsoleTest $consoleTest, string $command, array $parameters = [], bool $ignoreStdOut = false)

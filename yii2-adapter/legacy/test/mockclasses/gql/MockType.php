@@ -4,12 +4,11 @@ namespace craft\test\mockclasses\gql;
 
 use craft\gql\GqlEntityRegistry;
 use GraphQL\Type\Definition\ScalarType;
+use Override;
 
 class MockType extends ScalarType
 {
-    /**
-     * @var string
-     */
+    #[Override]
     public string $name = 'mockType';
 
     /**
@@ -17,7 +16,7 @@ class MockType extends ScalarType
      */
     public static function getType(): self
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn () => new self());
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn (): self => new self());
     }
 
     public static function getName(): string

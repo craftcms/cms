@@ -56,11 +56,11 @@ function sandboxAllowedCompatibilityTargets(): Collection
     return collect(LegacyBehaviorCatalog::discoveredTargets())
         ->pluck('targetClass')
         ->unique()
-        ->filter(fn(string $class) => (new ReflectionClass($class))->getAttributes(AllowedInSandbox::class) !== [])
+        ->filter(fn(string $class): bool => (new ReflectionClass($class))->getAttributes(AllowedInSandbox::class) !== [])
         ->values();
 }
 
-afterEach(function() {
+afterEach(function(): void {
     foreach ([
         LegacyModel::class,
         LegacyComponent::class,
@@ -76,7 +76,7 @@ afterEach(function() {
     }
 });
 
-test('legacy behavior catalog discovers migrated behavior targets across the main buckets', function() {
+test('legacy behavior catalog discovers migrated behavior targets across the main buckets', function(): void {
     $targets = collect(LegacyBehaviorCatalog::discoveredTargets())->keyBy('legacyClass');
 
     expect($targets)
@@ -92,7 +92,7 @@ test('legacy behavior catalog discovers migrated behavior targets across the mai
         ->and($targets[LegacyDeprecationError::class]['targetClass'])->toBe(DeprecationError::class);
 });
 
-test('legacy behavior mixins are applied to every discovered compatibility target', function() {
+test('legacy behavior mixins are applied to every discovered compatibility target', function(): void {
     $targetClasses = collect(LegacyBehaviorCatalog::discoveredTargets())
         ->pluck('targetClass')
         ->unique()
@@ -104,34 +104,34 @@ test('legacy behavior mixins are applied to every discovered compatibility targe
         ->toBe([]);
 });
 
-test('discovered behavior targets resolve through their legacy aliases to migrated classes or compatibility subclasses', function() {
+test('discovered behavior targets resolve through their legacy aliases to migrated classes or compatibility subclasses', function(): void {
     $aliasTargets = collect(LegacyBehaviorCatalog::discoveredTargets())
-        ->filter(fn(array $target) => (new ReflectionClass($target['legacyClass']))->getName() !== $target['legacyClass'])
+        ->filter(fn(array $target): bool => (new ReflectionClass($target['legacyClass']))->getName() !== $target['legacyClass'])
         ->values();
 
     expect($aliasTargets)->not->toBeEmpty();
 
-    $aliasTargets->each(function(array $target) {
+    $aliasTargets->each(function(array $target): void {
         expect(is_a($target['legacyClass'], $target['targetClass'], true))->toBeTrue();
     });
 });
 
-test('component-backed classes inherit behaviors from base model, base component, and concrete legacy classes', function() {
-    Event::on(LegacyModel::class, LegacyModel::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event) {
+test('component-backed classes inherit behaviors from base model, base component, and concrete legacy classes', function(): void {
+    Event::on(LegacyModel::class, LegacyModel::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event): void {
         $event->behaviors['model'] = [
             'class' => TestCompatibilityBehavior::class,
             'value' => 'model',
         ];
     });
 
-    Event::on(LegacyComponent::class, LegacyComponent::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event) {
+    Event::on(LegacyComponent::class, LegacyComponent::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event): void {
         $event->behaviors['component'] = [
             'class' => TestCompatibilityBehavior::class,
             'value' => 'component',
         ];
     });
 
-    Event::on(LegacyUserGroup::class, LegacyUserGroup::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event) {
+    Event::on(LegacyUserGroup::class, LegacyUserGroup::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event): void {
         $event->behaviors['concrete'] = [
             'class' => TestCompatibilityBehavior::class,
             'value' => 'concrete',
@@ -153,14 +153,14 @@ test('component-backed classes inherit behaviors from base model, base component
     expect($group->description)->toBe('synced');
 });
 
-test('legacy element classes expose class-defined behaviors', function() {
+test('legacy element classes expose class-defined behaviors', function(): void {
     $globalSet = new LegacyGlobalSet();
 
     expect($globalSet->getBehavior('fieldLayout'))->toBeInstanceOf(FieldLayoutBehavior::class);
 });
 
-test('new element classes attach behaviors registered on their legacy aliases', function() {
-    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event) {
+test('new element classes attach behaviors registered on their legacy aliases', function(): void {
+    Event::on(LegacyEntry::class, LegacyEntry::EVENT_DEFINE_BEHAVIORS, function(DefineBehaviorsEvent $event): void {
         $event->behaviors['entry:test'] = [
             'class' => TestCompatibilityBehavior::class,
             'value' => 'entry',
@@ -175,7 +175,7 @@ test('new element classes attach behaviors registered on their legacy aliases', 
         ->and($entry->foo)->toBe('entry');
 });
 
-test('field aliases inherit the define behaviors constant and support delegated method and property access', function() {
+test('field aliases inherit the define behaviors constant and support delegated method and property access', function(): void {
     $field = new PlainText();
 
     $field->attachBehavior('field:test', [
@@ -193,7 +193,7 @@ test('field aliases inherit the define behaviors constant and support delegated 
     expect($field->getFoo())->toBe('updated');
 });
 
-test('legacy auth and config wrappers expose define behaviors on the legacy class', function() {
+test('legacy auth and config wrappers expose define behaviors on the legacy class', function(): void {
     expect(LegacyTOTP::EVENT_DEFINE_BEHAVIORS)->toBe('defineBehaviors')
         ->and(LegacyGeneralConfig::EVENT_DEFINE_BEHAVIORS)->toBe('defineBehaviors');
 });

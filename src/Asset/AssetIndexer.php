@@ -499,7 +499,7 @@ class AssetIndexer
         bool $analyzeImages = false,
     ): Asset {
         $dirname = dirname($path);
-        if (in_array($dirname, ['.', '/', '\\'])) {
+        if (in_array($dirname, ['.', '/', '\\'], true)) {
             $dirname = '';
         }
 
@@ -706,15 +706,18 @@ class AssetIndexer
                     $dimensions = ImageHelper::imageSize($transformSourcePath);
                     $localPath = $transformSourcePath;
                 } else {
-                    try {
-                        $stream = $asset->getStream();
+                    // An image that needs sampling is downloaded anyway, so its dimensions are read from the download
+                    if (! $needsSampling) {
+                        try {
+                            $stream = $asset->getStream();
 
-                        if (is_resource($stream)) {
-                            $dimensions = ImageHelper::imageSizeByStream($stream);
-                            fclose($stream);
+                            if (is_resource($stream)) {
+                                $dimensions = ImageHelper::imageSizeByStream($stream);
+                                fclose($stream);
+                            }
+                        } catch (VolumeException $e) {
+                            Log::info($e->getMessage());
                         }
-                    } catch (VolumeException $e) {
-                        Log::info($e->getMessage());
                     }
 
                     // A remote image is downloaded when its dimensions couldn't be read from a stream, or
@@ -723,6 +726,24 @@ class AssetIndexer
                         $tempPath = AssetsHelper::tempFilePath(pathinfo($filename, PATHINFO_EXTENSION));
                         AssetsHelper::downloadFile($volume->sourceDisk(), $indexEntry->uri, $tempPath);
                         $dimensions = ImageHelper::imageSize($tempPath);
+
+                        // The image driver can't load every image, such as GD with TIFFs, but the header may still have
+                        // its dimensions
+                        if ($dimensions === [0, 0] && ($stream = @fopen($tempPath, 'rb')) !== false) {
+                            try {
+                                $size = ImageHelper::imageSizeByStream($stream);
+
+                                // Asset dimensions are stored as signed 32-bit integers
+                                if (is_array($size) && count($size) === 2 && max($size) <= 0x7FFFFFFF) {
+                                    $dimensions = $size;
+                                }
+                            } catch (Throwable) {
+                                // Leave the dimensions unset, as they would've been without the header
+                            } finally {
+                                fclose($stream);
+                            }
+                        }
+
                         $localPath = $tempPath;
 
                         $asset->setMimeType(File::getMimeType($tempPath));

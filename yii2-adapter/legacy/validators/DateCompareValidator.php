@@ -11,14 +11,13 @@ namespace craft\validators;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Translation\Formatter;
 use DateTime;
+use Override;
 use yii\base\InvalidConfigException;
 use yii\base\InvalidValueException;
 use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class DateCompareValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.7.21
  */
@@ -60,6 +59,7 @@ class DateCompareValidator extends Validator
      * - `{compareAttribute}`: the label of the attribute to be compared with
      * - `{compareValueOrAttribute}`: the value or the attribute label to be compared with
      */
+    #[Override]
     public $message;
 
     public function init(): void

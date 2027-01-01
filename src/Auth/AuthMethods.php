@@ -277,7 +277,7 @@ class AuthMethods
             return true;
         }
 
-        if (is_null($plain = $credentials['password'])) {
+        if (($plain = $credentials['password']) === null) {
             $this->authError = AuthError::InvalidCredentials;
 
             $this->handleInvalidLogin($user);
@@ -285,7 +285,7 @@ class AuthMethods
             return false;
         }
 
-        if (is_null($hashed = $user->getAuthPassword())) {
+        if (($hashed = $user->getAuthPassword()) === null) {
             $this->authError = AuthError::InvalidCredentials;
 
             $this->handleInvalidLogin($user);
@@ -301,7 +301,7 @@ class AuthMethods
 
         $this->authError = $this->getAuthError($user);
 
-        if (! is_null($this->authError)) {
+        if ($this->authError !== null) {
             return false;
         }
 
@@ -350,7 +350,7 @@ class AuthMethods
 
         $this->authError = $this->getAuthError($user);
 
-        return is_null($this->authError);
+        return $this->authError === null;
     }
 
     /** @param class-string<AuthMethodInterface> $methodClass */

@@ -31,25 +31,16 @@ class AssetIndexes extends Utility
      */
     public const EVENT_LIST_VOLUMES = 'listVolumes';
 
-    /**
-     * {@inheritdoc}
-     */
     public static function displayName(): string
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::displayName();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function id(): string
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::id();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function icon(): ?string
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::icon();
@@ -70,9 +61,6 @@ class AssetIndexes extends Utility
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::ui();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\AssetIndexes::contentHtml();

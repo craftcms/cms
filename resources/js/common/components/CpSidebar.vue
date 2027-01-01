@@ -197,7 +197,9 @@
     width: var(--cp-sidebar-collapsed-width);
   }
 
-  .cp-sidebar :deep(craft-nav-item) {
+  /* The queue indicator renders its nav item in its own shadow root, so it
+     takes these through inheritance. */
+  .cp-sidebar :deep(:is(craft-nav-item, cp-queue-indicator)) {
     --c-nav-item-size: var(--cp-rail-item-size);
     --c-icon-size: calc(12rem / 16);
     --c-nav-item-icon-color: var(--cp-chrome-icon-color);

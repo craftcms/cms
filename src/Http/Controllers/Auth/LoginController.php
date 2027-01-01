@@ -56,26 +56,25 @@ readonly class LoginController extends AuthenticationController
                 : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
         }
 
-        $oauthLoginButtons = array_map(
-            static fn (HtmlString $button): string => (string) $button,
-            $oauth->getLoginButtons(),
-        );
-
-        // A provider whose button failed to render can't be signed in with
-        $oauthOnly = $oauthLoginButtons !== [] && $oauth->isOAuthOnly($request->isCpRequest());
+        $oauthOnly = $oauth->isOAuthOnly($request->isCpRequest());
 
         return $this->renderViewWithFallback(
             inertiaComponent: 'auth/Login',
             inertiaProps: [
                 'username' => $generalConfig->security->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
-                'oauthLoginButtons' => $oauthLoginButtons,
                 'oauthOnly' => $oauthOnly,
+                'oauthLoginButtons' => fn (): array => array_map(
+                    static fn (HtmlString $button): string => (string) $button,
+                    $oauth->getLoginButtons(),
+                ),
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
                 'showResetPasswordForm' => ! $oauthOnly && $request->boolean('resetPassword'),
             ],
-            data: [
+            // Closures, so only the view that renders builds the buttons.
+            // HtmlString buttons print in Twig without the `raw` filter.
+            data: fn (): array => [
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
-                'oauthLoginButtons' => $oauthLoginButtons,
+                'oauthLoginButtons' => $oauth->getLoginButtons(),
             ],
         );
     }

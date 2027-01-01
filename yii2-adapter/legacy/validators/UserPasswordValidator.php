@@ -13,8 +13,6 @@ use yii\validators\StringValidator;
 use function CraftCms\Cms\t;
 
 /**
- * Class UserPasswordValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */

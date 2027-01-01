@@ -32,7 +32,7 @@ trait PromptsForMissingHandle
         return suggest(
             label: 'What is the plugin’s handle?',
             options: $this->plugins->getAllPluginInfo()
-                ->when(! is_null($filter), fn (Collection $collection) => $collection->filter($filter))
+                ->when($filter !== null, fn (Collection $collection) => $collection->filter($filter))
                 ->map(fn (array $info, string $handle): string => "{$handle}: {$info['name']} {$info['version']}")
                 ->values()
                 ->all(),

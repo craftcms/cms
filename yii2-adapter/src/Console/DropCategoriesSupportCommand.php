@@ -12,16 +12,19 @@ use CraftCms\Yii2Adapter\DeprecatedConcepts;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 class DropCategoriesSupportCommand extends Command
 {
     use ConfirmableTrait;
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:drop-categories-support
         {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
+    #[Override]
     protected $description = 'Drops support for categories';
 
     public function handle(Migrator $migrator): int
@@ -43,21 +46,21 @@ class DropCategoriesSupportCommand extends Command
 
         $this->components->task(
             "Dropping <fg=cyan>$categoryGroupsSitesTable</> table",
-            function() use ($categoryGroupsSitesTable) {
+            function() use ($categoryGroupsSitesTable): void {
                 Schema::dropIfExists($categoryGroupsSitesTable);
             },
         );
 
         $this->components->task(
             "Dropping <fg=cyan>$categoriesTable</> table",
-            function() use ($categoriesTable) {
+            function() use ($categoriesTable): void {
                 Schema::dropIfExists($categoriesTable);
             },
         );
 
         $this->components->task(
             "Dropping <fg=cyan>$categoryGroupsTable</> table",
-            function() use ($categoryGroupsTable) {
+            function() use ($categoryGroupsTable): void {
                 Schema::dropIfExists($categoryGroupsTable);
             },
         );
@@ -69,6 +72,6 @@ class DropCategoriesSupportCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn() => !Cms::config()->allowAdminChanges;
+        return fn(): bool => !Cms::config()->allowAdminChanges;
     }
 }

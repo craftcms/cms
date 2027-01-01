@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Category;
 use craft\elements\Tag;
@@ -38,18 +39,16 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test whether it's possible to modify fields
      *
-     * @dataProvider integrationTestDataProvider
-     * @param string $argumentString
-     * @param array $expectedResult
      * @throws Exception
      */
+    #[DataProvider('integrationTestDataProvider')]
     public function testArgumentHandlerIntegration(string $argumentString, array $expectedResult): void
     {
         $gql = Craft::$app->getGql();
         $gql->flushCaches();
         Cms::config()->gql->enableCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function (RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -58,7 +57,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo) {
+                'resolve' => function ($source, array $arguments, $context, ResolveInfo $resolveInfo): string|false {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }
@@ -83,7 +82,7 @@ class ArgumentHandlerTest extends TestCase
         ]);
 
         $registry = app(GqlArguments::class);
-        $registry->register('initial', static fn () => clone $handler);
+        $registry->register('initial', static fn (): object => clone $handler);
 
         try {
             $result = $gql->executeQuery(new GqlSchema(['id' => 1]), "{integrationQuery ($argumentString)}");
@@ -91,18 +90,15 @@ class ArgumentHandlerTest extends TestCase
             $registry->remove('initial');
         }
 
-        self::assertEquals($expectedResult, json_decode($result['data']['integrationQuery'], true));
+        $this->assertEquals($expectedResult, json_decode($result['data']['integrationQuery'], true));
     }
 
     /**
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
-     * @dataProvider relationArgumentHandlerProvider
-     * @param array $handlers
-     * @param array $arguments
-     * @param array $expectedRelatedTo
      * @throws InvalidConfigException
      */
+    #[DataProvider('relationArgumentHandlerProvider')]
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void
     {
         $argumentManager = new ArgumentManager();
@@ -115,13 +111,13 @@ class ArgumentHandlerTest extends TestCase
 
         $arguments = $argumentManager->prepareArguments($arguments);
 
-        self::assertSame($expectedRelatedTo, $arguments['relatedTo']);
+        $this->assertSame($expectedRelatedTo, $arguments['relatedTo']);
     }
 
     public function relationArgumentHandlerProvider(): array
     {
         $getIds = function (string $elementClass, array $criteria = []) {
-            self::assertSame($criteria['expected'], $elementClass);
+            $this->assertSame($criteria['expected'], $elementClass);
             return $criteria['return'];
         };
 

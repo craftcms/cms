@@ -15,8 +15,10 @@ use CraftCms\Cms\Cp\FieldLayoutDesigner\CardDesigner;
 use CraftCms\Cms\Cp\FieldLayoutDesigner\FieldLayoutDesigner;
 use CraftCms\Cms\Cp\Html\FieldHtml;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
+use CraftCms\Cms\Field\BaseOptionsField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
+use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\MissingField;
@@ -185,11 +187,11 @@ class FieldsController
     {
         $fieldId ??= $field->id ?? $request->input('fieldId');
 
-        if (is_null($fieldId)) {
+        if ($fieldId === null) {
             return $this->create($request);
         }
 
-        abort_if(is_null($found = $this->fieldsService->getFieldById((int) $fieldId)), 404, 'Field not found');
+        abort_if(($found = $this->fieldsService->getFieldById((int) $fieldId)) === null, 404, 'Field not found');
 
         $field ??= $found;
 
@@ -292,7 +294,7 @@ class FieldsController
             'translationMethod' => $values['translationMethod'] ?? TranslationMethod::None,
             'translationKeyFormat' => $values['translationKeyFormat'] ?? null,
             'settings' => $settings,
-        ], 'values.settings');
+        ], $oldType, 'values.settings');
 
         abort_unless($field instanceof Field, 500, 'Field types must extend the base field class.');
 
@@ -450,7 +452,7 @@ class FieldsController
         if ($fieldId) {
             $fieldId = (int) $fieldId;
             $oldField = $this->fieldsService->getFieldById($fieldId);
-            abort_if(is_null($oldField), 400, 'Invalid field ID: '.$fieldId);
+            abort_if($oldField === null, 400, 'Invalid field ID: '.$fieldId);
             $oldField = clone $oldField;
             $fieldUid = $oldField->uid;
         } else {
@@ -475,7 +477,7 @@ class FieldsController
                 $oldField ?? null,
                 'settings',
             ),
-        ]);
+        ], isset($oldField) ? $oldField::class : null);
 
         if (! $this->fieldsService->saveField($field)) {
             // A JSON client gets the field errors in the 422 body; a flashed
@@ -518,7 +520,7 @@ class FieldsController
     }
 
     /** @param array{type: string, settings: array<string, mixed>, ...} $config */
-    private function fieldFromRequest(array $config, string $errorPrefix = 'settings'): FieldInterface
+    private function fieldFromRequest(array $config, ?string $oldType, string $errorPrefix = 'settings'): FieldInterface
     {
         $currency = $config['settings']['currency'] ?? null;
         if ($currency !== null && is_a($config['type'], Money::class, true)) {
@@ -528,10 +530,16 @@ class FieldsController
         }
 
         try {
-            return $this->fieldsService->createField($config);
+            $field = $this->fieldsService->createField($config);
         } catch (TypeError|ValueError) {
             throw ValidationException::withMessages([$errorPrefix => t('{attribute} is invalid.', ['attribute' => t('Field')])]);
         }
+
+        if ($oldType !== null && $oldType !== $field::class && $field instanceof BaseOptionsField && ! $field::supportsOptgroups()) {
+            $field->options = array_values(array_filter($field->options, fn (array $option): bool => ! array_key_exists('optgroup', $option)));
+        }
+
+        return $field;
     }
 
     /**
@@ -663,7 +671,7 @@ class FieldsController
         /** @var FieldInterface|Field|null $field */
         $field = $this->fieldsService->getFieldById($fieldId);
 
-        abort_if(is_null($field), 400, 'Invalid field ID: '.$fieldId);
+        abort_if($field === null, 400, 'Invalid field ID: '.$fieldId);
 
         if (! $this->fieldsService->deleteField($field)) {
             return $this->asModelFailure($field, t('Couldn’t delete “{name}”.', [
@@ -835,7 +843,7 @@ class FieldsController
                     $elementConfig = array_merge($elementConfig, $componentConfig);
 
                     // If fieldId is set, we're replacing the selected field
-                    if ($elementConfig['type'] === CustomField::class && isset($elementConfig['fieldId'])) {
+                    if ($elementConfig['type'] === CustomField::class && array_key_exists('fieldId', $elementConfig)) {
                         if (! empty($elementConfig['fieldId'])) {
                             // Keep track of the old field's UUID so we can update any conditions referencing it on save
                             $elementConfig['oldFieldUid'] ??= $elementConfig['fieldUid'] ?? null;
@@ -866,6 +874,14 @@ class FieldsController
         $element = $layout->getElementByUid($uid);
 
         abort_if(! $element, 400, "Invalid layout element UUID: $uid");
+
+        if ($element instanceof CustomField) {
+            try {
+                $element->getField();
+            } catch (FieldNotFoundException) {
+                abort(404, t('The field no longer exists.'));
+            }
+        }
 
         return $element;
     }

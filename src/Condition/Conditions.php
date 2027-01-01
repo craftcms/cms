@@ -222,6 +222,6 @@ readonly class Conditions
             throw new InvalidArgumentException("Invalid condition rule class: $class");
         }
 
-        return app()->make($class, compact('config'));
+        return app()->make($class, ['config' => $config]);
     }
 }

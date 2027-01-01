@@ -112,7 +112,7 @@ class Json extends Field implements MergeableFieldInterface
     {
         return [
             function ($attribute, ?JsonData $value, Closure $fail): void {
-                if (is_null($value)) {
+                if ($value === null) {
                     return;
                 }
 
@@ -133,7 +133,7 @@ class Json extends Field implements MergeableFieldInterface
         }
 
         /** @var JsonData $value */
-        return Html::tag('code', $value->getJson());
+        return Html::tag('code', Html::encode($value->getJson()));
     }
 
     #[Override]

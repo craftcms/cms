@@ -227,7 +227,7 @@ class Table extends Control implements ReadableValueControl, WritableValueContro
         ksort($currencies);
 
         $scope = parent::getValueScope();
-        $money = $currencies ? 'money:'.http_build_query($currencies) : null;
+        $money = $currencies !== [] ? 'money:'.http_build_query($currencies) : null;
 
         return $scope !== null && $money !== null ? "{$scope}|{$money}" : $scope ?? $money;
     }
@@ -344,7 +344,7 @@ class Table extends Control implements ReadableValueControl, WritableValueContro
             'maxRows' => $this->maxRows,
             'keyed' => $this->keyed,
             // JSON objects lose the order of integer-like keys, so send it separately
-            'rowOrder' => $this->keyed && is_array($value) && array_any(array_keys($value), fn ($key): bool => is_int($key))
+            'rowOrder' => $this->keyed && is_array($value) && array_any(array_keys($value), fn (int|string $key): bool => is_int($key))
                 ? array_map(strval(...), array_keys($value))
                 : null,
             'hiddenRows' => $this->hiddenRows ?: null,

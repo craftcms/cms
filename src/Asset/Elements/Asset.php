@@ -860,7 +860,6 @@ class Asset extends Element
                 : null;
             if (
                 $query instanceof AssetQuery &&
-                isset($query->search) &&
                 $query->includeSubfolders
             ) {
                 $actions[] = new ClientAction(
@@ -1327,6 +1326,11 @@ class Asset extends Element
             return false;
         }
 
+        // Filters don't apply to folders, so only list the files they match in subfolders, unless only folders are listed
+        if ($assetQuery->includeSubfolders && ! $assetQuery->search && ! self::isFolderIndex()) {
+            return false;
+        }
+
         if ($assetQuery->search) {
             $assetQuery->search = $searchQuery = Search::normalizeSearchQuery($assetQuery->search);
             $tokens = $searchQuery->getTokens();
@@ -1341,7 +1345,7 @@ class Asset extends Element
     private static function _validateSearchTermForIndex(SearchQueryTerm|SearchQueryTermGroup $token): bool
     {
         if ($token instanceof SearchQueryTermGroup) {
-            return array_all($token->terms, fn ($term): bool => self::_validateSearchTermForIndex($term));
+            return array_all($token->terms, fn (SearchQueryTerm $term): bool => self::_validateSearchTermForIndex($term));
         }
 
         /** @var SearchQueryTerm $token */
@@ -2300,7 +2304,7 @@ class Asset extends Element
 
         $volume = $this->getVolume();
 
-        if (! $volume->sourceHasUrls() || $volume->isTemporary() || is_null($volume->getResolvedDisk())) {
+        if (! $volume->sourceHasUrls() || $volume->isTemporary() || $volume->getResolvedDisk() === null) {
             return null;
         }
 
@@ -3559,7 +3563,7 @@ CSS,
             }
         }
 
-        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
+        $items = array_map(fn (string $item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->class('path')->render();
     }
@@ -3848,7 +3852,8 @@ CSS,
             }
         }
 
-        if ($upsert || $this->propagateAll) {
+        // Also store the alt text for sites the asset was just added to, which start with a clone of it
+        if ($upsert || $this->propagateAll || ($this->propagating && $this->isNewForSite)) {
             DB::table(Table::ASSETS_SITES)
                 ->upsert([
                     'assetId' => $this->id,
@@ -4525,9 +4530,9 @@ CSS,
         // Make sure it's *not* within a system directory though
         $systemDirs = Path::system();
         $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn ($value): bool => $value !== false);
+        $systemDirs = array_filter($systemDirs, fn (string|false $value): bool => $value !== false);
 
-        return array_all($systemDirs, fn ($dir): bool => ! str_starts_with($tempFilePath, (string) $dir));
+        return array_all($systemDirs, fn (string $dir): bool => ! str_starts_with($tempFilePath, $dir));
     }
 
     /**

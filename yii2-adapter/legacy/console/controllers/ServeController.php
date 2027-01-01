@@ -9,6 +9,7 @@
 namespace craft\console\controllers;
 
 use craft\console\ControllerTrait;
+use Override;
 use yii\console\controllers\ServeController as BaseServeController;
 
 /**
@@ -28,7 +29,9 @@ class ServeController extends BaseServeController
     /**
      * @var string path or [path alias](https://craftcms.com/docs/5.x/configure.html#aliases) of the directory to serve.
      */
+    #[Override]
     public $docroot = '@webroot';
 
+    #[Override]
     public $router = '@craftcms/bootstrap/router.php';
 }

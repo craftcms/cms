@@ -7,16 +7,19 @@ namespace CraftCms\Cms\Element\Operations;
 use CraftCms\Cms\Activity\StructuralElementActivity;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Structure\Structures;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\BulkOps;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Typecast;
@@ -66,6 +69,9 @@ readonly class ElementDuplicates
         }
 
         $element->getFieldValues();
+        if ($element instanceof Entry && $element->sectionId && ! isset($newAttributes['id'])) {
+            $element->getAuthorIds();
+        }
 
         $mainClone = clone $element;
         $mainClone->id = null;
@@ -106,7 +112,7 @@ readonly class ElementDuplicates
         }
         $mainClone->setDirtyFields($dirtyFields, false);
 
-        if ($checkAuthorization && ! (Gate::check('duplicate', $mainClone) && Gate::check('save', $mainClone))) {
+        if ($checkAuthorization && ! (Gate::check($asUnpublishedDraft ? 'duplicateAsDraft' : 'duplicate', $mainClone) && Gate::check('save', $mainClone))) {
             abort(403, 'User not authorized to duplicate this element.');
         }
 
@@ -139,6 +145,11 @@ readonly class ElementDuplicates
             );
         }
 
+        $restrictedSiteIds = $this->restrictedSiteIds($mainClone, $supportedSites);
+        foreach ($restrictedSiteIds as $siteId) {
+            $supportedSites[$siteId]['propagate'] = false;
+        }
+
         $mainClone->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $mainClone->validate();
 
@@ -155,6 +166,7 @@ readonly class ElementDuplicates
         BulkOps::ensure(function () use (
             $mainClone,
             $supportedSites,
+            $restrictedSiteIds,
             $element,
             $copyModifiedFields,
             $placeInStructure,
@@ -199,7 +211,7 @@ readonly class ElementDuplicates
                 $propagatedTo = [$mainClone->siteId => true];
                 $mainClone->newSiteIds = [];
 
-                $otherSiteIds = array_keys(Arr::except($supportedSites, $mainClone->siteId));
+                $otherSiteIds = array_keys(Arr::except($supportedSites, [$mainClone->siteId, ...$restrictedSiteIds]));
                 if ($element->id && $otherSiteIds !== []) {
                     $siteElements = $this->elementWrites->otherSiteElements($element)
                         ->siteId($otherSiteIds)
@@ -325,6 +337,70 @@ readonly class ElementDuplicates
         });
 
         return $mainClone;
+    }
+
+    /**
+     * Returns the IDs of sites the current user can't edit, which the duplicate shouldn't be added to.
+     *
+     * A duplicate normally goes to every site its source is in, along with that site's content. In sites the user
+     * can't edit, a new, independent copy only goes where a new element would propagate to from its own site. Drafts,
+     * revisions, and updates to an existing element keep every site, and nested elements only go to sites their owner
+     * has been saved to.
+     *
+     * @param  array<int, array{siteId: int, propagate: bool}>  $supportedSites
+     * @return int[]
+     */
+    private function restrictedSiteIds(ElementInterface $mainClone, array $supportedSites): array
+    {
+        $user = currentUser();
+
+        if (
+            ! $user ||
+            ! Sites::isMultiSite() ||
+            $mainClone->getCanonicalId() !== null
+        ) {
+            return [];
+        }
+
+        $ownerId = $mainClone instanceof NestedElementInterface ? $mainClone->getPrimaryOwnerId() : null;
+        $ownerSiteIds = null;
+        $newElementSites = null;
+        $restrictedSiteIds = [];
+
+        foreach ($supportedSites as $siteId => $siteInfo) {
+            if ($siteId === $mainClone->siteId || $user->can('editSite:'.Sites::getSiteById($siteId, true)?->uid)) {
+                continue;
+            }
+
+            if ($ownerId !== null) {
+                // Nested elements follow their owner, whose supported sites still include its source's sites at this point
+                $ownerSiteIds ??= DB::table(Table::ELEMENTS_SITES)
+                    ->where('elementId', $ownerId)
+                    ->pluck('siteId')
+                    ->mapWithKeys(fn ($siteId): array => [(int) $siteId => true])
+                    ->all();
+
+                if (! isset($ownerSiteIds[$siteId])) {
+                    $restrictedSiteIds[] = $siteId;
+                }
+
+                continue;
+            }
+
+            if ($siteInfo['propagate']) {
+                $newElement = clone $mainClone;
+                $newElement->duplicateOf = null;
+                $newElementSites ??= Arr::keyBy(ElementHelper::supportedSitesForElement($newElement), 'siteId');
+
+                if ($newElementSites[$siteId]['propagate'] ?? false) {
+                    continue;
+                }
+            }
+
+            $restrictedSiteIds[] = $siteId;
+        }
+
+        return $restrictedSiteIds;
     }
 
     private function copyModifiedFields(ElementInterface $from, ElementInterface $to): void

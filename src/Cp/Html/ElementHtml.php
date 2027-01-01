@@ -35,7 +35,6 @@ use CraftCms\Cms\Element\Data\NestedElementCard;
 use CraftCms\Cms\Element\ElementActions;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
-use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
 use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -60,7 +59,6 @@ use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 use Yiisoft\Html\Tag\Li;
 
-use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
@@ -150,9 +148,14 @@ readonly class ElementHtml
         $color = $component instanceof Colorable ? $component->getColor() : null;
         $thumbHtml = $config['showThumb'] ? $this->chipThumbHtml($component, $config['size'], $thumbSize, $config['appearance'] ?? null) : null;
         $icon = $config['showThumb'] ? $this->chipIcon($component) : null;
+        // A handle puts a second line under the label, and the icon and status
+        // center on the label's line instead.
+        $showsHandle = $config['showHandle'] && $config['showLabel'] && ! isset($config['labelHtml'])
+            && $component instanceof Grippable && $component->getHandle();
 
         $attributes = Arr::merge([
             'id' => $config['id'],
+            'align-items' => $showsHandle ? 'start' : null,
             'size' => $config['size'],
             'thumb-size' => $thumbSize?->value,
             'class' => [
@@ -488,12 +491,13 @@ readonly class ElementHtml
     private function elementCardParts(ElementInterface $element, array $config): ElementCardParts
     {
         [$showEditButton, $editAction] = $this->cardEditButtonConfig($element, $config);
+        $attributes = $this->cardAttributes($element, $config);
 
         $parts = new ElementCardParts(
-            attributes: $this->cardAttributes($element, $config),
+            attributes: $attributes,
             labelHtml: $this->elementCardLabelHtml($element, $config),
             actionsHtml: $this->cardActionsHtml($element, $config, $showEditButton, $editAction),
-            contentHtml: $this->cardContentHtml($element, $config),
+            contentHtml: $this->cardContentHtml($element, $config, $attributes),
             footerHtml: $this->elementCardFooterHtml($element, $config),
             thumbHtml: $config['withThumb'] ? $this->elementCardThumbHtml($element) : '',
             thumbAlignment: $this->elementCardThumbAlignment($element),
@@ -754,8 +758,8 @@ readonly class ElementHtml
     public function elementCardContentHtml(ElementInterface $element, array $config = []): string
     {
         $config = $this->normalizeCardConfig($element, $config);
-
-        $contentHtml = $this->cardContentHtml($element, $config);
+        $attributes = $this->cardAttributes($element, $config);
+        $contentHtml = $this->cardContentHtml($element, $config, $attributes);
 
         // Consumers that render the thumbnail themselves (e.g. a card
         // component's `thumbnail` slot, via `elementCardThumbHtml()`) can
@@ -771,11 +775,10 @@ readonly class ElementHtml
      * Renders a card’s `.card-content`.
      *
      * @param  array<string, mixed>  $config
+     * @param  array<string, mixed>  $attributes
      */
-    private function cardContentHtml(ElementInterface $element, array $config): string
+    private function cardContentHtml(ElementInterface $element, array $config, array $attributes): string
     {
-        $attributes = $this->cardAttributes($element, $config);
-
         $headingContent = $this->elementLabelHtml($element, $config, $attributes, fn (): string => Html::encode($element->getUiLabel()));
         $bodyContent = $element->getCardBodyHtml() ?? '';
 
@@ -1235,7 +1238,7 @@ readonly class ElementHtml
             return false;
         }
 
-        return array_all($this->containerFields($element), fn ($field): bool => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
+        return array_all($this->containerFields($element), fn (FieldInterface $field): bool => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
     }
 
     /**
@@ -1414,12 +1417,20 @@ readonly class ElementHtml
      */
     private function baseElementAttributes(ElementInterface $element, array $config): array
     {
-        $user = currentUser();
-        $editable = $user && $user->can('view', $element);
-        $capabilities = $config['capabilities'] ?? $this->elementCapabilities($element, $config['context']);
+        $state = $config['renderState'] ?? null;
+        if (! $state instanceof ElementRenderState || $state->element !== $element) {
+            $state = new ElementRenderState($element, $config['context']);
+        }
+        $capabilities = $config['capabilities'] ?? $state->capabilities();
+        $allowsActions = $state->allowsActions($config['context']);
+
+        // Entry subclasses can override either getHtmlAttributes() or htmlAttributes().
+        $attributes = $element::class === Entry::class && $state->entryMovable !== null
+            ? $element->indexHtmlAttributes($config['context'], $state->entryMovable)
+            : $element->getHtmlAttributes($config['context']);
 
         return Arr::merge(
-            Html::normalizeTagAttributes($element->getHtmlAttributes($config['context'])),
+            Html::normalizeTagAttributes($attributes),
             [
                 'id' => $config['id'],
                 'class' => array_filter([
@@ -1443,18 +1454,17 @@ readonly class ElementHtml
                     'status' => $element->getStatus(),
                     'label' => $element->getUiLabel(),
                     'url' => $element->getUrl(),
-                    'cp-url' => $editable ? $element->getCpEditUrl() : null,
+                    'cp-url' => $state->cpEditUrl(),
                     'level' => $element->level,
                     'trashed' => $element->trashed,
-                    'editable' => $editable,
-                    'savable' => $editable && $this->contextIsAdministrative($config['context']) && Gate::check('save', $element),
+                    'editable' => $state->canView,
+                    'savable' => $allowsActions && $state->canSave(),
                     'duplicatable' => $capabilities['duplicatable'],
-                    'duplicatable-as-draft' => $editable && $this->contextIsAdministrative($config['context']) && Gate::check('duplicateAsDraft', $element),
+                    'duplicatable-as-draft' => $allowsActions && Gate::check('duplicateAsDraft', $element),
                     'copyable' => $capabilities['copyable'],
                     'deletable' => $capabilities['deletable'],
                     'deletable-for-site' => (
-                        $editable &&
-                        $this->contextIsAdministrative($config['context']) &&
+                        $allowsActions &&
                         Gate::check('deleteForSite', $element) &&
                         ElementHelper::isMultiSite($element)
                     ),
@@ -1466,17 +1476,7 @@ readonly class ElementHtml
     /** @return array{copyable: bool, duplicatable: bool, deletable: bool, comparable: bool} */
     public function elementCapabilities(ElementInterface $element, string $context): array
     {
-        $user = currentUser();
-        $editable = $user && $user->can('view', $element);
-        $administrative = $this->contextIsAdministrative($context);
-
-        return [
-            'copyable' => $editable && $administrative && Gate::check('copy', $element),
-            'duplicatable' => $editable && $administrative && Gate::check('duplicate', $element),
-            'deletable' => $editable && $administrative && Gate::check('delete', $element),
-            // The Compare screen shows elements with their own edit pages, so not nested ones, nor unpublished drafts.
-            'comparable' => $editable && $context === 'index' && $element->id !== null && ! $element->getIsUnpublishedDraft(),
-        ];
+        return new ElementRenderState($element, $context)->capabilities();
     }
 
     public function elementOwnerIsCanonical(ElementInterface $element): bool
@@ -1635,11 +1635,5 @@ readonly class ElementHtml
             },
             sprintf('action-menu-%s', mt_rand()),
         );
-    }
-
-    private function contextIsAdministrative(string $context): bool
-    {
-        // Legacy element HTML says `embedded-index`; element index requests say `embeddedIndex`.
-        return in_array($context, ['index', 'embedded-index', ElementSources::CONTEXT_EMBEDDED_INDEX, 'field']);
     }
 }

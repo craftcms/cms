@@ -10,7 +10,6 @@ use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
 use CraftCms\Cms\Field\Contracts\SortableFieldInterface;
 use CraftCms\Cms\Field\Data\MultiOptionsFieldData;
 use CraftCms\Cms\Field\Data\OptionData;
-use CraftCms\Cms\Field\Data\SingleOptionFieldData;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Combobox;
@@ -48,12 +47,11 @@ class Dropdown extends BaseOptionsField implements InlineEditableFieldInterface,
     #[\Override]
     public function getStatus(ElementInterface $element): ?array
     {
-        // If the value is invalid and has a default value (which is going to be pulled in via inputHtml()),
+        // If the default option is going to be selected in place of an empty or invalid value (via uiControl()),
         // preemptively mark the field as modified
-        /** @var SingleOptionFieldData $value */
         $value = $element->getFieldValue($this->handle);
 
-        if (! $value->valid && $this->defaultValue() !== null) {
+        if ($this->selectsDefaultInstead($value)) {
             return [
                 AttributeStatus::Modified,
                 t('This field has been modified.'),
@@ -65,6 +63,11 @@ class Dropdown extends BaseOptionsField implements InlineEditableFieldInterface,
 
     #[\Override]
     public function uiControl(FieldContext $context): Control
+    {
+        return $this->controlWithDefaultInstead($context, $this->dropdownControl(...));
+    }
+
+    private function dropdownControl(FieldContext $context): Control
     {
         $hasBlankOption = collect($this->translatedOptions(false, $context->value, $context->element))
             ->contains(fn (array $option): bool => ($option['value'] ?? null) === '');
