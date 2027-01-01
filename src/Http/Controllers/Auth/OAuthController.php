@@ -71,7 +71,7 @@ readonly class OAuthController extends AuthenticationController
             $socialiteUser = $oauthManager->buildProvider($definition, $isCpRequest)->user();
             $identity = $oauthManager->resolveIdentity($definition, $socialiteUser);
 
-            if ($connectRequest = $this->pullConnectRequest($request)) {
+            if ($isCpRequest && $connectRequest = $this->pullConnectRequest($request)) {
                 try {
                     $user = $request->craftUser()?->asElement();
 
@@ -177,7 +177,7 @@ readonly class OAuthController extends AuthenticationController
                 previous: $e,
             );
         } catch (Throwable $e) {
-            if ($this->pullConnectRequest($request) !== null) {
+            if ($isCpRequest && $this->pullConnectRequest($request) !== null) {
                 return $this->connectFailedResponse(t('Authentication failed.'), $e);
             }
 
