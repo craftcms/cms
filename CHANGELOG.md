@@ -10,7 +10,7 @@
 - Added the `--c-brand` CSS custom property, which themes Craft’s web components on site pages. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - `--c-button-height` and `--c-button-spacing-inline` now affect `<craft-button>`s of every size. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Added the `--c-badge-height` and `--c-choice-size` CSS custom properties. ([#22014](https://github.com/craftcms/cms/pull/22014))
-- `--c-form-control-height` now sets the height of buttons, inputs, and chips together. It no longer has a default value. ([#22014](https://github.com/craftcms/cms/pull/22014))
+- `--c-form-control-height` now sets the height of buttons, inputs, and chips together. It no longer has a default value, so styles that read it need a fallback, such as `var(--c-form-control-height, var(--c-size-control-md))`. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - `--c-size-control-md` now sets the size of small and large controls as well. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Enlarged Plain Text fields are now the same height as large buttons. ([#22014](https://github.com/craftcms/cms/pull/22014))
 - Deprecated the `--c-checkbox-size` CSS custom property. `--c-choice-size` should be used instead. ([#22014](https://github.com/craftcms/cms/pull/22014))
