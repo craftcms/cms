@@ -18,6 +18,7 @@ export default css`
 
   ::slotted(.form-control) {
     ${baseComboboxStyles}
+    font: inherit;
   }
 
   .input-group__input {

@@ -507,6 +507,8 @@ export default defineConfig(async ({mode}) => {
                   'resources/js/uploads.ts',
                   'resources/js/vue.ts',
                   'resources/css/cp.css',
+                  'resources/js/site.ts',
+                  'resources/css/site.css',
                   'workbench/resources/js/cp.ts',
                 ],
                 publicDirectory,

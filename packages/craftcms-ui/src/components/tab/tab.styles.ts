@@ -102,7 +102,7 @@ export default css`
 
   :host([selected]) {
     cursor: default;
-    font-weight: var(--c-tab-font-weight-active, var(--font-weight-semibold));
+    font-weight: var(--c-tab-font-weight-active, var(--c-font-weight-semibold));
   }
 
   /* A hidden copy of the label in the selected weight reserves its width,
@@ -140,7 +140,7 @@ export default css`
     visibility: hidden;
     user-select: none;
     pointer-events: none;
-    font-weight: var(--c-tab-font-weight-active, var(--font-weight-semibold));
+    font-weight: var(--c-tab-font-weight-active, var(--c-font-weight-semibold));
   }
 
   /*

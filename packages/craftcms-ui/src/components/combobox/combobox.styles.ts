@@ -15,6 +15,7 @@ export default css`
 
   ::slotted(.form-control) {
     ${baseComboboxStyles}
+    font: inherit;
     box-sizing: border-box;
   }
 

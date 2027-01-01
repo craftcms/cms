@@ -62,36 +62,6 @@ select :is(option, optgroup) {
   outline-offset: var(--c-focus-outline-offset);
 }
 
-/*
-  Date and time inputs lead with their picker icon, as inputs with a prefix
-  icon do, including a plain `craft-input` given a date or time type, as table
-  cells use. The icon is the browser's own picker button, in the native input's
-  light DOM, so it's styled here rather than in the components.
-*/
-:is(craft-input, craft-input-date, craft-input-time)
-  > input:is([type='date'], [type='time'])::-webkit-calendar-picker-indicator {
-  order: -1;
-  margin-inline: calc(var(--c-spacing-xs) * -1) var(--c-spacing-sm);
-  /*
-    The browser draws the picker's focus ring and doesn't match focus
-    pseudo-classes on it, but it does take the outline color, width, and
-    offset given here.
-  */
-  outline-color: var(--c-color-focus-outline);
-  outline-width: var(--c-focus-outline-width);
-  outline-offset: 1px;
-  border-radius: var(--c-radius-sm);
-}
-
-/* Chrome only sets `visibility: hidden` on the picker here, which leaves a gap. */
-:is(craft-input, craft-input-date, craft-input-time)
-  > input:is([type='date'], [type='time']):is(
-    [readonly],
-    :disabled
-  )::-webkit-calendar-picker-indicator {
-  display: none;
-}
-
 h1,
 h2,
 h3,

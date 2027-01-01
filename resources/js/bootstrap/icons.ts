@@ -1,4 +1,8 @@
-import {createUrlIconResolver, getIconUrl, setIconResolver} from '@craftcms/ui';
+import {
+  createUrlIconResolver,
+  getIconUrl,
+  setIconResolver,
+} from '@craftcms/ui/utilities/icons';
 
 const LEGACY_NAMES = new Map(
   Object.entries({

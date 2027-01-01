@@ -72,6 +72,99 @@ const breakpointVars = {
   },
 };
 
+const SITE_STYLESHEET = fileURLToPath(
+  new URL('./resources/css/site.css', import.meta.url)
+);
+
+const THEME_PREFIX = '--c-theme-';
+
+/**
+ * Keeps the site stylesheet from changing a site's own styles.
+ *
+ * Craft's theme variables share Tailwind's unprefixed names (`--spacing`,
+ * `--color-slate-500`, …) with Craft's own values, so a site using Tailwind
+ * would get one theme or the other wherever both are declared, whichever
+ * wins the cascade. This renames each one, and its keyframes, under
+ * `--c-theme-`/`c-theme-`. Components only read `--c-` names, so they don't
+ * need the originals. Outside rules for Craft's own elements, it also drops
+ * every declaration that isn't a custom property, except `color-scheme`, which
+ * becomes `--c-color-scheme` for the site stylesheet to give to form fields.
+ */
+const siteTheme = {
+  postcssPlugin: 'craft-site-theme',
+  OnceExit(root, {result}) {
+    if (result.opts.from?.split('?')[0] !== SITE_STYLESHEET) {
+      return;
+    }
+
+    const names = new Set();
+    const keyframes = new Set();
+
+    root.walkDecls(/^--/, (decl) => {
+      if (!decl.prop.startsWith('--c-')) {
+        names.add(decl.prop);
+      }
+    });
+
+    root.walkAtRules('keyframes', (atRule) => {
+      keyframes.add(atRule.params);
+      atRule.params = `c-theme-${atRule.params}`;
+    });
+
+    root.walkDecls((decl) => {
+      if (decl.parent.type === 'atrule' && decl.parent.name === 'property') {
+        return;
+      }
+
+      if (decl.prop === 'color-scheme' && !isComponentDecl(decl)) {
+        decl.prop = '--c-color-scheme';
+      }
+
+      if (!decl.prop.startsWith('--') && !isComponentDecl(decl)) {
+        decl.remove();
+        return;
+      }
+
+      decl.value = decl.value.replace(/var\(\s*(--[\w-]+)/g, (match, name) =>
+        names.has(name) ? `var(${THEME_PREFIX}${name.slice(2)}` : match
+      );
+
+      if (decl.prop.startsWith('--animate-')) {
+        decl.value = decl.value.replace(/^[\w-]+/, (name) =>
+          keyframes.has(name) ? `c-theme-${name}` : name
+        );
+      }
+
+      if (names.has(decl.prop)) {
+        decl.prop = THEME_PREFIX + decl.prop.slice(2);
+      }
+    });
+
+    root.walkRules((rule) => {
+      if (!rule.nodes.length) {
+        rule.remove();
+      }
+    });
+  },
+};
+
+/** Whether a declaration is in a keyframe, or a rule that only matches Craft's elements or what's in them. */
+function isComponentDecl(decl) {
+  for (let node = decl.parent; node?.type !== 'root'; node = node.parent) {
+    if (node.type === 'atrule' && node.name === 'keyframes') {
+      return true;
+    }
+
+    if (node.type === 'rule' && !node.selector.includes('&')) {
+      return node.selectors.every((selector) =>
+        /^(craft-|:is\(\s*craft-)|\.cp-(checkbox|radio)\b/.test(selector)
+      );
+    }
+  }
+
+  return false;
+}
+
 export default {
-  plugins: [breakpointVars],
+  plugins: [breakpointVars, siteTheme],
 };

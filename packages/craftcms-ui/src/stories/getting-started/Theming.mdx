@@ -63,6 +63,14 @@ The dark palette is applied by `data-theme="dark"` on an ancestor — usually `<
 That redefines the palette, and because tokens are defined in terms of the palette, everything above updates with it.
 This is why authoring against tokens matters: a component that hard-codes `#fff` stays white in the dark theme, while one that reads `--c-surface-raised` follows.
 
+## On site pages
+
+Site templates can load the components too, with `registerWebComponents()`.
+There, levels 2 and 3 work as they do here, but the palette is renamed so it can't clash with the site's own theme, so level 1 doesn't apply.
+Set `--c-brand` instead, and the accent tokens are derived from it with readable text.
+
+That's also why components only read `--c-*` properties: anything else would take the site's value.
+
 ## Coloring one component
 
 Color is a separate axis from theme, and it works through `data-color`:

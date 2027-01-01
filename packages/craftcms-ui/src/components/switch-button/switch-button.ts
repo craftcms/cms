@@ -150,7 +150,6 @@ export default class CraftSwitchButton extends LitElement {
 
         .switch-button__track {
           ${baseFormControlStyles}
-          --tw-inset-shadow-color: var(--color-slate-300);
           background-color: var(--c-color-neutral-fill-quiet);
           border-radius: var(--c-radius-full);
           min-height: unset;

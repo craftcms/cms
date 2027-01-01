@@ -22,6 +22,10 @@
 
   --c-leading-normal: 1.5;
 
+  --c-font-weight-light: var(--font-weight-light);
+  --c-font-weight-medium: var(--font-weight-medium);
+  --c-font-weight-semibold: var(--font-weight-semibold);
+
   /* White cards, chips, badges, and Matrix blocks. */
   --c-surface-white: var(--c-surface-raised);
 
@@ -111,10 +115,17 @@
   --c-text-default: var(--color-slate-900);
   --c-text-quiet: var(--color-slate-600);
   --c-text-link: var(--color-blue-600);
+  /* The default text color on a surface of its own, whatever color the surface
+     around it gave --c-text-default. */
+  --c-text-on-surface: var(--color-slate-900);
   /* Read from the “Underline links” preference rather than reset, so a themed
      subtree keeps the underline it inherits. */
   --c-link-decoration: var(--c-underline-links, none);
   --c-link-decoration-hover: var(--c-underline-links-hover, underline);
+
+  --c-border-strong: var(--color-slate-500);
+  --c-breadcrumb-separator-color: var(--color-slate-300);
+  --c-empty-icon-color: var(--color-slate-200);
 
   /* Transparent tokens */
   --c-color-border-translucent: color-mix(

@@ -229,7 +229,7 @@ export default class CraftFieldGroup extends LitElement {
            color that still meets WCAG AA contrast at this size. */
         craft-field[fieldset] > craft-field-group.auto-widths {
           --c-field-label-font-size: var(--c-text-sm);
-          --c-field-label-font-weight: var(--font-weight-semibold, 600);
+          --c-field-label-font-weight: var(--c-font-weight-semibold, 600);
           --c-field-label-color: var(--c-text-quiet);
           --c-field-label-line-height: 1;
           --c-field-label-margin-block-end: var(--c-spacing-sm);
