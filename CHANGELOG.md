@@ -69,6 +69,9 @@
 - Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
 - Fixed a bug where replacing a file to resolve a filename conflict could delete an unindexed file with a similar name. ([#22435](https://github.com/craftcms/cms/pull/22435))
 - Fixed a bug where assets’ alternative text wasn’t copied when they were added to another site, and could be lost for all sites the next time they were saved. ([#22427](https://github.com/craftcms/cms/issues/22427))
+- Fixed a bug where the `oauthLoginButtons` login template variable had to be output with the `raw` filter. ([#22466](https://github.com/craftcms/cms/pull/22466))
+- Fixed a bug where OAuth login buttons on front-end pages could link to the control panel. ([#22466](https://github.com/craftcms/cms/pull/22466))
+- Fixed a JavaScript error that occurred when clicking a link on the front-end login page. ([#22466](https://github.com/craftcms/cms/pull/22466))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
