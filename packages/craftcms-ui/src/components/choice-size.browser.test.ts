@@ -10,9 +10,11 @@ it.each([
   ['--c-size-control-md: 48px', 16],
 ])('sizes checkboxes and radios with "%s"', async (css, size) => {
   document.body.innerHTML = `
-    <div data-theme="light" style="${css}">
-      <craft-checkbox label="Checkbox"></craft-checkbox>
-      <craft-radio label="Radio"></craft-radio>
+    <div data-theme="light">
+      <div style="${css}">
+        <craft-checkbox label="Checkbox"></craft-checkbox>
+        <craft-radio label="Radio"></craft-radio>
+      </div>
     </div>`;
 
   for (const name of ['craft-checkbox', 'craft-radio'] as const) {

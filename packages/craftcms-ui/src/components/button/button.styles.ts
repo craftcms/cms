@@ -104,7 +104,7 @@ export default css`
     padding-block: 0;
     width: auto;
     min-height: var(--_height);
-    min-width: var(--c-button-width, var(--_control-md));
+    min-width: var(--c-button-width, var(--_height));
     /* The min-width above replaces a flex item's automatic minimum, so without
        this the button would shrink past its nowrap label, like a native button
        never does. */
@@ -243,7 +243,7 @@ export default css`
     /* Invalid without a button height, which leaves the size's own token. */
     --_scaled-height: calc(var(--c-button-height) * 0.5);
     --_height: var(--_scaled-height, var(--_control-xs));
-    min-width: var(--_control-xs);
+    min-width: var(--_height);
     font-size: 0.8em;
   }
 
@@ -252,7 +252,7 @@ export default css`
     --_scaled-height: calc(var(--c-button-height) * 0.75);
     --_height: var(--_scaled-height, var(--_control-sm));
     --c-icon-size: var(--c-size-icon-xs, calc(10rem / 16));
-    min-width: var(--_control-sm);
+    min-width: var(--_height);
     font-size: 0.9em;
   }
 
@@ -260,7 +260,7 @@ export default css`
     --_padding-inline: calc(var(--_spacing-inline) * 2);
     --_scaled-height: calc(var(--c-button-height) * 1.375);
     --_height: var(--_scaled-height, var(--_control-lg));
-    min-width: var(--_control-lg);
+    min-width: var(--_height);
   }
 
   /*

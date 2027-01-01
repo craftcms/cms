@@ -1015,6 +1015,24 @@ describe('craft-button height by size', () => {
     }
   );
 
+  it.each([
+    ['xsmall', 16],
+    ['small', 24],
+    ['medium', 32],
+    ['large', 44],
+  ])(
+    'keeps a %s icon-only button square at %ipx in a taller row',
+    async (size, expected) => {
+      expect(
+        await box(
+          size,
+          '--c-form-control-height: 48px; --c-button-height: 32px',
+          'icon="x" aria-label="Go"'
+        )
+      ).toEqual({width: expected, height: expected});
+    }
+  );
+
   it('keeps a size’s own token when the button height isn’t set', async () => {
     expect((await box('small', '--c-size-control-sm: 30px')).height).toBe(30);
   });

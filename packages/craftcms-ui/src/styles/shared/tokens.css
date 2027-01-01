@@ -320,11 +320,13 @@
     rgb(var(--c-shadow-tint) / calc(0.08 * var(--c-shadow-multiplier)));
 
   /* Checkboxes and radio buttons */
+  /* Read where the input is styled, so any wrapper can set it. The deprecated
+     `--c-checkbox-size` still wins where it's set. */
   --c-choice-size: calc(16rem / 16);
-  /* Deprecated: set `--c-choice-size` instead. */
-  --c-checkbox-size: var(--c-choice-size);
   --c-checkbox-radius: var(--c-radius-sm);
-  --c-checkbox-group-spacing: calc(20px - var(--c-checkbox-size));
+  --c-checkbox-group-spacing: calc(
+    20px - var(--c-checkbox-size, var(--c-choice-size))
+  );
 
   /* A radio's icon, beside its label or on a card */
   --c-radio-icon-size: 1.25rem;
