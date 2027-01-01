@@ -64,12 +64,10 @@ class UsersConfig extends BaseConfig
      * - `groupResolver`: A custom initial user-group resolver class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthUserGroups`, returning group IDs, UIDs, or handles.
      * - `buttonRenderer`: A custom login-button renderer class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\RendersOAuthButton`.
      *
-     * Register these redirect URLs with each provider, replacing `google` with the provider’s handle:
+     * Register these callback URLs with each provider:
      *
-     * - `https://cp.example.com/{cpTrigger}/oauth/google/callback`, for signing in to the control panel and connecting
-     *   accounts on the **Sign-in Providers** screen. Use the control panel’s URL (the `baseCpUrl` setting, if set).
-     * - `https://example.com/oauth/google/callback`, if site templates show sign-in buttons, with each site’s base URL
-     *   that shows them.
+     * - `{baseCpUrl}/{cpTrigger}/oauth/{handle}/callback` for control panel sign-ins
+     * - `{siteUrl}/oauth/{handle}/callback` for front-end sign-ins
      */
     public array $oauthProviders = [];
 
