@@ -41,7 +41,7 @@
 - Improved the performance of requests when routes are cached. ([#22054](https://github.com/craftcms/cms/issues/22054), [#22184](https://github.com/craftcms/cms/pull/22184))
 - Improved the performance of the dashboard and element indexes. ([#22302](https://github.com/craftcms/cms/pull/22302))
 - Improved the performance of Plain Text, Markdown, and Table fields with long text values. ([#22055](https://github.com/craftcms/cms/issues/22055), [#22170](https://github.com/craftcms/cms/pull/22170))
-- Improved the performance of edit pages with large Table fields. ([#22333](https://github.com/craftcms/cms/pull/22333), [#22337](https://github.com/craftcms/cms/pull/22337))
+- Improved the performance of edit pages with large Table fields. ([#22333](https://github.com/craftcms/cms/pull/22333), [#22337](https://github.com/craftcms/cms/pull/22337), [#22342](https://github.com/craftcms/cms/pull/22342))
 - Field layout elements’ widths can now be set to thirds in the field layout designer. ([#22334](https://github.com/craftcms/cms/pull/22334))
 - Added the `choices` property to the `craft-slide-picker-button` component. ([#22334](https://github.com/craftcms/cms/pull/22334))
 - Radio Buttons fields now select their default option for existing elements without a valid value, like Dropdown fields. ([#13689](https://github.com/craftcms/cms/issues/13689))

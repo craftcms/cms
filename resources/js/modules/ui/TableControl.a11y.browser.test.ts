@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
-import {createApp, h, nextTick, type App} from 'vue';
+import {createApp, h, nextTick, ref, type App, type Ref} from 'vue';
 import '../../../css/cp.css';
 import {createCpComponentRegistry} from '@/bootstrap/components';
 import UiRenderer from './UiRenderer.vue';
@@ -127,10 +127,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mount(source: UiPayload = payload): Promise<HTMLElement> {
+async function mount(
+  source: UiPayload = payload,
+  errors?: Ref<UiPayload['errors']>
+): Promise<HTMLElement> {
   host = document.createElement('div');
   document.body.append(host);
-  app = createApp({render: () => h(UiRenderer, {payload: source})});
+  app = createApp({
+    render: () => h(UiRenderer, {payload: source, errors: errors?.value}),
+  });
   const registry = createCpComponentRegistry();
   registerUiComponents(registry);
   registry.install(app);
@@ -511,4 +516,182 @@ it('labels inputs from their own table when tables share column keys', async () 
 
   const ids = [...root.querySelectorAll('[id]')].map((element) => element.id);
   expect(ids.length).toBe(new Set(ids).size);
+});
+
+/** Draws the Title column as Table fields draw single-line text columns. */
+/** Controls that big tables preview, swapped in for the title and destination cells. */
+const previewedControls: Record<
+  string,
+  Pick<NonNullable<UiNodePayload['control']>, 'type' | 'component' | 'props'>
+> = {
+  title: {
+    type: 'CraftCms\\Cms\\Ui\\Controls\\Textarea',
+    component: 'craft:textarea',
+    props: {rows: 1, singleLine: true},
+  },
+  destination: {
+    type: 'CraftCms\\Cms\\Ui\\Controls\\Number',
+    component: 'craft:number',
+    props: {inputType: 'number'},
+  },
+};
+
+function withPreviewedCells(node: UiNodePayload): UiNodePayload {
+  const control = node.control;
+  return {
+    ...node,
+    control: control && {
+      ...control,
+      ...previewedControls[String(control.path.at(-1))],
+      ...(control.component === 'craft:table'
+        ? {
+            props: {
+              ...control.props,
+              rowTemplate: {
+                ...(control.props.rowTemplate as {nodes: UiNodePayload[]}),
+                nodes: (
+                  control.props.rowTemplate as {nodes: UiNodePayload[]}
+                ).nodes.map(withPreviewedCells),
+              },
+            },
+          }
+        : {}),
+      uis: control.uis?.map((ui) => ({
+        ...ui,
+        nodes: ui.nodes.map(withPreviewedCells),
+      })),
+    },
+  };
+}
+
+it('draws big tables’ text and number cells as named inputs that become their controls when focused', async () => {
+  const keys = Array.from({length: 70}, (_, index) => `row${index}`);
+  const root = await mount({
+    scope: [],
+    refreshable: false,
+    globalErrors: [],
+    errors: [],
+    values: {
+      sites: Object.fromEntries(
+        keys.map((key) => [key, {...row, destination: 7}])
+      ),
+    },
+    nodes: [withPreviewedCells(table('sites', keys))],
+  });
+
+  const preview = page
+    .getByRole('textbox', {name: 'Title, row 3', exact: true})
+    .element() as HTMLTextAreaElement;
+  expect(preview.closest('td > craft-field')).toBeNull();
+  expect(preview.value).toBe('Craft');
+  expect(preview.name).toBe('sites[row2][title]');
+  expect(
+    page.getByRole('switch', {name: 'Enabled, row 3', exact: true}).elements()
+  ).toHaveLength(1);
+
+  preview.focus();
+  preview.value = 'Craft\n!';
+  preview.dispatchEvent(new Event('input', {bubbles: true}));
+  await vi.waitFor(() => {
+    expect(document.activeElement?.closest('td > craft-field')).not.toBeNull();
+  });
+  const control = document.activeElement as HTMLTextAreaElement;
+  expect(
+    page.getByRole('textbox', {name: 'Title, row 3', exact: true}).element()
+  ).toBe(control);
+  expect(root.querySelectorAll('.cp-table-cell-preview')).toHaveLength(139);
+
+  expect(control.value).toBe('Craft !');
+
+  await userEvent.keyboard(' CMS');
+  expect(control.value).toBe('Craft ! CMS');
+
+  const numberPreview = page
+    .getByRole('spinbutton', {name: 'Route To, row 4', exact: true})
+    .element() as HTMLInputElement;
+  expect(numberPreview.closest('td > craft-field')).toBeNull();
+  expect(numberPreview.value).toBe('7');
+  expect(numberPreview.name).toBe('sites[row3][destination]');
+
+  numberPreview.focus();
+  numberPreview.value = '12';
+  numberPreview.dispatchEvent(new Event('input', {bubbles: true}));
+  await vi.waitFor(() => {
+    expect(document.activeElement?.closest('td > craft-field')).not.toBeNull();
+  });
+  const numberControl = document.activeElement as HTMLInputElement;
+  expect(
+    page
+      .getByRole('spinbutton', {name: 'Route To, row 4', exact: true})
+      .element()
+  ).toBe(numberControl);
+  expect(numberControl.value).toBe('12');
+
+  await userEvent.keyboard('5');
+  expect(numberControl.value).toBe('125');
+});
+
+it('keeps a big table’s focused cell control when its error clears', async () => {
+  const keys = Array.from({length: 70}, (_, index) => `row${index}`);
+  const errors = ref<UiPayload['errors']>([
+    {path: ['sites', 'row2', 'title'], messages: ['Use a unique title.']},
+  ]);
+  await mount(
+    {
+      scope: [],
+      refreshable: false,
+      globalErrors: [],
+      errors: [],
+      values: {sites: Object.fromEntries(keys.map((key) => [key, row]))},
+      nodes: [withPreviewedCells(table('sites', keys))],
+    },
+    errors
+  );
+
+  const control = page
+    .getByRole('textbox', {name: 'Title, row 3', exact: true})
+    .element() as HTMLTextAreaElement;
+  expect(control.closest('td > craft-field')).not.toBeNull();
+  control.focus();
+
+  errors.value = [];
+  await nextTick();
+  await nextTick();
+  expect(control.isConnected).toBe(true);
+  expect(document.activeElement).toBe(control);
+});
+
+it('keeps focus on a big stacked table’s help buttons', async () => {
+  const keys = Array.from({length: 70}, (_, index) => `row${index}`);
+  const node = withPreviewedCells(table('sites', keys));
+  node.control!.props.columns = {
+    ...columns,
+    title: {...columns.title, infoHtml: '<p>What it’s called.</p>'},
+  };
+  const root = await mount({
+    scope: [],
+    refreshable: false,
+    globalErrors: [],
+    errors: [],
+    values: {sites: Object.fromEntries(keys.map((key) => [key, row]))},
+    nodes: [node],
+  });
+  root.style.width = '20rem';
+
+  const button = await vi.waitFor(() => {
+    const button = page
+      .getByRole('button', {name: 'More info about Title, row 3', exact: true})
+      .element() as HTMLElement;
+    expect(
+      button.closest('td')?.querySelector('.cp-table-cell-preview')
+    ).not.toBeNull();
+    expect(button.checkVisibility()).toBe(true);
+    return button;
+  });
+  button.focus();
+  expect(button.matches(':focus')).toBe(true);
+  await nextTick();
+  await nextTick();
+  expect(button.isConnected).toBe(true);
+  expect(button.matches(':focus')).toBe(true);
 });

@@ -1,10 +1,12 @@
 <script setup lang="ts">
   import '@craftcms/ui/components/button/button';
+  import '@craftcms/ui/components/icon/icon';
   import '@craftcms/ui/components/info-icon/info-icon';
   import '@craftcms/ui/components/reorder-button/reorder-button';
   import {t} from '@craftcms/ui/utilities/translate';
+  import {useElementSize} from '@vueuse/core';
   import {computed, nextTick, onMounted, ref} from 'vue';
-  import {inputName} from './runtime';
+  import {inputName, pathsMatch} from './runtime';
   import {useOptionalUiRenderer} from './renderer/context';
   import type {
     NestedUiPayload,
@@ -194,7 +196,119 @@
       getDragState(row.id),
       getDropState(row.id),
       slots['row-actions'] && {},
+      staticCells.value,
+      activatedCells.value[row.id],
+      stacked.value,
     ];
+  }
+
+  /**
+   * Tables with more cells than this draw their text and number cells as plain
+   * textareas and number inputs until each is focused, as building every cell's control makes big tables
+   * slow to load and edit.
+   */
+  const STATIC_CELL_THRESHOLD = 250;
+  /** Previews size to their text the way the controls do only where browsers support `field-sizing`. */
+  const previewsFit =
+    typeof CSS !== 'undefined' && CSS.supports?.('field-sizing', 'content');
+  const staticCells = computed(
+    () =>
+      previewsFit &&
+      props.editable &&
+      rows.value.length * visibleColumns.value.length > STATIC_CELL_THRESHOLD
+  );
+  /** The columns of each row, by row ID, whose controls have been built. */
+  const activatedCells = ref<Record<string, ReadonlySet<string>>>({});
+  const scroller = ref<HTMLElement>();
+  const {width: scrollerWidth} = useElementSize(scroller);
+  /** Whether the table stacks its cells, as its `cp-editable-table` container query does below 25rem. */
+  const stacked = computed(
+    () =>
+      scrollerWidth.value > 0 &&
+      scrollerWidth.value <
+        25 * parseFloat(getComputedStyle(document.documentElement).fontSize)
+  );
+
+  function cellNode(index: number, key: string): UiNodePayload {
+    return rowCells.value[index]!.get(key)!;
+  }
+
+  function numberCell(index: number, key: string): boolean {
+    return cellNode(index, key).control!.component === 'craft:number';
+  }
+
+  /** A preview's name, which says “Value” for a column without a heading where the stacked layout shows it, as `TableCell` does. */
+  function previewLabel(row: TableRow, index: number, key: string): string {
+    return cellLabel(
+      heading(key) || (stacked.value ? t('Value') : ''),
+      rowName(row),
+      index
+    );
+  }
+
+  /** Whether a cell shows a plain textarea or number input in place of its control. */
+  function previewsCell(row: TableRow, index: number, key: string): boolean {
+    if (!staticCells.value || activatedCells.value[row.id]?.has(key)) {
+      return false;
+    }
+
+    const control = rowCells.value[index]?.get(key)?.control;
+    const value = row.value[key];
+
+    return (
+      control !== undefined &&
+      control.mode === 'editable' &&
+      // One-row textareas and plain number inputs, which previews can match exactly
+      ((control.component === 'craft:textarea' &&
+        Number(control.props.rows ?? 2) <= 1) ||
+        (control.component === 'craft:number' &&
+          !control.props.locale &&
+          !control.props.prefix &&
+          !control.props.suffix &&
+          control.props.size == null &&
+          !control.props.dir)) &&
+      !control.props.showCharsLeft &&
+      !control.props.enlarged &&
+      control.props.maxLength == null &&
+      !control.props.monospace &&
+      !control.props.textExpanderTriggers &&
+      !props.control.props.columns[key]?.static &&
+      !disabledCell(row, key) &&
+      (value == null || ['string', 'number'].includes(typeof value)) &&
+      (errorsCleared.value ||
+        !props.control.props.errors?.[rowKey(index)]?.[key]) &&
+      !(props.errors ?? []).some((error) =>
+        pathsMatch(error.path, control.path)
+      )
+    );
+  }
+
+  /** Passes text typed into a preview before its control is built to the table, without line breaks in single-line cells, as the control does. */
+  function previewInput(index: number, key: string, event: Event): void {
+    const preview = event.target as HTMLInputElement | HTMLTextAreaElement;
+    if (
+      cellNode(index, key).control!.props.singleLine &&
+      /[\r\n]/.test(preview.value)
+    ) {
+      preview.value = preview.value.replace(/\r\n?|\n/g, ' ');
+    }
+    updateCell(index, key, preview.value, 'typing');
+  }
+
+  /** Keeps a cell's built control from now on, so a focused control isn't swapped back for a preview, such as when its error clears. */
+  function keepCell(row: TableRow, key: string): void {
+    if (!staticCells.value || activatedCells.value[row.id]?.has(key)) return;
+    activatedCells.value = {
+      ...activatedCells.value,
+      [row.id]: new Set([...(activatedCells.value[row.id] ?? []), key]),
+    };
+  }
+
+  /** Builds a previewed cell's control and moves focus into it. */
+  async function activateCell(row: TableRow, key: string): Promise<void> {
+    keepCell(row, key);
+    await nextTick();
+    await focusRow(row.id, key);
   }
 
   onMounted(() => {
@@ -368,9 +482,15 @@
       : row;
     if (!cell) return;
 
-    const field = [...cell.querySelectorAll('craft-field')].find(
-      (field) => !field.closest('[hidden]')
-    );
+    const field = [
+      ...cell.querySelectorAll<HTMLElement>(
+        'craft-field, .cp-table-cell-preview'
+      ),
+    ].find((field) => !field.closest('[hidden]'));
+    if (field?.matches('.cp-table-cell-preview')) {
+      field.focus();
+      return;
+    }
     if (field && 'updateComplete' in field) await field.updateComplete;
     const control = field?.querySelector<HTMLElement>('[slot="input"]');
     if (control && 'updateComplete' in control) await control.updateComplete;
@@ -396,6 +516,7 @@
     'craft-input-color',
     'craft-checkbox',
     'craft-switch',
+    '.cp-table-cell-preview',
   ].join(', ');
 
   function focusCell(event: MouseEvent): void {
@@ -403,6 +524,10 @@
     const cell = event.currentTarget as HTMLElement;
     const control = cell.querySelector<HTMLElement>(cellFocusControls);
     if (!control) return;
+    if (control.matches('.cp-table-cell-preview')) {
+      control.focus();
+      return;
+    }
     // Prefer the control's own input (e.g. a color picker's text input over its
     // swatch, or a combobox's textbox over its clear button), unless it's
     // hidden, as with icon pickers. Some controls slot a wrapper around their input.
@@ -608,7 +733,7 @@
       :name="inputName(control.path)"
       value=""
     />
-    <div class="table-control__scroller overflow-x-auto">
+    <div ref="scroller" class="table-control__scroller overflow-x-auto">
       <table
         class="editable cp-table cp-table--editable cp-table--ruled w-full"
         :style="{'--cp-table-stacked-rows': visibleColumns.length}"
@@ -678,6 +803,7 @@
               @keydown="navigate(index, key, $event)"
               @paste="paste(index, key, $event)"
               @click="focusCell"
+              @focusin="previewsCell(row, index, key) || keepCell(row, key)"
             >
               <DropIndicator :edge="closestEdge(row.id)" contained />
               <input
@@ -691,8 +817,65 @@
                 :name="inputName([...control.path, rowKey(index), rowIdField])"
                 :value="row.value[rowIdField] ?? row.key"
               />
+              <template v-if="previewsCell(row, index, key)">
+                <div class="cp-table-cell-heading">
+                  <span aria-hidden="true">{{
+                    heading(key) || t('Value')
+                  }}</span>
+                  <craft-icon
+                    v-if="cellNode(index, key).props.required"
+                    name="asterisk"
+                    data-color="danger"
+                    aria-hidden="true"
+                  />
+                  <craft-info-icon
+                    v-if="column.infoHtml"
+                    class="cp-table-cell-info"
+                    :label="
+                      t('More info about {name}', {
+                        name: cellLabel(
+                          heading(key) || t('Value'),
+                          rowName(row),
+                          index
+                        ),
+                      })
+                    "
+                  >
+                    <span v-html="column.infoHtml" />
+                  </craft-info-icon>
+                </div>
+                <div class="cp-table-cell-preview-wrapper">
+                  <component
+                    :is="numberCell(index, key) ? 'input' : 'textarea'"
+                    class="cp-table-cell-preview"
+                    :type="
+                      numberCell(index, key)
+                        ? cellNode(index, key).control!.props.inputType
+                        : undefined
+                    "
+                    :rows="numberCell(index, key) ? undefined : 1"
+                    :min="cellNode(index, key).control!.props.min"
+                    :max="cellNode(index, key).control!.props.max"
+                    :step="cellNode(index, key).control!.props.step"
+                    :inputmode="cellNode(index, key).control!.props.inputMode"
+                    :name="inputName(cellNode(index, key).control!.path)"
+                    :aria-label="previewLabel(row, index, key)"
+                    :aria-required="
+                      cellNode(index, key).props.required ? 'true' : undefined
+                    "
+                    :placeholder="
+                      cellNode(index, key).control!.props.placeholder as
+                        | string
+                        | undefined
+                    "
+                    :value="String(row.value[key] ?? '')"
+                    @focus="activateCell(row, key)"
+                    @input="previewInput(index, key, $event)"
+                  />
+                </div>
+              </template>
               <TableCell
-                v-if="rowCells[index]!.has(key)"
+                v-else-if="rowCells[index]!.has(key)"
                 :node="rowCells[index]!.get(key)!"
                 :heading="heading(key)"
                 :info-html="column.infoHtml as string | undefined"
@@ -829,6 +1012,48 @@
 
   .row--dragging {
     opacity: 0.4;
+  }
+
+  /* Flex items size their text at their own width, as the controls' textareas do, so the table sizes their columns alike */
+  .cp-table-cell-preview-wrapper {
+    display: flex;
+  }
+
+  .cp-table-cell-preview {
+    font-variant-numeric: tabular-nums;
+
+    @media (pointer: none), (pointer: coarse) {
+      font-size: 1rem;
+    }
+  }
+
+  textarea.cp-table-cell-preview {
+    field-sizing: content;
+    max-block-size: calc(30lh + 2 * var(--_input-padding-block));
+    overflow-y: auto;
+    resize: none;
+  }
+
+  /* Number inputs fill their cells as `craft-input` does */
+  input.cp-table-cell-preview {
+    flex-grow: 1;
+    min-block-size: var(--c-input-height, var(--c-size-control-md));
+    appearance: none;
+    background-color: transparent;
+  }
+
+  .cp-table-cell-heading:has(+ .cp-table-cell-preview-wrapper) {
+    margin-block-end: var(--_cell-label-gap, 0);
+    padding-block-start: var(--_cell-label-padding-block-start);
+    padding-inline: var(--_cell-label-padding-inline);
+  }
+
+  td:has(> .cp-table-cell-preview-wrapper) {
+    --_cell-label-padding-block-start: inherit;
+    --_cell-label-padding-inline: inherit;
+    --_cell-label-gap: inherit;
+    padding: 0;
+    cursor: text;
   }
 
   /* Row action buttons sit as close to the cell edge as the money input's clear button */
