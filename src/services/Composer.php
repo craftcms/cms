@@ -87,7 +87,7 @@ class Composer extends Component
         $this->_executable = null;
         $finder = new ExecutableFinder();
 
-        // Some hosts, such as AWS Elastic Beanstalk, only install composer.phar
+        // Some hosts only install composer.phar
         foreach (['composer', 'composer.phar'] as $name) {
             try {
                 $executable = $finder->find($name);
