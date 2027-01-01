@@ -157,8 +157,8 @@ function unwatchFieldsets(root: Node, sync: () => void): void {
  *   a button without a `size`. When it's set, the other sizes use a multiple of
  *   it: 0.5 for `xsmall`, 0.75 for `small`, 1.375 for `large`. Otherwise they
  *   use the same multiples of `--c-form-control-height`.
- * @cssproperty [--c-button-width=var(--c-form-control-height)] - Minimum width of a
- *   button without a `size`.
+ * @cssproperty [--c-button-width] - Minimum width of a button without a `size`.
+ *   Defaults to the button's height, so an icon-only button is square.
  * @cssproperty [--c-button-spacing-inline=var(--c-form-control-spacing-inline)] -
  *   Inline (horizontal) padding of a button without a `size`. The other sizes
  *   use a multiple of it: 0.25 for `xsmall`, 0.5 for `small`, 2 for `large`.
