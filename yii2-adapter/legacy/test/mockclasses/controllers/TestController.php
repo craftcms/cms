@@ -9,16 +9,16 @@
 namespace craft\test\mockclasses\controllers;
 
 use craft\web\Controller;
+use Override;
 
 /**
- * Class TestController
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2.0
  */
 class TestController extends Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = ['allow-anonymous'];
 
     public function actionNotAllowAnonymous()

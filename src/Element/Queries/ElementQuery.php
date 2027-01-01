@@ -394,7 +394,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         if (! isset($initializers[$class])) {
             $uses = class_uses_recursive($class);
-            $conventionalInitMethods = array_map(static fn ($trait): string => 'init'.class_basename($trait), $uses);
+            $conventionalInitMethods = array_map(static fn (string $trait): string => 'init'.class_basename($trait), $uses);
             $initializers[$class] = [];
 
             foreach (new ReflectionClass($class)->getMethods() as $method) {
@@ -481,7 +481,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return $result;
         }
 
-        if (is_null($result)) {
+        if ($result === null) {
             throw (new ElementNotFoundException)->setElement(
                 $this->elementType, $id,
             );
@@ -511,7 +511,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             $columns = ['*'];
         }
 
-        if (! is_null($model = $this->find($id, $columns))) {
+        if (($model = $this->find($id, $columns)) !== null) {
             return $model;
         }
 
@@ -528,7 +528,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     public function firstOrFail(array|string $columns = ['*']): ElementInterface|array
     {
-        if (! is_null($model = $this->first($columns))) {
+        if (($model = $this->first($columns)) !== null) {
             return $model;
         }
 
@@ -552,7 +552,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             $columns = ['*'];
         }
 
-        if (! is_null($model = $this->first($columns))) {
+        if (($model = $this->first($columns)) !== null) {
             return $model;
         }
 
@@ -698,7 +698,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return $this->executeOnCopy(fn (self $query): array => $query->getModels($columns));
         }
 
-        if (! is_null($result = $this->resolveResultOverride())) {
+        if (($result = $this->resolveResultOverride()) !== null) {
             if ($this->with) {
                 Elements::eagerLoadElements($this->elementType, $result, $this->with);
             }
@@ -775,7 +775,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return $this->executeOnCopy(fn (self $query): Collection => $query->pluck($column, $key));
         }
 
-        if (! is_null($result = $this->resolveResultOverride())) {
+        if (($result = $this->resolveResultOverride()) !== null) {
             return collect($result)->pluck($this->attributeName($column), $key === null ? null : $this->attributeName($key));
         }
 
@@ -1118,7 +1118,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             return $this->executeOnCopy(fn (self $query): int => $query->count($columns));
         }
 
-        if (! $this->getOffset() && ! $this->getLimit() && ! is_null($result = $this->resolveResultOverride())) {
+        if (! $this->getOffset() && ! $this->getLimit() && ($result = $this->resolveResultOverride()) !== null) {
             return count($result);
         }
 
@@ -1203,7 +1203,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     public function nth(int $n, $columns = ['*']): ElementInterface|array|null
     {
-        if (! is_null($result = $this->resolveResultOverride())) {
+        if (($result = $this->resolveResultOverride()) !== null) {
             return $result[$n] ?? null;
         }
 
@@ -1274,7 +1274,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             }
 
             return $this->applyAfterQueryCallbacks(new ElementCollection([$model]))->first();
-        })->reject(fn ($model): bool => is_null($model));
+        })->reject(fn ($model): bool => $model === null);
     }
 
     /**
@@ -1464,8 +1464,14 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     /** @return array<string, mixed> */
     public function getCriteria(): array
     {
+        // Read custom field values directly, so a handle that matches one of the query’s own
+        // properties (e.g. `table`) doesn’t return that property’s value instead
         return collect($this->criteriaAttributes())
-            ->mapWithKeys(fn (string $name): array => [$name => $this->{$name}])
+            ->mapWithKeys(fn (string $name): array => [
+                $name => array_key_exists($name, $this->customFieldValues)
+                    ? $this->customFieldValues[$name]
+                    : $this->{$name},
+            ])
             ->all();
     }
 
@@ -1575,6 +1581,20 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         return parent::canSetProperty($name)
             || $this->isCustomFieldHandle($name)
             || $this->isParamSetter($name);
+    }
+
+    /**
+     * Returns whether criteria can set a param by its name, by calling a query param method or setting a custom field.
+     *
+     * Calling a method by name reaches every public method of the query and, through `__call()`, of Laravel's query
+     * builder, such as `whereRaw()` or `delete()`. Code that calls methods named by criteria must check them with this
+     * first.
+     *
+     * @internal
+     */
+    public function isParam(string $name): bool
+    {
+        return method_exists($this, $name) ? $this->isParamSetter($name) : $this->isCustomFieldHandle($name);
     }
 
     /**

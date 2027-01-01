@@ -16,8 +16,6 @@ use InvalidArgumentException;
 use RuntimeException;
 
 /**
- * Class DateRange
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.3.0
  * @deprecated 6.0.0 use {@see DateRangeType} and {@see DateRangePeriod} directly.
@@ -50,7 +48,6 @@ class DateRange
     /**
      * Returns the start and end dates for a date range by its type.
      *
-     * @param string $rangeType
      * @phpstan-param self::TYPE_* $rangeType
      * @return DateTimeInterface[]
      * @phpstan-return array{DateTimeInterface,DateTimeInterface}
@@ -67,10 +64,7 @@ class DateRange
     }
 
     /**
-     * @param float|int $length
-     * @param string $periodType
      * @phpstan-param DateRange::PERIOD_* $periodType
-     * @return DateInterval
      * @since 4.3.0
      */
     public static function dateIntervalByTimePeriod(float|int $length, string $periodType): DateInterval

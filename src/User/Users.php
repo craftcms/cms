@@ -471,7 +471,12 @@ class Users
      */
     public function relocateUserPhoto(User $user): void
     {
-        if (! $user->photoId || ($photo = $user->getPhoto()) === null) {
+        if (! $user->photoId || ! app(ProjectConfig::class)->get('users.photoVolumeUid')) {
+            return;
+        }
+
+        $photo = $user->getPhoto();
+        if ($photo === null) {
             return;
         }
 
@@ -576,8 +581,8 @@ class Users
         if ($subpath !== '') {
             try {
                 $subpath = renderObjectTemplate($subpath, $user);
-            } catch (Throwable) {
-                throw new InvalidSubpathException($subpath);
+            } catch (Throwable $e) {
+                throw new InvalidSubpathException($subpath, previous: $e);
             }
         }
 
@@ -730,8 +735,6 @@ class Users
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws Throwable if reasons
@@ -769,8 +772,8 @@ class Users
         $indexAttributesChanged = $this->saveUserChanges($user, $userModel, $changes);
         $this->applyUserChanges($user, $changes);
 
-        // If the user status is pending, let's activate them.
-        if ($userModel->pending) {
+        // If the user status is pending, let's activate them, unless they're suspended
+        if ($userModel->pending && ! $userModel->suspended) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
             $this->invalidateIndexCaches($user);
@@ -813,8 +816,6 @@ class Users
     }
 
     /**
-     * Suspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -871,7 +872,7 @@ class Users
     {
         $original = [];
         foreach (array_keys(Arr::except($changes, ['invalidLoginWindowStart'])) as $attribute) {
-            $original[$attribute] = $user->$attribute;
+            $original[$attribute] = $user->{$attribute};
         }
 
         $user->ruleset->useScenario(UserRules::SCENARIO_ACTIVATION);
@@ -904,7 +905,7 @@ class Users
     private function applyUserChanges(User $user, array $changes): void
     {
         foreach (Arr::except($changes, ['invalidLoginWindowStart']) as $attribute => $value) {
-            $user->$attribute = $value;
+            $user->{$attribute} = $value;
         }
     }
 
@@ -989,8 +990,6 @@ class Users
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param  User  $user  The user.
      *
      * @throws InvalidElementException
@@ -1217,7 +1216,7 @@ class Users
             }
         }
 
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             // Nothing to do here
             return true;
         }
@@ -1239,14 +1238,14 @@ class Users
         $newGroupIds = $event->newGroupIds;
 
         // Make sure the event hasn't left us with nothing to do
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             return true;
         }
 
         DB::beginTransaction();
         try {
             // Add the new groups
-            if (! empty($newGroupIds)) {
+            if ($newGroupIds !== []) {
                 DB::table(Table::USERGROUPS_USERS)
                     ->insert(array_map(fn (int $groupId): array => [
                         'userId' => $userId,
@@ -1257,7 +1256,7 @@ class Users
                     ], $newGroupIds));
             }
 
-            if (! empty($removedGroupIds)) {
+            if ($removedGroupIds !== []) {
                 DB::table(Table::USERGROUPS_USERS)
                     ->where('userId', $userId)
                     ->whereIn('groupId', $removedGroupIds)
@@ -1318,7 +1317,7 @@ class Users
     {
         $groups = $this->getDefaultUserGroups($user);
 
-        if (empty($groups)) {
+        if ($groups === []) {
             return false;
         }
 

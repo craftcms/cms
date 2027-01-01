@@ -13,8 +13,6 @@ use yii\validators\StringValidator;
 use function CraftCms\Cms\t;
 
 /**
- * Class UserPasswordValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
@@ -78,7 +76,7 @@ class UserPasswordValidator extends StringValidator
         }
 
         if ($this->forceDifferent && $this->currentPassword) {
-            $newPassword = $model->$attribute;
+            $newPassword = $model->{$attribute};
             if (Hash::check($newPassword, $this->currentPassword)) {
                 $this->addError($model, $attribute, $this->sameAsCurrent);
             }

@@ -7,7 +7,7 @@ use CraftCms\Cms\Cp\Data\NotificationData;
 use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Cp\Notifications\NotificationCenter;
 
-it('returns announcement notifications in the legacy shape', function() {
+it('returns announcement notifications in the legacy shape', function(): void {
     $notifications = Mockery::mock(NotificationCenter::class);
     $notifications->shouldReceive('get')->once()->andReturn([
         notificationData('announcement', Announcements::KIND),
@@ -26,7 +26,7 @@ it('returns announcement notifications in the legacy shape', function() {
     ]]);
 });
 
-it('only marks announcement notifications as read', function() {
+it('only marks announcement notifications as read', function(): void {
     $notifications = Mockery::mock(NotificationCenter::class);
     $notifications->shouldReceive('get')->once()->andReturn([
         notificationData('announcement', Announcements::KIND),

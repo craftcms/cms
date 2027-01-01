@@ -15,7 +15,7 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
-it('lists jobs with the actions their status allows', function () {
+it('lists jobs with links to their pages and the actions their status allows', function () {
     $progress = app(JobProgress::class);
     $progress->queued('pending', 'Pending Job');
     $progress->failed('failed', 'Failed Job', 'Out of memory');
@@ -32,8 +32,13 @@ it('lists jobs with the actions their status allows', function () {
                 $contexts = collect($rows)->mapWithKeys(fn (array $row) => [
                     $row['id'] => array_unique(array_column($row['actions']['actions'], 'context')),
                 ]);
+                $base = '/'.Cms::config()->routing->cpTrigger.'/utilities/queue-manager';
+                $links = collect($rows)->mapWithKeys(fn (array $row) => [
+                    $row['id'] => parse_url($row['description']['url'], PHP_URL_PATH),
+                ]);
 
                 return $contexts->all() === ['pending' => ['Pending Job'], 'failed' => ['Failed Job']]
+                    && $links->all() === ['pending' => "$base/pending", 'failed' => "$base/failed"]
                     && $actions['pending'] === [action([QueueController::class, 'cancel'], ['id' => 'pending'])]
                     && $actions['failed'] === [
                         action([QueueController::class, 'retry'], ['id' => 'failed']),

@@ -32,11 +32,7 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
         }
 
         // Exclude from user group sources
-        if (isset($condition->sourceKey) && str_starts_with($condition->sourceKey, 'group:')) {
-            return false;
-        }
-
-        return true;
+        return ! isset($condition->sourceKey) || ! str_starts_with($condition->sourceKey, 'group:');
     }
 
     public function getLabel(): string
@@ -57,7 +53,17 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        UserQuery::applyGroupId($query, $this->paramValue(fn ($uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null));
+        $groupIds = $this->paramValue(fn ($uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null);
+
+        // When every selected group has been deleted, match no users or all of them, like matchElement(). The explicit
+        // clause keeps the rule from being dropped from an “any” group.
+        if ($groupIds === null && in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true) && $this->getValues() !== []) {
+            $query->whereRaw($this->operator === self::OPERATOR_IN ? '0 = 1' : '1 = 1');
+
+            return;
+        }
+
+        UserQuery::applyGroupId($query, $groupIds);
     }
 
     /**

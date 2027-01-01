@@ -183,8 +183,6 @@ class Structures
     }
 
     /**
-     * Saves a structure
-     *
      * @return bool Whether the structure was saved successfully
      */
     public function saveStructure(Structure $structure): bool
@@ -489,7 +487,7 @@ class Structures
                     $origin = StructuralElementActivity::position($structureUid, $originalElement);
                 }
 
-                if (! $structureElementModel->$method($targetElementModel)) {
+                if (! $structureElementModel->{$method}($targetElementModel)) {
                     DB::rollBack($transactionLevel);
 
                     return false;

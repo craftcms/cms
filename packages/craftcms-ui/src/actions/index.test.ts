@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
+import {actionClient} from '@src/utilities/api/actionClient';
 import * as confirmDialog from '@src/utilities/confirm-dialog';
 import * as focusReturn from '@src/utilities/focus-return';
 import {runAction} from './index';
@@ -194,5 +195,64 @@ describe('actions with a confirm question', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(dispatched).not.toHaveBeenCalled();
     expect(download).not.toHaveBeenCalled();
+  });
+});
+
+describe('non-GET download actions', () => {
+  it('fall back to the raw filename when Content-Disposition has malformed percent-encoding', async () => {
+    vi.spyOn(actionClient, 'request').mockResolvedValue({
+      data: new Blob(['csv']),
+      headers: {
+        'content-disposition': 'attachment; filename="100%report.csv"',
+      },
+    } as never);
+    const createObjectURL = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockReturnValue('blob:test');
+    const revokeObjectURL = vi
+      .spyOn(URL, 'revokeObjectURL')
+      .mockImplementation(() => {});
+    let downloadedName = '';
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloadedName = this.download;
+      });
+
+    await runAction({
+      type: 'download',
+      method: 'POST',
+      url: '/actions/reports/export',
+    });
+
+    expect(click).toHaveBeenCalledOnce();
+    expect(downloadedName).toBe('100%report.csv');
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test');
+  });
+
+  it('decode valid percent-encoded filenames from Content-Disposition', async () => {
+    vi.spyOn(actionClient, 'request').mockResolvedValue({
+      data: new Blob(['pdf']),
+      headers: {
+        'content-disposition': "attachment; filename*=UTF-8''hello%20world.pdf",
+      },
+    } as never);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    let downloadedName = '';
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      downloadedName = this.download;
+    });
+
+    await runAction({
+      type: 'download',
+      method: 'POST',
+      url: '/actions/reports/export',
+    });
+
+    expect(downloadedName).toBe('hello world.pdf');
   });
 });

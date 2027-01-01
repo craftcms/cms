@@ -72,7 +72,7 @@ it('validates maximum times inclusively', function (string $value, bool $expecte
     'after maximum' => ['17:01', false],
 ]);
 
-it('validates normal time ranges', function (string $value, bool $expected, ?string $message = null) {
+it('validates normal time ranges', function (string|DateTimeInterface $value, bool $expected, ?string $message = null) {
     $validator = Validator::make([
         'time' => $value,
     ], [
@@ -93,11 +93,12 @@ it('validates normal time ranges', function (string $value, bool $expected, ?str
     'before range' => ['08:59', false, "Too early. Minimum is 9:00\u{202F}AM."],
     'start of range' => ['09:00', true],
     'inside range' => ['12:00', true],
+    'inside range on another day' => [new DateTimeImmutable('2024-01-01 12:00 +14:00'), true],
     'end of range' => ['17:00', true],
     'after range' => ['17:01', false, "Too late. Maximum is 5:00\u{202F}PM."],
 ]);
 
-it('validates overnight time ranges', function (string $value, bool $expected) {
+it('validates overnight time ranges', function (string|DateTimeInterface $value, bool $expected) {
     $validator = Validator::make([
         'time' => $value,
     ], [
@@ -117,6 +118,7 @@ it('validates overnight time ranges', function (string $value, bool $expected) {
     'before overnight maximum' => ['01:59', true],
     'at overnight maximum' => ['02:00', true],
     'outside overnight range' => ['12:00', false],
+    'outside overnight range on another day' => [new DateTime('2024-01-01 12:00 +14:00'), false],
     'at overnight minimum' => ['22:00', true],
     'after overnight minimum' => ['23:00', true],
 ]);

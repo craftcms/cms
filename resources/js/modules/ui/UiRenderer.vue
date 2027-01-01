@@ -327,11 +327,11 @@
     const filled = filledTabs(payload.value.nodes, refreshed.nodes);
     valueState.adoptDeferred(filled, refreshed.values);
     // A placeholder's values are what the server holds, like a deferred tab's.
-    for (const reused of unfilled) {
-      if (isWithin(reused, scope)) {
-        valueState.adoptBaseline(reused, refreshed.values);
-      }
-    }
+    valueState.adoptBaseline(
+      unfilled.filter((reused) => isWithin(reused, scope)),
+      refreshed.values,
+      refreshed.nodes
+    );
     valueState.adopt(refreshed);
 
     // Settled before the mutation below, which would otherwise report the

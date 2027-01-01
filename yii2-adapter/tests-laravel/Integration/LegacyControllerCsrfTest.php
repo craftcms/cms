@@ -29,12 +29,12 @@ beforeEach(function(): void {
         ],
     ]);
 
-    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event) {
+    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_SITE_URL_RULES, function(RegisterUrlRulesEvent $event): void {
         $event->rules['api/webhook'] = 'test-plugin/webhook/handle';
         $event->rules['api/form'] = 'test-plugin/form/handle';
     });
 
-    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function(RegisterUrlRulesEvent $event) {
+    YiiEvent::on(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES, function(RegisterUrlRulesEvent $event): void {
         $event->rules['test-plugin/webhook'] = 'test-plugin/webhook/handle';
         $event->rules['test-plugin/hook'] = 'test-plugin/hook/handle';
         $event->rules['test-plugin/form'] = 'test-plugin/form/handle';
@@ -107,8 +107,10 @@ it('keeps validating CSRF tokens for actions a legacy controller doesn’t opt o
 
 class CsrfOptOutTestController extends \craft\web\Controller
 {
+    #[Override]
     public $enableCsrfValidation = false;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function actionHandle(): \yii\web\Response
@@ -119,6 +121,7 @@ class CsrfOptOutTestController extends \craft\web\Controller
 
 class CsrfBeforeActionOptOutTestController extends \craft\web\Controller
 {
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function beforeAction($action): bool
@@ -145,6 +148,7 @@ class CsrfProtectedTestController extends \craft\web\Controller
 {
     public static int $beforeActionCalls = 0;
 
+    #[Override]
     protected array|bool|int $allowAnonymous = true;
 
     public function beforeAction($action): bool

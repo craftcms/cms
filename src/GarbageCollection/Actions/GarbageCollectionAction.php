@@ -21,6 +21,12 @@ abstract class GarbageCollectionAction
 {
     use InteractsWithIO;
 
+    /**
+     * The cutoff for hard-deleting soft-deleted rows, calculated once so every query in a run agrees on which rows
+     * are due.
+     */
+    private ?string $hardDeleteCutoff = null;
+
     public function __construct(
         protected readonly GarbageCollection $garbageCollection,
         protected readonly GeneralConfig $generalConfig,
@@ -58,7 +64,7 @@ abstract class GarbageCollectionAction
                 fn (Builder $query) => $query->where(
                     "{$tableAlias}dateDeleted",
                     '<',
-                    Query::prepareDateForDb(now()->subSeconds($this->generalConfig->garbageCollection->softDeleteDuration)),
+                    $this->hardDeleteCutoff ??= Query::prepareDateForDb(now()->subSeconds($this->generalConfig->garbageCollection->softDeleteDuration)),
                 ),
             );
     }

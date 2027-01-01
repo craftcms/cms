@@ -33,13 +33,13 @@ use CraftCms\Cms\View\TemplateMode;
 use Mockery;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('uses each built-in relation settings template through legacy parent hooks', function(string $class, string $template) {
+it('uses each built-in relation settings template through legacy parent hooks', function(string $class, string $template): void {
     $field = Mockery::mock($class)->makePartial()->shouldAllowMockingProtectedMethods();
     $condition = Mockery::mock(ElementCondition::class)->makePartial();
     $condition->__construct();
     $condition->shouldReceive('getSelectableConditionRules')->andReturn([]);
     $field->shouldReceive('getSelectionCondition')->andReturn($condition);
-    Template::shouldReceive('renderTemplate')->once()->withArgs(function($name, $variables) use ($template, $field) {
+    Template::shouldReceive('renderTemplate')->once()->withArgs(function($name, $variables) use ($template, $field): true {
         expect($name)->toBe($template)
             ->and($variables['field'])->toBe($field);
 
@@ -60,7 +60,7 @@ it('uses each built-in relation settings template through legacy parent hooks', 
     'users' => [Users::class, '_components/fieldtypes/elementfieldsettings.twig'],
 ]);
 
-it('preserves nullable settings overrides on built-in relation fields', function() {
+it('preserves nullable settings overrides on built-in relation fields', function(): void {
     $field = new class() extends Entries {
         public function getSettingsHtml(): ?string
         {
@@ -73,7 +73,7 @@ it('preserves nullable settings overrides on built-in relation fields', function
     expect($payload->nodes)->toBe([]);
 });
 
-it('renders the legacy relation templates with overridable settings HTML', function(string $class) {
+it('renders the legacy relation templates with overridable settings HTML', function(string $class): void {
     TemplateMode::set(TemplateMode::Cp);
     Sites::partialMock()->shouldReceive('isMultiSite')->andReturn(false);
     Sites::shouldReceive('getEditableSiteIds')->andReturn(collect());
@@ -93,7 +93,7 @@ it('renders the legacy relation templates with overridable settings HTML', funct
         ->and($html->filter('input[name="selectionLabel"]'))->toHaveCount(1);
 })->with([Entries::class, Assets::class, Users::class]);
 
-it('captures legacy entry title inputs while retaining the core title type', function(bool $multiline) {
+it('captures legacy entry title inputs while retaining the core title type', function(bool $multiline): void {
     Sites::partialMock()->shouldReceive('isMultiSite')->andReturn(false);
     Sites::shouldReceive('getAllSiteIds')->andReturn(collect([1]));
     Sites::shouldReceive('getPrimarySite')->andReturn(new Site(['id' => 1, 'language' => 'en']));
@@ -116,7 +116,7 @@ it('captures legacy entry title inputs while retaining the core title type', fun
         ->and($html->filter($multiline ? 'textarea[name="nested[headline]"]' : 'input[name="nested[headline]"]'))->toHaveCount(1);
 })->with([false, true]);
 
-it('captures plugin title overrides once in every form mode', function(ControlMode $mode) {
+it('captures plugin title overrides once in every form mode', function(ControlMode $mode): void {
     Sites::partialMock()->shouldReceive('isMultiSite')->andReturn(false);
     Sites::shouldReceive('getPrimarySite')->andReturn(new Site(['id' => 1, 'language' => 'en']));
 
@@ -144,10 +144,10 @@ it('captures plugin title overrides once in every form mode', function(ControlMo
         ->and($input->attr('data-static'))->toBe($mode === ControlMode::Editable ? 'false' : 'true');
 })->with(ControlMode::cases());
 
-it('serializes the adapter title class and omits titles disabled by the entry type', function() {
+it('serializes the adapter title class and omits titles disabled by the entry type', function(): void {
     $field = new LegacyEntryTitleField(['uid' => 'title', 'name' => 'headline', 'required' => false]);
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add($field));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
     $entry = Mockery::mock(Entry::class)->makePartial();
     $entry->shouldReceive('getType')->andReturn(new EntryType(['hasTitleField' => false]));
 
@@ -159,14 +159,14 @@ it('serializes the adapter title class and omits titles disabled by the entry ty
     ])->and($field->uiNode(new FieldLayoutElementContext($entry, new UiContext())))->toBeNull();
 });
 
-it('renders the complete legacy Table settings UI with its namespace and effective mode', function(ControlMode $mode) {
+it('renders the complete legacy Table settings UI with its namespace and effective mode', function(ControlMode $mode): void {
     $field = new class(['columns' => ['col1' => ['heading' => 'Status', 'handle' => 'status', 'type' => 'singleline']], 'defaults' => [['col1' => 'Draft']]]) extends Table {
         public function getSettingsHtml(): ?string
         {
             return parent::getSettingsHtml() . '<input name="pluginOption" value="Custom">';
         }
     };
-    $html = InputNamespace::namespaceInputs(fn() => $mode === ControlMode::Editable
+    $html = InputNamespace::namespaceInputs(fn(): ?string => $mode === ControlMode::Editable
         ? $field->getSettingsHtml()
         : $field->getReadOnlySettingsHtml(), 'plugin[settings]');
     $crawler = new Crawler($html);
@@ -195,7 +195,7 @@ it('renders the complete legacy Table settings UI with its namespace and effecti
     expect($editablePayload['nodes'][0]['control']['mode'])->toBe(ControlMode::Editable->value);
 })->with([ControlMode::Editable, ControlMode::ReadOnly]);
 
-it('renders native fields that only implement inputHtml within core field chrome', function(ControlMode $mode, bool $static) {
+it('renders native fields that only implement inputHtml within core field chrome', function(ControlMode $mode, bool $static): void {
     Sites::partialMock()->shouldReceive('isMultiSite')->andReturn(false);
     Sites::shouldReceive('getPrimarySite')->andReturn(new Site(['id' => 1, 'language' => 'en']));
 
@@ -215,7 +215,7 @@ it('renders native fields that only implement inputHtml within core field chrome
         }
     };
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add($field));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
     $layout->getTabs()[0]->uid = 'content-tab';
 
     $payload = app(FieldLayoutCompiler::class)->compile($layout, context: new UiContext(
@@ -239,7 +239,7 @@ it('renders native fields that only implement inputHtml within core field chrome
     'read-only' => [ControlMode::ReadOnly, true],
 ]);
 
-it('renders fields that implement formHtml as they are', function() {
+it('renders fields that implement formHtml as they are', function(): void {
     $field = new class(['uid' => 'summary-element']) extends LegacyBaseNativeField {
         public string $attribute = 'summary';
 
@@ -249,7 +249,7 @@ it('renders fields that implement formHtml as they are', function() {
         }
     };
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn(FieldLayoutTab $tab) => $tab->add($field));
+        ->tab('Content', fn(FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
     $layout->getTabs()[0]->uid = 'content-tab';
 
     $payload = app(FieldLayoutCompiler::class)->compile($layout, context: new UiContext(namespace: ['fields']));

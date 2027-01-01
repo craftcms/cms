@@ -448,7 +448,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
             fn (string|Expression|null $valueSql): bool => $valueSql !== null,
         );
 
-        if (empty($valuesSql)) {
+        if ($valuesSql === []) {
             return null;
         }
 
@@ -1071,6 +1071,15 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
                 Query::TYPE_DOUBLE => 'DOUBLE PRECISION',
                 default => null,
             };
+
+            if ($this instanceof Number) {
+                $pattern = $castType === 'INTEGER'
+                    ? '^[+-]?[0-9]+$'
+                    : '^[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$';
+                $value = $sql->getValue($db->getQueryGrammar());
+                $sql = DB::raw("substring(trim($value) from '$pattern')");
+                $castType = 'DECIMAL';
+            }
         }
 
         if ($db->isSqlite()) {

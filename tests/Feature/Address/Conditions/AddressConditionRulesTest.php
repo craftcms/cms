@@ -72,7 +72,7 @@ it('modifyQuery filters addresses by text-based rules', function (string $ruleCl
     $results = $query->all();
 
     expect($results)->toHaveCount(1);
-    expect($results[0]->$property)->toBe($expectedFieldValue);
+    expect($results[0]->{$property})->toBe($expectedFieldValue);
 })->with([
     'address line 1 exact match' => [AddressLine1ConditionRule::class, 'addressLine1', '=', 'Findme', 'Findme', 'Notme', 'Findme'],
     'address line 2 exact match' => [AddressLine2ConditionRule::class, 'addressLine2', '=', 'Findme', 'Findme', 'Notme', 'Findme'],
@@ -170,6 +170,28 @@ describe('AdministrativeAreaConditionRule', function () {
         expect($results)->toHaveCount(1);
         expect($results[0]->administrativeArea)->toBe('CA');
     });
+
+    it('filters addresses by Oregon, whose code is also a query operator', function (string $operator, array $values, array $expected) {
+        $addresses = collect(['CA', 'OR', 'WA'])
+            ->map(fn (string $area) => AddressModel::factory()->createElement(['countryCode' => 'US', 'administrativeArea' => $area]));
+
+        $condition = new AddressCondition(Address::class);
+        $rule = $condition->createConditionRule(AdministrativeAreaConditionRule::class);
+        $rule->operator = $operator;
+        $rule->values = $values;
+        $rule->countryCode = 'US';
+
+        $query = Address::find()->orderBy('addresses.administrativeArea');
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($query->pluck('administrativeArea')->all())->toBe($expected)
+            ->and($addresses->filter($rule->matchElement(...))->pluck('administrativeArea')->values()->all())->toBe($expected);
+    })->with([
+        'only value' => ['in', ['OR'], ['OR']],
+        'first value' => ['in', ['OR', 'CA'], ['CA', 'OR']],
+        'last value' => ['in', ['CA', 'OR'], ['CA', 'OR']],
+        'negated' => ['ni', ['OR'], ['CA', 'WA']],
+    ]);
 
     it('normalizes GB county names from Craft 5 to their ISO codes', function () {
         $condition = new AddressCondition(Address::class);

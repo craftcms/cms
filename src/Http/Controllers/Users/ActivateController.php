@@ -93,7 +93,7 @@ readonly class ActivateController
             ->addSelect('users.password')
             ->first();
 
-        abort_if(is_null($user), 400, 'User not found');
+        abort_if($user === null, 400, 'User not found');
 
         abort_if(
             ! in_array($user->getStatus(), [User::STATUS_PENDING, User::STATUS_INACTIVE], true),

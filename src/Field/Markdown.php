@@ -609,7 +609,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             return $this->markdownData($value->getRaw());
         }
 
-        if ($value === null) {
+        if ($value === null || is_array($value)) {
             return null;
         }
 

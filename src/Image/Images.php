@@ -501,12 +501,19 @@ class Images
             return;
         }
 
+        $config = Cms::config()->images;
+
         try {
-            if (Cms::config()->images->rotateOnUploadByExifData) {
+            if ($config->rotateOnUploadByExifData) {
                 $cleanedByRotation = $this->rotateImageByExifData($filePath);
             }
 
-            $cleanedByStripping = $this->stripOrientationFromExifData($filePath);
+            // Keep the orientation if Craft isn't rotating the image and EXIF data should be preserved,
+            // so browsers or image services can apply it
+            $cleanedByStripping = $this->resaveExifImage(
+                $filePath,
+                ! $config->rotateOnUploadByExifData && $config->preserveExifData,
+            );
         } catch (Throwable $e) {
             Log::error('Tried to rotate or strip EXIF data from image and failed: '.$e->getMessage(), [__METHOD__]);
         }
@@ -555,13 +562,23 @@ class Images
 
     public function stripOrientationFromExifData(string $filePath): bool
     {
+        return $this->resaveExifImage($filePath, false);
+    }
+
+    /**
+     * Re-saves an image that can have EXIF data, removing its orientation unless `$keepOrientation` is `true`.
+     */
+    private function resaveExifImage(string $filePath, bool $keepOrientation): bool
+    {
         if (! ImageHelper::canHaveExifData($filePath)) {
             return false;
         }
 
         if ($this->getIsImagick()) {
             $image = new Imagick($filePath);
-            $image->setImageOrientation(Imagick::ORIENTATION_UNDEFINED);
+            if (! $keepOrientation) {
+                $image->setImageOrientation(Imagick::ORIENTATION_UNDEFINED);
+            }
             ImageHelper::cleanExifDataFromImagickImage($image);
             $image->writeImages($filePath, true);
 
@@ -574,7 +591,7 @@ class Images
         }
 
         $native = $image->getInterventionImage()->core()->native();
-        if ($native instanceof VipsImage && $native->getType('orientation') !== 0) {
+        if (! $keepOrientation && $native instanceof VipsImage && $native->getType('orientation') !== 0) {
             $native->remove('orientation');
         }
 

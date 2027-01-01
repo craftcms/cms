@@ -10,8 +10,6 @@ use JsonException;
 use Throwable;
 
 /**
- * Class Json
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  *
  * @since 6.0.0
@@ -50,8 +48,8 @@ class Json
 
         try {
             return json_decode($json, $asArray, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new InvalidArgumentException('Invalid JSON data.');
+        } catch (JsonException $e) {
+            throw new InvalidArgumentException('Invalid JSON data.', previous: $e);
         }
     }
 
@@ -103,8 +101,8 @@ class Json
 
         try {
             return static::decode(File::get($file), $asArray);
-        } catch (InvalidArgumentException) {
-            throw new InvalidArgumentException("`$file` doesn’t contain valid JSON.");
+        } catch (InvalidArgumentException $e) {
+            throw new InvalidArgumentException("`$file` doesn’t contain valid JSON.", previous: $e);
         }
     }
 

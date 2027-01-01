@@ -61,7 +61,7 @@ class PropagateElements extends BatchedElementJob
             ->limit(null)
             ->orderBy('elements.id');
 
-        if (! empty($this->criteria)) {
+        if ($this->criteria !== []) {
             Typecast::configure($query, $this->criteria);
         }
 

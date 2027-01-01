@@ -35,7 +35,7 @@ class SecFetchSiteFilterTest extends TestCase
     {
         parent::setUp();
 
-        $controller = $this->createMock(Controller::class);
+        $controller = $this->createStub(Controller::class);
         $this->action = new Action('test-action', $controller);
         $this->filter = new SecFetchSiteFilter();
         $this->request = Craft::$app->getRequest();
@@ -46,7 +46,7 @@ class SecFetchSiteFilterTest extends TestCase
     {
         parent::tearDown();
 
-        app()->bind('request', fn () => $this->originalRequest);
+        app()->bind('request', fn (): HttpRequest => $this->originalRequest);
     }
 
     public function testAllowsSameOriginForUnsafeMethods(): void
@@ -54,7 +54,7 @@ class SecFetchSiteFilterTest extends TestCase
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'same-origin');
 
-        self::assertTrue($this->filter->beforeAction($this->action));
+        $this->assertTrue($this->filter->beforeAction($this->action));
 
         unset($_SERVER['REQUEST_METHOD']);
     }
@@ -65,7 +65,7 @@ class SecFetchSiteFilterTest extends TestCase
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'same-site');
 
         $this->filter->allowSameSite = true;
-        self::assertTrue($this->filter->beforeAction($this->action));
+        $this->assertTrue($this->filter->beforeAction($this->action));
 
         unset($_SERVER['REQUEST_METHOD']);
     }
@@ -76,7 +76,7 @@ class SecFetchSiteFilterTest extends TestCase
         $this->request->getHeaders()->remove('Sec-Fetch-Site');
 
         $this->filter->originOnly = false;
-        self::assertTrue($this->filter->beforeAction($this->action));
+        $this->assertTrue($this->filter->beforeAction($this->action));
 
         unset($_SERVER['REQUEST_METHOD']);
     }
@@ -86,7 +86,7 @@ class SecFetchSiteFilterTest extends TestCase
         $request = new HttpRequest();
         $request->setMethod('POST');
 
-        app()->bind('request', fn () => $request);
+        app()->bind('request', fn (): HttpRequest => $request);
 
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'cross-site');
 
@@ -101,7 +101,7 @@ class SecFetchSiteFilterTest extends TestCase
         $request = new HttpRequest();
         $request->setMethod('POST');
 
-        app()->bind('request', fn () => $request);
+        app()->bind('request', fn (): HttpRequest => $request);
 
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'cross-site');
 
@@ -124,11 +124,11 @@ class SecFetchSiteFilterTest extends TestCase
         $request = new HttpRequest();
         $request->setMethod('GET');
 
-        app()->bind('request', fn () => $request);
+        app()->bind('request', fn (): HttpRequest => $request);
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'cross-site');
 
         $this->filter->originOnly = true;
-        self::assertTrue($this->filter->beforeAction($this->action));
+        $this->assertTrue($this->filter->beforeAction($this->action));
 
         unset($_SERVER['REQUEST_METHOD']);
     }
@@ -138,11 +138,11 @@ class SecFetchSiteFilterTest extends TestCase
         $request = new HttpRequest();
         $request->setMethod('POST');
 
-        app()->bind('request', fn () => $request);
+        app()->bind('request', fn (): HttpRequest => $request);
         $this->request->getHeaders()->set('Sec-Fetch-Site', 'cross-site');
 
         $this->filter->originOnly = false;
-        self::assertTrue($this->filter->beforeAction($this->action));
+        $this->assertTrue($this->filter->beforeAction($this->action));
 
         unset($_SERVER['REQUEST_METHOD']);
     }

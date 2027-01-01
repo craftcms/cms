@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\UrlHelper;
 use craft\test\TestCase;
 
@@ -20,37 +21,24 @@ use craft\test\TestCase;
  */
 class UrlHelperTest extends TestCase
 {
-    /**
-     * @dataProvider isFullUrlDataProvider
-     * @param bool $expected
-     * @param string $url
-     */
+    #[DataProvider('isFullUrlDataProvider')]
     public function testIsFullUrl(bool $expected, string $url): void
     {
-        self::assertSame($expected, UrlHelper::isFullUrl($url));
+        $this->assertSame($expected, UrlHelper::isFullUrl($url));
     }
 
-    /**
-     * @dataProvider encodeParamsDataProvider
-     */
+    #[DataProvider('encodeParamsDataProvider')]
     public function testEncodeParams(string $expected, string $url): void
     {
-        self::assertSame($expected, UrlHelper::encodeParams($url));
+        $this->assertSame($expected, UrlHelper::encodeParams($url));
     }
 
-    /**
-     * @dataProvider rootRelativeUrlDataProvider
-     * @param string $expected
-     * @param string $url
-     */
+    #[DataProvider('rootRelativeUrlDataProvider')]
     public function testRootRelativeUrl(string $expected, string $url): void
     {
-        self::assertSame($expected, UrlHelper::rootRelativeUrl($url));
+        $this->assertSame($expected, UrlHelper::rootRelativeUrl($url));
     }
 
-    /**
-     * @return array
-     */
     public static function isFullUrlDataProvider(): array
     {
         return [
@@ -68,9 +56,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeParamsDataProvider(): array
     {
         return [
@@ -82,9 +67,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function rootRelativeUrlDataProvider(): array
     {
         return [

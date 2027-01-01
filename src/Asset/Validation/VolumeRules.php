@@ -98,7 +98,7 @@ class VolumeRules extends Ruleset
         $subpathRoot = $this->firstPathSegment($subpath);
 
         foreach ($records as $record) {
-            if (strcmp($this->firstPathSegment((string) $record->$attribute), $subpathRoot) === 0) {
+            if (strcmp($this->firstPathSegment((string) $record->{$attribute}), $subpathRoot) === 0) {
                 $this->pushValidationError($attribute, t('The subpath cannot overlap with any other volumes sharing the same filesystem.'), $fail);
             }
         }

@@ -36,7 +36,7 @@ class EntryTypeFactory extends Factory
             $layout = $layout->create();
         }
 
-        return $this->state(fn () => [
+        return $this->state(fn (): array => [
             'fieldLayoutId' => $layout->id,
         ]);
     }

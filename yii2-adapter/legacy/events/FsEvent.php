@@ -22,9 +22,6 @@ use craft\base\FsInterface;
  */
 class FsEvent extends Event
 {
-    /**
-     * Constructor
-     */
     public function __construct(FsInterface $fs, array $config = [])
     {
         $this->fs = $fs;

@@ -26,7 +26,7 @@ trait LegacyElementSelectConditionRule
 
             return FormFields::textFieldHtml([
                 'textExpanderTriggers' => SelectOptions::getEnvTextExpanderTriggers(
-                    filter: fn($value) => filter_var($value, FILTER_VALIDATE_INT) !== false && (int) $value > 0,
+                    filter: fn($value): bool => filter_var($value, FILTER_VALIDATE_INT) !== false && (int) $value > 0,
                 ),
                 'required' => true,
                 'id' => 'elementIds',

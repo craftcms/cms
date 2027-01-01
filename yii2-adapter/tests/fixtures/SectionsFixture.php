@@ -17,20 +17,22 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sections;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Override;
 
 /**
- * Class SectionsFixture
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class SectionsFixture extends ActiveFixture
 {
+    #[Override]
     public $dataFile = __DIR__ . '/data/sections.php';
 
+    #[Override]
     public $modelClass = Section::class;
 
+    #[Override]
     public $depends = [SectionSettingFixture::class, EntryTypeFixture::class];
 
     private array $entryTypeIds = [];
@@ -45,7 +47,7 @@ class SectionsFixture extends ActiveFixture
 
         foreach ($this->entryTypeIds as $key => $entryTypeIds) {
             DB::table(Table::SECTIONS_ENTRYTYPES)
-                ->insert(Collection::make($entryTypeIds)->map(function ($id, int $i) use ($key) {
+                ->insert(Collection::make($entryTypeIds)->map(function ($id, int $i) use ($key): array {
                     return [
                         'sectionId' => $this->ids[$key],
                         'typeId' => $id,

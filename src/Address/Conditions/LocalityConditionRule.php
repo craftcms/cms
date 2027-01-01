@@ -23,11 +23,7 @@ class LocalityConditionRule extends BaseTextConditionRule implements ElementCond
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
-        if (! $condition instanceof AddressCondition) {
-            return false;
-        }
-
-        return true;
+        return $condition instanceof AddressCondition;
     }
 
     public function getLabel(): string

@@ -439,7 +439,7 @@ readonly class Navigation
     private function listsSources(string $elementType): bool
     {
         return match ($elementType) {
-            Entry::class => Sections::getTotalEditableSections() > 0,
+            Entry::class => Sections::hasEditableSections(),
             Asset::class => Volumes::getTotalViewableVolumes() > 0,
             User::class => Edition::get() !== Edition::Solo && Gate::check('viewUsers'),
             default => false,
@@ -500,7 +500,7 @@ readonly class Navigation
                 ->subnav($this->sourceSubnav(Asset::class, 'assets')));
         }
 
-        if (Edition::get()->supportsReleases() && (Sections::getTotalEditableSections() || Gate::check('manageReleases'))) {
+        if (Edition::get()->supportsReleases() && (Sections::hasEditableSections() || Gate::check('manageReleases'))) {
             $contentItems->add(new NavItem()
                 ->label(t('Releases'))
                 ->href(route('craft.cp.releases.index'))
@@ -616,7 +616,7 @@ readonly class Navigation
                     ->icon('plug');
         }
 
-        if (! empty($administrationItems)) {
+        if ($administrationItems !== []) {
             $administrationGroup->subnav($administrationItems);
             $navItems->add($administrationGroup);
         }
@@ -1277,7 +1277,7 @@ readonly class Navigation
 
         return array_all(
             $params,
-            fn ($value, $name): bool => ! ($this->request->query($name) !== $value),
+            fn (array|string $value, $name): bool => ! ($this->request->query($name) !== $value),
         );
     }
 

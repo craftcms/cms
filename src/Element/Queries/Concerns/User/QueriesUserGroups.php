@@ -123,14 +123,14 @@ trait QueriesUserGroups
             ) {
                 $groupIdOperator = 'whereNotExists';
                 array_shift($groupIdCheck);
-                if (empty($groupIdCheck)) {
+                if ($groupIdCheck === []) {
                     continue;
                 }
             } else {
                 $groupIdOperator = 'whereExists';
             }
 
-            $query->$groupIdOperator(
+            $query->{$groupIdOperator}(
                 DB::table(Table::USERGROUPS_USERS, "ugu$i")
                     ->whereColumn('elements.id', "ugu$i.userId")
                     ->whereNumericParam('groupId', $groupIdCheck),

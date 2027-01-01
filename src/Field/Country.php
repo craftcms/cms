@@ -57,7 +57,7 @@ class Country extends Field implements InlineEditableFieldInterface, InputSchema
             return $value;
         }
 
-        if (! $value || strtolower((string) $value) === '__blank__') {
+        if (! is_string($value) || $value === '' || strtolower($value) === '__blank__') {
             return null;
         }
 
@@ -72,7 +72,7 @@ class Country extends Field implements InlineEditableFieldInterface, InputSchema
     public function uiControl(FieldContext $context): Control
     {
         $options = collect(app(Addresses::class)->getCountryList(app()->getLocale()))
-            ->map(fn (string $label, string $value): array => compact('label', 'value'))
+            ->map(fn (string $label, string $value): array => ['label' => $label, 'value' => $value])
             ->values()
             ->all();
 

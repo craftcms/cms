@@ -28,6 +28,7 @@ use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Override;
 use yii\base\InvalidConfigException;
 use yii\di\Instance;
 use yii\web\BadRequestHttpException;
@@ -70,6 +71,7 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      * @deprecated in 6.0.0. [[getUserIP()]] gets the client IP from Laravel, which only reads forwarded headers from
      * [trusted proxies](https://laravel.com/docs/13.x/requests#configuring-trusted-proxies).
      */
+    #[Override]
     public $ipHeaders = [
         'Client-IP',
         'X-Forwarded-For',
@@ -86,25 +88,21 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     public int $maxPageNum = 100000;
 
     /**
-     * @var GeneralConfig|array|string
      * @since 3.5.10
      */
     public GeneralConfig|string|array $generalConfig;
 
     /**
-     * @var string
      * @see getFullPath()
      */
     private string $_fullPath;
 
     /**
-     * @var string
      * @see getPathInfo()
      */
     private string $_path;
 
     /**
-     * @var string
      * @see getFullUri()
      */
     private string $_fullUri;
@@ -114,25 +112,19 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     private array $_segments;
 
-    /**
-     * @var bool|null
-     */
     private ?bool $_isCpRequest = null;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_isActionRequest = false;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_isLoginRequest = false;
 
     /**
-     * @var bool
      * @see checkIfActionRequest()
      */
     private bool $_checkedRequestType = false;
@@ -143,26 +135,18 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     private ?array $_actionSegments = null;
 
-    /**
-     * @var bool
-     */
     private bool $_isLivePreview = false;
 
     /**
-     * @var bool|null
      * @phpstan-ignore property.unusedType
      */
     private ?bool $_isMobileBrowser = null;
 
     /**
-     * @var bool|null
      * @phpstan-ignore property.unusedType
      */
     private ?bool $_isMobileOrTabletBrowser = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_ipAddress = null;
 
     /**
@@ -171,9 +155,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     private CookieCollection $_rawCookies;
 
-    /**
-     * @var bool
-     */
     private bool $_encodedQueryParams = false;
 
     /**
@@ -189,13 +170,11 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     private ?bool $_hadToken = null;
 
     /**
-     * @var string|null
      * @see getToken()
      */
     public ?string $_token = null;
 
     /**
-     * @var array|null
      * @see getTokenRoute()
      */
     public ?array $_tokenRoute = null;
@@ -301,8 +280,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      * Returns the full request path, whether that came from the path info or the path query parameter.
      *
      * Leading and trailing slashes will be removed.
-     *
-     * @return string
      */
     public function getFullPath(): string
     {
@@ -344,7 +321,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the full requested URI.
      *
-     * @return string
      * @since 3.5.0
      */
     public function getFullUri(): string
@@ -449,7 +425,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether the request initially had a token.
      *
-     * @return bool
      * @since 3.6.0
      */
     public function getHadToken(): bool
@@ -491,7 +466,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Sets the token value.
      *
-     * @param string|null $token
      * @since 3.6.0
      */
     public function setToken(?string $token): void
@@ -505,7 +479,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether there is an invalid token on the request.
      *
-     * @return bool
      * @since 5.9.0
      */
     public function getHasInvalidToken(): bool
@@ -565,7 +538,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether the request has a valid site token.
      *
-     * @return bool
      * @since 4.4.6
      */
     public function hasValidSiteToken(): bool
@@ -593,7 +565,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Sets whether the control panel was requested.
      *
-     * @param bool|null $isCpRequest
      * @since 3.5.0
      */
     public function setIsCpRequest(?bool $isCpRequest = null): void
@@ -611,6 +582,19 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     public function getIsSiteRequest(): bool
     {
         return !$this->_isCpRequest;
+    }
+
+    /**
+     * Returns whether the request comes from a first-party front end listed in the
+     * `security.statefulDomains` config setting.
+     *
+     * Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
+     *
+     * @since 5.13.0
+     */
+    public function getIsFromStatefulDomain(): bool
+    {
+        return request()->isFromStatefulDomain();
     }
 
     /**
@@ -633,7 +617,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Overrides whether this request should be treated as an action request.
      *
-     * @param bool $isActionRequest
      * @see checkIfActionRequest()
      * @since 3.7.8
      */
@@ -645,7 +628,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether this was a Login request.
      *
-     * @return bool
      * @since 3.2.0
      */
     public function getIsLoginRequest(): bool
@@ -668,7 +650,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the `x-craft-preview` param value, if passed.
      *
-     * @return string|null
      * @since 5.10.6
      * @deprecated in 6.0.0. [[getIsPreview()]] should be used to tell whether this is a preview request.
      */
@@ -693,7 +674,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      * {% set isPreviewRequest = craft.app.request.isPreview %}
      * ```
      *
-     * @return bool
      * @since 3.2.1
      */
     public function getIsPreview(): bool
@@ -726,8 +706,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
     /**
      * Sets whether this is a Live Preview request.
-     *
-     * @param bool $isLivePreview
      */
     public function setIsLivePreview(bool $isLivePreview): void
     {
@@ -737,7 +715,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the MIME type of the request, extracted from the request’s content type.
      *
-     * @return string|null
      * @since 3.5.0
      */
     public function getMimeType(): ?string
@@ -759,7 +736,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether the request’s MIME type is `application/graphql`.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getIsGraphql(): bool
@@ -770,7 +746,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether the request’s MIME type is `application/json`.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getIsJson(): bool
@@ -946,7 +921,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the named GET parameters, without the path parameter.
      *
-     * @return array
      * @since 5.0.0
      */
     public function getQueryParamsWithoutPath(): array
@@ -1198,7 +1172,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the `Bearer` token value from the `X-Craft-Authorization` or `Authorization` header, if present.
      *
-     * @return string|null
      * @since 5.1.0
      */
     public function getBearerToken(): ?string
@@ -1260,7 +1233,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      *
      * @param string $contentType The MIME type. Can include `*` as a wildcard character,
      * to check for a range of MIME types, e.g. `application/*+json`.
-     * @return bool
      */
     public function accepts(string $contentType): bool
     {
@@ -1303,7 +1275,7 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
         if (str_contains($contentType, '*')) {
             $parts = explode('*', $contentType);
-            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn (string $part) => preg_quote($part, '/'), $parts)));
+            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn (string $part): string => preg_quote($part, '/'), $parts)));
             foreach ($acceptableContentTypes as $mime) {
                 if (preg_match($pattern, $mime)) {
                     return true;
@@ -1316,8 +1288,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
     /**
      * Returns whether the request will accept a JSON response.
-     *
-     * @return bool
      */
     public function getAcceptsJson(): bool
     {
@@ -1327,7 +1297,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether the request primarily wants a JSON response.
      *
-     * @return bool
      * @since 5.9.11
      */
     public function getWantsJson(): bool
@@ -1338,7 +1307,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether the request will accept an image response.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getAcceptsImage(): bool
@@ -1349,7 +1317,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns whether the request primarily wants an image response.
      *
-     * @return bool
      * @since 5.9.11
      */
     public function getWantsImage(): bool
@@ -1360,7 +1327,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the normalized content type.
      *
-     * @return string|null
      * @since 3.3.8
      */
     public function getNormalizedContentType(): ?string
@@ -1391,7 +1357,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the segments of a given path.
      *
-     * @param string $path
      * @return string[]
      */
     private function _segments(string $path): array
@@ -1401,9 +1366,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
     /**
      * Normalizes a URI path by trimming leading/trailing slashes and removing double slashes.
-     *
-     * @param string $path
-     * @return string
      */
     private function _normalizePath(string $path): string
     {
@@ -1413,8 +1375,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     /**
      * Returns the site that most closely matches the requested URL.
      *
-     * @param int|null $siteScore
-     * @return Site
      * @throws BadRequestHttpException if a site token was sent, but the site doesn’t exist
      * @throws SiteNotFoundException if no sites exist
      */
@@ -1461,7 +1421,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     }
 
     /**
-     * @return Site|null
      * @throws BadRequestHttpException
      */
     private function _validateSiteToken(): ?Site
@@ -1490,9 +1449,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
     /**
      * Scores a site to determine how close of a match it is for the current request.
-     *
-     * @param Site $site
-     * @return int
      */
     private function _scoreSite(Site $site): int
     {
@@ -1512,9 +1468,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
     /**
      * Scores a URL to determine how close of a match it is for the current request.
-     *
-     * @param string $url
-     * @return int
      */
     private function _scoreUrl(string $url): int
     {
@@ -1574,8 +1527,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
     /**
      * Returns the query string path.
-     *
-     * @return string
      */
     private function _getQueryStringPath(): string
     {
@@ -1658,26 +1609,26 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
             $specialPaths = [
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGIN : $this->generalConfig->routing->getLoginPath(),
-                    function () {
+                    function (): array {
                         $this->_isLoginRequest = true;
                         return ['users', 'login'];
                     },
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_LOGOUT : $this->generalConfig->routing->getLogoutPath(),
-                    fn () => ['users', 'logout'],
+                    fn (): array => ['users', 'logout'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_SET_PASSWORD : $this->generalConfig->routing->getSetPasswordPath(),
-                    fn () => ['users', 'set-password'],
+                    fn (): array => ['users', 'set-password'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_VERIFY_EMAIL : $this->generalConfig->routing->getVerifyEmailPath(),
-                    fn () => ['users', 'verify-email'],
+                    fn (): array => ['users', 'verify-email'],
                 ],
                 [
                     $this->_isCpRequest ? self::CP_PATH_UPDATE : null,
-                    fn () => ['updater', 'index'],
+                    fn (): array => ['updater', 'index'],
                 ],
             ];
 
@@ -1692,10 +1643,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
         return false;
     }
 
-    /**
-     * @param array $things
-     * @return array
-     */
     private function _utf8AllTheThings(array $things): array
     {
         foreach ($things as $key => $value) {
@@ -1705,10 +1652,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
         return $things;
     }
 
-    /**
-     * @param mixed $value
-     * @return mixed
-     */
     private function _utf8Value(mixed $value): mixed
     {
         if (is_array($value)) {
@@ -1726,11 +1669,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      * Returns the named parameter value.
      *
      * The name may include dots, to specify the path to a nested param.
-     *
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
-     * @return mixed
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
     {
@@ -1742,11 +1680,6 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
         return Arr::get($params, $name, $defaultValue);
     }
 
-    /**
-     * @param string $ip
-     * @param int $filterOptions
-     * @return string|null
-     */
     private function _validateIp(string $ip, int $filterOptions): ?string
     {
         $ip = trim($ip);

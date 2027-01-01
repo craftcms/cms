@@ -12,6 +12,7 @@ use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Auth\PersonalAccessTokens\ScopeGroup;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\Commands\RouteCacheCommand;
 use CraftCms\Cms\Cp\Settings as CpSettings;
 use CraftCms\Cms\Mcp\Commands\ServeCommand;
 use CraftCms\Cms\Mcp\Enums\McpScope;
@@ -121,7 +122,7 @@ class McpServiceProvider extends ServiceProvider
 
         $this->app->booted(function () use ($mcpRoutes): void {
             // MCP routes are registered at runtime so cached routes cannot retain stale project config.
-            if (! $this->app->runningConsoleCommand('route:cache')) {
+            if (! RouteCacheCommand::isCachingRoutes()) {
                 $mcpRoutes->register();
             }
         });

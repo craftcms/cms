@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
@@ -62,7 +63,7 @@ test('nested element manager view modes use entry types defined by listeners', f
             ->and($event->value)->toBe([$existingEntry]);
         $event->entryTypes = array_values(array_filter(
             $event->entryTypes,
-            fn ($entryType) => $entryType->id === $allowedEntryType->id,
+            fn (EntryType $entryType) => $entryType->id === $allowedEntryType->id,
         ));
     });
 

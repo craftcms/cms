@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\types\input\File;
 use craft\gql\types\input\Matrix;
@@ -26,14 +27,13 @@ class InputTypeTest extends TestCase
 {
     public function testFileInput(): void
     {
-        self::assertInstanceOf(InputType::class, File::getType());
+        $this->assertInstanceOf(InputType::class, File::getType());
     }
 
     /**
      * Test allowed multiple options for field types.
-     *
-     * @dataProvider multipleOptionsDataProvider
      */
+    #[DataProvider('multipleOptionsDataProvider')]
     public function testMultipleOptions(Field $field, bool $isMulti): void
     {
         $type = $field->getContentGqlMutationArgumentType();
@@ -47,9 +47,9 @@ class InputTypeTest extends TestCase
         }
 
         if ($isMulti) {
-            self::assertInstanceOf(ListOfType::class, $type);
+            $this->assertInstanceOf(ListOfType::class, $type);
         } else {
-            self::assertNotInstanceOf(ListOfType::class, $type);
+            $this->assertNotInstanceOf(ListOfType::class, $type);
         }
     }
 
@@ -63,18 +63,17 @@ class InputTypeTest extends TestCase
         Matrix::getType($matrixField);
 
         $fieldTypeName = $matrixField->handle . '_MatrixInput';
-        self::assertNotFalse(GqlEntityRegistry::getEntity($fieldTypeName));
-        self::assertNotEmpty(GqlEntityRegistry::getEntity($fieldTypeName)->getFields());
+        $this->assertNotFalse(GqlEntityRegistry::getEntity($fieldTypeName));
+        $this->assertNotEmpty(GqlEntityRegistry::getEntity($fieldTypeName)->getFields());
     }
 
     /**
      * Test Matrix input type normalizing values
-     *
-     * @dataProvider matrixInputValueNormalizerDataProvider
      */
+    #[DataProvider('matrixInputValueNormalizerDataProvider')]
     public function testMatrixInputValueNormalization(array $input, array $normalized): void
     {
-        self::assertEquals($normalized, Matrix::normalizeValue($input));
+        $this->assertEquals($normalized, Matrix::normalizeValue($input));
     }
 
     public static function matrixInputValueNormalizerDataProvider(): array

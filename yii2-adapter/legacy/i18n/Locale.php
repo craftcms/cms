@@ -83,8 +83,6 @@ class Locale extends BaseObject
     private \CraftCms\Cms\Translation\Locale $newLocale;
 
     /**
-     * Constructor.
-     *
      * @param string $id The locale ID.
      * @param array $config Name-value pairs that will be used to initialize the object properties.
      *
@@ -119,12 +117,12 @@ class Locale extends BaseObject
 
     public function __call($name, $params)
     {
-        return $this->newLocale->$name(...$params);
+        return $this->newLocale->{$name}(...$params);
     }
 
     public function __get($name)
     {
-        return $this->newLocale->$name;
+        return $this->newLocale->{$name};
     }
 
     public function __toString(): string

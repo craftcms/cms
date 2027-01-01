@@ -33,11 +33,11 @@ it('restores maintenance exceptions without enumerating routes and preserves hos
 });
 
 it('rebuilds maintenance exception paths when a trigger changes', function (string $setting, string $suffix) {
-    $original = Cms::config()->$setting;
+    $original = Cms::config()->{$setting};
     $middleware = app(PreventRequestsDuringMaintenance::class);
     $paths = $middleware->getExcludedPaths();
 
-    Cms::config()->$setting('custom-trigger');
+    Cms::config()->{$setting}('custom-trigger');
     PreventRequestsDuringMaintenance::flushState();
     $this->restoreCachedMaintenanceRouteExceptions();
 
@@ -45,7 +45,7 @@ it('rebuilds maintenance exception paths when a trigger changes', function (stri
         ->toContain("custom-trigger/$suffix")
         ->not->toContain(trim((string) $original, '/')."/$suffix");
 
-    Cms::config()->$setting($original);
+    Cms::config()->{$setting}($original);
     PreventRequestsDuringMaintenance::flushState();
     $this->restoreCachedMaintenanceRouteExceptions();
 

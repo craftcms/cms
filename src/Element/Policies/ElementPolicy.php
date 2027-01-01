@@ -13,6 +13,7 @@ use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Gate;
 use ReflectionMethod;
 use RuntimeException;
@@ -20,6 +21,7 @@ use RuntimeException;
 /**
  * @since 6.0.0
  */
+#[Scoped]
 class ElementPolicy
 {
     private const array ABILITIES = [
@@ -56,9 +58,9 @@ class ElementPolicy
             return null;
         }
 
-        // Site authorization (for view and save)
+        // Site authorization (for view, save, and duplicating, which creates content in the element's site)
         if ($this->shouldCheckSiteAuthorization($element)
-            && in_array($ability, ['view', 'save'], true)
+            && in_array($ability, ['view', 'save', 'duplicate', 'duplicateAsDraft'], true)
             && $this->checkSiteAuthorization($user, $element) === false
         ) {
             return false;

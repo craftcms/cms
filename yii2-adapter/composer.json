@@ -47,10 +47,10 @@
   },
   "require-dev": {
     "codeception/codeception": "^5.2.0",
-    "codeception/lib-innerbrowser": "4.0.6",
+    "codeception/lib-innerbrowser": "^4.2",
     "codeception/module-asserts": "^3.0.0",
     "codeception/module-datafactory": "^3.0.0",
-    "codeception/module-phpbrowser": "^3.0.0",
+    "codeception/module-phpbrowser": "^4.0",
     "codeception/module-rest": "^3.3.2",
     "codeception/module-yii2": "^1.1.9",
     "craftcms/ecs": "dev-main",

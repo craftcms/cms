@@ -24,7 +24,7 @@ class LegacyGqlEvents
 {
     public static function register(): void
     {
-        Event::listen(GqlTypeFieldsResolving::class, function(GqlTypeFieldsResolving $event) {
+        Event::listen(GqlTypeFieldsResolving::class, function(GqlTypeFieldsResolving $event): void {
             if (!YiiEvent::hasHandlers(LegacyTypeManager::class, LegacyTypeManager::EVENT_DEFINE_GQL_TYPE_FIELDS)) {
                 return;
             }
@@ -37,7 +37,7 @@ class LegacyGqlEvents
             $event->fields = $yiiEvent->fields;
         });
 
-        Event::listen(GqlEagerLoadableFieldsResolving::class, function(GqlEagerLoadableFieldsResolving $event) {
+        Event::listen(GqlEagerLoadableFieldsResolving::class, function(GqlEagerLoadableFieldsResolving $event): void {
             if (!YiiEvent::hasHandlers(LegacyElementQueryConditionBuilder::class, LegacyElementQueryConditionBuilder::EVENT_REGISTER_GQL_EAGERLOADABLE_FIELDS)) {
                 return;
             }
@@ -49,7 +49,7 @@ class LegacyGqlEvents
             $event->fieldList = $yiiEvent->fieldList;
         });
 
-        Event::listen(GqlArgumentsResolving::class, function(GqlArgumentsResolving $event) {
+        Event::listen(GqlArgumentsResolving::class, function(GqlArgumentsResolving $event): void {
             if (!YiiEvent::hasHandlers(LegacyElementArguments::class, LegacyElementArguments::EVENT_DEFINE_ARGUMENTS)) {
                 return;
             }
@@ -61,7 +61,7 @@ class LegacyGqlEvents
             $event->arguments = $yiiEvent->arguments;
         });
 
-        Event::listen(ElementPopulating::class, function(ElementPopulating $event) {
+        Event::listen(ElementPopulating::class, function(ElementPopulating $event): void {
             $legacyResolverClass = str_replace('CraftCms\\Cms\\Gql\\', 'craft\\gql\\', $event->resolverClass);
             if (!YiiEvent::hasHandlers($legacyResolverClass, LegacyElementMutationResolver::EVENT_BEFORE_POPULATE_ELEMENT)) {
                 return;
@@ -76,7 +76,7 @@ class LegacyGqlEvents
             $event->element = $yiiEvent->element;
         });
 
-        Event::listen(ElementPopulated::class, function(ElementPopulated $event) {
+        Event::listen(ElementPopulated::class, function(ElementPopulated $event): void {
             $legacyResolverClass = str_replace('CraftCms\\Cms\\Gql\\', 'craft\\gql\\', $event->resolverClass);
             if (!YiiEvent::hasHandlers($legacyResolverClass, LegacyElementMutationResolver::EVENT_AFTER_POPULATE_ELEMENT)) {
                 return;

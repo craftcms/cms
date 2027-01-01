@@ -40,7 +40,7 @@ readonly class GraphiqlController extends GqlController
                 abort(400, 'Invalid schema UID.');
             }
 
-            abort_if(is_null($selectedSchema), 400, 'Invalid schema UID.');
+            abort_if($selectedSchema === null, 400, 'Invalid schema UID.');
 
             SessionAuth::authorize("graphql-schema:$schemaUid");
         } else {
@@ -61,7 +61,6 @@ readonly class GraphiqlController extends GqlController
 
         return new CpScreenResponse()
             ->title(t('Explore the GraphQL API'))
-            ->selectedSubnavItem('explore')
             ->crumbs([
                 new ActionItem()->label('GraphQL')->href(Url::cpUrl('graphql/explore')),
                 new ActionItem()->label('GraphiQL'),

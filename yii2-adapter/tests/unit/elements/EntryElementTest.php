@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use craft\base\Element;
 use craft\base\Event;
 use craft\events\DefineUrlEvent;
@@ -24,19 +25,9 @@ use UnitTester;
  */
 class EntryElementTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider getUrlDataProvider
-     *
-     * @param string|callable|null $expected
-     * @param string|null $uri
-     * @param callable|null $beforeEvent
-     * @param callable|null $afterEvent
-     */
+    #[DataProvider('getUrlDataProvider')]
     public function testGetUrl(string|callable|null $expected, ?string $uri, ?callable $beforeEvent, ?callable $afterEvent): void
     {
         $entry = new Entry();
@@ -54,7 +45,7 @@ class EntryElementTest extends TestCase
             $expected = $expected($entry->siteId);
         }
 
-        self::assertSame($expected, $entry->getUrl());
+        $this->assertSame($expected, $entry->getUrl());
     }
 
     public static function getUrlDataProvider(): array
@@ -67,25 +58,25 @@ class EntryElementTest extends TestCase
                 null,
             ],
             [
-                fn (int $siteId) => Url::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId): string => Url::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 null,
                 null,
             ],
             [
-                fn (int $siteId) => Url::siteUrl('foo/bar', siteId: $siteId),
+                fn (int $siteId): string => Url::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
-                function (DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
-                function (DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
             [
                 null,
                 'foo/bar',
-                function (DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -95,7 +86,7 @@ class EntryElementTest extends TestCase
                 null,
                 'foo/bar',
                 null,
-                function (DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                     $event->handled = true;
                 },
@@ -103,18 +94,18 @@ class EntryElementTest extends TestCase
             [
                 '#',
                 'foo/bar',
-                function (DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = '#';
                 },
-                function (DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = null;
                 },
             ],
             [
-                fn (int $siteId) => Url::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
+                fn (int $siteId): string => Url::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
-                function (DefineUrlEvent $event) {
+                function (DefineUrlEvent $event): void {
                     $event->url = Url::urlWithParams($event->url, ['baz' => 'qux']);
                 },
             ],

@@ -7,7 +7,7 @@ test('sizes', function (string $property, mixed $parameter, int $expectedCount) 
         Asset::factory()->create([$property => $value]);
     }
 
-    expect(assetQuery()->$property($parameter)->count())->toBe($expectedCount);
+    expect(assetQuery()->{$property}($parameter)->count())->toBe($expectedCount);
 })->with([
     'width',
     'height',

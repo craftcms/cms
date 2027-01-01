@@ -16,8 +16,6 @@ use yii\validators\Validator;
 use function CraftCms\Cms\t;
 
 /**
- * Class AssetLocationValidator.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\Asset\Validation\AssetLocationRule} instead.
@@ -102,7 +100,7 @@ class AssetLocationValidator extends Validator
         );
 
         $validator = \Illuminate\Support\Facades\Validator::make([
-            $attribute => $model->$attribute,
+            $attribute => $model->{$attribute},
         ], [
             $attribute => $rule,
         ]);

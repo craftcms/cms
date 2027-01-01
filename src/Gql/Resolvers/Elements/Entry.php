@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Resolvers\Elements;
 
-use BadMethodCallException;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -14,6 +13,7 @@ use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
+use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -21,6 +21,27 @@ use Illuminate\Database\Query\Builder;
  */
 class Entry extends ElementResolver
 {
+    /**
+     * @internal
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<array-key, mixed>
+     */
+    public static function resolveHistory(EntryElement $entry, array $arguments, mixed $context, ResolveInfo $info): array
+    {
+        if (empty($arguments['site']) && empty($arguments['siteId'])) {
+            $arguments['siteId'] = $entry->siteId;
+        }
+        $arguments[$info->fieldName === 'drafts' ? 'draftOf' : 'revisionOf'] = $entry->id;
+
+        $query = self::prepareElementQuery(null, $arguments, $context, $info);
+        if ($entry->fieldId && $query instanceof EntryQuery) {
+            $query->editable(null);
+        }
+
+        return $query->all();
+    }
+
     /** @param array<string, mixed> $arguments */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
@@ -34,15 +55,10 @@ class Entry extends ElementResolver
             }
 
             $query->where(function (Builder $query) use ($pairs): void {
-                if (isset($pairs['sections'])) {
-                    $sectionIds = collect($pairs['sections'])
-                        ->map(fn (string $uid) => Sections::getSectionByUid($uid)?->id)
-                        ->filter()
-                        ->all();
+                $sectionIds = self::sectionIds($pairs);
 
-                    if (! empty($sectionIds)) {
-                        $query->orWhereIn('entries.sectionId', $sectionIds);
-                    }
+                if ($sectionIds !== []) {
+                    $query->orWhereIn('entries.sectionId', $sectionIds);
                 }
 
                 if (isset($pairs['nestedentryfields'])) {
@@ -71,7 +87,7 @@ class Entry extends ElementResolver
             });
             // If not, get the prepared element query
         } else {
-            $query = $source->$fieldName;
+            $query = $source->{$fieldName};
         }
 
         // If it's preloaded, it's preloaded.
@@ -79,22 +95,87 @@ class Entry extends ElementResolver
             return $query;
         }
 
-        foreach ($arguments as $key => $value) {
-            try {
-                $query->$key($value);
-            } catch (BadMethodCallException $e) {
-                if ($value !== null) {
-                    throw $e;
-                }
+        // A field’s nested entries are left alone (except at the root level), as their visibility is determined by
+        // their owners. `fieldId` is an argument too, so this is checked before the arguments are applied.
+        $nested = $source !== null && $query instanceof EntryQuery && $query->fieldId;
+
+        // Other fields’ entries are limited to the schema’s sections, like they are when they’re eager-loaded,
+        // and to nested entries within entries in those sections, which their owners’ fields return anyway
+        // (such as the entries within a CKEditor field’s content)
+        if ($source !== null && ! $nested && $query instanceof EntryQuery) {
+            $sectionIds = self::sectionIds(GqlHelper::extractAllowedEntitiesFromSchema('read'));
+
+            if ($sectionIds === []) {
+                return ElementCollection::empty();
             }
+
+            $query->where(fn (Builder $query) => $query
+                ->whereIn('entries.sectionId', $sectionIds)
+                ->orWhere(fn (Builder $query) => $query
+                    ->whereNotNull('entries.fieldId')
+                    ->whereExists(ElementHelper::publicOwnerQuery(
+                        'elements.id',
+                        GqlHelper::canQueryDrafts(),
+                        GqlHelper::canQueryRevisions(),
+                        GqlHelper::canQueryInactiveElements(),
+                        sectionIds: $sectionIds,
+                    ))));
         }
 
-        // Limit authenticated queries to entries the user can view. Nested entries (except at the root level) are
-        // left alone, as their visibility is determined by their owners.
-        if (GqlHelper::getSchemaUser() && $query instanceof EntryQuery && ($source === null || ! $query->fieldId)) {
-            $query->editable();
+        static::applyArguments($query, $arguments);
+
+        // Limit authenticated queries to entries the user can view, and nested entries to those within them
+        if (GqlHelper::getSchemaUser() && $query instanceof EntryQuery && ! $nested) {
+            $sectionIds = self::sectionIds(GqlHelper::extractAllowedEntitiesFromSchema('read'));
+
+            if ($sectionIds === []) {
+                return ElementCollection::empty();
+            }
+
+            $viewableIds = EntryElement::find()
+                ->sectionId($sectionIds)
+                ->editable()
+                ->site('*')
+                // Any status, including archived, which `status(null)` leaves out
+                ->status([EntryElement::STATUS_ENABLED, EntryElement::STATUS_DISABLED, EntryElement::STATUS_ARCHIVED])
+                ->drafts(null)
+                ->provisionalDrafts(null)
+                ->revisions(null)
+                ->trashed(null)
+                ->toBase()
+                ->cloneWithout(['columns', 'orders', 'limit', 'offset'])
+                ->cloneWithoutBindings(['select', 'order'])
+                ->select('elements.id');
+
+            $query->where(fn (Builder $query) => $query
+                ->whereIn('elements.id', $viewableIds)
+                ->orWhere(fn (Builder $query) => $query
+                    ->whereNotNull('entries.fieldId')
+                    ->whereExists(ElementHelper::publicOwnerQuery(
+                        'elements.id',
+                        GqlHelper::canQueryDrafts(),
+                        GqlHelper::canQueryRevisions(),
+                        GqlHelper::canQueryInactiveElements(),
+                        sectionIds: $sectionIds,
+                        ownerIds: $viewableIds,
+                    ))));
         }
 
         return $query;
+    }
+
+    /**
+     * Returns the IDs of the sections the schema allows.
+     *
+     * @param  array<string, list<string>>  $pairs  The entities the schema allows, indexed by type
+     * @return list<int>
+     */
+    private static function sectionIds(array $pairs): array
+    {
+        return collect($pairs['sections'] ?? [])
+            ->map(fn (string $uid) => Sections::getSectionByUid($uid)?->id)
+            ->filter()
+            ->values()
+            ->all();
     }
 }

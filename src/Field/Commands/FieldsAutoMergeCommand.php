@@ -152,13 +152,13 @@ class FieldsAutoMergeCommand extends Command
             ProjectConfig::flush();
         }
 
-        if (! empty($migrationPaths)) {
+        if ($migrationPaths !== []) {
             $this->components->success(sprintf(<<<'EOD'
             Fields merged. Commit the new content migrations and your project config changes,
             and run `%s` on other environments for the changes to take effect.
             EOD, app(TerminalCommands::class)->craft('up')));
 
-            if (! empty($relationFieldHandles)) {
+            if ($relationFieldHandles !== []) {
                 $this->components->warn(sprintf(<<<'MD'
                 Be sure to run this command on other environments **before** deploying these changes:
                 

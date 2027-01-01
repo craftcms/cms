@@ -44,7 +44,7 @@ class Security
      */
     public function isSensitive(string $key): bool
     {
-        if (empty($this->sensitiveKeywords)) {
+        if ($this->sensitiveKeywords === []) {
             return true;
         }
 
@@ -132,6 +132,6 @@ class Security
             ];
         }
 
-        return array_any($sensitiveDirs, fn ($dir): bool => $path === $dir || str_starts_with("$path/", "$dir/"));
+        return array_any($sensitiveDirs, fn (string $dir): bool => $path === $dir || str_starts_with("$path/", "$dir/"));
     }
 }

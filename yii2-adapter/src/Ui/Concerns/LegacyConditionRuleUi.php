@@ -53,7 +53,7 @@ trait LegacyConditionRuleUi
                         'id' => 'operator',
                         'name' => 'operator',
                         'value' => $this->operator,
-                        'options' => array_map(fn($operator) => ['value' => $operator, 'label' => $this->operatorLabel($operator)], $operators),
+                        'options' => array_map(fn($operator): array => ['value' => $operator, 'label' => $this->operatorLabel($operator)], $operators),
                     ])
                 )
                 : Html::hiddenInput('operator', reset($operators))

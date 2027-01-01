@@ -126,7 +126,7 @@ trait Eagerloadable
 
         // If there were any matching fields, get the maps of each one that's included in at least one of the
         // source elements' field layouts
-        if (! empty($fields)) {
+        if ($fields !== []) {
             $results = [];
             $fieldIds = [];
 
@@ -147,7 +147,7 @@ trait Eagerloadable
                     }),
                 );
 
-                if (empty($fieldSourceElements)) {
+                if ($fieldSourceElements === []) {
                     continue;
                 }
 
@@ -215,7 +215,7 @@ trait Eagerloadable
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $children);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -278,7 +278,7 @@ trait Eagerloadable
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $parents);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -358,7 +358,7 @@ trait Eagerloadable
             }
         }
 
-        if (! empty($fetchDataForIds)) {
+        if ($fetchDataForIds !== []) {
             $fetched = DB::table(Table::STRUCTUREELEMENTS)
                 ->whereIn('elementId', $fetchDataForIds)
                 ->select(['structureId', 'elementId', 'lft', 'rgt'])
@@ -391,7 +391,7 @@ trait Eagerloadable
 
         // Map the source elements to themselves
         $map = [];
-        if (! empty($otherSiteIds)) {
+        if ($otherSiteIds !== []) {
             foreach ($sourceElements as $element) {
                 $map[] = [
                     'source' => $element->id,

@@ -84,7 +84,7 @@ class ScaleSeeder extends Seeder
         $this->step('editor', fn () => $this->editor());
         $this->step('volumes and assets', fn () => $this->assets());
         $this->step('routes, transforms and GraphQL', fn () => $this->settings());
-        $this->step('large channel', fn () => $this->entries('news', $this->count(3000)));
+        $this->step('large channel', fn (): array => $this->entries('news', $this->count(3000)));
         $this->step('deep structure', fn () => $this->structure('docs', $this->count(600)));
         $this->step('small sections', fn () => $this->smallSections());
     }
@@ -166,7 +166,7 @@ class ScaleSeeder extends Seeder
                         'name' => 'Content',
                         'elements' => [
                             ['uid' => Str::uuid()->toString(), 'type' => EntryTitleField::class, 'required' => true],
-                            ...array_map(fn (FieldInterface $field) => [
+                            ...array_map(fn (FieldInterface $field): array => [
                                 'uid' => Str::uuid()->toString(),
                                 'type' => CustomField::class,
                                 'fieldUid' => $field->uid,
@@ -176,7 +176,7 @@ class ScaleSeeder extends Seeder
                     [
                         'uid' => Str::uuid()->toString(),
                         'name' => 'More',
-                        'elements' => array_map(fn (FieldInterface $field) => [
+                        'elements' => array_map(fn (FieldInterface $field): array => [
                             'uid' => Str::uuid()->toString(),
                             'type' => CustomField::class,
                             'fieldUid' => $field->uid,
@@ -214,7 +214,7 @@ class ScaleSeeder extends Seeder
                 'name' => $name,
                 'handle' => $handle,
                 'type' => $type,
-                'siteSettings' => $sites->mapWithKeys(fn (Site $site) => [$site->id => new SectionSiteSettings([
+                'siteSettings' => $sites->mapWithKeys(fn (Site $site): array => [$site->id => new SectionSiteSettings([
                     'siteId' => $site->id,
                     'hasUrls' => true,
                     'uriFormat' => $type === SectionType::Single ? $handle : "$handle/{slug}",
@@ -411,7 +411,7 @@ class ScaleSeeder extends Seeder
                 Number::class => $i % 1000,
                 Lightswitch::class => $i % 2 === 0,
                 Dropdown::class => $i % 3 === 0 ? 'green' : 'red',
-                Entries::class => $related ? array_slice($related, -min(3, count($related))) : [],
+                Entries::class => $related !== [] ? array_slice($related, -min(3, count($related))) : [],
                 default => null,
             };
 

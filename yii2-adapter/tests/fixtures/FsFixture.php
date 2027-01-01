@@ -15,12 +15,11 @@ use craft\services\ProjectConfig as LegacyProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
+use Override;
 use yii\base\ErrorException;
 use yii\test\ArrayFixture;
 
 /**
- * Class FsFixture.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 4.0.0
@@ -29,6 +28,7 @@ class FsFixture extends ArrayFixture
 {
     public const BASE_URL = 'https://cdn.test.craftcms.test/';
 
+    #[Override]
     public $dataFile = __DIR__ . '/data/fs.php';
 
     private ?array $_originalConfig = null;

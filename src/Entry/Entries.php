@@ -14,6 +14,7 @@ use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Jobs\UpdateElementSlugsAndUris;
 use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Events\EntryMovedToSection;
 use CraftCms\Cms\Entry\Events\EntryMovingToSection;
@@ -104,7 +105,7 @@ class Entries
             }
         }
 
-        if (empty($missingEntries)) {
+        if ($missingEntries === []) {
             return $entries;
         }
 
@@ -121,7 +122,7 @@ class Entries
             }
         }
 
-        if (! empty($fetchSectionIds)) {
+        if ($fetchSectionIds !== []) {
             $fetchedEntries = Entry::find()
                 ->sectionId($fetchSectionIds)
                 ->siteId($siteId)
@@ -172,7 +173,7 @@ class Entries
             throw new Exception('Attempting to move a nested element.');
         }
 
-        $sectionEntryTypeIds = array_map(fn ($entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes());
 
         if (! in_array($entry->typeId, $sectionEntryTypeIds, true)) {
             throw new Exception('Entry type is not supported by the target section.');
@@ -263,7 +264,7 @@ class Entries
                                     ->status(null)
                                     ->ids();
 
-                                if (! empty($childIds)) {
+                                if ($childIds !== []) {
                                     $childIdsBySite[$siteId] = $childIds;
                                 }
                             }

@@ -63,14 +63,8 @@ interface BaseFsInterface
      */
     public function fileExists(string $path): bool;
 
-    /**
-     * Deletes a file.
-     */
     public function deleteFile(string $path): void;
 
-    /**
-     * Renames a file.
-     */
     public function renameFile(string $path, string $newPath, array $config = []): void;
 
     /**
@@ -90,18 +84,9 @@ interface BaseFsInterface
      */
     public function directoryExists(string $path): bool;
 
-    /**
-     * Creates a directory.
-     */
     public function createDirectory(string $path, array $config = []): void;
 
-    /**
-     * Deletes a directory.
-     */
     public function deleteDirectory(string $path): void;
 
-    /**
-     * Renames a directory.
-     */
     public function renameDirectory(string $path, string $newName): void;
 }

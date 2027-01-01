@@ -19,11 +19,11 @@ use CraftCms\Cms\User\UserPermissions;
 use CraftCms\Cms\Utility\Utilities;
 use Illuminate\Support\Collection;
 
-beforeEach(function() {
-    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function($mock) {
+beforeEach(function(): void {
+    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function($mock): void {
         $mock->shouldReceive('getAllPlugins')->andReturn([])->byDefault();
     }));
-    app()->instance(Utilities::class, Mockery::mock(Utilities::class, function($mock) {
+    app()->instance(Utilities::class, Mockery::mock(Utilities::class, function($mock): void {
         $mock->shouldReceive('getAllUtilityTypes')->andReturn(Collection::make())->byDefault();
     }));
     UserGroups::shouldReceive('getAllGroups')->andReturn(Collection::make())->byDefault();
@@ -32,17 +32,17 @@ beforeEach(function() {
     Volumes::shouldReceive('getAllVolumes')->andReturn(Collection::make())->byDefault();
 });
 
-afterEach(function() {
+afterEach(function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
 });
 
-it('accepts duplicate legacy headings and associative group keys', function() {
+it('accepts duplicate legacy headings and associative group keys', function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
     $service = app(UserPermissions::class);
     YiiEvent::on(
         LegacyUserPermissions::class,
         LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS,
-        function(RegisterUserPermissionsEvent $event) {
+        function(RegisterUserPermissionsEvent $event): void {
             $event->permissions[] = [
                 'heading' => 'Shared heading',
                 'permissions' => [],
@@ -67,14 +67,14 @@ it('accepts duplicate legacy headings and associative group keys', function() {
         ->and($groups->firstWhere('heading', 'Wheelform')->handle)->toBe('yii2-adapter:legacy:wheelform');
 });
 
-it('preserves stable permission group handles when legacy handlers change headings', function() {
+it('preserves stable permission group handles when legacy handlers change headings', function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
     $service = app(UserPermissions::class);
-    $service->registerPermissionGroup('plugin:example', fn() => new PermissionGroup('plugin:example', 'Original heading'));
+    $service->registerPermissionGroup('plugin:example', fn(): PermissionGroup => new PermissionGroup('plugin:example', 'Original heading'));
     YiiEvent::on(
         LegacyUserPermissions::class,
         LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS,
-        function(RegisterUserPermissionsEvent $event) {
+        function(RegisterUserPermissionsEvent $event): void {
             foreach ($event->permissions as &$group) {
                 if (($group['handle'] ?? null) === 'plugin:example') {
                     $group['heading'] = 'Translated heading';
@@ -90,12 +90,12 @@ it('preserves stable permission group handles when legacy handlers change headin
     expect($groups->firstWhere('handle', 'plugin:example')->heading)->toBe('Translated heading');
 });
 
-it('finalizes the legacy permission transformer idempotently', function() {
+it('finalizes the legacy permission transformer idempotently', function(): void {
     $calls = 0;
     YiiEvent::on(
         LegacyUserPermissions::class,
         LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS,
-        function() use (&$calls) {
+        function() use (&$calls): void {
             $calls++;
         },
     );
@@ -107,34 +107,34 @@ it('finalizes the legacy permission transformer idempotently', function() {
     expect($calls)->toBe(1);
 });
 
-it('rebuilds legacy permissions from current resources and locale', function() {
+it('rebuilds legacy permissions from current resources and locale', function(): void {
     YiiEvent::off(LegacyUserPermissions::class, LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS);
     $resource = 'old';
     $originalLocale = app()->getLocale();
 
-    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function($mock) {
+    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function($mock): void {
         $mock->shouldReceive('getAllPlugins')->andReturn([]);
     }));
-    app()->instance(Utilities::class, Mockery::mock(Utilities::class, function($mock) {
+    app()->instance(Utilities::class, Mockery::mock(Utilities::class, function($mock): void {
         $mock->shouldReceive('getAllUtilityTypes')->andReturn(Collection::make());
     }));
     UserGroups::shouldReceive('getAllGroups')->andReturn(Collection::make());
     Sites::shouldReceive('isMultiSite')->andReturnTrue();
-    Sites::shouldReceive('getAllSites')->with(true)->andReturnUsing(function() use (&$resource) {
+    Sites::shouldReceive('getAllSites')->with(true)->andReturnUsing(function() use (&$resource): Collection {
         $site = new Site();
         $site->name = ucfirst($resource);
         $site->uid = "$resource-site";
 
         return collect([$site]);
     });
-    Sections::shouldReceive('getAllSections')->andReturnUsing(function() use (&$resource) {
+    Sections::shouldReceive('getAllSections')->andReturnUsing(function() use (&$resource): Collection {
         return collect([new Section([
             'name' => ucfirst($resource),
             'type' => SectionType::Channel,
             'uid' => "$resource-section",
         ])]);
     });
-    Volumes::shouldReceive('getAllVolumes')->andReturnUsing(function() use (&$resource) {
+    Volumes::shouldReceive('getAllVolumes')->andReturnUsing(function() use (&$resource): Collection {
         return collect([new Volume([
             'name' => ucfirst($resource),
             'uid' => "$resource-volume",
@@ -145,7 +145,7 @@ it('rebuilds legacy permissions from current resources and locale', function() {
     YiiEvent::on(
         LegacyUserPermissions::class,
         LegacyUserPermissions::EVENT_REGISTER_PERMISSIONS,
-        function() use (&$eventLocales) {
+        function() use (&$eventLocales): void {
             $eventLocales[] = app()->getLocale();
         },
     );
@@ -156,14 +156,14 @@ it('rebuilds legacy permissions from current resources and locale', function() {
         $service = app(UserPermissions::class);
         $first = $service->getAllPermissions();
 
-        expect($first->flatMap(fn(PermissionGroup $group) => $group->keys))
+        expect($first->flatMap(fn(PermissionGroup $group): array => $group->keys))
             ->toContain('editSite:old-site', 'viewEntries:old-section', 'viewAssets:old-volume');
 
         $resource = 'reset';
         $service->reset();
         $afterReset = $service->getAllPermissions();
 
-        expect($afterReset->flatMap(fn(PermissionGroup $group) => $group->keys))
+        expect($afterReset->flatMap(fn(PermissionGroup $group): array => $group->keys))
             ->toContain('editSite:reset-site', 'viewEntries:reset-section', 'viewAssets:reset-volume')
             ->not()->toContain('editSite:old-site', 'viewEntries:old-section', 'viewAssets:old-volume');
 
@@ -172,7 +172,7 @@ it('rebuilds legacy permissions from current resources and locale', function() {
         app()->forgetScopedInstances();
         $nextScope = app(UserPermissions::class)->getAllPermissions();
 
-        expect($nextScope->flatMap(fn(PermissionGroup $group) => $group->keys))
+        expect($nextScope->flatMap(fn(PermissionGroup $group): array => $group->keys))
             ->toContain('editSite:scope-site', 'viewEntries:scope-section', 'viewAssets:scope-volume')
             ->not()->toContain('editSite:reset-site', 'viewEntries:reset-section', 'viewAssets:reset-volume')
             ->and(collect($eventLocales)->last())->toBe('fr');

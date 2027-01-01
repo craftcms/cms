@@ -15,16 +15,19 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Override;
 
 class AddCategoriesSupportCommand extends Command
 {
     use ConfirmableTrait;
     use CraftCommand;
 
+    #[Override]
     protected $signature = 'craft:add-categories-support
         {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
+    #[Override]
     protected $description = 'Adds support for categories';
 
     public function handle(Migrator $migrator): int
@@ -46,8 +49,8 @@ class AddCategoriesSupportCommand extends Command
 
         $this->components->task(
             "Creating <fg=cyan>$categoriesTable</> table",
-            function() use ($categoriesTable) {
-                Schema::create($categoriesTable, function(Blueprint $table) {
+            function() use ($categoriesTable): void {
+                Schema::create($categoriesTable, function(Blueprint $table): void {
                     $table->integer('id');
                     $table->integer('groupId');
                     $table->integer('parentId')->nullable();
@@ -61,8 +64,8 @@ class AddCategoriesSupportCommand extends Command
 
         $this->components->task(
             "Creating <fg=cyan>$categoryGroupsTable</> table",
-            function() use ($categoryGroupsTable) {
-                Schema::create($categoryGroupsTable, function(Blueprint $table) {
+            function() use ($categoryGroupsTable): void {
+                Schema::create($categoryGroupsTable, function(Blueprint $table): void {
                     $table->integer('id', true);
                     $table->integer('structureId');
                     $table->integer('fieldLayoutId')->nullable();
@@ -84,8 +87,8 @@ class AddCategoriesSupportCommand extends Command
 
         $this->components->task(
             "Creating <fg=cyan>$categoryGroupsSitesTable</> table",
-            function() use ($categoryGroupsSitesTable) {
-                Schema::create($categoryGroupsSitesTable, function(Blueprint $table) {
+            function() use ($categoryGroupsSitesTable): void {
+                Schema::create($categoryGroupsSitesTable, function(Blueprint $table): void {
                     $table->integer('id', true);
                     $table->integer('groupId');
                     $table->integer('siteId');
@@ -103,17 +106,17 @@ class AddCategoriesSupportCommand extends Command
 
         $this->components->task(
             'Creating foreign keys',
-            function() use ($categoriesTable, $categoryGroupsTable, $categoryGroupsSitesTable) {
-                Schema::table($categoriesTable, function(Blueprint $table) use ($categoriesTable, $categoryGroupsTable) {
+            function() use ($categoriesTable, $categoryGroupsTable, $categoryGroupsSitesTable): void {
+                Schema::table($categoriesTable, function(Blueprint $table) use ($categoriesTable, $categoryGroupsTable): void {
                     $table->foreign('groupId')->references('id')->on($categoryGroupsTable)->cascadeOnDelete();
                     $table->foreign('id')->references('id')->on(Table::ELEMENTS)->cascadeOnDelete();
                     $table->foreign('parentId')->references('id')->on($categoriesTable)->nullOnDelete();
                 });
-                Schema::table($categoryGroupsTable, function(Blueprint $table) {
+                Schema::table($categoryGroupsTable, function(Blueprint $table): void {
                     $table->foreign('fieldLayoutId')->references('id')->on(Table::FIELDLAYOUTS)->nullOnDelete();
                     $table->foreign('structureId')->references('id')->on(Table::STRUCTURES)->cascadeOnDelete();
                 });
-                Schema::table($categoryGroupsSitesTable, function(Blueprint $table) use ($categoryGroupsTable) {
+                Schema::table($categoryGroupsSitesTable, function(Blueprint $table) use ($categoryGroupsTable): void {
                     $table->foreign('groupId')->references('id')->on($categoryGroupsTable)->cascadeOnDelete();
                     $table->foreign('siteId')->references('id')->on(Table::SITES)->cascadeOnDelete()->cascadeOnUpdate();
                 });
@@ -127,6 +130,6 @@ class AddCategoriesSupportCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn() => !Cms::config()->allowAdminChanges;
+        return fn(): bool => !Cms::config()->allowAdminChanges;
     }
 }

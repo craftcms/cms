@@ -292,7 +292,7 @@ $.extend(Craft, {
       url += document.location.hash;
     }
 
-    history.replaceState({}, '', url);
+    history.replaceState(history.state, '', url);
 
     // If there's a site crumb menu, update each of its URLs
     const siteLinks = document.querySelectorAll('#site-crumb-menu a[href]');
@@ -2026,6 +2026,47 @@ if (typeof BroadcastChannel !== 'undefined') {
 // -------------------------------------------
 
 $.extend($.fn, {
+  /**
+   * Overrides jQuery’s `serializeArray()`, which `serialize()` calls, so it
+   * includes form-associated custom elements’ values.
+   *
+   * Backported from jQuery 4.1: https://github.com/jquery/jquery/commit/20ef757
+   * See https://github.com/craftcms/cms/issues/13124
+   */
+  serializeArray: function () {
+    return this.map(function () {
+      const elements = $.prop(this, 'elements');
+      if (elements) {
+        return $.makeArray(elements);
+      }
+
+      // Only check the node name for individual elements, so a form’s
+      // custom elements get included
+      return /^(?:input|select|textarea|keygen)/i.test(this.nodeName)
+        ? this
+        : [];
+    })
+      .filter(function () {
+        return (
+          this.name &&
+          !$(this).is(':disabled') &&
+          !/^(?:submit|button|image|reset|file)$/i.test(this.type) &&
+          (this.checked || !/^(?:checkbox|radio)$/i.test(this.type))
+        );
+      })
+      .map(function (_i, elem) {
+        const val = $(this).val();
+        if (val == null) {
+          return null;
+        }
+        return (Array.isArray(val) ? val : [val]).map((v) => ({
+          name: elem.name,
+          value: String(v).replace(/\r?\n/g, '\r\n'),
+        }));
+      })
+      .get();
+  },
+
   animateLeft: function (pos, duration, easing, complete) {
     if (Craft.orientation === 'ltr') {
       return this.velocity({left: pos}, duration, easing, complete);

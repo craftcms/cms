@@ -35,6 +35,7 @@ use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Nodes\ActionMenu as UiActionMenu;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
@@ -129,6 +130,15 @@ describe('getAltActions', function () {
 });
 
 describe('getActionMenuItems', function () {
+    test('pending users with a password can be activated without offering an activation URL', function () {
+        $account = UserModel::factory()->pending()->create(['active' => false]);
+        $user = User::find()->id($account->id)->status(User::STATUS_PENDING)->one();
+
+        foreach ([$user->getActionMenuItems(), $user->actionMenuDescriptors()] as $items) {
+            expect(array_column($items, 'label'))->toContain('Activate account')->not->toContain('Copy activation URL…');
+        }
+    });
+
     test('includes destructive items with destructive flag', function () {
         $items = $this->entry->getActionMenuItems();
 

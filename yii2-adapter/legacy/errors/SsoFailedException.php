@@ -24,9 +24,6 @@ class SsoFailedException extends Exception
 
     public ?User $identity;
 
-    /**
-     * Constructor
-     */
     public function __construct(ProviderInterface $provider, ?User $identity = null, string $message = '', int $code = 0, ?Throwable $previous = null)
     {
         $this->provider = $provider;

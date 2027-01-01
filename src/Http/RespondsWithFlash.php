@@ -32,12 +32,12 @@ trait RespondsWithFlash
 
         request()->flash();
 
-        // Attributes with no messages must not reach the session error bag:
-        // Inertia's middleware resolves each entry's first message and 500s
-        // on an empty one.
+        // Errors only reach the session through the error bag. Inertia's
+        // middleware 500s on an attribute with no messages, and on an
+        // `errors` key that holds a plain array instead of the bag.
         $errors = array_filter($data['errors'] ?? []);
 
-        $response = back()->with($data);
+        $response = back()->with(Arr::except($data, 'errors'));
 
         if ($errors !== []) {
             $response->withErrors($errors);
@@ -134,7 +134,7 @@ trait RespondsWithFlash
         $data += array_filter([
             'modelName' => $modelName,
             'modelClass' => $model::class,
-            $modelName => Arr::toArray($model),
+            $modelName => $this->modelResponseData($model),
             'errors' => $model instanceof Validatable
                 ? $model->errors()->getMessages()
                 : null,
@@ -152,16 +152,11 @@ trait RespondsWithFlash
         ?string $redirect = null,
     ): Response {
         $modelName ??= 'model';
-        $modelData = Arr::toArray($model);
-
-        if (! request()->isCpRequest() && ! currentUser()?->can('accessCp')) {
-            unset($modelData['cpEditUrl']);
-        }
 
         $data += [
             'modelName' => $modelName,
             'modelClass' => $model::class,
-            $modelName => $modelData,
+            $modelName => $this->modelResponseData($model),
         ];
 
         if ($model instanceof Identifiable) {
@@ -175,6 +170,18 @@ trait RespondsWithFlash
         }
 
         return $this->asSuccess($message, $data, $redirect);
+    }
+
+    /** @return array<array-key, mixed> */
+    private function modelResponseData(object $model): array
+    {
+        $data = Arr::toArray($model);
+
+        if (array_key_exists('cpEditUrl', $data) && ! request()->isCpRequest() && ! currentUser()?->can('accessCp')) {
+            unset($data['cpEditUrl']);
+        }
+
+        return $data;
     }
 
     public function redirectToPostedUrl(?object $object = null, ?string $redirect = null): RedirectResponse
@@ -217,13 +224,14 @@ trait RespondsWithFlash
 
         $params = request()->input('redirectParams');
 
-        if ($params) {
+        if ($params !== null && $params !== '') {
             try {
                 $params = Json::decode($params);
             } catch (InvalidArgumentException $e) {
                 abort(400, $e->getMessage());
             }
 
+            abort_unless(is_string($params) || (is_array($params) && ! is_array($params['#'] ?? null)), 400, 'Invalid redirect parameters.');
             $url = Url::urlWithParams($url, $params);
         }
 

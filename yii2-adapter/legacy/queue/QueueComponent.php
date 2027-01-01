@@ -19,6 +19,7 @@ use Illuminate\Contracts\Queue\Queue as LaravelQueue;
 use Illuminate\Queue\Failed\CountableFailedJobProvider;
 use Illuminate\Queue\Failed\FailedJobProviderInterface;
 use Illuminate\Support\Facades\Artisan;
+use Override;
 
 use function CraftCms\Cms\t;
 
@@ -35,6 +36,7 @@ class QueueComponent extends Queue
     /**
      * @var int Default time-to-reserve for jobs (in seconds).
      */
+    #[Override]
     public $ttr = 300;
 
     /**
@@ -197,7 +199,7 @@ class QueueComponent extends Queue
      */
     public function getJobInfo(?int $limit = null): array
     {
-        return app(JobProgress::class)->getJobInfo($limit)->map(fn (JobProgressModel $job) => [
+        return app(JobProgress::class)->getJobInfo($limit)->map(fn (JobProgressModel $job): array => [
             'id' => $job->uid,
             'dateCreated' => $job->dateCreated,
             'uid' => $job->uid,

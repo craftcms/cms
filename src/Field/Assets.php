@@ -201,7 +201,7 @@ class Assets extends BaseRelationField
         parent::__construct($config);
 
         // Add the “Viewable” rule by default
-        if (! isset($config['id']) && is_null($this->getSelectionCondition())) {
+        if (! isset($config['id']) && $this->getSelectionCondition() === null) {
             $condition = static::createSelectionCondition();
             $condition->getConditionRules()->addRule(new ViewableConditionRule(['value' => true]));
             $this->setSelectionCondition($condition);
@@ -403,7 +403,7 @@ class Assets extends BaseRelationField
     {
         $allowedExtensions = $this->_getAllowedExtensions();
 
-        if (empty($allowedExtensions)) {
+        if ($allowedExtensions === []) {
             return;
         }
 
@@ -458,7 +458,7 @@ class Assets extends BaseRelationField
         $allowedExtensions = $this->_getAllowedExtensions();
 
         return array_any($files, fn (array $file): bool => $this->isTooLarge($file) ||
-        (! empty($allowedExtensions) && ! $this->isAllowedFilename($file['filename'], $allowedExtensions)));
+        ($allowedExtensions !== [] && ! $this->isAllowedFilename($file['filename'], $allowedExtensions)));
     }
 
     /** @param  list<string>  $allowedExtensions */
@@ -599,7 +599,7 @@ class Assets extends BaseRelationField
                 // Were there any uploaded files?
                 $uploadedFiles = $this->_getUploadedFiles($element);
 
-                if (! empty($uploadedFiles) && ! $this->hasInvalidUploadedFiles($uploadedFiles)) {
+                if ($uploadedFiles !== [] && ! $this->hasInvalidUploadedFiles($uploadedFiles)) {
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
@@ -666,7 +666,7 @@ class Assets extends BaseRelationField
                         }
                     }
 
-                    if (! empty($assetIds)) {
+                    if ($assetIds !== []) {
                         // Add the newly uploaded IDs to the mix.
                         if (is_array($query->id)) {
                             $query = $this->normalizeValue(array_merge($query->id, $assetIds), $element);
@@ -845,7 +845,7 @@ class Assets extends BaseRelationField
         }
 
         // Now enforce the showUnpermittedVolumes setting
-        if (! $this->showUnpermittedVolumes && ! empty($sources)) {
+        if (! $this->showUnpermittedVolumes && $sources !== []) {
             return Collection::make($sources)
                 ->filter(function (string $source) {
                     // If it’s not a volume folder, let it through
@@ -1111,7 +1111,7 @@ class Assets extends BaseRelationField
                     } else {
                         $extensions = MimeTypes::getDefault()->getExtensions(strtolower($mimeType));
 
-                        if (empty($extensions)) {
+                        if ($extensions === []) {
                             continue;
                         }
 
@@ -1200,7 +1200,7 @@ class Assets extends BaseRelationField
     {
         $allowedKinds = $this->_getAllowedKinds();
 
-        if (empty($allowedKinds)) {
+        if ($allowedKinds === []) {
             return [];
         }
 
@@ -1258,7 +1258,7 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment): string => trim($segment, '/'), [
+                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn (string $segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));

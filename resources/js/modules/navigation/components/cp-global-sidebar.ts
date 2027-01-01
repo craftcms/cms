@@ -5,7 +5,7 @@ import {getCookie, setCookie} from '@/common/craft/cookies';
 @customElement('cp-global-sidebar')
 // oxlint-disable-next-line @typescript-eslint/no-unused-vars
 class CpGlobalSidebar extends LitElement {
-  @queryAll('craft-nav-item')
+  @queryAll('craft-nav-item, cp-queue-indicator')
   items!: any[];
 
   @query('#sidebar-trigger')

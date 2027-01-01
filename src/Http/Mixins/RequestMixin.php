@@ -12,6 +12,7 @@ use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\Http\Routing\ActionRouteResolver;
 use CraftCms\Cms\Support\Facades\Deprecator;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Auth\AuthenticationException;
@@ -186,7 +187,10 @@ class RequestMixin
              */
             $request = $this;
 
-            return $request->query(Cms::config()->routing->siteToken, $request->header('X-Craft-Site-Token'));
+            $token = $request->query(Cms::config()->routing->siteToken, $request->header('X-Craft-Site-Token'));
+            abort_if($token !== null && ! is_string($token), 400, 'Invalid site token');
+
+            return $token;
         };
     }
 
@@ -201,6 +205,55 @@ class RequestMixin
             $request = $this;
 
             return ! $request->isCpRequest();
+        };
+    }
+
+    /**
+     * Returns whether the request comes from a first-party front end listed in the `security.statefulDomains` config
+     * setting.
+     *
+     * Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
+     */
+    public function isFromStatefulDomain(): Closure
+    {
+        return function (): bool {
+            /**
+             * @var Request $request
+             *
+             * @phpstan-ignore-next-line
+             */
+            $request = $this;
+
+            $patterns = Cms::config()->security->statefulDomains;
+
+            if ($patterns === []) {
+                return false;
+            }
+
+            $origin = $request->headers->get('Origin');
+
+            if ($origin === null || $origin === 'null') {
+                $origin = $request->headers->get('Referer');
+            }
+
+            $parts = $origin ? parse_url($origin) : false;
+
+            if (! is_array($parts) || empty($parts['host'])) {
+                return false;
+            }
+
+            $domain = strtolower($parts['host'].(isset($parts['port']) ? ":{$parts['port']}" : ''));
+
+            foreach ($patterns as $pattern) {
+                // Ignore any scheme or trailing slash, so full URLs work too
+                $pattern = strtolower(trim((string) preg_replace('/^[a-z][a-z\d+.-]*:\/\//i', '', trim((string) $pattern)), '/'));
+
+                if ($pattern !== '' && Str::is($pattern, $domain)) {
+                    return true;
+                }
+            }
+
+            return false;
         };
     }
 

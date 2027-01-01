@@ -22,7 +22,7 @@ class IconData extends ObjectType
         return match ($fieldName) {
             'svg' => $source->getSvg(),
             'keywords' => $source->getKeywords(),
-            default => $source->$fieldName,
+            default => $source->{$fieldName},
         };
     }
 }

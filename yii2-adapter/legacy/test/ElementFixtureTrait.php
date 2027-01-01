@@ -31,8 +31,6 @@ trait ElementFixtureTrait
     public bool $createRevisions = false;
 
     /**
-     * Saves an element.
-     *
      * @param  ElementInterface  $element  The element to be saved
      * @return bool Whether the save was successful
      */

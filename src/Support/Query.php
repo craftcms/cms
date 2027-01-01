@@ -132,13 +132,13 @@ readonly class Query
         ?string $columnType = null,
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 
         $parsed = QueryParam::parse($value);
 
-        if (empty($parsed->values)) {
+        if ($parsed->values === []) {
             return $query;
         }
 
@@ -210,7 +210,7 @@ readonly class Query
                     ) {
                         $method = $operator === '!=' ? 'whereNot' : 'where';
 
-                        $query->$method(function (Builder $query) use ($column): void {
+                        $query->{$method}(function (Builder $query) use ($column): void {
                             self::whereNull($query, $column)->orWhere($column, '');
                         }, boolean: $boolean);
 
@@ -234,7 +234,7 @@ readonly class Query
                     }
 
                     // Unescape any asterisks and :empty:/:notempty:
-                    if (in_array(strtolower($value), ['\\:empty:', '\\:notempty:', '\\not :empty:'])) {
+                    if (in_array(strtolower($value), ['\\:empty:', '\\:notempty:', '\\not :empty:'], true)) {
                         $value = ltrim($value, '\\');
                     } else {
                         $value = str_replace('\*', '*', $value);
@@ -293,11 +293,11 @@ readonly class Query
                 $query->where($caseColumn, $operator, $value, boolean: $boolean);
             }
 
-            if (! empty($inVals)) {
+            if ($inVals !== []) {
                 $query->whereIn($caseColumn, $inVals, boolean: $boolean);
             }
 
-            if (! empty($notInVals)) {
+            if ($notInVals !== []) {
                 $query->where(function (Builder $query) use ($notInVals, $caseColumn, $parsedColumnType, $column): void {
                     $query->whereNotIn($caseColumn, $notInVals);
 
@@ -366,13 +366,13 @@ readonly class Query
         string $defaultOperator = '=',
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return $query;
         }
 
@@ -419,13 +419,13 @@ readonly class Query
         string $defaultOperator = '=',
         string $boolean = 'and',
     ): Builder {
-        if (is_null($value)) {
+        if ($value === null) {
             return $query;
         }
 
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return $query;
         }
 
@@ -627,7 +627,7 @@ readonly class Query
 
         foreach ($value as $item) {
             if (
-                empty($normalized) &&
+                $normalized === [] &&
                 is_string($item) &&
                 in_array(strtolower($item), [QueryParam::OR, QueryParam::AND, QueryParam::NOT], true)
             ) {
@@ -706,6 +706,8 @@ readonly class Query
                     break;
                 }
             }
+
+            $value = self::unescapeLogicalOperator($value);
         }
 
         $op ??= trim($default) === 'not' ? '!=' : $default;
@@ -739,15 +741,15 @@ readonly class Query
     }
 
     /**
-     * Escapes commas, asterisks, and colons in a string, so they are not treated as special characters in
-     * [[whereParam()]].
+     * Escapes commas, asterisks, colons, and leading operators (including `and`, `or`, and `not`) in a string,
+     * so they are not treated as special characters in [[whereParam()]].
      *
      * @param  string  $value  The param value.
      * @return string The escaped param value.
      */
     public static function escapeParam(string $value): string
     {
-        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'])) {
+        if (in_array(strtolower($value), [':empty:', 'not :empty:', ':notempty:'], true)) {
             return "\\$value";
         }
 
@@ -756,17 +758,16 @@ readonly class Query
         // If the value starts with an operator, escape that too.
         foreach (self::OPERATORS as $operator) {
             if (stripos((string) $value, $operator) === 0) {
-                $value = "\\$value";
-
-                break;
+                return "\\$value";
             }
         }
 
-        return $value;
+        // Same if it starts with a logical operator, or is nothing but one.
+        return preg_replace('/^\s*\K(?:and|or|not)(?=\s|$)/i', '\\\\$0', (string) $value);
     }
 
     /**
-     * Unescapes commas, asterisks, and colons added to a string via [[escapeParam()]].
+     * Unescapes commas, asterisks, colons, and leading operators escaped via [[escapeParam()]].
      */
     public static function unescapeParam(string $value): string
     {
@@ -780,7 +781,16 @@ readonly class Query
             }
         }
 
-        return $value;
+        return self::unescapeLogicalOperator((string) $value);
+    }
+
+    /**
+     * Unescapes a leading `and`, `or`, or `not`, which could be followed by other characters, such as
+     * the wildcard of a `LIKE` param or the slash that folder paths get.
+     */
+    private static function unescapeLogicalOperator(string $value): string
+    {
+        return preg_replace('/^\s*\K\\\\((?:and|or|not)(?=[\s*\/]|$))/i', '$1', $value);
     }
 
     /**

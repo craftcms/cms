@@ -8,6 +8,7 @@
 
 namespace craft\validators;
 
+use Override;
 use yii\base\UnknownPropertyException;
 use yii\validators\RegularExpressionValidator;
 
@@ -39,7 +40,7 @@ class ColorValidator extends RegularExpressionValidator
         // #abc => #aabbcc, #abcd => #aabbccdd
         $length = strlen($color);
         if ($length === 4 || $length === 5) {
-            $color = '#' . implode('', array_map(fn (string $char) => $char . $char, str_split(substr($color, 1))));
+            $color = '#' . implode('', array_map(fn (string $char): string => $char . $char, str_split(substr($color, 1))));
         }
 
         // #aabbccff => #aabbcc
@@ -50,6 +51,7 @@ class ColorValidator extends RegularExpressionValidator
         return $color;
     }
 
+    #[Override]
     public $pattern = '/^(?:#[0-9a-f]{6}|transparent)$/';
 
     /**
@@ -69,7 +71,7 @@ class ColorValidator extends RegularExpressionValidator
 
     public function validateAttribute($model, $attribute): void
     {
-        $original = $model->$attribute;
+        $original = $model->{$attribute};
         $value = $original;
 
         if (is_string($value)) {
@@ -82,7 +84,7 @@ class ColorValidator extends RegularExpressionValidator
         } elseif ($value !== $original) {
             // update the model with the normalized value
             try {
-                $model->$attribute = $value;
+                $model->{$attribute} = $value;
             } catch (UnknownPropertyException) {
                 // fine, validate the original value
                 parent::validateAttribute($model, $attribute);

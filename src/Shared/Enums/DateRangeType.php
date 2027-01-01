@@ -45,35 +45,35 @@ enum DateRangeType: string
     public function range(): array
     {
         return match ($this) {
-            DateRangeType::Today => [
+            self::Today => [
                 today(),
                 today()->addDay(),
             ],
-            DateRangeType::ThisWeek => [
+            self::ThisWeek => [
                 now()->startOfWeek(DateTimeHelper::firstWeekDay()),
                 now()->startOfWeek(DateTimeHelper::firstWeekDay())->addWeek(),
             ],
-            DateRangeType::ThisMonth => [
+            self::ThisMonth => [
                 today()->startOfMonth(),
                 today()->startOfMonth()->addMonth(),
             ],
-            DateRangeType::ThisYear => [
+            self::ThisYear => [
                 today()->startOfYear(),
                 today()->startOfYear()->addYear(),
             ],
-            DateRangeType::Past7Days => [
+            self::Past7Days => [
                 today()->subDays(7),
                 now(),
             ],
-            DateRangeType::Past30Days => [
+            self::Past30Days => [
                 today()->subDays(30),
                 now(),
             ],
-            DateRangeType::Past90Days => [
+            self::Past90Days => [
                 today()->subDays(90),
                 now(),
             ],
-            DateRangeType::PastYear => [
+            self::PastYear => [
                 today()->subYear(),
                 now(),
             ],

@@ -29,7 +29,7 @@ class TestLegacyOptionsEventField extends Dropdown
     }
 }
 
-afterEach(function() {
+afterEach(function(): void {
     foreach ([
         LegacyField::class => [
             LegacyField::EVENT_BEFORE_SAVE,
@@ -56,8 +56,8 @@ afterEach(function() {
     }
 });
 
-it('bridges legacy base relation selection criteria events', function() {
-    YiiEvent::on(LegacyBaseRelationField::class, LegacyBaseRelationField::EVENT_DEFINE_SELECTION_CRITERIA, function(ElementCriteriaEvent $event) {
+it('bridges legacy base relation selection criteria events', function(): void {
+    YiiEvent::on(LegacyBaseRelationField::class, LegacyBaseRelationField::EVENT_DEFINE_SELECTION_CRITERIA, function(ElementCriteriaEvent $event): void {
         $event->criteria = ['status' => 'enabled'];
     });
 
@@ -66,8 +66,8 @@ it('bridges legacy base relation selection criteria events', function() {
     expect($field->getInputSelectionCriteria())->toMatchArray(['status' => 'enabled']);
 });
 
-it('bridges legacy base options field events', function() {
-    YiiEvent::on(LegacyBaseOptionsField::class, LegacyBaseOptionsField::EVENT_DEFINE_OPTIONS, function(DefineInputOptionsEvent $event) {
+it('bridges legacy base options field events', function(): void {
+    YiiEvent::on(LegacyBaseOptionsField::class, LegacyBaseOptionsField::EVENT_DEFINE_OPTIONS, function(DefineInputOptionsEvent $event): void {
         expect($event->sender)->toBeInstanceOf(TestLegacyOptionsEventField::class);
 
         $event->options[] = ['label' => 'Extra', 'value' => 'extra'];
@@ -81,7 +81,7 @@ it('bridges legacy base options field events', function() {
     expect($field->optionsForTest())->toHaveCount(2);
 });
 
-it('bridges legacy matrix entry type events', function() {
+it('bridges legacy matrix entry type events', function(): void {
     $field = new LegacyMatrix();
     $entryType = new EntryType();
     $entryType->handle = 'article';
@@ -92,7 +92,7 @@ it('bridges legacy matrix entry type events', function() {
         value: [],
     );
 
-    YiiEvent::on(LegacyMatrix::class, LegacyMatrix::EVENT_DEFINE_ENTRY_TYPES, function(DefineEntryTypesForFieldEvent $event) {
+    YiiEvent::on(LegacyMatrix::class, LegacyMatrix::EVENT_DEFINE_ENTRY_TYPES, function(DefineEntryTypesForFieldEvent $event): void {
         $entryType = new EntryType();
         $entryType->handle = 'custom';
 
@@ -105,7 +105,7 @@ it('bridges legacy matrix entry type events', function() {
         ->and($event->entryTypes[0]->handle)->toBe('custom');
 });
 
-it('bridges legacy asset upload location events', function() {
+it('bridges legacy asset upload location events', function(): void {
     $field = new LegacyAssets();
     $element = new class() extends \CraftCms\Cms\Element\Element {
         public static function displayName(): string
@@ -119,7 +119,7 @@ it('bridges legacy asset upload location events', function() {
         files: [],
     );
 
-    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_LOCATE_UPLOADED_FILES, function(LocateUploadedFilesEvent $event) {
+    YiiEvent::on(LegacyAssets::class, LegacyAssets::EVENT_LOCATE_UPLOADED_FILES, function(LocateUploadedFilesEvent $event): void {
         expect($event->sender)->toBeInstanceOf(LegacyAssets::class);
 
         $event->files[] = [
@@ -136,11 +136,11 @@ it('bridges legacy asset upload location events', function() {
         ->and($event->files[0]['filename'])->toBe('test.txt');
 });
 
-it('bridges legacy field save and delete events', function() {
+it('bridges legacy field save and delete events', function(): void {
     $field = new LegacyPlainText();
     $events = [];
 
-    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_BEFORE_SAVE, function(ModelEvent $event) use ($field, &$events) {
+    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_BEFORE_SAVE, function(ModelEvent $event) use ($field, &$events): void {
         expect($event->sender)->toBe($field);
         expect($event->isNew)->toBeTrue();
 
@@ -148,21 +148,21 @@ it('bridges legacy field save and delete events', function() {
         $event->isValid = false;
     });
 
-    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_AFTER_SAVE, function(ModelEvent $event) use (&$events) {
+    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_AFTER_SAVE, function(ModelEvent $event) use (&$events): void {
         expect($event->isNew)->toBeFalse();
         $events[] = LegacyPlainText::EVENT_AFTER_SAVE;
     });
 
-    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_BEFORE_DELETE, function(ModelEvent $event) use (&$events) {
+    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_BEFORE_DELETE, function(ModelEvent $event) use (&$events): void {
         $events[] = LegacyPlainText::EVENT_BEFORE_DELETE;
         $event->isValid = false;
     });
 
-    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_AFTER_DELETE, function(YiiEvent $event) use (&$events) {
+    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_AFTER_DELETE, function(YiiEvent $event) use (&$events): void {
         $events[] = LegacyPlainText::EVENT_AFTER_DELETE;
     });
 
-    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_AFTER_MERGE_INTO, function(YiiFieldEvent $event) use (&$events) {
+    YiiEvent::on(LegacyPlainText::class, LegacyPlainText::EVENT_AFTER_MERGE_INTO, function(YiiFieldEvent $event) use (&$events): void {
         expect($event->field)->toBeInstanceOf(LegacyPlainText::class);
         $events[] = LegacyPlainText::EVENT_AFTER_MERGE_INTO;
     });

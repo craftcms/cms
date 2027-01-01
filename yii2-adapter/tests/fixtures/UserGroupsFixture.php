@@ -12,19 +12,20 @@ use Craft;
 use craft\records\UserGroup;
 use craft\services\UserGroups;
 use craft\test\ActiveFixture;
+use Override;
 use yii\base\Exception;
 
 /**
- * Class UserGroupsFixture.
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @author Global Network Group | Giel Tettelaar <giel@yellowflash.net>
  * @since 3.2
  */
 class UserGroupsFixture extends ActiveFixture
 {
+    #[Override]
     public $modelClass = UserGroup::class;
 
+    #[Override]
     public $dataFile = __DIR__ . '/data/user-groups.php';
 
     /**

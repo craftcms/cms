@@ -19,8 +19,6 @@ use craft\gql\types\elements\GlobalSet;
 use craft\helpers\Gql as GqlHelper;
 
 /**
- * Class GlobalSetType
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  * @deprecated in 6.0.0
@@ -60,7 +58,7 @@ class GlobalSetType extends Generator implements GeneratorInterface, SingleGener
     {
         $typeName = self::getName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new GlobalSet([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): GlobalSet => new GlobalSet([
             'name' => $typeName,
             'fields' => function () use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);

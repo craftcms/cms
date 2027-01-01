@@ -367,7 +367,7 @@
     display: grid;
     gap: var(--c-spacing-md);
     align-items: stretch;
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
   }
 
   // One card per row, however wide the container gets.

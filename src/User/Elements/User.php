@@ -433,7 +433,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         $password = $this->getAuthPasswordAuthenticatable();
 
-        if (is_null($password)) {
+        if ($password === null) {
             return null;
         }
 
@@ -1126,7 +1126,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[Override]
     public function getFieldLayout(): ?FieldLayout
     {
-        return app(Fields::class)->getLayoutByType(User::class);
+        return app(Fields::class)->getLayoutByType(self::class);
     }
 
     /**
@@ -1169,6 +1169,22 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public function afterRestore(): void
     {
         $this->getAddressManager()->restoreNestedElements($this);
+
+        // Restore the photo if it was trashed along with the user
+        if ($this->photoId) {
+            $photo = Asset::find()
+                ->id($this->photoId)
+                ->site('*')
+                ->unique()
+                ->status(null)
+                ->trashed()
+                ->where('elements.deletedWithOwner', true)
+                ->one();
+
+            if ($photo && Elements::restoreElement($photo)) {
+                $this->setPhoto($photo);
+            }
+        }
 
         parent::afterRestore();
     }
@@ -1379,7 +1395,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return [
             'label' => $this->getName(),
             'src' => $urls[$size] ?? null,
-            'srcset' => $urls ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
+            'srcset' => $urls !== [] ? implode(', ', array_map(fn (int $width, string $url): string => "$url {$width}w", array_keys($urls), $urls)) : null,
             'animated' => $urls && in_array(strtolower($asset->getExtension()), ['gif', 'webp'], true) ? true : null,
             'style' => "--c-avatar-color-start: var(--color-$color1-500); --c-avatar-color-end: var(--color-$color2-500)",
         ];
@@ -1439,7 +1455,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn ($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn (string $name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         [$color1, $color2] = $this->photoColors();
 
@@ -1663,7 +1679,7 @@ XML;
                 }
 
                 if (Gate::check('activate', $this)) {
-                    if (! $this->password && (! $this->admin || $currentUser->isAdmin())) {
+                    if ((! $this->admin || $currentUser->isAdmin()) && ! $this->getHasPassword()) {
                         $items[] = $this->copyUrlDescriptor(t('Copy activation URL…'), 'users/get-password-reset-url');
                     }
 
@@ -1851,7 +1867,7 @@ XML;
                         }
                         if ($canActivate) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
-                            if (! $this->password && (! $this->admin || $currentUser->isAdmin())) {
+                            if ((! $this->admin || $currentUser->isAdmin()) && ! $this->getHasPassword()) {
                                 $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'), t('Copy the activation URL'));
                             }
                             $statusItems[] = [
@@ -2299,11 +2315,13 @@ XML;
                 return $formatter->asDatetime($this->lastInvalidLoginDate, Formatter::FORMAT_WIDTH_SHORT, true);
             },
             t('Login fail count') => function () use ($formatter) {
-                if (! $this->isLocked()) {
+                // Locking the account resets the counter, so show the limit that triggered the lockout.
+                $maxInvalidLogins = Cms::config()->security->maxInvalidLogins;
+                if (! $this->isLocked() || ! $maxInvalidLogins) {
                     return false;
                 }
 
-                return $formatter->asDecimal($this->invalidLoginCount, 0);
+                return $formatter->asDecimal($maxInvalidLogins, 0);
             },
         ];
     }
@@ -2474,6 +2492,26 @@ XML;
         }
 
         $this->getAddressManager()->deleteNestedElements($this, $this->hardDelete);
+
+        if ($this->photoId) {
+            if ($this->hardDelete) {
+                // The photo may already be in the trash with the user
+                $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->trashed(null)->one();
+
+                if ($photo) {
+                    Elements::deleteElement($photo, true);
+                }
+            } elseif (Cms::config()->assets->getTrashDisk() !== null) {
+                // The trash disk keeps the photo’s file, so the photo can be restored along with the user. Otherwise
+                // the photo stays until the user is hard-deleted, either directly or by garbage collection.
+                $photo = Asset::find()->id($this->photoId)->site('*')->unique()->status(null)->one();
+
+                if ($photo) {
+                    $photo->deletedWithOwner = true;
+                    Elements::deleteElement($photo);
+                }
+            }
+        }
 
         return true;
     }

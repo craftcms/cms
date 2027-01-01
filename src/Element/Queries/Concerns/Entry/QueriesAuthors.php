@@ -68,7 +68,7 @@ trait QueriesAuthors
 
     public static function applyAuthorId(Builder $query, mixed $value): void
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return;
         }
 
@@ -91,14 +91,14 @@ trait QueriesAuthors
             ) {
                 $authorIdOperator = 'whereNotExists';
                 array_shift($authorIdCheck);
-                if (empty($authorIdCheck)) {
+                if ($authorIdCheck === []) {
                     continue;
                 }
             } else {
                 $authorIdOperator = 'whereExists';
             }
 
-            $query->$authorIdOperator(
+            $query->{$authorIdOperator}(
                 DB::table(Table::ENTRIES_AUTHORS, 'entries_authors')
                     ->whereColumn('entries.id', 'entries_authors.entryId')
                     ->whereNumericParam('authorId', $authorIdCheck),
@@ -108,7 +108,7 @@ trait QueriesAuthors
 
     public static function applyAuthorGroupId(Builder $query, mixed $value): void
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return;
         }
 
@@ -131,14 +131,14 @@ trait QueriesAuthors
             ) {
                 $groupIdOperator = 'whereNotExists';
                 array_shift($groupIdCheck);
-                if (empty($groupIdCheck)) {
+                if ($groupIdCheck === []) {
                     continue;
                 }
             } else {
                 $groupIdOperator = 'whereExists';
             }
 
-            $query->$groupIdOperator(
+            $query->{$groupIdOperator}(
                 DB::table(Table::ENTRIES_AUTHORS, "entries_authors$i")
                     ->join(Table::USERGROUPS_USERS." as usergroups_users$i", "usergroups_users$i.userId", '=', "entries_authors$i.authorId")
                     ->whereColumn('entries.id', "entries_authors$i.entryId")

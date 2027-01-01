@@ -38,7 +38,7 @@ class LegacyAssetBundleCollector implements CacheCollectorInterface
         }
 
         return collect($bufferedAssetBundles)
-            ->map(fn(AssetBundle $bundle, string $name) => [$name, $bundle->jsOptions['position'] ?? null])
+            ->map(fn(AssetBundle $bundle, string $name): array => [$name, $bundle->jsOptions['position'] ?? null])
             ->values()
             ->all();
     }

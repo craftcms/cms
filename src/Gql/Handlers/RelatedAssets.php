@@ -6,6 +6,8 @@ namespace CraftCms\Cms\Gql\Handlers;
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Gql\Resolvers\Elements\Asset as AssetResolver;
+use CraftCms\Cms\Gql\Types\Input\Criteria\AssetRelation;
+use GraphQL\Type\Definition\InputObjectType;
 use Override;
 
 /**
@@ -28,5 +30,11 @@ class RelatedAssets extends RelationArgumentHandler
     protected function elementResolverClass(): ?string
     {
         return AssetResolver::class;
+    }
+
+    #[Override]
+    protected function criteriaType(): InputObjectType
+    {
+        return AssetRelation::getType();
     }
 }

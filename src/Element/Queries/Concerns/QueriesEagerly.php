@@ -81,6 +81,21 @@ trait QueriesEagerly
     private ?array $eagerLoadOrders = null;
 
     /**
+     * The query's `siteId` value at the time {@see prepForEagerLoading()} was called.
+     *
+     * @see eagerLoad()
+     */
+    private mixed $eagerLoadSiteId = null;
+
+    /**
+     * Whether the query's site was set via {@see site()}, {@see siteId()}, or {@see language()} after
+     * {@see prepForEagerLoading()} was called.
+     *
+     * @see eagerLoad()
+     */
+    private bool $eagerLoadSiteIdCustomized = false;
+
+    /**
      * Causes the query to return matching {elements} eager-loaded with related elements.
      *
      * See [Eager-Loading Elements](https://craftcms.com/docs/5.x/development/eager-loading.html) for a full explanation of how to work with this parameter.
@@ -164,6 +179,10 @@ trait QueriesEagerly
 
         // Remember the current orders, so eagerLoad() can tell whether they were customized afterward
         $this->eagerLoadOrders = $this->getQuery()->orders;
+
+        // Remember the current site, so eagerLoad() can tell whether it was customized afterward
+        $this->eagerLoadSiteId = $this->siteId;
+        $this->eagerLoadSiteIdCustomized = false;
 
         return $this;
     }
@@ -257,6 +276,12 @@ trait QueriesEagerly
             array_flip($this->eagerLoadCriteriaExclusions),
         ) + ['with' => $this->with];
 
+        // The site in place by then only applies to this query's source element, so let each source element's site
+        // be used instead, unless the site was customized
+        if (! $this->eagerLoadSiteIdCustomized && $this->siteId === $this->eagerLoadSiteId) {
+            unset($criteria['siteId']);
+        }
+
         if ($this->eagerLoadAlias !== null) {
             $alias = $this->eagerLoadAlias;
         } elseif ($automatically) {
@@ -328,7 +353,7 @@ trait QueriesEagerly
      * Raw orders are passed as expressions. Returns `null` if any of them can't be carried over to another query,
      * such as raw orders with bindings, or subquery orders.
      *
-     * @return list<array{0: string|ExpressionContract, 1: 'asc'|'desc'|null}>|null
+     * @return list<ExpressionContract|array{0: string|ExpressionContract, 1: 'asc'|'desc'}>|null
      */
     private function eagerLoadOrderBy(Builder $query): ?array
     {
@@ -352,7 +377,7 @@ trait QueriesEagerly
 
         foreach ($orders as $order) {
             if (($order['type'] ?? null) === 'Raw') {
-                $orderBy[] = [new Expression($order['sql']), null];
+                $orderBy[] = new Expression($order['sql']);
             } elseif (isset($order['column'], $order['direction']) && (is_string($order['column']) || $order['column'] instanceof ExpressionContract)) {
                 $orderBy[] = [$order['column'], $order['direction']];
             } else {

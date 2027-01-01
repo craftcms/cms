@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Queue;
 
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
+use CraftCms\Cms\Queue\Listeners\InjectQueueRunner;
 use CraftCms\Cms\Queue\Listeners\StoreCompleted;
 use CraftCms\Cms\Queue\Listeners\StoreFailed;
 use CraftCms\Cms\Queue\Listeners\StoreJob;
 use CraftCms\Cms\Queue\Listeners\StoreReserved;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
@@ -68,6 +70,7 @@ class QueueServiceProvider extends ServiceProvider
         Event::listen(JobProcessing::class, StoreReserved::class);
         Event::listen(JobProcessed::class, StoreCompleted::class);
         Event::listen(JobFailed::class, StoreFailed::class);
+        Event::listen(RequestHandled::class, InjectQueueRunner::handle(...));
 
         // `queue:listen` runs each job in a `queue:work` child process with its own connections, and doesn’t query the
         // database itself. Close the connections Craft opened while booting so each worker doesn’t hold one idle.

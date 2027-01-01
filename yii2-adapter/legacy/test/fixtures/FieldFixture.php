@@ -14,6 +14,7 @@ use craft\services\Fields;
 use craft\test\ActiveFixture;
 use CraftCms\Cms\Field\PlainText;
 use InvalidArgumentException;
+use Override;
 
 /**
  * Base fixture for setting up fields
@@ -24,6 +25,7 @@ use InvalidArgumentException;
  */
 class FieldFixture extends ActiveFixture
 {
+    #[Override]
     public $modelClass = Field::class;
 
     public function load(): void
@@ -38,7 +40,7 @@ class FieldFixture extends ActiveFixture
             }
 
             foreach ($row as $key => $value) {
-                $field->$key = $value;
+                $field->{$key} = $value;
             }
 
             if (!app(\CraftCms\Cms\Field\Fields::class)->saveField($field)) {

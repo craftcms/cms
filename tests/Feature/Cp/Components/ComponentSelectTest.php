@@ -75,6 +75,15 @@ it('hides selected options and renders icons, colors and handles', function () {
         ->toContainTag('span', ['class' => 'menu-item-description mt-2xs text-xs font-mono text-quiet']);
 });
 
+it('aligns selected chips’ icons with their labels when they show handles', function () {
+    $select = fn () => ComponentSelect::make()->options([$this->news])->values([$this->news]);
+
+    expect($select()->showHandles()->toHtml())
+        ->toContainTag('craft-chip', ['data-id' => $this->news->id, 'align-items' => 'start'])
+        ->and($select()->toHtml())
+        ->not->toContainTag('craft-chip', ['align-items' => 'start']);
+});
+
 it('sorts options by label', function () {
     $html = ComponentSelect::make()->options([$this->news, $this->article])->toHtml();
 

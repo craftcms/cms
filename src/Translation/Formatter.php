@@ -78,7 +78,7 @@ class Formatter
             NumberFormatter::CURRENCY,
         );
 
-        $omitDecimals = ($stripZeros && (int) $value == $value);
+        $omitDecimals = ($stripZeros && floor($value) == $value);
 
         if ($omitDecimals) {
             $formatter->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, 0);
@@ -149,7 +149,7 @@ class Formatter
      */
     public function asDecimal(mixed $value, ?int $decimals = null, array $attributes = []): string
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return '';
         }
 
@@ -210,7 +210,7 @@ class Formatter
 
     public function asDuration(DateInterval|string|int|float|null $value, string $implodeString = ', ', string $negativeSign = '-'): string
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return '';
         }
 
@@ -252,12 +252,12 @@ class Formatter
         if ($interval->s > 0) {
             $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->locale);
         }
-        if ($interval->s === 0 && empty($parts)) {
+        if ($interval->s === 0 && $parts === []) {
             $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->locale);
             $isNegative = false;
         }
 
-        if (empty($parts)) {
+        if ($parts === []) {
             return '';
         }
 
@@ -312,7 +312,7 @@ class Formatter
 
     public function asRelativeTime(DateInterval|string|int|DateTimeInterface|null $value, string|int|DateTimeInterface|null $referenceTime = null): string
     {
-        if (is_null($value)) {
+        if ($value === null) {
             return '';
         }
 
@@ -347,7 +347,7 @@ class Formatter
 
     public function asSize(string|int|float|null $bytes, ?int $decimals = null): string
     {
-        if (is_null($bytes)) {
+        if ($bytes === null) {
             return '';
         }
 
@@ -376,7 +376,7 @@ class Formatter
 
     public function asShortSize(string|int|float|null $bytes, ?int $decimals = null): string
     {
-        if (is_null($bytes)) {
+        if ($bytes === null) {
             return '';
         }
 

@@ -98,7 +98,7 @@ readonly class PasswordController
 
         $user = $users->getUserById($validated['userId']);
 
-        abort_if(is_null($user), 400, 'User not found');
+        abort_if($user === null, 400, 'User not found');
 
         if ($user->admin) {
             $this->requireAdmin();
@@ -152,7 +152,7 @@ readonly class PasswordController
 
         $user = $users->getUserById($request->integer('userId'));
 
-        abort_if(is_null($user), 400, 'User not found');
+        abort_if($user === null, 400, 'User not found');
 
         // Even if they have administrateUsers permissions, only an admin should be able to change this for another admin
         if ($user->admin) {
@@ -212,7 +212,7 @@ readonly class PasswordController
 
         // Don't try to send the email if there are already errors or there is no user
         try {
-            if (empty($errors) && $user !== null && ! $users->sendPasswordResetEmail($user)) {
+            if ($errors === [] && $user !== null && ! $users->sendPasswordResetEmail($user)) {
                 throw new Exception;
             }
         } catch (Exception) {
@@ -222,14 +222,14 @@ readonly class PasswordController
         if ($generalConfig->security->preventUserEnumeration) {
             $this->padEnumerationSensitiveResponse($request);
 
-            if (! empty($errors)) {
+            if ($errors !== []) {
                 $list = implode("\n", array_map(fn (string $error): string => sprintf('- %s', $error), $errors));
                 Log::warning(sprintf("Password reset email not sent:\n%s", $list), [__METHOD__]);
                 $errors = [];
             }
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return $this->asSuccess(t('Check your email for instructions to reset your password.'));
         }
 

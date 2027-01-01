@@ -82,7 +82,7 @@ class Chart
             $total = (float) (clone $query)
                 ->where($dateColumn, '>=', $cursorDate)
                 ->where($dateColumn, '<', $cursorEndDate)
-                ->$func($q);
+                ->{$func}($q);
             $rows[] = [$cursorDate->format($phpDateFormat), $total];
             $cursorDate = $cursorEndDate;
         }

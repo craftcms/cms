@@ -9,6 +9,7 @@ use CraftCms\Cms\Gql\Types\Money as MoneyType;
 use CraftCms\Cms\Gql\Types\Number as NumberType;
 use GraphQL\Type\Definition\BooleanType;
 use GraphQL\Type\Definition\EnumType;
+use GraphQL\Type\Definition\EnumValueDefinition;
 use GraphQL\Type\Definition\FloatType;
 use GraphQL\Type\Definition\IDType;
 use GraphQL\Type\Definition\InputObjectType;
@@ -112,7 +113,7 @@ class GqlInputSchema
         if ($type instanceof EnumType) {
             return self::withNull([
                 'type' => 'string',
-                'enum' => array_map(static fn ($value): string => $value->name, $type->getValues()),
+                'enum' => array_map(static fn (EnumValueDefinition $value): string => $value->name, $type->getValues()),
             ]);
         }
 

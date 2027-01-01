@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Condition;
 
 use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Support\Json;
-use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Combobox;
 use CraftCms\Cms\Ui\Controls\Text;
@@ -64,7 +63,9 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_EQ,
             self::OPERATOR_NE,
             self::OPERATOR_BEGINS_WITH,
+            self::OPERATOR_NOT_BEGINS_WITH,
             self::OPERATOR_ENDS_WITH,
+            self::OPERATOR_NOT_ENDS_WITH,
             self::OPERATOR_CONTAINS,
             self::OPERATOR_NOT_CONTAINS,
             self::OPERATOR_NOT_EMPTY,
@@ -91,13 +92,22 @@ abstract class BaseTextConditionRule extends BaseConditionRule
         }
 
         if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
-            $values = Json::decodeIfJson($this->value);
+            $values = $this->membershipValues();
             $control = Combobox::make('value')->multiple()->value(is_array($values) ? array_map(strval(...), array_values($values)) : []);
         } else {
             $control = Text::make('value')->inputType($this->inputType())->value($this->value)->autocomplete(false);
         }
 
         return [Field::make($this->getLabel(), $control)];
+    }
+
+    private function membershipValues(): mixed
+    {
+        if ($this instanceof BaseNumberConditionRule && is_numeric($this->value)) {
+            return [$this->value];
+        }
+
+        return Json::decodeIfJson($this->value);
     }
 
     #[Override]
@@ -121,9 +131,9 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             case self::OPERATOR_NOT_EMPTY:
                 return 'not :empty:';
             case self::OPERATOR_IN:
-                return Json::decodeIfJson($this->value);
+                return $this->membershipValues();
             case self::OPERATOR_NOT_IN:
-                $value = Json::decodeIfJson($this->value);
+                $value = $this->membershipValues();
                 $value = is_array($value) ? $value : [];
                 array_unshift($value, 'not');
 
@@ -134,11 +144,13 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return null;
         }
 
-        $value = Query::escapeParam($this->value);
+        $value = preg_replace('/(?<!\\\)[,*]/', '\\\$0', $this->value);
 
         return match ($this->operator) {
-            self::OPERATOR_BEGINS_WITH => "$value*",
+            self::OPERATOR_BEGINS_WITH => "= $value*",
+            self::OPERATOR_NOT_BEGINS_WITH => "!= $value*",
             self::OPERATOR_ENDS_WITH => "*$value",
+            self::OPERATOR_NOT_ENDS_WITH => "!= *$value",
             self::OPERATOR_CONTAINS => "*$value*",
             self::OPERATOR_NOT_CONTAINS => "!= *$value*",
             self::OPERATOR_EQ,
@@ -181,11 +193,13 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             self::OPERATOR_GT => $normalizedValue > $ruleValue,
             self::OPERATOR_GTE => $normalizedValue >= $ruleValue,
             self::OPERATOR_BEGINS_WITH => is_string($value) && str_starts_with(mb_strtolower($value), mb_strtolower($this->value)),
+            self::OPERATOR_NOT_BEGINS_WITH => is_string($value) && ! str_starts_with(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_ENDS_WITH => is_string($value) && str_ends_with(mb_strtolower($value), mb_strtolower($this->value)),
+            self::OPERATOR_NOT_ENDS_WITH => is_string($value) && ! str_ends_with(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_CONTAINS => is_string($value) && str_contains(mb_strtolower($value), mb_strtolower($this->value)),
             self::OPERATOR_NOT_CONTAINS => is_string($value) && ! str_contains(mb_strtolower($value), mb_strtolower($this->value)),
-            self::OPERATOR_IN => in_array($normalizedValue, array_map($normalize, (array) Json::decodeIfJson($this->value))),
-            self::OPERATOR_NOT_IN => ! in_array($normalizedValue, array_map($normalize, (array) Json::decodeIfJson($this->value))),
+            self::OPERATOR_IN => in_array($normalizedValue, array_map($normalize, (array) $this->membershipValues())),
+            self::OPERATOR_NOT_IN => ! in_array($normalizedValue, array_map($normalize, (array) $this->membershipValues())),
             default => throw new RuntimeException("Invalid operator: $this->operator"),
         };
     }

@@ -11,6 +11,7 @@ use CraftCms\Cms\Ui\Controls\NestedElementBlocks;
 use CraftCms\Cms\Ui\Controls\Number;
 use CraftCms\Cms\Ui\Controls\Table;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -27,7 +28,7 @@ it('says only a control that opts in has a value scripts can read and write, or 
         Field::make('Content', NestedElementBlocks::make('matrix')->entryTypes(['text' => 'Text'])),
     ]), new UiContext(namespace: 'fields'));
 
-    [$text, $number, $plugin, $matrix] = array_map(fn ($node) => $node->control, $payload->nodes);
+    [$text, $number, $plugin, $matrix] = array_map(fn (NodePayload $node) => $node->control, $payload->nodes);
 
     expect($text->jsonSerialize())
         ->toHaveKey('readable', true)
@@ -45,7 +46,7 @@ it('copies values only between controls in the same value scope', function () {
         Field::make('Hero', ElementSelect::make('hero')->elementType(Entry::class)->valueScope('hero-field')),
     ]), new UiContext(namespace: 'fields'));
 
-    [$text, $money, $hero] = array_map(fn ($node) => $node->control->jsonSerialize(), $payload->nodes);
+    [$text, $money, $hero] = array_map(fn (NodePayload $node) => $node->control->jsonSerialize(), $payload->nodes);
 
     expect($text)->not->toHaveKey('valueScope')
         ->and($money['valueScope'])->toBe('EUR')

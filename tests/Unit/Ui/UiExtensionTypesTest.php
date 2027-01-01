@@ -89,6 +89,20 @@ it('renders collapsible groups through the shared payload and PHP renderer', fun
         ->and($crawler->filter('craft-disclosure craft-field-group[slot="content"] input[name="settings[url]"]'))->toHaveCount(1);
 });
 
+it('puts collapsible groups that are headings at the level for where they are', function () {
+    $payload = app(UiResolver::class)->resolve(Ui::make([
+        Group::make('outer', [
+            Group::make('inner', [Field::make('URL', Text::make('url'))])->label('Inner')->collapsible()->heading(),
+        ])->label('Outer')->collapsible()->heading(),
+        Group::make('always-open', [Field::make('Name', Text::make('name'))])->label('Name')->heading(),
+    ]), new UiContext);
+    $crawler = new Crawler(app(UiHtmlRenderer::class)->render($payload));
+
+    expect($crawler->filter('craft-disclosure[data-ui-node="outer"]')->attr('heading-level'))->toBe('2')
+        ->and($crawler->filter('craft-disclosure[data-ui-node="inner"]')->attr('heading-level'))->toBe('3')
+        ->and($payload->nodes[1]->props)->toBe(['label' => 'Name']);
+});
+
 it('renders and submits test plugin types through the PHP renderer', function () {
     new TestPlugin(app())->registerUiTypes(app(UiNodeTypes::class), app(UiControlTypes::class));
 

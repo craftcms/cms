@@ -93,13 +93,13 @@ trait QueriesFields
     protected function initQueriesFields(): void
     {
         $this->beforeQuery(static function (ElementQuery $elementQuery): void {
-            if (! is_null($elementQuery->id)) {
+            if ($elementQuery->id !== null) {
                 throw_if(empty($elementQuery->id), QueryAbortedException::class);
 
                 static::applyId($elementQuery, $elementQuery->id);
             }
 
-            if (! is_null($elementQuery->uid)) {
+            if ($elementQuery->uid !== null) {
                 throw_if(empty($elementQuery->uid), QueryAbortedException::class);
 
                 static::applyUid($elementQuery, $elementQuery->uid);
@@ -154,7 +154,7 @@ trait QueriesFields
 
     public static function applyTitle(Builder $query, mixed $value): void
     {
-        if (is_null($value) || $value === '') {
+        if ($value === null || $value === '') {
             return;
         }
 
@@ -162,17 +162,17 @@ trait QueriesFields
             $value = Query::escapeCommas($value);
         }
 
-        $query->whereParam('elements_sites.title', $value, caseInsensitive: true);
+        $query->whereParam('elements_sites.title', $value, caseInsensitive: true, columnType: Query::TYPE_STRING);
     }
 
     public static function applySlug(Builder $query, mixed $value): void
     {
-        $query->whereParam('elements_sites.slug', $value);
+        $query->whereParam('elements_sites.slug', $value, columnType: Query::TYPE_STRING);
     }
 
     public static function applyUri(Builder $query, mixed $value): void
     {
-        $query->whereParam('elements_sites.uri', $value, caseInsensitive: true);
+        $query->whereParam('elements_sites.uri', $value, caseInsensitive: true, columnType: Query::TYPE_STRING);
     }
 
     public static function applyInBulkOp(Builder $query, ?string $value): void

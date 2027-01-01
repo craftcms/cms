@@ -75,9 +75,10 @@
       :mode="mode"
     />
     <cp-queue-indicator
-      :displayed-job.prop="queue.displayedJob"
-      :has-reserved-jobs.prop="queue.hasReservedJobs"
-      :has-waiting-jobs.prop="queue.hasWaitingJobs"
+      :displayedJob.prop="queue.displayedJob"
+      :hasReservedJobs.prop="queue.hasReservedJobs"
+      :hasWaitingJobs.prop="queue.hasWaitingJobs"
+      :iconOnly.prop="iconOnly"
     ></cp-queue-indicator>
   </craft-nav-list>
 </template>

@@ -9,8 +9,6 @@
 namespace craft\elements\deletionblockers;
 
 /**
- * Class EntryAuthorsBlocker
- *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.10.0
  * @deprecated 6.0.0 use {@see \CraftCms\Cms\Element\DeletionBlockers\EntryAuthorsBlocker} instead.

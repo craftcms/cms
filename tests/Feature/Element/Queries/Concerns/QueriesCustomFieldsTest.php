@@ -2,15 +2,20 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Checkboxes;
+use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\MultiSelect;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -149,6 +154,25 @@ it('only stores explicitly supplied custom field criteria', function () {
         ->toEqual($queryWithExplicitNull->getBindings());
 });
 
+it('returns custom field criteria for handles that match query properties', function (string $handle) {
+    $field = Field::factory()->create([
+        'handle' => $handle,
+        'type' => PlainText::class,
+    ]);
+
+    EntryModel::factory()
+        ->withFieldLayout(FieldLayout::factory()->forField($field))
+        ->create();
+
+    $query = entryQuery();
+    $query->{$handle} = 'Foo';
+
+    expect($query->getCriteria())
+        ->toHaveKey($handle, 'Foo')
+        ->and(entryQuery()->where('elements.id', 1)->getCriteria())
+        ->not->toHaveKey($handle);
+})->with(['where', 'table', 'columns']);
+
 it('includes entries whose multi-option field is still empty in not one of queries', function () {
     actingAs(User::findOne());
 
@@ -195,6 +219,97 @@ it('includes entries whose multi-option field is still empty in not one of queri
         ->toContain($neverModifiedEntry->id, $clearedEntry->id, $otherOptionEntry->id)
         ->not->toContain($excludedEntry->id);
 });
+
+it('matches option values that are also logical operators', function (string $fieldType) {
+    actingAs(User::findOne());
+
+    $options = ['x', 'or', 'and', 'not'];
+    $field = Field::factory()->create([
+        'handle' => 'optionsField',
+        'type' => $fieldType,
+        'settings' => [
+            'options' => array_map(fn (string $option): array => ['label' => $option, 'value' => $option], $options),
+        ],
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+
+    $ids = [];
+    foreach ($options as $option) {
+        $entry = EntryModel::factory()->withFieldLayout($fieldLayout)->createElement();
+        $entry->setFieldValue('optionsField', $fieldType === Dropdown::class ? $option : [$option]);
+        Elements::saveElement($entry);
+        $ids[] = $entry->id;
+    }
+
+    foreach ([['or'], ['and'], ['not'], ['or', 'x'], ['x', 'or'], ['not', 'and']] as $values) {
+        $param = array_map(Query::escapeParam(...), $values);
+        $expected = array_values(array_filter($ids, fn (int $id, int $i) => in_array($options[$i], $values, true), ARRAY_FILTER_USE_BOTH));
+
+        expect(entryQuery()->id($ids)->optionsField($param)->orderBy('elements.id')->ids())
+            ->toBe($expected, 'in ['.implode(', ', $values).']')
+            ->and(entryQuery()->id($ids)->optionsField(['not', ...$param])->orderBy('elements.id')->ids())
+            ->toBe(array_values(array_diff($ids, $expected)), 'not in ['.implode(', ', $values).']');
+    }
+})->with([
+    'checkboxes' => [Checkboxes::class],
+    'dropdown' => [Dropdown::class],
+    'multi-select' => [MultiSelect::class],
+]);
+
+it('matches multi-option values across field layouts when some entries store a single value', function (string $fieldType) {
+    actingAs(User::findOne());
+
+    $field = Field::factory()->create([
+        'handle' => 'optionsField',
+        'type' => $fieldType,
+        'settings' => [
+            'options' => [
+                ['label' => 'Option A', 'value' => 'a'],
+                ['label' => 'Option B', 'value' => 'b'],
+            ],
+        ],
+    ]);
+    $fieldLayouts = [
+        FieldLayout::factory()->forField($field)->create(),
+        FieldLayout::factory()->forField($field)->create(),
+    ];
+
+    $createEntry = function (FieldLayout $fieldLayout, array|string $value): int {
+        $entry = EntryModel::factory()->withFieldLayout($fieldLayout)->createElement();
+
+        if (is_array($value)) {
+            $entry->setFieldValue('optionsField', $value);
+            Elements::saveElement($entry);
+
+            return $entry->id;
+        }
+
+        // Saving the entry would normalize the value to a list, so write it directly
+        $uid = $entry->getFieldLayout()->getFieldByHandle('optionsField')->layoutElement->uid;
+        $content = DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->value('content');
+        DB::table(Table::ELEMENTS_SITES)
+            ->where('elementId', $entry->id)
+            ->update(['content' => Json::encode([...Json::decode($content ?? '{}'), $uid => $value])]);
+
+        return $entry->id;
+    };
+
+    $ids = [
+        $createEntry($fieldLayouts[0], ['a']),
+        $createEntry($fieldLayouts[1], ['a', 'b']),
+        $createEntry($fieldLayouts[1], ['b']),
+        $createEntry($fieldLayouts[0], 'a'),
+        $createEntry($fieldLayouts[1], 'b'),
+    ];
+
+    expect(entryQuery()->id($ids)->optionsField('a')->orderBy('elements.id')->ids())
+        ->toBe([$ids[0], $ids[1], $ids[3]])
+        ->and(entryQuery()->id($ids)->optionsField(['not', 'a'])->orderBy('elements.id')->ids())
+        ->toBe([$ids[2], $ids[4]]);
+})->with([
+    'checkboxes' => [Checkboxes::class],
+    'multi-select' => [MultiSelect::class],
+]);
 
 it('exposes the active query while applying custom field query params', function () {
     $field = Field::factory()->create([

@@ -117,7 +117,7 @@ abstract class RepairCommand extends Command
                     $newLevel = 1;
                 } elseif ($originalLevel > $level + 1 && (! $structure->maxLevels || $level < $structure->maxLevels)) {
                     $issue = "had unexpected level ($originalLevel)";
-                    $newLevel = ! empty($ancestors) ? $level + 1 : 1;
+                    $newLevel = $ancestors !== [] ? $level + 1 : 1;
                 } elseif ($structure->maxLevels && $originalLevel > $structure->maxLevels) {
                     $issue = "exceeded the max level ($structure->maxLevels)";
                     $newLevel = isset($ancestors[$level - 2]) ? $level : 1;

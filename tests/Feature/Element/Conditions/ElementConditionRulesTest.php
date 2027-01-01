@@ -41,7 +41,7 @@ function createElementRule(string $ruleClass, array $attributes = []): array
     $condition = new ElementCondition(Entry::class);
     $rule = $condition->createConditionRule($ruleClass);
     foreach ($attributes as $key => $value) {
-        $rule->$key = $value;
+        $rule->{$key} = $value;
     }
 
     return [$condition, $rule];
@@ -51,7 +51,7 @@ function createEntryWithAttributes(array $siteAttributes = [], array $modelAttri
 {
     $model = EntryModel::factory()->create($modelAttributes);
 
-    if ($siteAttributes) {
+    if ($siteAttributes !== []) {
         DB::table(Table::ELEMENTS_SITES)
             ->where('elementId', $model->id)
             ->update($siteAttributes);
@@ -162,13 +162,13 @@ describe('TitleConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by title', function () {
-        createEntryWithAttributes(['title' => 'Alpha']);
+    it('modifyQuery filters entries by title', function (string $title, string $value, string $operator = '=') {
+        createEntryWithAttributes(['title' => $title]);
         createEntryWithAttributes(['title' => 'Beta']);
 
         [$condition, $rule] = createElementRule(TitleConditionRule::class, [
-            'operator' => '=',
-            'value' => 'Alpha',
+            'operator' => $operator,
+            'value' => $value,
         ]);
         $condition->forQuery = true;
         $condition->addConditionRule($rule);
@@ -177,8 +177,14 @@ describe('TitleConditionRule', function () {
         $condition->modifyQuery($query);
 
         expect($query->count())->toBe(1)
-            ->and($query->one()->title)->toBe('Alpha');
-    });
+            ->and($query->one()->title)->toBe($title);
+    })->with([
+        ['Alpha', 'Alpha'],
+        ['not a, B', 'not a, B'],
+        ['>= 10', '>= 10'],
+        ['A, B*', 'A\, B\*'],
+        ['and then', 'and th', 'bw'],
+    ]);
 });
 
 describe('SlugConditionRule', function () {
@@ -369,15 +375,16 @@ describe('HasUrlConditionRule', function () {
         expect($rule->matchElement($entry))->toBe($hasUrl);
     });
 
-    it('matchElement returns true when element has no URL and value is false', function () {
-        $entry = createEntryWithAttributes(['uri' => null]);
+    it('matchElement returns true when element has no URL and value is false', function (?string $uri) {
+        $entry = createEntryWithAttributes();
+        $entry->uri = $uri;
 
         [, $rule] = createElementRule(HasUrlConditionRule::class, [
             'value' => false,
         ]);
 
         expect($rule->matchElement($entry))->toBeTrue();
-    });
+    })->with([null, '']);
 
     it('modifyQuery with value true filters to entries with URI', function () {
         createEntryWithAttributes(['uri' => 'has-uri']);
@@ -534,6 +541,28 @@ describe('LanguageConditionRule', function () {
 
         expect($query->count())->toBeGreaterThan(0);
     });
+
+    it('matches Odia, whose language code is also a query operator', function (string $operator, bool $matches) {
+        $odia = Site::factory()->create(['handle' => 'odia', 'language' => 'or']);
+        Sites::refreshSites();
+
+        $odiaEntry = EntryModel::factory()->create();
+        DB::table(Table::ELEMENTS_SITES)->where('elementId', $odiaEntry->id)->update(['siteId' => $odia->id]);
+        $otherEntry = EntryModel::factory()->create();
+
+        [, $rule] = createElementRule(LanguageConditionRule::class, [
+            'operator' => $operator,
+            'values' => ['or'],
+        ]);
+
+        $query = Entry::find()->status(null)->site('*')->unique(false);
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($query->ids())->toBe($matches ? [$odiaEntry->id] : [$otherEntry->id]);
+    })->with([
+        'in' => ['in', true],
+        'not in' => ['ni', false],
+    ]);
 
     it('matches nothing when a saved condition names a language no site uses', function (string $operator, Closure $values) {
         Site::factory()->create(['handle' => 'german', 'language' => 'de']);
