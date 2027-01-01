@@ -238,6 +238,46 @@ describe('callback flow', function () {
             ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
     })->with(['provider succeeds' => false, 'provider fails' => true]);
 
+    test('stateless provider callbacks leave a pending connection alone', function (bool $providerFails) {
+        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        app(GeneralConfig::class)->users->oauthProviders([
+            'test' => [
+                'driver' => FakeOAuthProvider::class,
+                'clientId' => 'client-id',
+                'clientSecret' => 'client-secret',
+            ],
+            'sso' => [
+                'driver' => FakeOAuthProvider::class,
+                'clientId' => 'client-id',
+                'clientSecret' => 'client-secret',
+                'trustsEmail' => true,
+                'stateless' => true,
+            ],
+        ]);
+        $connectRequest = [
+            'provider' => 'test',
+            'userId' => $user->id,
+            'cp' => true,
+        ];
+        session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
+        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+            'id' => 'provider-sso-user',
+            'email' => $user->email,
+        ]);
+
+        if ($providerFails) {
+            FakeOAuthProvider::$exception = new InvalidStateException;
+        }
+
+        // Provider-initiated sign-ins arrive at the callback without going through `redirect()`.
+        get(oauthControllerCallbackUrl(true, 'sso'))->assertRedirect($providerFails
+            ? oauthControllerLoginUrl(true)
+            : Url::cpUrl(app(GeneralConfig::class)->routing->getPostCpLoginRedirect()));
+
+        expect(Auth::id())->toBe($providerFails ? null : $user->id)
+            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
+    })->with(['provider succeeds' => false, 'provider fails' => true]);
+
     test('starting a sign-in abandons an unfinished connection', function () {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         configureOAuthControllerProvider(['trustsEmail' => true]);

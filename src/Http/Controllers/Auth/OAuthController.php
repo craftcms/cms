@@ -60,7 +60,7 @@ readonly class OAuthController extends AuthenticationController
             $socialiteUser = $oauthManager->buildProvider($definition, $isCpRequest)->user();
             $identity = $oauthManager->resolveIdentity($definition, $socialiteUser);
 
-            if ($connectRequest = $this->pullConnectRequest($request, $isCpRequest)) {
+            if ($connectRequest = $this->pullConnectRequest($request, $isCpRequest, $definition)) {
                 try {
                     $user = $request->craftUser()?->asElement();
 
@@ -166,7 +166,7 @@ readonly class OAuthController extends AuthenticationController
                 previous: $e,
             );
         } catch (Throwable $e) {
-            if ($this->pullConnectRequest($request, $isCpRequest) !== null) {
+            if ($this->pullConnectRequest($request, $isCpRequest, $definition) !== null) {
                 return $this->connectFailedResponse(t('Authentication failed.'), $e);
             }
 
@@ -186,10 +186,6 @@ readonly class OAuthController extends AuthenticationController
     ): Response {
         if (($connectRequest['provider'] ?? null) !== $definition->handle) {
             return $this->connectFailedResponse(t('Authentication failed.'));
-        }
-
-        if ($definition->stateless) {
-            return $this->connectFailedResponse(t('This OAuth provider cannot be connected to an account.'));
         }
 
         $user = $request->craftUser()?->asElement();
@@ -230,11 +226,17 @@ readonly class OAuthController extends AuthenticationController
     /**
      * Pulls the connect request only when the callback comes back where the connection started.
      * Otherwise an abandoned control panel connection would turn a later site sign-in into a connection.
+     * Stateless providers can't be connected, and their provider-initiated sign-ins skip `redirect()`,
+     * so their callbacks leave pending connections alone too.
      *
      * @return array{provider?: string, userId?: int, cp?: bool}|null
      */
-    private function pullConnectRequest(Request $request, bool $isCpRequest): ?array
+    private function pullConnectRequest(Request $request, bool $isCpRequest, ProviderDefinition $definition): ?array
     {
+        if ($definition->stateless) {
+            return null;
+        }
+
         $connectRequest = $request->session()->get(OAuth::CONNECT_SESSION_KEY);
 
         if (! is_array($connectRequest) || ($connectRequest['cp'] ?? null) !== $isCpRequest) {
