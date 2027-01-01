@@ -31,13 +31,13 @@ Shares `FormControl` with `craft-input`; see `input.a11y.md` for label, help tex
 
 ### Pointer
 
-- [x] Clicking a state label sets that state, and does nothing while disabled. Per WCAG 2.5.8 (Target Size (Minimum)), since the label adds to the area that sets the state. Verified by `sets the state when a state label is clicked` and `ignores state label clicks when disabled` in `switch.test.ts`.
+- [x] Clicking the state label toggles the switch, and does nothing while disabled. Per WCAG 2.5.8 (Target Size (Minimum)), since the label adds to the area that toggles it. Verified by `toggles when the state label is clicked` and `ignores state label clicks when disabled` in `switch.test.ts`.
 - [x] Clicking an external `<label>` linked to the switch button toggles it. Per WCAG 2.5.8 (Target Size (Minimum)). Verified by `toggles when an external label element is clicked` in `switch.test.ts`.
 
 ### Reflow and zoom
 
 - [x] The switch row is only as tall as the switch button, at both sizes. Per WCAG 1.4.10 (Reflow). Verified by `is only as tall as its switch` in `switch.browser.test.ts`.
-- [ ] Long `on-label` and `off-label` text wraps at a 320px viewport instead of pushing the switch past its container. Per WCAG 1.4.10 (Reflow). Not yet verified.
+- [x] Long `on-label` and `off-label` text wraps at a 320px viewport instead of pushing the switch past its container. Per WCAG 1.4.10 (Reflow). Verified by `centers its switch on the first line of a wrapping state label, at both sizes` in `switch.browser.test.ts`.
 
 ## Depends on usage
 

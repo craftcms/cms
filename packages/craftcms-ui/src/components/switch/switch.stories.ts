@@ -62,7 +62,7 @@ export const DisabledChecked: Story = {
   args: {disabled: true, checked: true},
 };
 
-/** `on-label` and `off-label` put the state in words beside the control. */
+/** `on-label` and `off-label` put the current state in words after the control. */
 export const MultipleLabels: Story = {
   args: {'on-label': 'On', 'off-label': 'Off'},
 };
