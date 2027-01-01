@@ -36,8 +36,13 @@ readonly class OAuthController extends AuthenticationController
 
         $isCpRequest = $request->isCpRequest();
 
-        // Starting a sign-in abandons any unfinished connection, so its callback can't become one.
-        $request->session()->forget(OAuth::CONNECT_SESSION_KEY);
+        /**
+         * Starting a sign-in abandons any unfinished connection, so its callback can't become one.
+         * Stateless sign-ins leave the connection's OAuth state alone, and their callbacks ignore it.
+         */
+        if (! $definition->stateless) {
+            $request->session()->forget(OAuth::CONNECT_SESSION_KEY);
+        }
 
         $redirector->setIntendedUrl(URL::returnUrl(
             $this->defaultReturnUrl($isCpRequest),
