@@ -85,29 +85,33 @@ class Composer extends Component
         }
 
         $this->_executable = null;
+        $finder = new ExecutableFinder();
 
-        try {
-            $executable = (new ExecutableFinder())->find('composer');
-            if ($executable === null) {
-                return null;
+        // Some hosts only install composer.phar
+        foreach (['composer', 'composer.phar'] as $name) {
+            try {
+                $executable = $finder->find($name);
+                if ($executable === null) {
+                    continue;
+                }
+
+                $process = new Process([$executable, '--version', '--no-ansi', '--no-interaction', '--no-plugins', '--no-scripts']);
+                $process->setTimeout(10);
+                $process->run();
+
+                if (
+                    $process->isSuccessful() &&
+                    preg_match('/^Composer(?: version)? (\d+\.\d+\.\d+(?:[-+][\w.-]+)?)(?=\s|$)/m', $process->getOutput(), $matches) &&
+                    version_compare($matches[1], self::MIN_VERSION, '>=')
+                ) {
+                    return $this->_executable = $executable;
+                }
+            } catch (Throwable) {
+                // Process execution may be disabled or Composer may not be runnable by the PHP user.
             }
-
-            $process = new Process([$executable, '--version', '--no-ansi', '--no-interaction', '--no-plugins', '--no-scripts']);
-            $process->setTimeout(10);
-            $process->run();
-
-            if (
-                $process->isSuccessful() &&
-                preg_match('/^Composer(?: version)? (\d+\.\d+\.\d+(?:[-+][\w.-]+)?)(?=\s|$)/m', $process->getOutput(), $matches) &&
-                version_compare($matches[1], self::MIN_VERSION, '>=')
-            ) {
-                $this->_executable = $executable;
-            }
-        } catch (Throwable) {
-            // Process execution may be disabled or Composer may not be runnable by the PHP user.
         }
 
-        return $this->_executable;
+        return null;
     }
 
     public string $composerRepoUrl = 'https://composer.craftcms.com';
