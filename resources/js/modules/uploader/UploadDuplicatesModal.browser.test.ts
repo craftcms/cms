@@ -6,6 +6,7 @@ import '@craftcms/ui/components/dialog/dialog';
 import '@craftcms/ui/components/pane/pane';
 import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
+import {languageOf} from '@/test/language-of';
 import {openUploadDuplicatesModal} from './open-upload-duplicates-modal';
 import type {UploadDuplicate} from './upload-duplicates-notification.ce';
 
@@ -238,6 +239,32 @@ it('switches between several matches, and replaces the one shown', async () => {
 
   await page.getByRole('button', {name: 'Replace'}).click();
   expect(await choice).toEqual({choice: 'replace', assetId: 6});
+});
+
+it('marks when each image was uploaded with the formatting locale’s language, and nothing else', async () => {
+  const craft = window.Craft;
+  window.Craft = {
+    ...craft,
+    language: 'en-US',
+    formattingLocale: 'el-GR',
+  } as typeof window.Craft;
+
+  try {
+    const choice = open([
+      duplicate(5, 'Harbor at dusk', {dateCreated: '2/11/26, 9:41 π.μ.'}),
+    ]);
+    await expect
+      .element(page.getByRole('dialog', {name: 'Compare “photo.png”'}))
+      .toBeVisible();
+
+    expect(languageOf(shownPanel(), '2/11/26, 9:41 π.μ.')).toBe('el-GR');
+    expect(languageOf(shownPanel(), 'Photos / Harbor')).not.toBe('el-GR');
+
+    await userEvent.keyboard('{Escape}');
+    await choice;
+  } finally {
+    window.Craft = craft;
+  }
 });
 
 it('resolves with no choice when it’s closed, returning focus', async () => {

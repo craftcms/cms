@@ -1,6 +1,9 @@
 <script setup lang="ts">
-  import {formatDate, t} from '@craftcms/ui';
+  import {t} from '@craftcms/ui';
   import {onScopeDispose, reactive, shallowRef, watch} from 'vue';
+  import CraftDate from '@/common/components/Date.vue';
+  import TranslatedPhrase from '@/common/components/TranslatedPhrase.vue';
+  import {phrasePart} from '@/common/utils/phrase';
   import PaginationControls from '@/common/components/PaginationControls.vue';
   import Select from '@/common/form/Select.vue';
   import RatingStars from './RatingStars.vue';
@@ -156,14 +159,18 @@
           <div>
             <strong>{{ review.author.name }}</strong>
             <div class="plugin-reviews__date">
-              {{ formatDate(apiDate(review.dateCreated)) }}
+              <CraftDate :value="apiDate(review.dateCreated)" />
               <template v-if="wasEdited(review)">
                 •
-                {{
-                  t('Edited {updated}', {
-                    updated: formatDate(apiDate(review.dateUpdated)),
-                  })
-                }}
+                <TranslatedPhrase
+                  :text="
+                    t('Edited {updated}', {updated: phrasePart('updated')})
+                  "
+                >
+                  <template #updated
+                    ><CraftDate :value="apiDate(review.dateUpdated)"
+                  /></template>
+                </TranslatedPhrase>
               </template>
             </div>
           </div>
@@ -173,14 +180,18 @@
           <div v-for="comment in review.comments" :key="comment.id">
             {{ comment.comment }}
             <div class="plugin-reviews__date">
-              {{ formatDate(apiDate(comment.dateCreated)) }}
+              <CraftDate :value="apiDate(comment.dateCreated)" />
               <template v-if="wasEdited(comment)">
                 •
-                {{
-                  t('Edited {updated}', {
-                    updated: formatDate(apiDate(comment.dateUpdated)),
-                  })
-                }}
+                <TranslatedPhrase
+                  :text="
+                    t('Edited {updated}', {updated: phrasePart('updated')})
+                  "
+                >
+                  <template #updated
+                    ><CraftDate :value="apiDate(comment.dateUpdated)"
+                  /></template>
+                </TranslatedPhrase>
               </template>
             </div>
           </div>

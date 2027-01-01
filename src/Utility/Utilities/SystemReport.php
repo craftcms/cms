@@ -110,7 +110,7 @@ class SystemReport extends Utility
             'name' => $running ? 'circle-check' : 'circle-exclamation',
             'slot' => 'icon',
             'label' => $running ? t('Running') : t('Not running'),
-        ]).Html::encode($scheduler['lastRan'] ?? t('None recorded')), [
+        ]).($scheduler['lastRan'] ?? Html::encode(t('None recorded'))), [
             'class' => 'p-0',
             'appearance' => 'plain',
             'variant' => $running ? 'success' : 'warning',
@@ -211,7 +211,7 @@ class SystemReport extends Utility
     }
 
     /**
-     * Returns whether Laravel’s scheduler is running, and when it last ran.
+     * Returns whether Laravel’s scheduler is running, and when it last ran, as HTML.
      *
      * @return array{isRunning: bool, lastRan: ?string}
      */
@@ -225,8 +225,8 @@ class SystemReport extends Utility
             'isRunning' => $heartbeat->isRunning(),
             'lastRan' => $lastRanAt === null ? null : sprintf(
                 '%s (%s)',
-                $formatter->asDateTime($lastRanAt, Locale::LENGTH_SHORT, withTimeZone: true),
-                $formatter->asRelativeTime($lastRanAt),
+                $formatter->dateTimeHtml($lastRanAt, Locale::LENGTH_SHORT, true),
+                Html::encode($formatter->asRelativeTime($lastRanAt)),
             ),
         ];
     }

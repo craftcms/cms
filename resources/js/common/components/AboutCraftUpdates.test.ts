@@ -7,7 +7,8 @@ const state = vi.hoisted(() => ({post: vi.fn(), reload: vi.fn()}));
 vi.mock('@craftcms/ui', async () => ({
   ...(await vi.importActual('@craftcms/ui')),
   actionClient: {post: state.post},
-  formattingLocale: () => 'en-US',
+  interfaceLanguage: () => 'en-US',
+  formattingLocale: () => 'de-DE',
 }));
 vi.mock('@inertiajs/vue3', () => ({router: {reload: state.reload}}));
 vi.mock('@actions/Updates/UpdatesController', () => ({

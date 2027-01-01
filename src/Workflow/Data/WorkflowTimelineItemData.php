@@ -12,7 +12,7 @@ readonly class WorkflowTimelineItemData
     /**
      * @param  array{type?: string, id?: int|null, label: string, url: string|null, deleted: bool, photoColors?: list<string>|null}  $actor
      * @param  array{label: string, url: string|null, deleted: bool}|null  $impersonator
-     * @param  array{date: string, dateLabel: string, time: string, full: string}  $formattedOccurredAt
+     * @param  array{date: string, dateLabel: string, dateLang: string|null, time: string, timeLang: string|null, full: string, fullLang: string|null}  $formattedOccurredAt
      */
     public function __construct(
         public string $id,

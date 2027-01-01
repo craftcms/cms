@@ -26,12 +26,14 @@ export interface ReleasePreviewPayload {
 }
 
 /**
- * A release's date and time in the system time zone, followed by that zone's
- * abbreviation, as the control panel shows other timestamps.
+ * A release's date and time in the system time zone, in the formatting
+ * locale, and that zone's abbreviation, which is written apart from it.
  */
-export function formatReleaseDate(value: string | null): string {
+export function releaseDateParts(
+  value: string | null
+): {date: string; zone?: string} | null {
   if (!value) {
-    return '';
+    return null;
   }
 
   const date = new Date(value);
@@ -49,5 +51,15 @@ export function formatReleaseDate(value: string | null): string {
     .formatToParts(date)
     .find((part) => part.type === 'timeZoneName')?.value;
 
-  return zone ? `${formatted} ${zone}` : formatted;
+  return {date: formatted, zone};
+}
+
+/**
+ * A release's date and time in the system time zone, followed by that zone's
+ * abbreviation, as the control panel shows other timestamps.
+ */
+export function formatReleaseDate(value: string | null): string {
+  const parts = releaseDateParts(value);
+
+  return parts?.zone ? `${parts.date} ${parts.zone}` : (parts?.date ?? '');
 }

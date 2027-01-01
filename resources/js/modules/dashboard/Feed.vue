@@ -1,7 +1,12 @@
 <script setup lang="ts">
   import {computed, onMounted, onBeforeUnmount, ref, useTemplateRef} from 'vue';
   import {useResizeObserver} from '@vueuse/core';
-  import {actionClient, t} from '@craftcms/ui';
+  import {
+    actionClient,
+    formattingLang,
+    interfaceLanguage,
+    t,
+  } from '@craftcms/ui';
   import {cacheData} from '@actions/Dashboard/Widgets/FeedController';
   import {useWidgetColor} from './useWidgetColor';
 
@@ -43,10 +48,11 @@
     ...formatOptions,
     timeStyle: 'medium',
   });
-  const weekdayFormatter = new Intl.DateTimeFormat(
-    props.data.formattingLocale,
-    {...formatOptions, weekday: 'long'}
-  );
+  // Weekday names are words, so they're in the interface language.
+  const weekdayFormatter = new Intl.DateTimeFormat(interfaceLanguage(), {
+    ...formatOptions,
+    weekday: 'long',
+  });
   // Calendar days in the user's time zone, as YYYY-MM-DD.
   const dayFormatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: props.data.timeZone,
@@ -68,26 +74,30 @@
   /**
    * Formats a date as the server's `asTimestamp()` does at the medium length:
    * the time today, “Yesterday”, the weekday within the past week, or else the
-   * date.
+   * date. Times and dates come with the language to mark them with, if any.
    */
-  function formatDate(value: string) {
+  function formatDate(value: string): {text: string; lang?: string} {
     const date = new Date(value);
     const now = new Date();
     const daysAgo = calendarDaysAgo(date, now);
+    const pattern = (text: string) => ({
+      text,
+      lang: formattingLang(text, props.data.formattingLocale),
+    });
 
     if (daysAgo === 0) {
-      return timeFormatter.format(date);
+      return pattern(timeFormatter.format(date));
     }
 
     if (daysAgo === 1) {
-      return t('Yesterday');
+      return {text: t('Yesterday')};
     }
 
     if (daysAgo > 1 && now.getTime() - date.getTime() <= 7 * DAY) {
-      return weekdayFormatter.format(date);
+      return {text: weekdayFormatter.format(date)};
     }
 
-    return dateFormatter.format(date);
+    return pattern(dateFormatter.format(date));
   }
 
   const feed = ref(props.data.feed);
@@ -107,6 +117,10 @@
     (feed.value?.items ?? [])
       .filter((item) => isHttpUrl(item.permalink))
       .slice(0, props.data.limit)
+      .map((item) => ({
+        ...item,
+        formattedDate: item.date ? formatDate(item.date) : null,
+      }))
   );
 
   const failedImages = ref(new Set<string>());
@@ -224,9 +238,12 @@
               class="feed-item__summary"
               :style="{'--_summary-lines': summaryLines(item)}"
             >
-              <time v-if="item.date" :datetime="item.date">{{
-                formatDate(item.date)
-              }}</time>
+              <time
+                v-if="item.formattedDate"
+                :datetime="item.date"
+                :lang="item.formattedDate.lang"
+                >{{ item.formattedDate.text }}</time
+              >
               <template v-if="item.date && summaryFor(item)">
                 <span class="feed-item__separator" aria-hidden="true">·</span
                 ><span class="sr-only">, </span></template

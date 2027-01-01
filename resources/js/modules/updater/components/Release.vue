@@ -1,7 +1,7 @@
 <script setup lang="ts">
-  import {formatDate} from '@craftcms/ui/utilities/format';
   import {Disclosure, DisclosureButton, DisclosurePanel} from '@headlessui/vue';
   import {computed} from 'vue';
+  import CraftDate from '@/common/components/Date.vue';
   import SecurityAdvisoriesBadge from '@/common/components/SecurityAdvisoriesBadge.vue';
   import type {SecurityAdvisory} from '@/common/types';
 
@@ -59,9 +59,12 @@
           ></craft-icon>
           <div class="release-info">
             <strong class="release-version">{{ version }}</strong>
-            <span v-if="date" class="release-date">{{
-              formatDate(date, {dateStyle: 'medium'})
-            }}</span>
+            <CraftDate
+              v-if="date"
+              class="release-date"
+              :value="date"
+              :options="{dateStyle: 'medium'}"
+            />
           </div>
         </DisclosureButton>
 
@@ -69,9 +72,12 @@
         <div v-else class="release-header-static">
           <div class="release-info">
             <strong class="release-version">{{ version }}</strong>
-            <span v-if="date" class="release-date">{{
-              formatDate(date, {dateStyle: 'medium'})
-            }}</span>
+            <CraftDate
+              v-if="date"
+              class="release-date"
+              :value="date"
+              :options="{dateStyle: 'medium'}"
+            />
           </div>
         </div>
 

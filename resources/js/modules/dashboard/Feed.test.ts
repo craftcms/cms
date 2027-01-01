@@ -2,9 +2,11 @@ import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {setImmediate as flushPromises} from 'node:timers/promises';
 import {createApp, h, nextTick} from 'vue';
 import {actionClient} from '@craftcms/ui';
+import {languageOf} from '@/test/language-of';
 import Feed from './Feed.vue';
 
-vi.mock('@craftcms/ui', () => ({
+vi.mock('@craftcms/ui', async () => ({
+  ...(await vi.importActual('@craftcms/ui')),
   actionClient: {post: vi.fn()},
   t: (message: string) => message,
 }));
@@ -257,6 +259,44 @@ it.each([
     );
 
     app.unmount();
+    vi.useRealTimers();
+  }
+);
+
+it.each([
+  ['2026-11-16T09:30:00Z', '09:30:00', null],
+  ['2026-11-15T09:30:00Z', 'Yesterday', null],
+  ['2026-11-12T09:30:00Z', 'Thursday', null],
+  ['2026-11-01T09:30:00Z', '1 nov. 2026', 'ro-MD'],
+])(
+  'writes %s’s words in the interface language, marking dates in another one',
+  (date, expected, lang) => {
+    vi.useFakeTimers({toFake: ['Date']});
+    vi.setSystemTime(new Date('2026-11-16T15:00:00Z'));
+    window.Craft = {...window.Craft, language: 'en'} as typeof window.Craft;
+    const container = document.createElement('div');
+    const app = createApp({
+      render: () =>
+        h(Feed, {
+          data: {
+            url: 'https://example.com/feed',
+            limit: 5,
+            formattingLocale: 'ro-MD',
+            timeZone: 'UTC',
+            feed: {
+              items: [
+                {title: 'Example', permalink: 'https://example.com', date},
+              ],
+            },
+          },
+        }),
+    });
+    app.mount(container);
+
+    expect(languageOf(container, expected)).toBe(lang);
+
+    app.unmount();
+    delete window.Craft;
     vi.useRealTimers();
   }
 );

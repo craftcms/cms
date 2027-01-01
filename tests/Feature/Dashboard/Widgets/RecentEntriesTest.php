@@ -14,12 +14,14 @@ use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Support\Facades\Date;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -58,6 +60,19 @@ it('shows only entries that match its entry criteria', function () {
                 ->format($blogEntry->dateCreated->toDateTime())
         )
         ->and($widget->getTitle())->toBe('Recent Blog Entries');
+});
+
+it('gives the language of entry dates that aren’t in the control panel’s', function () {
+    $this->travelTo(Date::parse('2026-11-12 12:00', 'UTC'));
+    Entry::factory()->state(['postDate' => '2026-11-09 12:00:00'])->createElement();
+    Entry::factory()->state(['postDate' => '2026-11-04 12:00:00'])->createElement();
+
+    $entries = I18N::withLocale('en', 'ro-MD', fn (): array => new RecentEntries()->props()['entries']);
+
+    expect(array_column($entries, 'dateLang', 'dateLabel'))->toBe([
+        'Monday' => null,
+        '4 nov. 2026' => 'ro-MD',
+    ]);
 });
 
 it('keeps the dashboard accessible when the selected site is deleted', function (int $otherSites) {

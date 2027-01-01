@@ -200,6 +200,7 @@ class ElementDraftsController
             'elementId' => $element->id,
             'draftId' => $element->draftId,
             'timestamp' => I18N::getFormatter()->asTimestamp($element->dateUpdated, 'short', true),
+            'timestampHtml' => I18N::getFormatter()->timestampHtml($element->dateUpdated, 'short', true),
             'creator' => $element->getDraftCreator()?->getName(),
             'draftName' => $element->draftName,
             'draftNotes' => $element->draftNotes,

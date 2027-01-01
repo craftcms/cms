@@ -86,18 +86,18 @@ emitChange(this); // the value was committed
 
 ## The rest
 
-| Module             | What it is                                                                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cookies`          | A cookie manager. `new Cookies(defaults)`, then `get`/`set`/`remove`.                                                                                |
-| `create`           | `create()`, which builds an element typed by its tag. See [Factory](?path=/docs/javascript-api-factory--docs).                                       |
-| `format`           | `formatNumber()`, plus `cpHumanizer` for durations.                                                                                                  |
-| `escapeHtml`       | Escapes HTML special characters in a string.                                                                                                         |
-| `thumbnail-loader` | `ThumbnailLoader` and `ThumbnailWorker`, which fetch and swap element thumbnails.                                                                    |
-| `confirm-dialog`   | `confirmInDialog()`, which asks a yes-or-no question in a `craft-dialog` in place of `confirm()` — see below.                                        |
-| `prompt-dialog`    | `promptInDialog()`, which asks for a line of text in a `craft-dialog` in place of `prompt()` — see below.                                            |
-| `overlay-events`   | `announceOverlayState()` — see below.                                                                                                                |
-| `overlay-position` | `viewportEscapingModifiers` — Popper modifiers that let a fixed-strategy overlay escape a clipping ancestor.                                         |
-| `api`              | `actionClient` and `apiClient` for CP action requests and the Craft API, built on the `http` client (`createHttpClient`, `isHttpError`, `isCancel`). |
+| Module             | What it is                                                                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cookies`          | A cookie manager. `new Cookies(defaults)`, then `get`/`set`/`remove`.                                                                                 |
+| `create`           | `create()`, which builds an element typed by its tag. See [Factory](?path=/docs/javascript-api-factory--docs).                                        |
+| `format`           | `formatNumber()`, plus `cpHumanizer` for durations, and `interfaceLanguage()` for words such as “2 hours ago”, which aren't in the formatting locale. |
+| `escapeHtml`       | Escapes HTML special characters in a string.                                                                                                          |
+| `thumbnail-loader` | `ThumbnailLoader` and `ThumbnailWorker`, which fetch and swap element thumbnails.                                                                     |
+| `confirm-dialog`   | `confirmInDialog()`, which asks a yes-or-no question in a `craft-dialog` in place of `confirm()` — see below.                                         |
+| `prompt-dialog`    | `promptInDialog()`, which asks for a line of text in a `craft-dialog` in place of `prompt()` — see below.                                             |
+| `overlay-events`   | `announceOverlayState()` — see below.                                                                                                                 |
+| `overlay-position` | `viewportEscapingModifiers` — Popper modifiers that let a fixed-strategy overlay escape a clipping ancestor.                                          |
+| `api`              | `actionClient` and `apiClient` for CP action requests and the Craft API, built on the `http` client (`createHttpClient`, `isHttpError`, `isCancel`).  |
 
 `announceOverlayState(host)` is what gives [Popover](?path=/docs/components-popover--docs) and [Tooltip](?path=/docs/components-tooltip--docs) their four lifecycle events: `craft-show` or `craft-hide` as `open` flips, then `craft-after-show` or `craft-after-hide` once the update settles. Call it whenever `open` may have changed, such as from `requestUpdate()`, to give an overlay component the same contract.
 

@@ -1,4 +1,4 @@
-import {actionClient} from '@craftcms/ui';
+import {actionClient, interfaceLanguage} from '@craftcms/ui';
 import {createGlobalState} from '@vueuse/core';
 import {shallowRef} from 'vue';
 import AssistantController from '@/actions/CraftCms/Cms/Ai/Http/Controllers/AssistantController';
@@ -17,6 +17,11 @@ export interface AssistantConversation {
  */
 export interface AssistantConversationGroup {
   heading: string;
+  /**
+   * The language a date heading is written in, when it isn't the control
+   * panel's, such as `ro-MD` for “4 noiembrie 2026”.
+   */
+  lang: string | null;
   conversations: AssistantConversation[];
 }
 
@@ -66,7 +71,8 @@ export const useConversations = createGlobalState(() => {
 
 /**
  * How long ago a date was, in its largest whole unit: short, such as “11 min”,
- * for display, and long, such as “11 minutes ago”, for assistive tech.
+ * for display, and long, such as “11 minutes ago”, for assistive tech. Both are
+ * in the control panel's language, as the words around them are.
  */
 export function formatAge(
   date: Date,
@@ -74,14 +80,15 @@ export function formatAge(
 ): {short: string; long: string} {
   const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000);
   const [value, unit] = ageUnit(seconds);
+  const language = interfaceLanguage();
 
   return {
-    short: new Intl.NumberFormat(undefined, {
+    short: new Intl.NumberFormat(language, {
       style: 'unit',
       unit,
       unitDisplay: 'short',
     }).format(value),
-    long: new Intl.RelativeTimeFormat(undefined, {numeric: 'auto'}).format(
+    long: new Intl.RelativeTimeFormat(language, {numeric: 'auto'}).format(
       -value,
       unit
     ),

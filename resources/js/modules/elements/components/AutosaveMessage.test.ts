@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
 import {createApp, h, type App} from 'vue';
 import type {AutosaveStatus} from '@/modules/elements/composables/useElementAutosave';
+import {languageOf} from '@/test/language-of';
 import AutosaveMessage from './AutosaveMessage.vue';
 
 vi.mock('@craftcms/ui', () => ({
@@ -13,7 +14,7 @@ let container: HTMLElement | undefined;
 
 function mount(props: {
   status: AutosaveStatus;
-  savedAt?: string | null;
+  savedAtHtml?: string | null;
   error?: string | null;
   httpStatus?: number | null;
   onRefresh?: () => void;
@@ -37,10 +38,14 @@ describe('AutosaveMessage', () => {
     expect(mount({status: 'idle'}).textContent?.trim()).toBe('');
   });
 
-  it('reports a save with its time', () => {
-    const element = mount({status: 'saved', savedAt: '10:18 AM'});
+  it('reports a save with its time, keeping the time’s own language', () => {
+    const element = mount({
+      status: 'saved',
+      savedAtHtml: 'at <span lang="en-US">10:18 AM</span>',
+    });
 
-    expect(element.textContent).toContain('Saved 10:18 AM');
+    expect(element.textContent).toContain('Saved at 10:18 AM');
+    expect(languageOf(element, '10:18 AM')).toBe('en-US');
     expect(
       element.querySelector('craft-callout')!.getAttribute('variant')
     ).toBe('success');

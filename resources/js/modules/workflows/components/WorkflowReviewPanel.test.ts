@@ -47,8 +47,11 @@ function timelineItem(
     formattedOccurredAt: {
       date: '2026-09-15',
       dateLabel: 'Sep 15, 2026',
+      dateLang: null,
       time: '9:41 AM',
+      timeLang: null,
       full: 'September 15, 2026 at 9:41 AM UTC',
+      fullLang: null,
     },
     ...overrides,
   };
@@ -70,8 +73,11 @@ function submission(
     formattedOccurredAt: {
       date: '2026-09-15',
       dateLabel: 'Sep 15, 2026',
+      dateLang: null,
       time: '9:41 AM',
+      timeLang: null,
       full: 'September 15, 2026 at 9:41 AM UTC',
+      fullLang: null,
     },
     ...overrides,
   };

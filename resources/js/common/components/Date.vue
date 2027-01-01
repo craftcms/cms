@@ -1,14 +1,15 @@
 <script setup lang="ts">
-  import {formatDate} from '@craftcms/ui';
+  import {formatDate, formattingLang} from '@craftcms/ui';
   import {computed} from 'vue';
 
   const props = defineProps<{
-    value: string;
+    value: string | Date;
+    options?: Intl.DateTimeFormatOptions;
   }>();
 
-  const formattedValue = computed(() => formatDate(props.value));
+  const formattedValue = computed(() => formatDate(props.value, props.options));
 </script>
 
 <template>
-  {{ formattedValue }}
+  <span :lang="formattingLang(formattedValue)">{{ formattedValue }}</span>
 </template>

@@ -292,11 +292,11 @@ class ReleaseViewModel extends ViewModel
         $rows = array_map(function (ReleaseItemData $item) use ($readiness): array {
             $errors = $readiness?->itemErrors[$item->id] ?? [];
             $warnings = $readiness?->itemWarnings[$item->id] ?? [];
-            [$label, $color] = match (true) {
-                $item->publishedAt !== null => [t('Published {date}', ['date' => $this->formatDate($item->publishedAt)]), Color::Emerald],
-                $errors !== [] => [t('Blocked'), Color::Red],
-                $warnings !== [] => [t('Ready with warnings'), Color::Amber],
-                default => [t('Ready'), Color::Emerald],
+            [$labelHtml, $color] = match (true) {
+                $item->publishedAt !== null => [strtr(Html::encode(t('Published {date}')), ['{date}' => self::dateHtml($item->publishedAt)]), Color::Emerald],
+                $errors !== [] => [Html::encode(t('Blocked')), Color::Red],
+                $warnings !== [] => [Html::encode(t('Ready with warnings')), Color::Amber],
+                default => [Html::encode(t('Ready')), Color::Emerald],
             };
             $issues = [...$errors, ...$warnings];
 
@@ -305,9 +305,9 @@ class ReleaseViewModel extends ViewModel
                 'title' => $item->chipHtml !== null
                     ? ['html' => $item->chipHtml]
                     : ['label' => $item->title],
-                'status' => ['html' => Html::tag('craft-badge', Html::encode($label), ['fill' => $color->value])],
+                'status' => ['html' => Html::tag('craft-badge', $labelHtml, ['fill' => $color->value])],
                 'issues' => ['html' => $issues === [] ? '' : (string) Html::ul($issues, ['class' => 'grid gap-1'], encode: true)],
-                'publishedAt' => $item->publishedAt === null ? '' : $this->formatDate($item->publishedAt),
+                'publishedAt' => $item->publishedAt === null ? '' : ['html' => self::dateHtml($item->publishedAt)],
                 '_deletable' => $item->canDetach,
                 '_deleteUrl' => $item->canDetach && $item->draftId !== null
                     ? route('craft.cp.releases.detach', [$this->release, $item->draftId])
@@ -368,10 +368,10 @@ class ReleaseViewModel extends ViewModel
         $release = $this->release;
         $dates = app(ContentHtml::class)->metadataHtml([
             t('Scheduled for') => fn (): string|false => $release->status === ReleaseStatus::Scheduled && $release->publishedAt !== null
-                ? Html::encode($this->formatDate($release->publishedAt))
+                ? self::dateHtml($release->publishedAt)
                 : false,
             t('Published') => fn (): string|false => $release->status === ReleaseStatus::Published && $release->publishedAt !== null
-                ? Html::encode($this->formatDate($release->publishedAt))
+                ? self::dateHtml($release->publishedAt)
                 : false,
         ]);
         // When the release is editable, its description is in the form instead.
@@ -385,12 +385,29 @@ class ReleaseViewModel extends ViewModel
         return $dates.$description ?: null;
     }
 
-    private function formatDate(\DateTimeInterface $date): string
+    /**
+     * A release date as a `<time>` element: the date and time in the user’s formatting locale, marked with its
+     * language when that differs from the interface’s, then the system time zone’s abbreviation.
+     */
+    public static function dateHtml(\DateTimeInterface $date): string
     {
-        $formatted = (string) new \IntlDateFormatter(I18N::getFormattingLocale()->id, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT, Cms::timezone(), \IntlDateFormatter::TRADITIONAL)
-            ->format($date);
+        $formatted = self::formatDateTime($date);
 
-        return $formatted === '' ? '' : $formatted.' '.DateTimeHelper::timeZoneAbbreviation(Cms::timezone(), $date);
+        if ($formatted === '') {
+            return Html::encode(t('Not set'));
+        }
+
+        return Html::tag('time', implode(' ', [
+            I18N::getFormatter()->patternHtml($formatted),
+            Html::encode(DateTimeHelper::timeZoneAbbreviation(Cms::timezone(), $date)),
+        ]), ['datetime' => $date->format(\DateTimeInterface::ATOM)]);
+    }
+
+    /** A release date and time in the user’s formatting locale, without its time zone. */
+    private static function formatDateTime(\DateTimeInterface $date): string
+    {
+        return (string) new \IntlDateFormatter(I18N::getFormattingLocale()->id, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT, Cms::timezone(), \IntlDateFormatter::TRADITIONAL)
+            ->format($date);
     }
 
     private function itemData(ReleaseItem $item): ReleaseItemData

@@ -24,6 +24,8 @@
     section?: string | null;
     dateCreated?: string | null;
     dateLabel?: string | null;
+    /** The language `dateLabel` is in, when it isn't the control panel's. */
+    dateLang?: string | null;
     authors?: Author[];
   };
 
@@ -39,6 +41,7 @@
           <time
             v-if="item.dateLabel"
             :datetime="item.dateCreated ?? undefined"
+            :lang="item.dateLang ?? undefined"
             >{{ item.dateLabel }}</time
           ><template v-if="item.dateLabel && item.section">
             <span class="recent-entries__separator" aria-hidden="true">·</span

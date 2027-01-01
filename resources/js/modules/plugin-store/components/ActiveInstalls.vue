@@ -1,6 +1,7 @@
 <script setup lang="ts">
-  import {formatDate, formatNumber, t} from '@craftcms/ui';
+  import {formatNumber, t} from '@craftcms/ui';
   import {computed, shallowRef} from 'vue';
+  import CraftDate from '@/common/components/Date.vue';
   import MetaStat from './MetaStat.vue';
   import {apiDate} from '../dates';
   import type {Plugin, PluginInstallHistoryPoint} from '../types';
@@ -68,7 +69,8 @@
 <template>
   <MetaStat>
     <template #label>
-      {{ hovered ? formatDate(apiDate(hovered.date)) : t('Active Installs') }}
+      <CraftDate v-if="hovered" :value="apiDate(hovered.date)" />
+      <template v-else>{{ t('Active Installs') }}</template>
     </template>
     <div class="flex items-center gap-md">
       <span class="active-installs__count">

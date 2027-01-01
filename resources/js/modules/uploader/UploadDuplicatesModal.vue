@@ -90,7 +90,7 @@
     {key: 'size', label: t('File size')},
     {key: 'type', label: t('File type')},
     {key: 'location', label: t('Location')},
-    {key: 'uploaded', label: t('Uploaded'), compared: false},
+    {key: 'uploaded', label: t('Uploaded'), compared: false, formatted: true},
     {key: 'uploader', label: t('Uploaded by'), compared: false},
   ];
 

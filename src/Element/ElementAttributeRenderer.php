@@ -183,10 +183,17 @@ readonly class ElementAttributeRenderer
     {
         if ($value instanceof DateTimeInterface) {
             $localeId = I18N::getFormattingLocale()->id;
-            $formatter = once(fn () => I18N::getLocaleById($localeId)->getFormatter());
+            $textLocaleId = I18N::getLocale()->id;
+            $formatter = once(function () use ($localeId, $textLocaleId) {
+                $formatter = I18N::getLocaleById($localeId)->getFormatter();
+                $formatter->textLocale = $textLocaleId;
+
+                return $formatter;
+            });
 
             return Html::tag('span', $formatter->asTimestamp($value, Locale::LENGTH_SHORT), [
                 'title' => $formatter->asDatetime($value, Locale::LENGTH_SHORT, true),
+                'lang' => $formatter->timestampLang($value, Locale::LENGTH_SHORT),
             ]);
         }
 

@@ -38,8 +38,12 @@ export interface ActivityEvent {
   formattedOccurredAt: {
     date: string;
     dateLabel: string;
+    /** The languages the labels are in, when they aren't the control panel's. */
+    dateLang: string | null;
     time: string;
+    timeLang: string | null;
     full: string;
+    fullLang: string | null;
   };
   actor: ActivityTarget;
   impersonator: ActivityTarget | null;
@@ -171,12 +175,16 @@ export function useActivityTimeline(
   );
 
   const dayGroups = computed(() => {
-    const groups = new Map<string, {label: string; events: ActivityEvent[]}>();
+    const groups = new Map<
+      string,
+      {label: string; lang: string | null; events: ActivityEvent[]}
+    >();
 
     for (const event of events.value) {
       const key = event.formattedOccurredAt.date;
       const group = groups.get(key) ?? {
         label: event.formattedOccurredAt.dateLabel,
+        lang: event.formattedOccurredAt.dateLang,
         events: [],
       };
 

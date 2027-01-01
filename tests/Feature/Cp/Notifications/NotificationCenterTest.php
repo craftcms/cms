@@ -7,6 +7,7 @@ use CraftCms\Cms\Cp\Enums\ButtonVariant;
 use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Cp\Notifications\NotificationCenter;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +50,17 @@ it('shows unread and recently read notifications for the current user', function
         ->and($unreadNotification->messageHtml)->toContain('&lt;script&gt;')
         ->and($unreadNotification->messageHtml)->toContain('<strong>world</strong>')
         ->and($unreadNotification->buttons[0]->variant)->toBe(ButtonVariant::Primary);
+});
+
+it('says how long ago a notification came in the control panel’s language, not the formatting locale’s', function () {
+    $user = User::query()->firstOrFail();
+    actingAs($user);
+    $user->notify(new CpNotification('Hello')->title('A title'));
+    travel(2)->hours();
+
+    $notifications = I18N::withLocale('en', 'de', fn (): array => app(NotificationCenter::class)->get());
+
+    expect($notifications[0]->createdAtLabel)->toBe('2 hours ago');
 });
 
 it('sends notifications to user elements using the configured auth model', function () {

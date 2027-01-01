@@ -9,15 +9,16 @@ use CraftCms\Cms\Cp\Enums\TableSpacing;
 use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\Support\Facades\Deprecator;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Translation\Locale;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
-use DateTimeImmutable;
 use Illuminate\Support\Traits\Conditionable;
 
 use function CraftCms\Cms\t;
@@ -604,7 +605,8 @@ class Table implements Node
 
             $firstColumnKey = $columns[0]['key'] ?? null;
 
-            $renderCell = function (array $column, array $row) use ($renderLink, $firstColumnKey): string {
+            $formatter = I18N::getFormatter();
+            $renderCell = function (array $column, array $row) use ($renderLink, $firstColumnKey, $formatter): string {
                 $value = $row[$column['key']] ?? '';
 
                 $rendered = match (true) {
@@ -612,7 +614,7 @@ class Table implements Node
                     is_array($value) && array_key_exists('items', $value) => implode(', ', array_map($renderLink, $value['items'])),
                     is_array($value) && array_key_exists('icon', $value) => Html::encode($value['label'] ?? ''),
                     is_array($value) && array_key_exists('html', $value) => $value['html'],
-                    is_array($value) && array_key_exists('date', $value) => Html::tag('time', Html::encode(new DateTimeImmutable($value['date'])->format('F j, Y')), ['datetime' => $value['date']]),
+                    is_array($value) && array_key_exists('date', $value) => Html::tag('time', $formatter->patternHtml($formatter->asDate($value['date'], Locale::LENGTH_LONG)), ['datetime' => $value['date']]),
                     is_array($value) && array_is_list($value) => implode(', ', array_map($renderLink, $value)),
                     is_array($value) => $renderLink($value),
                     default => Html::encode((string) $value),

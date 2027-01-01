@@ -5,7 +5,7 @@
    * in a popover. A critical release without any gets a plain Critical badge.
    */
   import {t} from '@craftcms/ui/utilities/translate';
-  import {formattingLocale} from '@craftcms/ui/utilities/format';
+  import {interfaceLanguage} from '@craftcms/ui/utilities/format';
   import type CraftPopover from '@craftcms/ui/components/popover/popover';
   import {computed, shallowRef, useTemplateRef} from 'vue';
   import type {SecurityAdvisory} from '@/common/types';
@@ -74,7 +74,7 @@
       [...range.matchAll(/(\d+)\.\d+/g)].some((match) => match[1] === major)
     );
 
-    return new Intl.ListFormat(formattingLocale(), {
+    return new Intl.ListFormat(interfaceLanguage(), {
       type: 'disjunction',
     }).format(matching.length ? matching : ranges);
   }

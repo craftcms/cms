@@ -606,12 +606,13 @@ export {
   type UseFetchReturn,
 } from './common/composables/useFetch';
 
-/** Dates, numbers and money in the user's formatting locale. */
+/** Dates, numbers and money in the user's formatting locale, and the control panel's language. */
 export {
   formatCurrency,
   formatDate,
   formatNumber,
   formattingLocale,
+  interfaceLanguage,
 } from '@craftcms/ui/utilities/format';
 
 /** Handles, slugs and environment variable names, as Craft makes them. */

@@ -15,7 +15,7 @@
     useTemplateRef,
     watch,
   } from 'vue';
-  import {actionClient, formattingLocale, t} from '@craftcms/ui';
+  import {actionClient, interfaceLanguage, t} from '@craftcms/ui';
   import {check as checkUpdates} from '@actions/Updates/UpdatesController';
   import {show} from '@actions/Utilities/UtilitiesController';
   import type {AboutCraftUpdates} from './about-craft';
@@ -174,7 +174,7 @@
     const seconds = Math.round(
       (new Date(dateFetched.value).getTime() - now.value.getTime()) / 1000
     );
-    const format = new Intl.RelativeTimeFormat(formattingLocale(), {
+    const format = new Intl.RelativeTimeFormat(interfaceLanguage(), {
       numeric: 'auto',
     });
     const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [

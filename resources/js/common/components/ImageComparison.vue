@@ -6,7 +6,7 @@
    * sides where they differ. With the slider, the two are stacked in one
    * larger box, and a divider between them slides to show more of either.
    */
-  import {t} from '@craftcms/ui';
+  import {formattingLang, t} from '@craftcms/ui';
   import {luminanceTheme} from '@craftcms/ui/components/card/cover';
   import {computed, reactive, shallowRef, useId, watch} from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
@@ -101,6 +101,21 @@
 
   function value(compared: ComparedImage, detail: ComparedDetail) {
     return compared.details[detail.key] ?? null;
+  }
+
+  /**
+   * The language to mark a value with: the formatting locale's, for a value
+   * written from its patterns that needs one.
+   */
+  function valueLang(
+    compared: ComparedImage,
+    detail: ComparedDetail
+  ): string | undefined {
+    const shownValue = value(compared, detail);
+
+    return detail.formatted && shownValue !== null
+      ? formattingLang(shownValue)
+      : undefined;
   }
 
   function differs(compared: ComparedImage, detail: ComparedDetail): boolean {
@@ -392,7 +407,9 @@
                 >{{ t('Different') }}</span
               >
             </span>
-            {{ value(shown(side), detail) }}
+            <span :lang="valueLang(shown(side), detail)">{{
+              value(shown(side), detail)
+            }}</span>
           </td>
         </tr>
       </tbody>

@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vite-plus/test';
+import {afterEach, describe, expect, it} from 'vite-plus/test';
 import {formatAge} from './history';
 
 describe('formatAge', () => {
@@ -13,5 +13,24 @@ describe('formatAge', () => {
     );
     expect(formatAge(new Date(2026, 9, 23, 11), now).long).toBe('yesterday');
     expect(formatAge(new Date(2026, 9, 10, 12), now).long).toBe('2 weeks ago');
+  });
+
+  describe('in the control panel’s language', () => {
+    afterEach(() => {
+      delete (window as {Craft?: unknown}).Craft;
+    });
+
+    it('isn’t in the browser’s or the formatting locale’s language', () => {
+      (window as {Craft?: unknown}).Craft = {
+        language: 'de',
+        formattingLocale: 'ro-MD',
+      };
+      const now = new Date(2026, 9, 24, 12);
+
+      expect(formatAge(new Date(2026, 9, 24, 10), now)).toEqual({
+        short: '2 Std.',
+        long: 'vor 2 Stunden',
+      });
+    });
   });
 });

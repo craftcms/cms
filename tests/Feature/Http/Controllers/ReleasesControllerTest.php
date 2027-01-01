@@ -320,7 +320,27 @@ it('shows release dates in the user’s formatting locale', function () {
         get(route('craft.cp.releases.show', $release))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('metadataHtml', fn (string $html) => str_contains($html, '15.11.2026')));
+                ->where('metadataHtml', fn (string $html) => str_contains($html, '15.11.2026')
+                    && ! str_contains($html, 'lang=')));
+    });
+});
+
+it('marks release dates written in another language with it, leaving the time zone out', function () {
+    Cms::config()->timezone('UTC');
+    $release = $this->releases->create('Scheduled', null, $this->actor);
+    $release->update(['status' => ReleaseStatus::Scheduled, 'publishedAt' => Date::parse('2026-11-15 14:00:00', 'UTC')]);
+    $marked = fn (string $html): bool => (bool) preg_match('/<span lang="ro-MD">15 nov\. 2026, 14:00<\/span> UTC/', $html);
+
+    I18N::withLocale('en-US', 'ro-MD', function () use ($release, $marked): void {
+        get(route('craft.cp.releases.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('ui.nodes.0.props.rows.0.date.html', $marked));
+
+        get(route('craft.cp.releases.show', $release))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('metadataHtml', $marked));
     });
 });
 
@@ -424,6 +444,22 @@ function releaseControllerDraft(User $actor): EntryElement
 
     return $draft;
 }
+
+it('marks a draft’s publication date in another language with it, inside the “Published” badge', function () {
+    Cms::config()->timezone('UTC');
+    $draft = releaseControllerDraft($this->actor);
+    $release = $this->releases->create('Partly published', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+    $release->items()->update(['publishedAt' => Date::parse('2026-11-15 14:00:00', 'UTC')]);
+
+    I18N::withLocale('en-US', 'ro-MD', fn () => get(route('craft.cp.releases.show', $release))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.nodes.0.props.rows.0.status.html', fn (string $html) => str_contains(
+                $html,
+                'Published <time datetime="2026-11-15T14:00:00+00:00"><span lang="ro-MD">15 nov. 2026, 14:00</span> UTC</time>',
+            ))));
+});
 
 it('shows an entry’s publication warnings in its release row, in an Issues column only then', function () {
     $draft = releaseControllerDraft($this->actor);
