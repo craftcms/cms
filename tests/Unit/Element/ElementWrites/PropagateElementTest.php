@@ -247,6 +247,30 @@ it('propagates required empty fields when propagateRequired is enabled', functio
         ->and($siteElement->ruleset->getScenario())->toBe(ElementRules::SCENARIO_LIVE);
 });
 
+it('replaces a temporary slug in other sites when propagateRequired is enabled', function (string $siteTitle, string $siteSlug, string $expectedSlug): void {
+    $element = new SiteTranslatedTestElement;
+    $element->id = 104;
+    $element->siteId = 1;
+    $element->title = 'Primary title';
+    $element->slug = 'primary-slug';
+    $element->propagateRequired = true;
+
+    $siteElement = new SiteTranslatedTestElement;
+    $siteElement->id = 104;
+    $siteElement->siteId = 2;
+    $siteElement->title = $siteTitle;
+    $siteElement->slug = $siteSlug;
+    $siteElement->isNewForSite = false;
+
+    $this->executor->propagate($element, supportedSites(), 2, $siteElement);
+
+    expect($siteElement->slug)->toBe($expectedSlug);
+})->with([
+    'temporary slug, same title' => ['Primary title', '__temp_abcdefghijklmnopqrstuvwxyzabcdefghij', 'primary-slug'],
+    'temporary slug, own title' => ['Titre secondaire', '__temp_abcdefghijklmnopqrstuvwxyzabcdefghij', 'titre-secondaire'],
+    'real slug' => ['Titre secondaire', 'secondary-slug', 'secondary-slug'],
+]);
+
 it('uses the live scenario when cross-site validation applies to enabled site elements', function (): void {
     $element = testElement();
     $element->id = 105;
@@ -580,6 +604,21 @@ class TestElement extends Element
     protected function cpEditUrl(): ?string
     {
         return $this->cpEditUrl;
+    }
+}
+
+class SiteTranslatedTestElement extends TestElement
+{
+    #[Override]
+    public function getTitleTranslationKey(): string
+    {
+        return "site:$this->siteId";
+    }
+
+    #[Override]
+    public function getSlugTranslationKey(): string
+    {
+        return "site:$this->siteId";
     }
 }
 

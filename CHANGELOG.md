@@ -26,6 +26,7 @@
 - Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
 - Fixed a bug where messages that Yii-based plugins logged in queue jobs weren’t saved when the control panel ran the jobs. ([#22402](https://github.com/craftcms/cms/issues/22402))
 - Fixed a bug where the stdio MCP server rejected every configuration change after another process changed the project config. ([#22401](https://github.com/craftcms/cms/issues/22401))
+- Fixed a bug where MCP element queries ignored the `savable` criterion, and described `editable` as checking edit permissions. ([#22449](https://github.com/craftcms/cms/issues/22449))
 - Fixed a bug where pasting a copied draft in an element index created a published element instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where element cards shown in a grid could be cut off in narrow containers. ([#22451](https://github.com/craftcms/cms/pull/22451))
 - Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
@@ -37,6 +38,9 @@
 - Fixed a bug where asset conflict prompts showed an unlabeled checkbox when there were no remaining conflicts. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where icon-only `craft-button`s, and `craft-radio`s drawn as buttons or cards, were still shown when they had the `hidden` attribute. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where MCP clients weren’t told that Money field values are integers in the currency’s minor unit, so an amount such as `12.5` could be saved as `0.12`. ([#22460](https://github.com/craftcms/cms/pull/22460))
+- Fixed a bug where the `replace` filter didn’t replace anything in captured text, macro output, or numbers. ([#22450](https://github.com/craftcms/cms/issues/22450))
+- Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22496](https://github.com/craftcms/cms/pull/22496))
+- Fixed a bug where new entries could be published with temporary slugs and URIs in other sites. ([#22441](https://github.com/craftcms/cms/issues/22441))
 
 ## 6.0.0-beta.7 - 2026-12-30
 

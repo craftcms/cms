@@ -666,7 +666,6 @@ it('only treats these methods as params without a param attribute', function (st
     ]],
     'assets' => [AssetQuery::class, [
         'folderPath',
-        'savable',
     ]],
     'content blocks' => [ContentBlockQuery::class, [
         'allowOwnerDrafts',
@@ -681,7 +680,6 @@ it('only treats these methods as params without a param attribute', function (st
         'allowOwnerRevisions',
         'owner',
         'primaryOwner',
-        'savable',
         'setNestedElementsDefaultOrderBy',
         'shouldApplyNestedElementParams',
     ]],

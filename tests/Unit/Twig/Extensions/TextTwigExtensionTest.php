@@ -91,6 +91,16 @@ describe('TextTwigExtension', function (): void {
         expect($extension->hashFilter('abc', 'sha256'))->toBe(hash('sha256', 'abc'));
     });
 
+    it('replaces text in markup and numbers', function (): void {
+        $template = $this->env->createTemplate(<<<'TWIG'
+            {%- macro box() %}a <b>b</b>{% endmacro -%}
+            {%- set text %}a <b>b</b>{% endset -%}
+            {{ text|replace('<b>', '<i>')|raw }}|{{ text|replace({'<b>': '<i>'})|raw }}|{{ _self.box()|replace('/<\\/?b>/', '')|raw }}|{{ 5|replace('5', '6') }}|{{ 1.5|replace({'.': ','}) }}
+            TWIG);
+
+        expect($template->render())->toBe('a <i>b</b>|a <i>b</b>|a b|6|1,5');
+    });
+
     it('generates lowercase random strings unless extendedChars is set', function (): void {
         expect($this->env->createTemplate('{{ randomString() }}')->render())->toMatch('/^[a-z]{36}$/')
             ->and($this->env->createTemplate('{{ randomString(40) }}')->render())->toMatch('/^[a-z]{40}$/')
