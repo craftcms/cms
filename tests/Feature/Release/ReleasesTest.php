@@ -553,7 +553,7 @@ it('drops the missed publication time when a scheduled release fails, so it can 
     $item = $this->releases->attach($release, $draft, $this->actor);
     $this->releases->schedule($release, now()->addMinute(), $this->actor);
 
-    Event::listen(DraftApplying::class, function (): void {
+    Event::listen(DraftApplying::class, function (): never {
         throw new RuntimeException('The member failed.');
     });
 

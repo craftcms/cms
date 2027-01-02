@@ -563,7 +563,7 @@ it('keeps the staged bytes when required processing fails and retries completion
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
     $this->call('PATCH', $session['transport']['options']['url'], server: ['CONTENT_TYPE' => 'application/offset+octet-stream', 'HTTP_TUS_RESUMABLE' => '1.0.0', 'HTTP_UPLOAD_OFFSET' => 0], content: 'abc')->assertNoContent();
-    Event::listen(AssetFileHandling::class, function () use ($failure): void {
+    Event::listen(AssetFileHandling::class, function () use ($failure): never {
         throw $failure;
     });
     postJson($session['urls']['complete'])->assertServerError();

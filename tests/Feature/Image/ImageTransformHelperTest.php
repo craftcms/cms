@@ -173,7 +173,7 @@ test('deletes its download when downloading the source fails', function (string 
 
     if ($failure === 'download') {
         $remoteDisk = Mockery::mock($disk)->makePartial();
-        $remoteDisk->shouldReceive('readStream')->once()->andReturnUsing(function () use ($tempFilePath, $exception): void {
+        $remoteDisk->shouldReceive('readStream')->once()->andReturnUsing(function () use ($tempFilePath, $exception): never {
             file_put_contents($tempFilePath, 'partial download');
             throw $exception;
         });

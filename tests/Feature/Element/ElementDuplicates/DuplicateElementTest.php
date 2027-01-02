@@ -344,7 +344,7 @@ test('continues when setting uri for a localized clone is aborted', function ():
     $uris = Mockery::mock(ElementUris::class);
     $uris->shouldReceive('setElementUri')
         ->once()
-        ->andReturnUsing(function (ElementInterface $element): void {
+        ->andReturnUsing(function (ElementInterface $element): never {
             throw new OperationAbortedException('URI aborted.');
         });
 

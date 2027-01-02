@@ -670,7 +670,7 @@ it('ignores parent handlers for unrelated event types when applying sibling chan
         'test' => ['one' => ['value' => 1], 'two' => ['value' => 1]],
     ], $incoming);
     $handled = [];
-    $projectConfig->onRemove('test', function (): void {
+    $projectConfig->onRemove('test', function (): never {
         throw new RuntimeException('Unexpected removal');
     });
     $projectConfig->onUpdate('test.{uid}', function (ConfigEvent $event) use (&$handled): void {

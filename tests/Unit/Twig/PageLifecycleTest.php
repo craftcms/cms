@@ -287,7 +287,7 @@ describe('output buffering', function (): void {
         $levelBefore = ob_get_level();
 
         try {
-            $this->lifecycle->wrap(function (): void {
+            $this->lifecycle->wrap(function (): never {
                 throw new RuntimeException('render failed');
             });
         } catch (RuntimeException) {
@@ -297,7 +297,7 @@ describe('output buffering', function (): void {
     });
 
     it('re-throws exceptions from the render callback', function (): void {
-        expect(fn () => $this->lifecycle->wrap(function (): void {
+        expect(fn () => $this->lifecycle->wrap(function (): never {
             throw new RuntimeException('render failed');
         }))->toThrow(RuntimeException::class, 'render failed');
     });
@@ -310,7 +310,7 @@ describe('output buffering', function (): void {
         });
 
         try {
-            $this->lifecycle->wrap(function (): void {
+            $this->lifecycle->wrap(function (): never {
                 throw new RuntimeException('render failed');
             });
         } catch (RuntimeException) {
@@ -323,7 +323,7 @@ describe('output buffering', function (): void {
         $this->registry->css('.should-not-appear {}');
 
         try {
-            $this->lifecycle->wrap(function (): void {
+            $this->lifecycle->wrap(function (): never {
                 echo PageLifecycle::HEAD_PLACEHOLDER;
 
                 throw new RuntimeException('render failed');

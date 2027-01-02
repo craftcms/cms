@@ -97,7 +97,7 @@ it('renders site error templates for exceptions outside debug mode', function ()
 it('drops cache headers set before an exception', function (bool $debug): void {
     config(['app.debug' => $debug]);
 
-    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function (): void {
+    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function (): never {
         ResponseHeaders::setCache(3600);
         ResponseHeaders::add('X-Test', 'value');
 
@@ -115,7 +115,7 @@ it('drops cache headers set before an exception', function (bool $debug): void {
 ]);
 
 it('drops cache headers set before Laravel renders an exception', function (Throwable $e): void {
-    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () use ($e): void {
+    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () use ($e): never {
         ResponseHeaders::setCache(3600);
 
         throw $e;
@@ -130,7 +130,7 @@ it('drops cache headers set before Laravel renders an exception', function (Thro
 ]);
 
 it('drops cache headers set before an exception that renders its own response', function (): void {
-    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function (): void {
+    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function (): never {
         ResponseHeaders::setCache(3600);
 
         throw new class('Nope') extends RuntimeException

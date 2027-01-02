@@ -59,7 +59,7 @@ describe('withActive', function (): void {
         $this->registry->setActive(false);
 
         try {
-            $this->registry->withActive(true, function (): void {
+            $this->registry->withActive(true, function (): never {
                 throw new RuntimeException('test');
             });
         } catch (RuntimeException) {

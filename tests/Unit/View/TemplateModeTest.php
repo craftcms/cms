@@ -63,7 +63,7 @@ it('restores original mode even when callback throws', function (): void {
     TemplateMode::set(TemplateMode::Site);
 
     try {
-        TemplateMode::with(TemplateMode::Cp, function (): void {
+        TemplateMode::with(TemplateMode::Cp, function (): never {
             throw new RuntimeException('test exception');
         });
     } catch (RuntimeException) {

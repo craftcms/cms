@@ -55,7 +55,7 @@ describe('with', function (): void {
         $this->inputNamespace->set('original');
 
         try {
-            $this->inputNamespace->with('temporary', function (): void {
+            $this->inputNamespace->with('temporary', function (): never {
                 throw new RuntimeException('test');
             });
         } catch (RuntimeException) {
@@ -267,7 +267,7 @@ describe('namespaceInputs with callable', function (): void {
         $this->inputNamespace->set('original');
 
         try {
-            $this->inputNamespace->namespaceInputs(function (): void {
+            $this->inputNamespace->namespaceInputs(function (): never {
                 throw new RuntimeException('test');
             }, 'widget');
         } catch (RuntimeException) {

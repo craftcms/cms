@@ -126,7 +126,7 @@ it('doesn’t announce a save whose savepoint rolled back', function (): void {
         expect(Elements::saveElement($entry))->toBeTrue();
 
         try {
-            DB::transaction(function () use ($entry): void {
+            DB::transaction(function () use ($entry): never {
                 $entry->postDate = Date::parse('2026-10-01 13:00:00');
                 expect(Elements::saveElement($entry))->toBeTrue();
 
@@ -152,7 +152,7 @@ it('announces a save whose later saves rolled back with their savepoint', functi
         expect(Elements::saveElement($entry))->toBeTrue();
 
         try {
-            DB::transaction(function () use ($entry): void {
+            DB::transaction(function () use ($entry): never {
                 $entry->postDate = Date::parse('2026-10-01 13:00:00');
                 expect(Elements::saveElement($entry))->toBeTrue()
                     ->and(Elements::saveElement($entry))->toBeTrue();
@@ -329,7 +329,7 @@ it('announces a run’s change with what a later save in its transaction committ
 
 it('still announces a run’s change after a cache invalidation listener throws', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
-    Event::listen(CacheTagsInvalidated::class, function (): void {
+    Event::listen(CacheTagsInvalidated::class, function (): never {
         throw new RuntimeException;
     });
     Date::setTestNow('2026-10-01 12:05:00');
@@ -384,7 +384,7 @@ it('doesn’t report invalidated caches for a run that rolls back', function ():
     Date::setTestNow('2026-10-01 12:05:00');
 
     try {
-        DB::transaction(function (): void {
+        DB::transaction(function (): never {
             expect(app(ElementStatuses::class)->updateScheduled())->toBe(1);
 
             throw new RuntimeException;

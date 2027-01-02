@@ -444,7 +444,7 @@ it('preserves the save exception when the database has rolled back the entire tr
     $element->siteId = Sites::getPrimarySite()->id;
     $element->title = 'Aborted save';
     $failure = new RuntimeException('The database aborted the save transaction');
-    $element->beforePropagation = function () use ($failure): void {
+    $element->beforePropagation = function () use ($failure): never {
         DB::connection()->getPdo()->rollBack();
 
         throw $failure;

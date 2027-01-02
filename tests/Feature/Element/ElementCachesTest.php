@@ -447,7 +447,7 @@ it('invalidates deferred tags once the outermost transaction commits, even when 
         });
 
         try {
-            DB::transaction(function (): void {
+            DB::transaction(function (): never {
                 app(CacheInvalidator::class)->deferInvalidations(fn () => $this->elementCaches->invalidateForElement(elementCachesTestElement(3)));
 
                 throw new RuntimeException('Rolled back');
@@ -471,7 +471,7 @@ it('keeps tags from a rolled-back transaction pending until the next flush', fun
     $invalidations = recordElementCachesTagInvalidations();
 
     try {
-        DB::transaction(function (): void {
+        DB::transaction(function (): never {
             $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
 
             throw new RuntimeException('Rolled back');
@@ -570,7 +570,7 @@ it('invalidates leftover tags before a long-running process handles its next ope
     $invalidations = recordElementCachesTagInvalidations();
 
     try {
-        DB::transaction(function (): void {
+        DB::transaction(function (): never {
             $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
 
             throw new RuntimeException('Rolled back');

@@ -167,7 +167,7 @@ it('cleans up the active key when ensure throws', function (): void {
     });
 
     try {
-        $this->bulkOps->ensure(function (): void {
+        $this->bulkOps->ensure(function (): never {
             throw new RuntimeException('bulk op failed');
         });
 

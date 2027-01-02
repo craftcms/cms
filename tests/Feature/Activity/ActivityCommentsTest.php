@@ -263,7 +263,7 @@ it('returns accepted comments when notification dispatch fails after commit', fu
     Exceptions::fake();
     Notification::swap(new ChannelManager(app()));
     config()->set('queue.default', 'sync');
-    Queue::before(function () use (&$dispatchDepth, $failure): void {
+    Queue::before(function () use (&$dispatchDepth, $failure): never {
         $dispatchDepth = DB::transactionLevel();
 
         throw $failure;

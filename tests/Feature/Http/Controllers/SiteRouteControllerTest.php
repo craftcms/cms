@@ -142,7 +142,7 @@ it('injects configured entries into named closures without losing bindings or mi
         Request $request,
         string $suffix = 'default'
     ) => new JsonResponse(['id' => $entry->id, 'slug' => $slug, 'routeSlug' => $request->route('slug'), 'suffix' => $suffix]))->name('entry.closure')->middleware([SubstituteBindings::class, ConfiguredEntryMiddleware::class]);
-    Event::listen(SetRoute::class, function (SetRoute $event): void {
+    Event::listen(SetRoute::class, function (SetRoute $event): never {
         throw new RuntimeException('Registered routes must not dispatch SetRoute.');
     });
 

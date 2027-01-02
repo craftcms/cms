@@ -48,7 +48,7 @@ it('holds a lock taken inside a savepoint until the root transaction ends', func
 
     DB::transaction(function () use ($locks): void {
         try {
-            DB::transaction(function () use ($locks): void {
+            DB::transaction(function () use ($locks): never {
                 $locks->withLock(123, fn () => null);
 
                 throw new RuntimeException('savepoint failure');

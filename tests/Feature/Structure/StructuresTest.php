@@ -26,7 +26,7 @@ it('releases the structure lock on failure and reacquires it on retry', function
 
     $structures = app(Structures::class);
     $transactionLevel = DB::transactionLevel();
-    Event::listen($eventClass, function (): void {
+    Event::listen($eventClass, function (): never {
         throw new RuntimeException('Move failed.');
     });
 
@@ -341,7 +341,7 @@ it('holds a structure lock taken inside a savepoint until the root transaction e
 
     DB::transaction(function () use ($structures, $lockAvailable): void {
         try {
-            DB::transaction(function () use ($structures): void {
+            DB::transaction(function () use ($structures): never {
                 $structures->withLock(123, fn () => null);
 
                 throw new RuntimeException('savepoint failure');

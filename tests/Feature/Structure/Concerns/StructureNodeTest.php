@@ -163,7 +163,7 @@ it('can repeat an operation after it is rolled back', function (): void {
     $secondChild = new StructureElement(['structureId' => $this->structure->id]);
     $secondChild->appendTo($root);
 
-    expect(fn () => DB::transaction(function () use ($firstChild, $secondChild): void {
+    expect(fn () => DB::transaction(function () use ($firstChild, $secondChild): never {
         $firstChild->insertAfter($secondChild);
 
         throw new RuntimeException('Roll back the move.');

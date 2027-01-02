@@ -55,7 +55,7 @@ it('annotates YAML with the first UUID name on each line', function (string $uid
 it('preserves exported files when a yaml written listener fails', function (): void {
     $storage = new ConfigStorage;
     $config = ['system' => ['name' => 'Example']];
-    Event::listen(YamlFilesWritten::class, function (): void {
+    Event::listen(YamlFilesWritten::class, function (): never {
         throw new RuntimeException('Listener failed');
     });
 
