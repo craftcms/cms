@@ -87,8 +87,8 @@ class OAuthResources
     /**
      * Whether only a resource’s own authorization endpoint may grant a scope: it’s a registered resource’s handle or
      * starts with it and a colon, which also covers resources that are turned off, or it’s one of a resource’s scopes.
-     * With Passport’s inherited scopes enabled, parents of a resource’s scopes are reserved too, since `mcp` satisfies
-     * `mcp:read` then.
+     * With Passport’s inherited scopes enabled, parents of a resource’s handle or scopes are reserved too, since `mcp`
+     * satisfies `mcp:read` then.
      *
      * @since 6.0.0
      */
@@ -96,6 +96,7 @@ class OAuthResources
     {
         return array_any($this->factories, fn (Closure $factory, string $handle): bool => $scope === $handle
             || str_starts_with($scope, "$handle:")
+            || (Passport::$withInheritedScopes && str_starts_with($handle, "$scope:"))
             || array_any($factory()?->scopes() ?? [], fn (string $owned): bool => $owned === $scope
                 || (Passport::$withInheritedScopes && str_starts_with($owned, "$scope:"))));
     }

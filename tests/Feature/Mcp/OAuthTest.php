@@ -631,9 +631,11 @@ it('keeps resource scopes out of Passport’s own authorization route', function
         authorizationRoute: 'widgets',
         baseUrl: url('/'),
     ));
+    // A turned-off resource whose handle has a parent, `shop`
+    app(OAuthResources::class)->register('shop:gadgets', fn (): ?OAuthResource => null);
     [$scopes, $defaultScope, $inherited] = [Passport::$scopes, Passport::$defaultScope, Passport::$withInheritedScopes];
     // With inherited scopes, parent scopes such as `mcp` satisfy every `mcp:*` scope
-    Passport::tokensCan(['app:read' => 'Read the app’s own API.', 'catalog' => 'All catalog access.', 'mcp' => 'All MCP access.', 'graphql' => 'All GraphQL access.', ...$scopes]);
+    Passport::tokensCan(['app:read' => 'Read the app’s own API.', 'catalog' => 'All catalog access.', 'shop' => 'All shop access.', 'mcp' => 'All MCP access.', 'graphql' => 'All GraphQL access.', ...$scopes]);
     Passport::$withInheritedScopes = $withInheritedScopes;
     Passport::defaultScopes($default);
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
@@ -659,6 +661,8 @@ it('keeps resource scopes out of Passport’s own authorization route', function
     'a turned-off resource’s parent scope' => ['app:read graphql', null, false],
     'an app scope that’s a parent of a resource’s scope' => ['app:read catalog', null, false],
     'an app scope that’s a parent of a resource’s scope, without inherited scopes' => ['app:read catalog', null, true, false],
+    'an app scope that’s a parent of a turned-off resource’s handle' => ['app:read shop', null, false],
+    'an app scope that’s a parent of a turned-off resource’s handle, without inherited scopes' => ['app:read shop', null, true, false],
 ]);
 
 it('only approves authorization requests through the route that started them', function (string $approveRoute): void {
