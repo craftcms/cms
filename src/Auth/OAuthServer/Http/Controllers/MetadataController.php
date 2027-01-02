@@ -19,7 +19,7 @@ readonly class MetadataController
     {
         $resource = $this->resourceFor($request);
         // Matched by the metadata URL's path, so the resource comes from the current settings, even with cached routes
-        $resourceUrl = $resource->resourceUrlFor(Str::after($request->path(), 'oauth-protected-resource'));
+        $resourceUrl = $resource->resourceUrlFor($request->getSchemeAndHttpHost().Str::after($request->getPathInfo(), 'oauth-protected-resource'));
 
         return new JsonResponse($resource->protectedResourceMetadataFor($resourceUrl));
     }

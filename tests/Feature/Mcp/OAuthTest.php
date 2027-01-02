@@ -176,6 +176,7 @@ it('names the requested endpoint as the resource in its challenge’s metadata',
         ->assertJsonPath('authorization_servers.0', route('craft.mcp.authorization'));
 })->with([
     'endpoint shared with the public server, with an invalid token' => ['craft.mcp.server', ['publicEnabled' => true, 'publicRoute' => '/mcp'], ['Authorization' => 'Bearer invalid.access.token']],
+    'endpoint with a colon in its path' => ['craft.mcp.server', ['route' => '/tools/mcp:1'], []],
     'authorization endpoint' => ['craft.mcp.authorization', [], []],
 ]);
 
