@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Mcp\Http\Controllers;
 
 use CraftCms\Cms\Auth\AuthenticationViews;
 use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Mcp\Settings;
 use Illuminate\Contracts\View\View;
@@ -13,6 +14,8 @@ use Illuminate\Http\Request;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+
+use function CraftCms\Cms\cp_url;
 
 /**
  * Explains an MCP endpoint to people who open it in a browser.
@@ -53,6 +56,8 @@ readonly class EndpointPageController
             // The public server doesn't use OAuth
             'hasKeys' => $isPublic || $this->tokens->hasKeys(),
             'keysCommand' => $this->terminalCommands->artisan('passport:keys'),
+            // Front-end pages don't link to the control panel, so they don't reveal its URL
+            'tokensUrl' => ! $isPublic && ($request->isCpRequest() || Cms::config()->headlessMode) ? cp_url('myaccount/tokens') : null,
         ];
 
         return $this->views->render(

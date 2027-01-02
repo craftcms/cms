@@ -89,6 +89,20 @@ If a client authorizes again while the user still has an active token for it, Cr
 Clients can send `prompt=consent` to show the screen anyway.
 See [OAuth](oauth.md#scopes-consent-and-token-lifetimes) for more on consent and token lifetimes.
 
+### Personal Access Tokens
+
+Clients that can’t sign in with a browser, such as scripts or a local `stdio` bridge, can send a [personal access token](oauth.md#personal-access-tokens) instead.
+Users with the **Access the authenticated MCP server** (`accessMcp`) permission can create one from <Journey path="My Account, Tokens" />, choosing **Read only** (`mcp:read`) or **Read and write** (`mcp:write`) under **MCP**.
+**Full access** (`mcp:admin`) can’t be granted to personal access tokens, even by admins.
+
+Send the token with each request to the **Authorization Endpoint** URL:
+
+```
+Authorization: Bearer <token>
+```
+
+Requests act as the token’s owner, and Craft checks their account status and permissions on every request, just like it does for OAuth clients.
+
 ## Public Server
 
 The public server lets anyone use the capabilities and content you approve, without signing in.
@@ -121,6 +135,7 @@ php craft mcp:serve --user=admin
 
 The user must be active, and not suspended or locked.
 Configure your MCP client to launch this command (from your project’s root) as a local server.
+To connect a local client to a remote Craft install instead, use the authenticated server with a [personal access token](#personal-access-tokens).
 
 ::: danger
 The `stdio` server isn’t restricted by OAuth access levels—it can do anything the selected user can.

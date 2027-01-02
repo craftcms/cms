@@ -20,6 +20,7 @@ use CraftCms\Cms\Mcp\Http\Middleware\AcceptJson;
 use CraftCms\Cms\Mcp\Http\Middleware\ChallengeWithoutOAuthKeys;
 use CraftCms\Cms\Mcp\Http\Middleware\ReorderJsonAccept;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\User\Elements\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Http\Kernel;
@@ -101,15 +102,18 @@ class McpServiceProvider extends ServiceProvider
         // root app and keeps the settings it resolved at boot.
         $oauthResources->register('mcp', fn (): OAuthResource => app(Settings::class)->oauthResource());
 
-        // MCP clients the user has authorized are listed on their Tokens screen, but MCP tokens come from MCP clients,
-        // so users can’t grant MCP scopes to personal access tokens.
+        // Users can grant personal access tokens the MCP levels they could approve on the consent screen, except
+        // `mcp:admin`, which only MCP clients can get. MCP clients the user has authorized are listed here too.
         $personalAccessTokens->registerScopeGroup('mcp', fn (): ?ScopeGroup => app(Settings::class)->enabled ? new ScopeGroup(
             handle: 'mcp',
             label: t('MCP'),
             scopes: collect(McpScope::cases())
                 ->mapWithKeys(fn (McpScope $scope): array => [$scope->value => $scope->description()])
                 ->all(),
-            userScopes: fn (): array => [],
+            userScopes: fn (User $user, array $scopes): array => array_values(array_diff(
+                $oauthResources->get('mcp')?->choices($scopes, $user) ?? [],
+                [McpScope::Admin->value],
+            )),
         ) : null);
 
         $settings = static fn (): array => [

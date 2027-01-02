@@ -11,6 +11,7 @@
     isPublic: boolean;
     hasKeys: boolean;
     keysCommand: string;
+    tokensUrl: string | null;
   }>();
 
   const keySetupInstructions = computed(() =>
@@ -23,6 +24,21 @@
       }
     )
   );
+
+  const personalTokenInstructions = computed(() => {
+    const screen = escapeHtml(`${t('My Account')} → ${t('Tokens')}`);
+
+    return t(
+      'For clients that can’t sign in with a browser, such as scripts and local (stdio) bridges, create a personal access token with MCP access in {screen}, and send it with each request to the server URL.',
+      {
+        screen: props.tokensUrl
+          ? `<a href="${escapeHtml(props.tokensUrl)}">${screen}</a>`
+          : `<strong>${screen}</strong>`,
+      }
+    );
+  });
+
+  const authorizationHeader = 'Authorization: Bearer <token>';
 
   const runInTerminal = t('Run this in your terminal.');
   const terminal = t('Terminal');
@@ -155,6 +171,32 @@
               </div>
             </template>
           </craft-tabs>
+        </section>
+
+        <section
+          v-if="!isPublic"
+          class="mcp-endpoint__section"
+          aria-labelledby="mcp-endpoint-token"
+        >
+          <h3 id="mcp-endpoint-token" class="mcp-endpoint__subtitle">
+            {{ t('Use a personal access token') }}
+          </h3>
+          <p v-html="personalTokenInstructions"></p>
+          <figure class="mcp-endpoint__snippet" data-theme="dark">
+            <figcaption class="mcp-endpoint__snippet-header">
+              <span>{{ t('HTTP header') }}</span>
+              <craft-copy-button
+                :value="authorizationHeader"
+                :label="t('Copy the HTTP header')"
+                :tooltip-label="t('Copy')"
+              ></craft-copy-button>
+            </figcaption>
+            <CodeHighlight
+              class="mcp-endpoint__snippet-code"
+              language="http"
+              :code="authorizationHeader"
+            />
+          </figure>
         </section>
 
         <p class="mcp-endpoint__note">

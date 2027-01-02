@@ -6,11 +6,14 @@ use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Auth\PersonalAccessTokens\ScopeGroup;
 use CraftCms\Cms\Http\Controllers\Users\PersonalAccessTokensController;
 use CraftCms\Cms\Http\Controllers\Users\PreferencesController;
+use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Inertia\Testing\AssertableInertia;
@@ -95,8 +98,60 @@ it('offers the screen in the user menu only when the user may grant a scope', fu
     'a grantable scope' => [['test-api:read'], true],
 ]);
 
+it('lets users with MCP access grant MCP read and write scopes, but not admin', function (bool $admin, array $permissions, array $grantable): void {
+    app()->instance(Settings::class, new Settings(['enabled' => true]));
+    $this->user->update(['admin' => $admin]);
+    app(UserPermissions::class)->saveUserPermissions($this->user->id, $permissions);
+    actingAs($this->user->fresh());
+
+    foreach (array_diff(['mcp:read', 'mcp:write', 'mcp:admin'], $grantable) as $scope) {
+        postJson(action([PersonalAccessTokensController::class, 'store']), [
+            'name' => 'MCP script',
+            'scopes' => [$scope],
+            'expiresIn' => 7,
+        ])->assertUnprocessable()->assertJsonValidationErrors('scopes');
+    }
+
+    if ($grantable === []) {
+        get(action([PersonalAccessTokensController::class, 'index']))->assertForbidden();
+    } else {
+        get(action([PersonalAccessTokensController::class, 'index']))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('groups.0.handle', 'mcp')
+                ->where('groups.0.scopes', fn ($scopes) => collect($scopes)->pluck('value')->all() === $grantable));
+
+        $tokens = ['mcp:read' => createTestToken(['scopes' => ['mcp:read']]), 'mcp:write' => createTestToken(['scopes' => ['mcp:write']])];
+        app(RouteRegistrar::class)->register();
+        $listTools = function (string $token): array {
+            Auth::forgetGuards();
+
+            return array_column(McpRequest::tools($this, ['Authorization' => "Bearer $token"]), 'name');
+        };
+
+        $readTools = $listTools($tokens['mcp:read']);
+        $writeTools = $listTools($tokens['mcp:write']);
+        expect($readTools)->not->toBeEmpty()->not->toContain('preferences_update')
+            ->and(array_diff($readTools, $writeTools))->toBe([])
+            ->and($writeTools)->toContain('preferences_update');
+
+        // Tokens stop working as soon as the user loses access
+        $this->user->update(['admin' => false]);
+        app(UserPermissions::class)->saveUserPermissions($this->user->id, ['accessCp']);
+        Auth::forgetGuards();
+        McpRequest::send($this, 'tools/list', headers: ['Authorization' => "Bearer {$tokens['mcp:read']}"])->assertUnauthorized();
+    }
+})->with([
+    'user with accessMcp' => [false, ['accessCp', 'accessMcp'], ['mcp:read', 'mcp:write']],
+    'admin' => [true, [], ['mcp:read', 'mcp:write']],
+    'user without accessMcp' => [false, ['accessCp'], []],
+]);
+
 it('lists authorized MCP clients for users who can’t create tokens', function (): void {
     app()->instance(Settings::class, new Settings(['enabled' => true]));
+    $this->user->update(['admin' => false]);
+    app(UserPermissions::class)->saveUserPermissions($this->user->id, ['accessCp']);
+    actingAs($this->user->fresh());
     $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('MCP client', ['https://client.example/callback']);
 
     get(action([PersonalAccessTokensController::class, 'index']))->assertForbidden();
