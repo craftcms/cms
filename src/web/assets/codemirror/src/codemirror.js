@@ -1,9 +1,9 @@
 /** global: Craft, Garnish */
 import {basicSetup} from 'codemirror';
 import {autocompletion} from '@codemirror/autocomplete';
-import {indentUnit} from '@codemirror/language';
+import {indentUnit, syntaxTree} from '@codemirror/language';
 import {css} from '@codemirror/lang-css';
-import {javascript} from '@codemirror/lang-javascript';
+import {javascript, javascriptLanguage} from '@codemirror/lang-javascript';
 import {json, jsonParseLinter} from '@codemirror/lang-json';
 import {linter, lintGutter} from '@codemirror/lint';
 import {Compartment, EditorState} from '@codemirror/state';
@@ -243,6 +243,240 @@ function jsonSchemaExtensions(schema) {
   ];
 }
 
+/**
+ * Returns the schemas a schema stands for: itself, and whatever its `$ref`,
+ * `allOf`, `anyOf`, and `oneOf` point to.
+ */
+function schemaBranches(root, schema, seen = new Set()) {
+  if (!schema || typeof schema !== 'object') {
+    return [];
+  }
+  const {$ref, allOf, anyOf, oneOf, ...own} = schema;
+  const branches = [own];
+  if ($ref && $ref.startsWith('#') && !seen.has($ref)) {
+    const target = $ref
+      .slice(1)
+      .split('/')
+      .filter(Boolean)
+      .reduce(
+        (node, part) => node?.[part.replace(/~1/g, '/').replace(/~0/g, '~')],
+        root
+      );
+    branches.push(...schemaBranches(root, target, new Set([...seen, $ref])));
+  }
+  for (const list of [allOf, anyOf, oneOf]) {
+    for (const item of list ?? []) {
+      branches.push(...schemaBranches(root, item, seen));
+    }
+  }
+  return branches;
+}
+
+/**
+ * Returns the properties a schema allows at a path of property names, where
+ * `[]` stands for an array’s items.
+ */
+function schemaProperties(root, path) {
+  let schemas = schemaBranches(root, root);
+  for (const part of path) {
+    schemas = schemas.flatMap((schema) =>
+      part === '[]'
+        ? schemaBranches(root, schema.items)
+        : schemaBranches(root, schema.properties?.[part])
+    );
+  }
+  const properties = new Map();
+  for (const schema of schemas) {
+    for (const [name, property] of Object.entries(schema.properties ?? {})) {
+      if (!properties.has(name)) {
+        properties.set(name, schemaBranches(root, property));
+      }
+    }
+  }
+  return properties;
+}
+
+/**
+ * Writes a value as a JavaScript literal, indented with tabs for
+ * `prepareInsert()`.
+ */
+function jsLiteral(value, indent = '') {
+  const inner = indent + '\t';
+  if (Array.isArray(value)) {
+    return value.length
+      ? `[\n${value.map((v) => inner + jsLiteral(v, inner)).join(',\n')},\n${indent}]`
+      : '[]';
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value);
+    return entries.length
+      ? `{\n${entries
+          .map(([k, v]) => `${inner}${jsKey(k)}: ${jsLiteral(v, inner)}`)
+          .join(',\n')},\n${indent}}`
+      : '{}';
+  }
+  if (typeof value === 'string') {
+    return `'${value.replace(/[\\']/g, '\\$&').replace(/\n/g, '\\n')}'`;
+  }
+  return JSON.stringify(value);
+}
+
+function jsKey(name) {
+  return /^[A-Za-z_$][\w$]*$/.test(name) ? name : jsLiteral(name);
+}
+
+/** Returns a property key node’s name, or null for computed keys. */
+function jsKeyName(state, node) {
+  if (node.name === 'PropertyDefinition' || node.name === 'PropertyName') {
+    return state.sliceDoc(node.from, node.to);
+  }
+  if (node.name === 'String') {
+    return state.sliceDoc(node.from + 1, node.to - 1);
+  }
+  return null;
+}
+
+/**
+ * Returns the property names leading to an object literal from the outermost
+ * one, such as the object a config function returns, or null when one can’t
+ * be followed.
+ */
+function jsObjectPath(state, object) {
+  const path = [];
+  for (let node = object; node.parent; ) {
+    const parent = node.parent;
+    if (parent.name === 'ArrayExpression') {
+      path.unshift('[]');
+      node = parent;
+    } else if (parent.name === 'Property') {
+      const key = parent.firstChild;
+      const name = key && key.from !== node.from ? jsKeyName(state, key) : null;
+      if (name === null || parent.parent?.name !== 'ObjectExpression') {
+        return null;
+      }
+      path.unshift(name);
+      node = parent.parent;
+    } else {
+      break;
+    }
+  }
+  return path;
+}
+
+/**
+ * Returns the extensions that suggest and describe the properties of the
+ * object literals in a JavaScript config, from a JSON schema.
+ */
+function jsSchemaExtensions(schema) {
+  const docsFor = (branches) =>
+    branches.map((b) => b.markdownDescription ?? b.description).find(Boolean) ??
+    null;
+
+  const complete = (context) => {
+    const word = context.matchBefore(/['"]?[\w$]*/);
+    if (!word || (word.from === word.to && !context.explicit)) {
+      return null;
+    }
+    // Find the object literal the cursor is in, as long as it’s at a key
+    let object = null;
+    for (
+      let node = syntaxTree(context.state).resolveInner(context.pos, -1),
+        child = null;
+      node;
+      child = node, node = node.parent
+    ) {
+      if (node.name === 'ObjectExpression') {
+        const key = child?.name === 'Property' ? child.firstChild : null;
+        if (key && context.pos > key.to) {
+          return null;
+        }
+        object = node;
+        break;
+      }
+    }
+    const path = object && jsObjectPath(context.state, object);
+    if (!path) {
+      return null;
+    }
+
+    const existing = new Set();
+    for (let child = object.firstChild; child; child = child.nextSibling) {
+      const key = child.name === 'Property' ? child.firstChild : null;
+      if (key && !(key.from <= context.pos && context.pos <= key.to)) {
+        existing.add(jsKeyName(context.state, key));
+      }
+    }
+
+    const quoted = /^['"]/.test(word.text);
+    const options = [...schemaProperties(schema, path)]
+      .filter(([name]) => !existing.has(name))
+      .map(([name, branches]) => {
+        const info = docsFor(branches);
+        const withDefault = branches.find((b) => 'default' in b);
+        return {
+          label: name,
+          type: 'property',
+          boost: 1,
+          info: info ? () => docsToDom(info) : undefined,
+          apply: (view, completion, matchFrom, matchTo) => {
+            const {state} = view;
+            const from = quoted ? matchFrom - 1 : matchFrom;
+            // Replace the rest of the key too, such as when completing mid-word
+            const rest = /^[\w$]*/.exec(state.sliceDoc(matchTo, matchTo + 200));
+            let to = matchTo + rest[0].length;
+            if (quoted && /['"]/.test(state.sliceDoc(to, to + 1))) {
+              to++;
+            }
+            const after = state.sliceDoc(to, to + 200);
+            let text = jsKey(name);
+            if (!/^\s*:/.test(after)) {
+              text += withDefault
+                ? `: ${jsLiteral(withDefault.default)}`
+                : ': ';
+              if (withDefault && /^\s*['"\w$\[]/.test(after)) {
+                text += ',';
+              }
+            }
+            const {insert, cursor} = prepareInsert(state, from, text, false);
+            view.dispatch({
+              changes: {from, to, insert},
+              selection: {anchor: from + cursor},
+              userEvent: 'input.complete',
+            });
+          },
+        };
+      });
+    return options.length
+      ? {
+          from: quoted ? word.from + 1 : word.from,
+          options,
+          validFor: /^[\w$]*$/,
+        }
+      : null;
+  };
+
+  const hover = hoverTooltip((view, pos, side) => {
+    const node = syntaxTree(view.state).resolveInner(pos, side);
+    const property = node.parent;
+    if (
+      property?.name !== 'Property' ||
+      property.firstChild?.from !== node.from ||
+      property.parent?.name !== 'ObjectExpression'
+    ) {
+      return null;
+    }
+    const name = jsKeyName(view.state, node);
+    const path = name !== null && jsObjectPath(view.state, property.parent);
+    const branches = path && schemaProperties(schema, path).get(name);
+    const text = branches && docsFor(branches);
+    return text
+      ? {pos: node.from, end: node.to, create: () => ({dom: docsToDom(text)})}
+      : null;
+  });
+
+  return [javascriptLanguage.data.of({autocomplete: complete}), hover];
+}
+
 function languageExtensions(language, schema) {
   switch (language) {
     case 'json':
@@ -254,7 +488,7 @@ function languageExtensions(language, schema) {
           : linter(jsonParseLinter(), {delay: 300}),
       ];
     case 'javascript':
-      return [javascript()];
+      return [javascript(), schema ? jsSchemaExtensions(schema) : []];
     case 'css':
       return [css()];
     default:
