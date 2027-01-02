@@ -424,7 +424,8 @@ class Html
 
         // If this is a void element, we're done here
         if ($isVoid) {
-            $htmlStart = $htmlEnd = null;
+            $htmlStart = null;
+            $htmlEnd = null;
 
             return [
                 'type' => $type,
@@ -438,7 +439,8 @@ class Html
         }
 
         // Otherwise look for nested tags
-        $htmlStart = $cursor = $end;
+        $htmlStart = $end;
+        $cursor = $end;
 
         if (! in_array($type, ['script', 'style'])) {
             do {

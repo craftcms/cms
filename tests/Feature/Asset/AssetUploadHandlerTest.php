@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\Analysis\Data\ImageAnalysis;
 use CraftCms\Cms\Asset\Analysis\Jobs\AnalyzeImage;
 use CraftCms\Cms\Asset\AssetUploadHandler;
+use CraftCms\Cms\Asset\Conditions\AssetCondition;
 use CraftCms\Cms\Asset\Data\AssetIngest;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
@@ -12,6 +13,7 @@ use CraftCms\Cms\Asset\Enums\AssetIngestStatus;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\Models\Field;
@@ -341,4 +343,28 @@ describe('images staged on a remote filesystem', function () {
             ->and($asset->alt)->toBe('Boats at dusk');
         Queue::assertNotPushed(AnalyzeImage::class);
     });
+});
+
+it('keeps a file without an extension extensionless when staging it for a selection condition', function () {
+    Cms::config()->assets->allowedFileExtensions = [...Cms::config()->assets->allowedFileExtensions, ''];
+    $temporaryFolder = VolumeFolderModel::factory()->create([
+        'volumeId' => $this->volume->id,
+        'parentId' => $this->folder->id,
+        'name' => 'temp',
+        'path' => 'temp/',
+    ]);
+
+    $result = app(AssetUploadHandler::class)->ingest(new AssetIngest(
+        source: ($this->source)('decoded/README', 'asset contents'),
+        filename: 'README',
+        mimeType: 'application/octet-stream',
+        folder: $this->folder,
+        sanitizeOnUpload: false,
+        selectionCondition: new AssetCondition(Asset::class),
+        temporaryFolder: app(Folders::class)->getFolderById($temporaryFolder->id),
+    ));
+
+    expect($result->status)->toBe(AssetIngestStatus::Saved)
+        ->and(Asset::findOne($result->asset->id)->getPath())->toBe('README')
+        ->and(Storage::disk('asset-ingest-destination')->get('README'))->toBe('asset contents');
 });

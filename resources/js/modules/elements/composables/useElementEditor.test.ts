@@ -1636,7 +1636,7 @@ describe('useElementEditor', () => {
 
     editor.save();
     // A slideout keeps the payload it loaded when a save fails.
-    await save.fail(page, page.props, {title: 'Title is too long.'});
+    await save.fail({title: 'Title is too long.'});
     // The next save starts by clearing them, as `useSettingsSave()` does.
     editor.form.clearErrors();
     await nextTick();
@@ -1677,7 +1677,7 @@ describe('useElementEditor', () => {
     const save = interceptSave();
 
     editor.save();
-    await save.fail(page, page.props, {title: 'Title is too long.'});
+    await save.fail({title: 'Title is too long.'});
 
     editor.submitAction({
       label: 'Save draft',
@@ -1734,7 +1734,7 @@ describe('useElementEditor', () => {
       params: {},
       redirect: null,
     } as any);
-    await save.fail(page, page.props, {title: 'Title is too long.'});
+    await save.fail({title: 'Title is too long.'});
 
     expect(editor.fieldErrors.value).toEqual([
       {path: ['title'], messages: ['Title is too long.']},
@@ -1753,7 +1753,7 @@ describe('useElementEditor', () => {
     const save = interceptSave();
 
     editor.save();
-    await save.fail(page, page.props, {title: 'Title is too long.'});
+    await save.fail({title: 'Title is too long.'});
     editor.form.clearErrors();
 
     editor.submitAction({
@@ -1763,7 +1763,7 @@ describe('useElementEditor', () => {
       redirect: null,
     } as any);
     // On a field other than the one the page's error is on.
-    await save.fail(page, page.props, {notes: 'Notes are too long.'});
+    await save.fail({notes: 'Notes are too long.'});
 
     expect(editor.fieldErrors.value).toEqual([
       {path: ['notes'], messages: ['Notes are too long.']},
@@ -2527,17 +2527,23 @@ describe('useElementEditor', () => {
         await nextTick();
       },
       /**
-       * A response that failed validation, landing in Inertia's order: the
-       * errors are set straight after the page, before Vue flushes.
+       * A response that failed validation. It comes back in the body, as
+       * `asJsonFailure()` answers it, so the page stays as it is.
        */
-      async fail(
-        page: {props: Record<string, unknown>},
-        props: any,
-        errors: Record<string, string>
-      ) {
+      async fail(errors: Record<string, string>) {
         const {options} = this.last();
-        page.props = props;
-        await options.onError(errors);
+        expect(options.headers).toMatchObject({'X-Craft-Json-Failure': '1'});
+        expect(
+          await options.onHttpException({
+            status: 400,
+            data: {
+              message: 'Couldn’t save entry.',
+              messages: [{type: 'error', message: 'Couldn’t save entry.'}],
+              errors,
+            },
+            headers: {},
+          })
+        ).toBe(false);
         await nextTick();
         options.onFinish?.({});
         await nextTick();
@@ -2586,11 +2592,7 @@ describe('useElementEditor', () => {
 
     const save = interceptSave();
     mounted.editor.save();
-    await save.fail(
-      mounted.page,
-      {...screen, updatedTimestamps: {element: 3, canonical: 1}},
-      {title: 'Title cannot be blank.'}
-    );
+    await save.fail({title: 'Title cannot be blank.'});
     save.restore();
     vi.useRealTimers();
 

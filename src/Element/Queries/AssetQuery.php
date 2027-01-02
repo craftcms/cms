@@ -115,7 +115,7 @@ class AssetQuery extends ElementQuery
      *
      * @phpstan-return static
      */
-    #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Whether to only return {elements} that the user has permission to edit.')]
+    #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Whether to only return {elements} that the user has permission to view.')]
     #[Gql(exclude: true)]
     public function editable(?bool $value = true): self
     {
@@ -131,6 +131,8 @@ class AssetQuery extends ElementQuery
      *
      * @phpstan-return static
      */
+    #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Whether to only return {elements} that the user has permission to save.')]
+    #[Gql(exclude: true)]
     public function savable(?bool $value = true): self
     {
         $this->savable = $value;

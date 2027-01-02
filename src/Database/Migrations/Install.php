@@ -18,7 +18,6 @@ use CraftCms\Cms\Database\Migration;
 use CraftCms\Cms\Database\Migrations\Event\TablesCreated;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Database\TrigramExtension;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -1288,18 +1287,11 @@ class Install extends Migration
             DB::statement('CREATE INDEX keywords_gin ON '.DB::getTablePrefix().Table::SEARCHINDEX.' USING GIN(keywords_vector) WITH (FASTUPDATE=YES)');
             DB::statement('CREATE INDEX keywords_index ON '.DB::getTablePrefix().Table::SEARCHINDEX.' USING btree(keywords)');
 
-            // Add a trigram index on searchindex.keywords for LIKE-based (wildcard) searches, if pg_trgm is available
-            $trigramSchema = TrigramExtension::ensure(DB::connection());
-            if ($trigramSchema !== null) {
-                $grammar = DB::getQueryGrammar();
-                DB::statement(sprintf(
-                    'CREATE INDEX %s ON %s USING GIN(%s %s)',
-                    $grammar->wrap(Schema::indexName(Table::SEARCHINDEX, ['keywords', 'trgm'])),
-                    $grammar->wrapTable(Table::SEARCHINDEX),
-                    $grammar->wrap('keywords'),
-                    $grammar->wrap($trigramSchema).'.'.$grammar->wrap('gin_trgm_ops'),
-                ));
-            }
+            // Don’t add a trigram (pg_trgm) index on keywords here or in a migration, even though it speeds up
+            // the search service’s LIKE queries. The index makes the database depend on the pg_trgm extension,
+            // which lives in a schema and isn’t part of Craft’s schema-only backups. Backups then fail to restore
+            // into databases without pg_trgm, and `--clean` restores can’t drop a schema that holds the extension.
+            // Sites that want the index can add it themselves. (#21609 was reverted for this.)
         } else {
             // SQLite: basic indexes only, no full-text or tsvector
             Schema::createIndex(Table::USERS, ['email']);

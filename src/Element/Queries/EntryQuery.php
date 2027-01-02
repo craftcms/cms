@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\Queries\Concerns\QueriesNestedElements;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\Gql\Attributes\Gql;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\EntryTypes;
@@ -191,7 +192,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      * @uses $editable
      */
     /** @phpstan-return static */
-    #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Whether to only return {elements} that the user has permission to edit.')]
+    #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Whether to only return {elements} that the user has permission to view.')]
     public function editable(?bool $value = true): self
     {
         $this->editable = $value;
@@ -208,6 +209,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      * @uses $savable
      */
     /** @phpstan-return static */
+    #[ElementQueryParam(ElementQueryParamType::NullableBoolean, 'Whether to only return {elements} that the user has permission to save.')]
+    #[Gql(exclude: true)]
     public function savable(?bool $value = true): self
     {
         $this->savable = $value;

@@ -208,7 +208,8 @@ readonly class InstallController
                 ], 400);
             }
 
-            $data = $dbData = $this->validateDbData($request->input('db'));
+            $data = $this->validateDbData($request->input('db'));
+            $dbData = $data;
 
             if ($data['driver'] === 'sqlite') {
                 try {

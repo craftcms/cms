@@ -318,7 +318,8 @@ class Gql
             'conditionBuilder' => new ElementQueryConditionBuilder,
             'argumentManager' => new ArgumentManager,
         ];
-        $result = $rootValue = null;
+        $result = null;
+        $rootValue = null;
         $dep = null;
         $duration = null;
 
@@ -1198,7 +1199,8 @@ class Gql
         $devMode = app()->hasDebugModeEnabled();
 
         foreach ($errors as &$error) {
-            $originException = $nextException = $error;
+            $originException = $error;
+            $nextException = $error;
 
             // Get the origin exception.
             while ($nextException = $nextException->getPrevious()) {

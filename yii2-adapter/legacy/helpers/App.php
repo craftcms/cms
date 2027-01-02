@@ -681,9 +681,7 @@ class App
      */
     public static function dbConfig(?DbConfig $dbConfig = null): array
     {
-        if ($dbConfig === null) {
-            $dbConfig = Craft::$app->getConfig()->getDb();
-        }
+        $dbConfig ??= Craft::$app->getConfig()->getDb();
 
         $connection = config('database.default');
         $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : config("database.connections.$connection.driver");
