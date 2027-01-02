@@ -220,7 +220,7 @@ it('answers a failure in the body without flashing it when the client asks for t
 });
 
 it('answers a failed validation in the body when the client asks for that', function () {
-    Route::middleware('web')->post('/test-flash/validate', fn () => request()->validate(['name' => 'required']));
+    Route::middleware('web')->post('/test-flash/validate', fn () => request()->validate(['name' => ['required']]));
 
     post('/test-flash/validate', [], ['X-Inertia' => 'true', 'X-Craft-Json-Failure' => '1'])
         ->assertUnprocessable()
