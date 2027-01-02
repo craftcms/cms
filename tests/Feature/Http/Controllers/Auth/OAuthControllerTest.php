@@ -218,6 +218,78 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity($provider, 'provider-user-site', $user->id))->toBeTrue();
     })->with(['same provider' => 'test', 'other provider' => 'other']);
 
+    test('stateless provider callbacks leave a pending connection alone', function (bool $providerFails) {
+        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        app(GeneralConfig::class)->users->oauthProviders([
+            'test' => [
+                'driver' => FakeOAuthProvider::class,
+                'clientId' => 'client-id',
+                'clientSecret' => 'client-secret',
+            ],
+            'sso' => [
+                'driver' => FakeOAuthProvider::class,
+                'clientId' => 'client-id',
+                'clientSecret' => 'client-secret',
+                'trustsEmail' => true,
+                'stateless' => true,
+            ],
+        ]);
+        $connectRequest = [
+            'provider' => 'test',
+            'userId' => $user->id,
+        ];
+        session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
+        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+            'id' => 'provider-sso-user',
+            'email' => $user->email,
+        ]);
+
+        if ($providerFails) {
+            FakeOAuthProvider::$exception = new InvalidStateException;
+        }
+
+        // Provider-initiated sign-ins arrive at the callback without going through `redirect()`.
+        get(oauthControllerCallbackUrl(provider: 'sso'))->assertRedirect($providerFails
+            ? oauthControllerLoginUrl(false)
+            : Url::siteUrl(app(GeneralConfig::class)->routing->getPostLoginRedirect()));
+
+        expect(Auth::id())->toBe($providerFails ? null : $user->id)
+            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
+    })->with(['provider succeeds' => false, 'provider fails' => true]);
+
+    test('starting a control panel sign-in abandons an unfinished connection', function (bool $providerFails) {
+        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        $otherUser = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        configureOAuthControllerProvider(['trustsEmail' => true]);
+        session()->put(OAuth::CONNECT_SESSION_KEY, [
+            'provider' => 'test',
+            'userId' => $otherUser->id,
+        ]);
+        // A sign-in with the other OAuth version wouldn't overwrite the connection's OAuth state.
+        session()->put([
+            'state' => 'connection-state',
+            'code_verifier' => 'connection-verifier',
+            'oauth.temp' => 'connection-temp-credentials',
+        ]);
+
+        if ($providerFails) {
+            FakeOAuthProvider::$exception = new InvalidStateException;
+        }
+
+        completeOAuthControllerCallback([
+            'id' => 'provider-sign-in-user',
+            'email' => $user->email,
+        ], true)->assertRedirect($providerFails
+            ? oauthControllerLoginUrl(true)
+            : Url::cpUrl(app(GeneralConfig::class)->routing->getPostCpLoginRedirect()));
+
+        expect(Auth::id())->toBe($providerFails ? null : $user->id)
+            ->and(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse()
+            ->and(session()->has('state'))->toBeFalse()
+            ->and(session()->has('code_verifier'))->toBeFalse()
+            ->and(session()->has('oauth.temp'))->toBeFalse();
+    })->with(['provider succeeds' => false, 'provider fails' => true]);
+
     test('callback creates a new user, links the identity, and assigns groups', function () {
         UserGroups::saveGroup($group = new UserGroup([
             'name' => 'Members',

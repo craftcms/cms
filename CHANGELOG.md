@@ -16,7 +16,7 @@
 - Fixed an error that occurred when querying a Checkboxes or Multi-select field used by multiple field layouts, if any elements stored a single option value for it. ([#22381](https://github.com/craftcms/cms/pull/22381))
 - Fixed a bug where `eagerly()` ignored `orderByRaw()` without bindings and `inRandomOrder()`. ([#22386](https://github.com/craftcms/cms/pull/22386))
 - Fixed an error that occurred when a user who had been suspended or deactivated while signed in made their next control panel request. ([#22384](https://github.com/craftcms/cms/pull/22384))
-- Fixed a bug where signing in on the front end with a sign-in provider could redirect to the control panel after an abandoned provider connection. ([#22463](https://github.com/craftcms/cms/pull/22463))
+- Fixed a bug where signing in with a sign-in provider could be handled as a connection after an abandoned provider connection. ([#22463](https://github.com/craftcms/cms/pull/22463), [#22462](https://github.com/craftcms/cms/pull/22462))
 - Fixed errors that occurred when saving or querying Number field values that were too large to store as integers. ([#22382](https://github.com/craftcms/cms/pull/22382))
 - Fixed a bug where the control panel didn’t show the number of failed sign-ins for locked accounts. ([#22392](https://github.com/craftcms/cms/pull/22392))
 - Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section. ([#22377](https://github.com/craftcms/cms/pull/22377))
