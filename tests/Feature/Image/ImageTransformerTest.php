@@ -150,7 +150,7 @@ it('preserves lazy generation and queued recovery', function (?string $format, s
     $path = '_'.$this->volume->uid.'/'.$index->transformString.'/'.($format === 'webp' ? $asset->id.'/' : '').'transform-test.'.$expectedExtension;
 
     expect($result->url)->not->toBeEmpty();
-    Queue::assertPushed(GenerateImageTransform::class, fn (GenerateImageTransform $job) => $job->transformId === $index->id);
+    Queue::assertPushed(GenerateImageTransform::class, fn (GenerateImageTransform $job): bool => $job->transformId === $index->id);
 
     foreach ([false, true] as $regenerate) {
         if ($regenerate) {
@@ -164,7 +164,7 @@ it('preserves lazy generation and queued recovery', function (?string $format, s
         } elseif ($generation === 'http') {
             getJson(action([TransformController::class, 'generate'], ['transformId' => $index->id]))
                 ->assertOk()
-                ->assertJsonPath('url', fn (string $url) => str_contains($url, 'transform-test.'.$expectedExtension));
+                ->assertJsonPath('url', fn (string $url): bool => str_contains($url, 'transform-test.'.$expectedExtension));
         } else {
             $this->transformer->eagerLoadTransforms([$transform], [$asset]);
             $eagerIndex = $this->transformer->getTransformIndex($asset, $transform);
@@ -294,7 +294,7 @@ it('loads the generated transform indexes of images queried together with one qu
 
     $indexQueries = array_filter(
         DB::getQueryLog(),
-        fn (array $query) => str_contains($query['query'], Table::IMAGETRANSFORMINDEX),
+        fn (array $query): bool => str_contains($query['query'], Table::IMAGETRANSFORMINDEX),
     );
 
     expect($actual)->toBe($expected)
@@ -597,7 +597,7 @@ it('stores transforms on the output disk of the craft transformer another driver
     config()->set('filesystems.disks.handoff-transforms', ['driver' => 'local', 'root' => "{$root}/output"]);
     Storage::disk('handoff-transforms')->deleteDirectory('');
     defineAssetTransformer('craft-private', ['driver' => 'craft', 'outputDisk' => 'handoff-transforms']);
-    app(AssetTransformers::class)->extend('handoff', fn () => new class implements AssetTransformDriver
+    app(AssetTransformers::class)->extend('handoff', fn (): object => new class implements AssetTransformDriver
     {
         public function definition(): AssetTransformDriverDefinition
         {

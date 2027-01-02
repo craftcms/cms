@@ -34,9 +34,9 @@ it('names the field in its error messages', function (UserPasswordRule $rule, st
 
     expect($validator->errors()->first('newPassword'))->toBe($message);
 })->with([
-    'too short' => fn () => [new UserPasswordRule, 'short', 'New Password should contain at least 8 characters.'],
-    'too long' => fn () => [new UserPasswordRule(max: 10), 'much-too-long', 'New Password should contain at most 10 characters.'],
-    'same as current' => fn () => [
+    'too short' => fn (): array => [new UserPasswordRule, 'short', 'New Password should contain at least 8 characters.'],
+    'too long' => fn (): array => [new UserPasswordRule(max: 10), 'much-too-long', 'New Password should contain at most 10 characters.'],
+    'same as current' => fn (): array => [
         new UserPasswordRule(forceDifferent: true, currentPassword: Hash::make('old-password')),
         'old-password',
         'New Password must be set to a new password.',

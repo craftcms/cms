@@ -82,7 +82,7 @@ it('resolves footer visibility from pagination and bulk actions unless overridde
 
     expect($payload->nodes[0]->props['showFooter'])->toBe($visible);
 })->with([
-    'static list' => [fn (Table $table) => $table, false],
+    'static list' => [fn (Table $table): Table => $table, false],
     'paginated list' => [fn (Table $table) => $table->dataUrl('/workflows/table-data'), true],
     'Inertia-paginated list' => [fn (Table $table) => $table->pagination([
         'total' => 1, 'per_page' => 100, 'current_page' => 1, 'last_page' => 1,
@@ -105,7 +105,7 @@ it('sends its appearance, leaving it to the page when unset', function (Closure 
 
     expect($payload->nodes[0]->props['appearance'])->toBe($appearance);
 })->with([
-    'unset' => [fn (Table $table) => $table, null],
+    'unset' => [fn (Table $table): Table => $table, null],
     'enum' => [fn (Table $table) => $table->appearance(TableAppearance::Raised), 'raised'],
     'string' => [fn (Table $table) => $table->appearance('flush'), 'flush'],
     'reset' => [fn (Table $table) => $table->appearance('flush')->appearance(null), null],

@@ -297,7 +297,7 @@ describe('generate', function () {
                 return new AssetTransformResult('/plugin/card.jpg', 'image/jpeg');
             }
         };
-        app(AssetTransformers::class)->extend('controller-test', fn () => $driver);
+        app(AssetTransformers::class)->extend('controller-test', fn (): object => $driver);
         useAssetTransformer('controller-test');
         app(ImageTransforms::class)->saveTransform(new ImageTransform([
             'name' => 'Card',

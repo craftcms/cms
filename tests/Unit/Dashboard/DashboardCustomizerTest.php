@@ -32,7 +32,7 @@ function editedWidgets(array $resolved, ?Closure $edit = null): array
 
 function visibleKeys(array $resolved): array
 {
-    return array_keys(array_filter($resolved, fn (array $widget) => ! $widget['hidden']));
+    return array_keys(array_filter($resolved, fn (array $widget): bool => ! $widget['hidden']));
 }
 
 it('saves nothing when nothing was edited', function () {
@@ -44,7 +44,7 @@ it('saves nothing when nothing was edited', function () {
 it('keeps a reordered dashboard’s order, with widgets added to the defaults later after it', function () {
     $diff = $this->customizer->diff(
         $this->customizer->resolve($this->defaults),
-        editedWidgets($this->customizer->resolve($this->defaults), fn (array $widgets) => [$widgets[2], $widgets[0], $widgets[1]]),
+        editedWidgets($this->customizer->resolve($this->defaults), fn (array $widgets): array => [$widgets[2], $widgets[0], $widgets[1]]),
     );
 
     expect($diff)->toBe(['order' => ['craft-news', 'recent-entries', 'craft-support']]);
@@ -93,7 +93,7 @@ it('saves only the settings that changed, so the defaults’ other settings stil
 });
 
 it('ignores condition rules’ UIDs, but not other UIDs a setting holds', function () {
-    $rule = fn (string $uid) => ['class' => SectionTypeConditionRule::class, 'uid' => $uid, 'operator' => 'in', 'values' => ['channel']];
+    $rule = fn (string $uid): array => ['class' => SectionTypeConditionRule::class, 'uid' => $uid, 'operator' => 'in', 'values' => ['channel']];
     $this->defaults['recent-entries']['settings']['condition'] = ['conditionRules' => ['rules' => [$rule('rule-1')]]];
     $this->defaults['craft-news']['settings']['site'] = ['uid' => 'site-1'];
     $resolved = $this->customizer->resolve($this->defaults);
@@ -139,7 +139,7 @@ it('follows the default dashboard’s order for widgets a user group’s order l
 
 it('saves added widgets whole, and their place in the order', function () {
     $resolved = $this->customizer->resolve($this->defaults);
-    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, fn (array $widgets) => [
+    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, fn (array $widgets): array => [
         ...$widgets,
         ['key' => 'w-7f3a2c', 'type' => QuickPost::class, 'settings' => ['sectionUid' => 'uid-1'], 'colspan' => null, 'color' => null],
     ]));
@@ -163,7 +163,7 @@ it('skips and prunes widgets that are gone, and ignores keys the builder can’t
 
     $saved = $this->customizer->diff(
         $this->customizer->resolve($this->defaults),
-        editedWidgets($resolved, fn (array $widgets) => [...$widgets, ['key' => 'craft-gone', 'type' => Feed::class]]),
+        editedWidgets($resolved, fn (array $widgets): array => [...$widgets, ['key' => 'craft-gone', 'type' => Feed::class]]),
     );
 
     expect($saved)->toBe(['widgets' => ['craft-news' => ['colspan' => 2]]]);

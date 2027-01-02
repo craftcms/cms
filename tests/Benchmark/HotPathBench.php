@@ -45,7 +45,7 @@ class HotPathBench extends BenchCase
 
         // What an entries index or a dashboard checks for each section: some held, some not
         $this->permissions = Section::query()->pluck('uid')
-            ->flatMap(fn (string $uid) => ["viewEntries:$uid", "saveEntries:$uid", "viewPeerEntryDrafts:$uid", "deleteEntries:$uid"])
+            ->flatMap(fn (string $uid): array => ["viewEntries:$uid", "saveEntries:$uid", "viewPeerEntryDrafts:$uid", "deleteEntries:$uid"])
             ->all();
     }
 

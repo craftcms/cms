@@ -46,7 +46,7 @@ it('does not keep a partial local copy after a failed read', function () {
     $disk = new FilesystemAdapter(new Filesystem($adapter), $adapter, ['root' => $this->root, 'throw' => true]);
     $filename = 'cms-uploaded-file-'.uniqid().'.bin';
     $file = new UploadedFile($disk, 'source.bin', $filename);
-    $tempCopies = fn () => glob(Path::temp(pathinfo($filename, PATHINFO_FILENAME).'*'));
+    $tempCopies = fn (): array|false => glob(Path::temp(pathinfo($filename, PATHINFO_FILENAME).'*'));
 
     expect(fn () => $file->localPath())->toThrow(RuntimeException::class, 'Unable to read the complete uploaded file.')
         ->and($file->isLocal())->toBeFalse()

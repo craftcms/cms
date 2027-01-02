@@ -38,7 +38,7 @@ it('normalizes only direct settings before boot without resolving runtime servic
     $input = new SnapshotPluginSettings()->title(' File ');
     $state = (array) $input;
     $general = GeneralConfig::create();
-    $closure = fn () => throw new RuntimeException('Not invoked');
+    $closure = fn (): never => throw new RuntimeException('Not invoked');
     $untouched = [
         'general' => $general,
         'sparse' => ['title' => 'File'],
@@ -57,8 +57,8 @@ it('normalizes only direct settings before boot without resolving runtime servic
     $app = new Application(sys_get_temp_dir().'/unused-plugin-config');
     $app->instance('config', $repository);
     foreach ([Plugins::class, TestPlugin::class, 'db', 'db.connection', 'session', 'session.store', 'view', 'validator'] as $service) {
-        $app->bind($service, fn () => throw new RuntimeException("Unexpected resolution: $service"));
-        app()->beforeResolving($service, fn () => throw new RuntimeException("Unexpected parent resolution: $service"));
+        $app->bind($service, fn (): never => throw new RuntimeException("Unexpected resolution: $service"));
+        app()->beforeResolving($service, fn (): never => throw new RuntimeException("Unexpected parent resolution: $service"));
     }
 
     new ConfigServiceProvider($app)->register();
@@ -217,9 +217,9 @@ it('logs a deprecation warning for each environment override', function () {
     }
 
     $logs = collect(Deprecator::getRequestLogs());
-    $messages = $logs->mapWithKeys(fn ($log) => [$log->key => $log->message]);
+    $messages = $logs->mapWithKeys(fn ($log): array => [$log->key => $log->message]);
 
-    expect($messages->keys()->filter(fn (string $key) => str_starts_with($key, 'env:'))->sort()->values()->all())->toBe(['env:CRAFT_CP_TRIGGER', 'env:CRAFT_DISABLE_2FA', 'env:CRAFT_HTTP_PROXY', 'env:CRAFT_MCP_INSTRUCTIONS'])
+    expect($messages->keys()->filter(fn (string $key): bool => str_starts_with($key, 'env:'))->sort()->values()->all())->toBe(['env:CRAFT_CP_TRIGGER', 'env:CRAFT_DISABLE_2FA', 'env:CRAFT_HTTP_PROXY', 'env:CRAFT_MCP_INSTRUCTIONS'])
         ->and(Json::encode($logs->pluck('traces')))->not->toContain('hunter2')
         ->and($messages['env:CRAFT_MCP_INSTRUCTIONS'])->toStartWith('Setting `mcp.instructions` with the `CRAFT_MCP_INSTRUCTIONS` environment variable is deprecated.')
         ->and($messages['env:CRAFT_DISABLE_2FA'])->toStartWith('Setting `disable2fa` with the `CRAFT_DISABLE_2FA` environment variable is deprecated.');

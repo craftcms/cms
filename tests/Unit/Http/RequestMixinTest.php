@@ -29,14 +29,14 @@ describe('craftUser', function () {
     it('returns the current Craft user', function () {
         $user = new User(['id' => 123]);
         $request = Request::create('/admin');
-        $request->setUserResolver(fn () => $user);
+        $request->setUserResolver(fn (): User => $user);
 
         expect($request->craftUser())->toBe($user);
     });
 
     it('throws when the current user is not a Craft user', function () {
         $request = Request::create('/admin');
-        $request->setUserResolver(fn () => new class implements Authenticatable
+        $request->setUserResolver(fn (): object => new class implements Authenticatable
         {
             public function getAuthIdentifierName()
             {

@@ -349,9 +349,9 @@ it('includes a volume’s subfolders in the index results', function () {
             // The folder row is flagged and carries the URL to navigate into it.
             ->where('data.0.isFolder', true)
             ->where('data.0.parentFolderId', Folders::getRootFolderByVolumeId($volumeModel->id)->id)
-            ->where('data.0.folderUrl', fn (string $url) => str_contains($url, "assets/{$volumeModel->handle}/a-subfolder"))
+            ->where('data.0.folderUrl', fn (string $url): bool => str_contains($url, "assets/{$volumeModel->handle}/a-subfolder"))
             // Only the chip's label is the link, not the whole chip.
-            ->where('data.0.title', fn (string $html) => str_starts_with($html, '<craft-chip')
+            ->where('data.0.title', fn (string $html): bool => str_starts_with($html, '<craft-chip')
                 && preg_match("/<a class=\"label-link\" href=\"[^\"]*assets\\/{$volumeModel->handle}\\/a-subfolder\" data-folder-link>/", $html) === 1)
         );
 });
@@ -415,14 +415,14 @@ it('links folder labels in the card and thumb views', function () {
     get("{$url}?viewMode=cards")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.0.cardContentHtml', fn (string $html) => preg_match($folderLink, $html) === 1)
+            ->where('data.0.cardContentHtml', fn (string $html): bool => preg_match($folderLink, $html) === 1)
         );
 
     get("{$url}?viewMode=thumbs")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data.0.url', null)
-            ->where('data.0.labelUrl', fn (string $labelUrl) => str_ends_with($labelUrl, "assets/{$volumeModel->handle}/a-subfolder"))
+            ->where('data.0.labelUrl', fn (string $labelUrl): bool => str_ends_with($labelUrl, "assets/{$volumeModel->handle}/a-subfolder"))
             ->where('data.0.labelLinkAttributes', ['data-folder-link' => ''])
         );
 });
@@ -448,7 +448,7 @@ it('scopes the results to the subfolder named in the path', function () {
             ->where('pagination.total', 1)
             ->has('data', 1)
             ->where('data.0.isFolder', true)
-            ->where('data.0.folderUrl', fn (string $url) => str_contains($url, "assets/{$volumeModel->handle}/parent/child"))
+            ->where('data.0.folderUrl', fn (string $url): bool => str_contains($url, "assets/{$volumeModel->handle}/parent/child"))
         );
 });
 

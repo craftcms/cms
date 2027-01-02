@@ -334,7 +334,7 @@ it('offers to add fields to the AI chat to users who can use it', function (bool
 
     $fieldNode = $this->entry->getFieldLayout()->getCustomFieldElements()[0]->uiNode(new FieldLayoutElementContext($this->entry, new UiContext));
     $labels = collect($fieldNode->children())
-        ->filter(fn ($node) => $node instanceof ActionMenu)
+        ->filter(fn ($node): bool => $node instanceof ActionMenu)
         ->flatMap(fn (ActionMenu $node) => $node->props()['items'])
         ->pluck('label');
 

@@ -50,9 +50,9 @@ it('installs pg_trgm and adds a trigram index to the search index on PostgreSQL'
     $plan = collect(DB::select(sprintf(
         "EXPLAIN SELECT 1 FROM %s WHERE keywords LIKE '%%apple%%'",
         DB::getQueryGrammar()->wrapTable(Table::SEARCHINDEX),
-    )))->map(fn (object $row) => (string) array_first((array) $row))->implode("\n");
+    )))->map(fn (object $row): string => (string) array_first((array) $row))->implode("\n");
     expect($plan)->toContain(searchindexTrigramIndexes()[0]);
-})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+})->skip(fn (): bool => ! DB::isPgsql(), 'PostgreSQL only');
 
 it('doesn’t add another trigram index when one already exists', function () {
     // Craft 5.13 adds the index under a random name
@@ -68,7 +68,7 @@ it('doesn’t add another trigram index when one already exists', function () {
     runAddTrigramIndexToSearchindexMigration();
 
     expect(searchindexTrigramIndexes())->toBe(['idx_craft5trigram']);
-})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+})->skip(fn (): bool => ! DB::isPgsql(), 'PostgreSQL only');
 
 it('skips the trigram index without breaking the transaction when pg_trgm can’t be installed', function () {
     DB::statement('DROP EXTENSION IF EXISTS pg_trgm CASCADE');
@@ -89,7 +89,7 @@ it('skips the trigram index without breaking the transaction when pg_trgm can’
     DB::statement('RESET ROLE');
 
     expect(searchindexTrigramIndexes())->toBe([]);
-})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+})->skip(fn (): bool => ! DB::isPgsql(), 'PostgreSQL only');
 
 it('leaves other databases alone', function () {
     $indexes = Schema::getIndexes(Table::SEARCHINDEX);

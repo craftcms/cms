@@ -101,7 +101,7 @@ it('builds a field layout with a new tab', function () {
 
     $layout = Fields::getLayoutById($entryType->fresh()->fieldLayoutId);
 
-    expect(collect($layout->getTabs())->mapWithKeys(fn ($tab) => [
+    expect(collect($layout->getTabs())->mapWithKeys(fn ($tab): array => [
         $tab->name => collect($tab->getElements())->map(fn (BaseField $element) => $element->attribute())->all(),
     ])->all())->toBe([
         'Content' => ['title', 'body'],
@@ -161,6 +161,6 @@ describe('with the workbench content', function () {
     })->with([
         'entry types' => ['settings/entry-types', 'Entry Types'],
         'new entry type' => ['settings/entry-types/new', 'Create a new entry type'],
-        'entry type' => [fn () => 'settings/entry-types/'.EntryTypes::getEntryTypeByHandle('page')->id, 'Page'],
+        'entry type' => [fn (): string => 'settings/entry-types/'.EntryTypes::getEntryTypeByHandle('page')->id, 'Page'],
     ]);
 });

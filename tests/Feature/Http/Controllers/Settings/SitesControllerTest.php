@@ -418,7 +418,7 @@ it('reports a site deletion that a listener stops', function () {
         'groupId' => SiteGroup::first()->id,
     ]));
 
-    Event::listen(SiteDeleting::class, fn (SiteDeleting $event) => $event->isValid = false);
+    Event::listen(SiteDeleting::class, fn (SiteDeleting $event): false => $event->isValid = false);
 
     deleteJson(action([SitesController::class, 'destroy'], [$newSite->id]), [
         'id' => $newSite->id,

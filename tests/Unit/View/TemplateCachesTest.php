@@ -70,7 +70,7 @@ it('runs registered collectors', function () {
 
     expect(collect(TestTemplateCacheCollector::$calls)->pluck(0))->toContain('end', 'apply')
         ->and(collect(TestTemplateCacheCollector::$calls)->contains(
-            fn (array $call) => $call[0] === 'apply' &&
+            fn (array $call): bool => $call[0] === 'apply' &&
                 ($call[2] ?? null) === ['applied' => true],
         ))->toBeTrue();
 });
@@ -177,7 +177,7 @@ it('scopes non-global caches by request type and page number', function () {
 it('scopes non-global caches using the paginator current page resolver', function () {
     setTemplateCacheConsoleState(false);
     swapTemplateCacheRequest('/admin/news?page=2');
-    Paginator::currentPageResolver(fn () => 3);
+    Paginator::currentPageResolver(fn (): int => 3);
 
     $service = app(TemplateCaches::class);
     $service->startTemplateCache(global: false);

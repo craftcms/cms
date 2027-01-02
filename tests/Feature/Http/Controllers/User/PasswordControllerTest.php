@@ -215,7 +215,7 @@ it('sends password reset email for a valid loginName', function () {
     Notification::assertSentTo(
         UserModel::findOrFail($user->id),
         ResetPasswordNotification::class,
-        fn ($notification, $channels) => in_array(MailChannel::class, $channels)
+        fn ($notification, $channels): bool => in_array(MailChannel::class, $channels)
     );
 });
 
@@ -317,7 +317,7 @@ it('successfully saves password', function () {
 
 it('logs out other devices when saving a password over HTTP', function () {
     // Other devices are only logged out outside the console
-    (fn () => $this->isRunningInConsole = false)->call(app());
+    (fn (): false => $this->isRunningInConsole = false)->call(app());
     $this->withoutMiddleware(PreventRequestForgery::class);
     Event::fake([OtherDeviceLogout::class]);
 
@@ -386,7 +386,7 @@ it('lists the recovery code download for users with active recovery codes', func
     get(action([PasswordController::class, 'index']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('authMethods', fn ($methods) => collect($methods)
+            ->where('authMethods', fn ($methods): bool => collect($methods)
                 ->firstWhere('type', RecoveryCodes::class)['actions'] === [[
                     'label' => t('Download codes'),
                     'icon' => 'download',

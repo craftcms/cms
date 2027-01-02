@@ -17,9 +17,9 @@ it('passes through during maintenance mode', function () {
     app()->maintenanceMode()->activate([]);
 
     $request = Request::create('foo');
-    $request->setUserResolver(fn () => null);
+    $request->setUserResolver(fn (): null => null);
 
-    $result = $this->middleware->handle($request, fn () => 'passed');
+    $result = $this->middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -31,14 +31,14 @@ it('authenticates outside maintenance mode when a user exists', function () {
     $request = Request::create('foo');
     $request->setUserResolver(fn () => $user);
 
-    $result = $this->middleware->handle($request, fn () => 'passed');
+    $result = $this->middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
 
 it('throws AuthenticationException outside maintenance mode when no user exists', function () {
     $request = Request::create('foo');
-    $request->setUserResolver(fn () => null);
+    $request->setUserResolver(fn (): null => null);
 
-    $this->middleware->handle($request, fn () => 'passed');
+    $this->middleware->handle($request, fn (): string => 'passed');
 })->throws(AuthenticationException::class);

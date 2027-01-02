@@ -97,7 +97,7 @@ class TestElementEagerLoaderQuery extends ElementQuery
         if ($allowedSiteIds !== null) {
             $rows = array_values(array_filter(
                 $rows,
-                fn (array $row) => in_array($row['siteId'], $allowedSiteIds, true),
+                fn (array $row): bool => in_array($row['siteId'], $allowedSiteIds, true),
             ));
         }
 
@@ -105,7 +105,7 @@ class TestElementEagerLoaderQuery extends ElementQuery
         if ($allowedIds !== null) {
             $rows = array_values(array_filter(
                 $rows,
-                fn (array $row) => in_array($row['id'], $allowedIds, true),
+                fn (array $row): bool => in_array($row['id'], $allowedIds, true),
             ));
         }
 
@@ -113,7 +113,7 @@ class TestElementEagerLoaderQuery extends ElementQuery
             $whereInIds = $this->whereInFilters['elements.id'];
             $rows = array_values(array_filter(
                 $rows,
-                fn (array $row) => in_array($row['id'], $whereInIds, true),
+                fn (array $row): bool => in_array($row['id'], $whereInIds, true),
             ));
         }
 

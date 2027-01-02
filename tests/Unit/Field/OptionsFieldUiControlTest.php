@@ -78,9 +78,9 @@ it('shows what’s stored in previews and read-only views', function (UiContext 
     expect($control->getValue())->toBe('gone')
         ->and($control->hasInitialValue())->toBeFalse();
 })->with([
-    'compare changes' => fn () => [new UiContext(preview: true), ControlMode::Editable],
-    'read-only field' => fn () => [new UiContext, ControlMode::ReadOnly],
-    'read-only UI' => fn () => [new UiContext(mode: ControlMode::ReadOnly), ControlMode::Editable],
+    'compare changes' => fn (): array => [new UiContext(preview: true), ControlMode::Editable],
+    'read-only field' => fn (): array => [new UiContext, ControlMode::ReadOnly],
+    'read-only UI' => fn (): array => [new UiContext(mode: ControlMode::ReadOnly), ControlMode::Editable],
 ]);
 
 it('keeps explicitly configured groups when the field settings don’t offer groups', function () {

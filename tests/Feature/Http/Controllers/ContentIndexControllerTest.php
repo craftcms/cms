@@ -274,7 +274,7 @@ it('namespaces inline input HTML from listeners where the index saves it', funct
     ]))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data.0.id', $entry->id)
-            ->where('data.0.inlineInputHtml.slug', fn (string $html) => new Crawler($html)->filter('input')->attr('name') === "inline[element-{$entry->id}][slug]")
+            ->where('data.0.inlineInputHtml.slug', fn (string $html): bool => new Crawler($html)->filter('input')->attr('name') === "inline[element-{$entry->id}][slug]")
         );
 });
 
@@ -415,13 +415,13 @@ it('includes public URLs and only authorized edit URLs in every index view mode'
     ]))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data.0.id', $entry->id)
-            ->where('data.0.cpEditUrl', fn (?string $url) => $canView
+            ->where('data.0.cpEditUrl', fn (?string $url): bool => $canView
                 ? $url !== null && Url::removeParam($url, 'returnUrl') === $entry->getCpEditUrl()
                 : $url === null)
             ->where('data.0.viewUrl', 'https://localhost/'.$entry->uri)
             // The title, card, or thumbnail links to the edit page only for someone who may view it.
-            ->where('data.0', fn ($row) => collect(Arr::dot($row))->contains(
-                fn ($value) => is_string($value) && str_contains($value, parse_url($entry->getCpEditUrl(), PHP_URL_PATH)),
+            ->where('data.0', fn ($row): bool => collect(Arr::dot($row))->contains(
+                fn ($value): bool => is_string($value) && str_contains($value, parse_url($entry->getCpEditUrl(), PHP_URL_PATH)),
             ) === $canView)
         );
 })->with([
@@ -887,7 +887,7 @@ it('shows a non-Latin page whose first source shares its URL', function () {
  */
 function encodeUrl(string $url): string
 {
-    return (string) preg_replace_callback('/[^\x21-\x7e]+/', fn (array $match) => rawurlencode($match[0]), $url);
+    return (string) preg_replace_callback('/[^\x21-\x7e]+/', fn (array $match): string => rawurlencode($match[0]), $url);
 }
 
 /**
@@ -910,12 +910,12 @@ it('sends the editor back to the source it was opened from', function (Closure $
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data.0.id', $entry->id)
-            ->where('data.0.cpEditUrl', fn (string $url) => editReturnUrl($url) === $indexUrl)
-            ->where('data.0.title', fn (string $html) => preg_match('/<CpLink class="label-link" href="([^"]+)"/', $html, $match) === 1
+            ->where('data.0.cpEditUrl', fn (string $url): bool => editReturnUrl($url) === $indexUrl)
+            ->where('data.0.title', fn (string $html): bool => preg_match('/<CpLink class="label-link" href="([^"]+)"/', $html, $match) === 1
                 && editReturnUrl($match[1]) === $indexUrl)
         );
 })->with([
-    'section' => fn (Section $section) => ["content/entries/{$section->handle}", ['viewMode' => 'table']],
+    'section' => fn (Section $section): array => ["content/entries/{$section->handle}", ['viewMode' => 'table']],
     'custom source' => function () {
         app(ElementSources::class)->saveSources(EntryElement::class, [
             ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
@@ -1114,7 +1114,7 @@ it('sends the Untitled fallback text when an entry has no title', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data.0.label', $entry->getUiLabel())
-            ->where('data.0.label', fn (string $label) => str_contains($label, 'Untitled'))
+            ->where('data.0.label', fn (string $label): bool => str_contains($label, 'Untitled'))
         );
 });
 
@@ -1337,14 +1337,14 @@ it('lists trashed entries, unlinked, with only Restore and Delete permanently on
     ]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('statusOptions', fn ($options) => collect($options)->pluck('value')->take(-2)->values()->all() === ['drafts', 'trashed'])
+            ->where('statusOptions', fn ($options): bool => collect($options)->pluck('value')->take(-2)->values()->all() === ['drafts', 'trashed'])
             ->where('statusMenuValue', 'trashed')
             ->where('status', '')
             ->where('trashed', true)
             ->where('pagination.total', 1)
             ->where('data.0.id', $trashed->id)
             ->where('data.0.cpEditUrl', null)
-            ->where('actions', fn ($actions) => collect($actions)->pluck('label')->all() === ['Restore', 'Delete permanently'])
+            ->where('actions', fn ($actions): bool => collect($actions)->pluck('label')->all() === ['Restore', 'Delete permanently'])
         );
 });
 
@@ -1531,11 +1531,11 @@ it('serializes sort options with string values and default directions', function
     get("/{$this->cpTrigger}/content/entries")
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('sortOptions')
-            ->where('sortOptions', fn ($options) => collect($options)->isNotEmpty()
+            ->where('sortOptions', fn ($options): bool => collect($options)->isNotEmpty()
                 && collect($options)->pluck('value')->contains('title')
                 && collect($options)->pluck('value')->contains('postDate')
                 && collect($options)->every(
-                    fn ($option) => is_string($option['value'])
+                    fn ($option): bool => is_string($option['value'])
                         && $option['value'] !== ''
                         && in_array($option['defaultDir'], ['asc', 'desc'], true)
                 ))
@@ -1546,7 +1546,7 @@ it('offers only the fields of the sections All entries lists', function () {
     $field = fn (string $handle) => FieldModel::factory()->create(['name' => Str::title($handle), 'handle' => $handle, 'type' => PlainText::class]);
     $layout = fn (FieldModel $field, array ...$instances) => FieldLayout::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $field->uid]),
-        ...array_map(fn (array $config) => new CustomField(config: $config), $instances),
+        ...array_map(fn (array $config): CustomField => new CustomField(config: $config), $instances),
     ]);
     $summary = $field('summary');
     $heading = $field('heading');
@@ -1592,8 +1592,8 @@ it('offers only the fields of the sections All entries lists', function () {
     get(route('craft.cp.content.index', ['page' => 'entries']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sortOptions', fn ($options) => $labels($options) === ['Listener', 'Plugin', 'Shared', 'Summary'])
-            ->where('tableColumns', fn ($columns) => $labels($columns) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+            ->where('sortOptions', fn ($options): bool => $labels($options) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+            ->where('tableColumns', fn ($columns): bool => $labels($columns) === ['Listener', 'Plugin', 'Shared', 'Summary'])
             ->where('defaultTableColumns', ['pluginColumn', "field:$summary->uid"])
         );
 });
@@ -1616,7 +1616,7 @@ it('offers a renamed field instance column on All entries when a listed section 
     get(route('craft.cp.content.index', ['page' => 'entries']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tableColumns', fn ($columns) => collect($columns)->where('label', 'Shared text')->count() === 1)
+            ->where('tableColumns', fn ($columns): bool => collect($columns)->where('label', 'Shared text')->count() === 1)
             ->where('sortOptions', fn ($options) => collect($options)->where('label', 'Shared text')->isNotEmpty())
         );
 });
@@ -1636,14 +1636,14 @@ it('labels a field with its own name where a layout hides its label', function (
     get(route('craft.cp.content.index', ['page' => 'entries', 'sectionHandle' => $hidden->handle]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sortOptions', fn ($options) => collect($options)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
+            ->where('sortOptions', fn ($options): bool => collect($options)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
         );
 
     // Its layouts label it differently, so the All entries column goes by the field's name
     get(route('craft.cp.content.index', ['page' => 'entries']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tableColumns', fn ($columns) => collect($columns)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
+            ->where('tableColumns', fn ($columns): bool => collect($columns)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
         );
 });
 
@@ -1660,7 +1660,7 @@ it('serializes tableColumns as a list, unpolluted by the legacy context shape', 
                 $columns = collect($columns)->all();
 
                 return array_is_list($columns)
-                    && collect($columns)->every(fn ($column) => isset($column['label'], $column['value']));
+                    && collect($columns)->every(fn ($column): bool => isset($column['label'], $column['value']));
             })
         );
 });
@@ -1714,7 +1714,7 @@ it('crumbs the “all entries” source by name on the bare index', function () 
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->count('crumbs', 2)
             ->where('crumbs.0.label', 'Entries')
-            ->where('crumbs.0.href', fn ($href) => str_ends_with((string) $href, "/{$this->cpTrigger}/content/entries"))
+            ->where('crumbs.0.href', fn ($href): bool => str_ends_with((string) $href, "/{$this->cpTrigger}/content/entries"))
             ->where('crumbs.1.label', 'All entries')
             ->where('crumbs.1.href', null)
         );
@@ -1753,7 +1753,7 @@ it('adds an unlinked section crumb whose switcher links the section’s own inde
             // The same URL Section::getCpIndexUri() hands the rest of the CP,
             // not a `?source=` query — the switcher shouldn't link a section by
             // a different URL than the sidebar and the edit screen do.
-            ->where('crumbs.1.items', fn ($actions) => str_ends_with(
+            ->where('crumbs.1.items', fn ($actions): bool => str_ends_with(
                 (string) collect($actions)
                     ->flatMap(fn (array $action): array => $action['type'] === 'group' ? $action['items'] : [$action])
                     ->firstWhere('label', 'Blog')['href'],
@@ -1797,7 +1797,7 @@ it('hangs a source switcher off the section crumb', function () {
                     && $choices->pluck('label')->contains('News')
                     // The bare index is reachable from the menu too.
                     && $choices->pluck('label')->contains('All entries')
-                    && $choices->every(fn ($action) => $action['type'] === 'link' && ! empty($action['href']))
+                    && $choices->every(fn ($action): bool => $action['type'] === 'link' && ! empty($action['href']))
                     && $choices->where('selected', true)->pluck('label')->all() === ['Blog'];
             })
         );
@@ -1917,7 +1917,7 @@ it('falls back off a source that the requested site hides', function () {
     ]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('source.key', fn (string $key) => $key !== "section:{$primaryOnly->uid}")
+            ->where('source.key', fn (string $key): bool => $key !== "section:{$primaryOnly->uid}")
         );
 });
 
@@ -1937,7 +1937,7 @@ it('leads the crumbs with a shared site switcher on a multi-site install', funct
             // leads the trail on every screen and not just this one.
             ->where('craft.siteCrumb.id', 'site-crumb')
             ->where('craft.siteCrumb.label', $primary->name)
-            ->where('craft.siteCrumb.items', fn ($items) => collect($items)->pluck('label')->all() === [
+            ->where('craft.siteCrumb.items', fn ($items): bool => collect($items)->pluck('label')->all() === [
                 $primary->name,
                 $other->name,
             ])
@@ -1949,7 +1949,7 @@ it('leads the crumbs with a shared site switcher on a multi-site install', funct
             // — `world` is the Craft 5 alias and 404s in the browser. (The
             // Font Awesome icons aren't copied into cms-assets on CI, so this
             // checks against the icon names `scripts/copyicons.php` copies.)
-            ->where('craft.siteCrumb.icon', fn (string $icon) => in_array($icon, [
+            ->where('craft.siteCrumb.icon', fn (string $icon): bool => in_array($icon, [
                 'earth-africa',
                 'earth-americas',
                 'earth-asia',

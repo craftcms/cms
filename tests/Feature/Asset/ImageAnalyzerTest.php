@@ -112,7 +112,7 @@ it('sends a separate request for tasks that use a different model, and saves wha
     $asset = analyzableImage();
     ImageAnalysisAgent::fake([
         ['test_caption' => ['caption' => 'A red square']],
-        fn () => throw new RuntimeException('Overloaded'),
+        fn (): never => throw new RuntimeException('Overloaded'),
     ]);
 
     expect(fn () => app(ImageAnalyzer::class)->analyze($asset))->toThrow(RuntimeException::class, 'Overloaded');

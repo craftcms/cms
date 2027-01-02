@@ -201,7 +201,7 @@ it('leaves the files of assets deleted with their volume in place, and restores 
 
 it('leaves a file in its volume if trashing its asset is rolled back', function () {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
-    Event::listen(ElementLifecycleDeleted::class, fn () => throw new RuntimeException('Nope'));
+    Event::listen(ElementLifecycleDeleted::class, fn (): never => throw new RuntimeException('Nope'));
 
     expect(fn () => Elements::deleteElement($asset))->toThrow(RuntimeException::class)
         ->and($this->volumeDisk->get('report.pdf'))->toBe('pdf bytes')
@@ -212,7 +212,7 @@ it('leaves a file in its volume if trashing its asset is rolled back', function 
 it('leaves a file in the trash if restoring its asset is rolled back', function () {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
     Elements::deleteElement($asset);
-    Event::listen(ElementRestored::class, fn () => throw new RuntimeException('Nope'));
+    Event::listen(ElementRestored::class, fn (): never => throw new RuntimeException('Nope'));
 
     expect(fn () => Elements::restoreElement(($this->findTrashed)($asset->id)))->toThrow(RuntimeException::class)
         ->and($this->volumeDisk->exists('report.pdf'))->toBeFalse()
@@ -223,7 +223,7 @@ it('leaves a file in the trash if restoring its asset is rolled back', function 
 it('keeps a trashed file if hard-deleting its asset is rolled back', function () {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
     Elements::deleteElement($asset);
-    Event::listen(ElementLifecycleDeleted::class, fn () => throw new RuntimeException('Nope'));
+    Event::listen(ElementLifecycleDeleted::class, fn (): never => throw new RuntimeException('Nope'));
 
     expect(fn () => Elements::deleteElement(($this->findTrashed)($asset->id), hardDelete: true))->toThrow(RuntimeException::class)
         ->and($this->trashDisk->get("$asset->id.pdf"))->toBe('pdf bytes');

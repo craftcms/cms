@@ -20,7 +20,7 @@ beforeEach(function () {
     Cms::config()->queue->runAutomatically(true);
     $this->queue = $this->mock(Queue::class);
     $this->queue->allows('size')->andReturn(1)->byDefault();
-    Route::middleware(['craft', 'craft.web'])->get('page', fn () => '<html><body>Page</body></html>');
+    Route::middleware(['craft', 'craft.web'])->get('page', fn (): string => '<html><body>Page</body></html>');
 });
 
 it('injects one script before the closing body tag when jobs are waiting', function () {
@@ -132,21 +132,21 @@ it('runs the queue on the control panel login page', function () {
 });
 
 it('leaves unrelated Laravel routes alone', function () {
-    Route::middleware('web')->get('app', fn () => 'App');
+    Route::middleware('web')->get('app', fn (): string => 'App');
     $this->get('/app')->assertOk()->assertContent('App');
 });
 
 it('honors routes that exclude queue middleware', function (string $middleware) {
-    Route::middleware(['craft', 'craft.web'])->get('excluded', fn () => 'Excluded')->withoutMiddleware($middleware);
+    Route::middleware(['craft', 'craft.web'])->get('excluded', fn (): string => 'Excluded')->withoutMiddleware($middleware);
     $this->get('/excluded')->assertOk()->assertContent('Excluded');
 })->with([RunQueue::class, 'craft.web']);
 
 it('lets a site route opt out of queue injection', function () {
-    Route::middleware(['craft', 'craft.web'])->get('opt-out', fn () => 'Page')->metadata(['craft.runQueue' => false]);
+    Route::middleware(['craft', 'craft.web'])->get('opt-out', fn (): string => 'Page')->metadata(['craft.runQueue' => false]);
     $this->get('/opt-out')->assertOk()->assertContent('Page');
 });
 
 it('still supports routes that explicitly use the middleware', function () {
-    Route::middleware(RunQueue::class)->get('standalone', fn () => 'Standalone');
+    Route::middleware(RunQueue::class)->get('standalone', fn (): string => 'Standalone');
     $this->get('/standalone')->assertOk()->assertSee('queue\\/run', false);
 });

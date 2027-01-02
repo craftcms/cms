@@ -151,7 +151,7 @@ it('doesn’t hydrate a model through another model type’s link with the same 
         ->where('elementId', $graceElementId)
         ->update(['modelType' => 'another-model', 'modelKey' => (string) $ada->id]);
 
-    $models = CustomerElement::find()->status(null)->collect()->mapWithKeys(fn (CustomerElement $element) => [
+    $models = CustomerElement::find()->status(null)->collect()->mapWithKeys(fn (CustomerElement $element): array => [
         $element->id => $element->getModel()->getKey(),
     ]);
 
@@ -202,8 +202,8 @@ it('returns to the element type’s index after saving or deleting, or to the da
     get($elementType::findForModel($model)->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('redirectUrl', fn (string $url) => Url::cpUrl(Crypt::decrypt($url)) === $expectedUrl)
-            ->where('actionMenu', fn (Collection $items) => $items->firstWhere('label', 'Delete customer')['behavior']['redirect'] === $expectedUrl)
+            ->where('redirectUrl', fn (string $url): bool => Url::cpUrl(Crypt::decrypt($url)) === $expectedUrl)
+            ->where('actionMenu', fn (Collection $items): bool => $items->firstWhere('label', 'Delete customer')['behavior']['redirect'] === $expectedUrl)
             ->etc());
 })->with([
     'with an index' => [CustomerElement::class, 'customers'],
@@ -321,7 +321,7 @@ it('syncs other models an observer writes while an element saves its own', funct
 
 it('fails an element save the model refuses', function () {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
-    Customer::saving(fn () => false);
+    Customer::saving(fn (): false => false);
 
     $element = CustomerElement::findForModel($customer);
     $element->email = 'countess@example.com';
@@ -332,7 +332,7 @@ it('fails an element save the model refuses', function () {
 
 it('fails the sync when an element can’t be created', function () {
     Customer::withoutEvents(fn () => Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
-    Event::listen(ElementSaving::class, fn (ElementSaving $event) => $event->isValid = false);
+    Event::listen(ElementSaving::class, fn (ElementSaving $event): false => $event->isValid = false);
 
     artisan('craft:eloquent-elements:sync')->assertFailed();
 });
@@ -437,7 +437,7 @@ it('fails a new row’s save when the element its key was linked to can’t be d
     $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
     $goneElementId = CustomerElement::findForModel($gone)->id;
     DB::table('customers')->where('id', $gone->id)->delete();
-    Event::listen(ElementDeleting::class, fn (ElementDeleting $event) => $event->isValid = false);
+    Event::listen(ElementDeleting::class, fn (ElementDeleting $event): false => $event->isValid = false);
 
     $new = new Customer(['name' => 'Katherine Johnson', 'email' => 'katherine@example.com']);
     $new->id = $gone->id;
@@ -783,7 +783,7 @@ describe('models that are kept while their element is trashed', function () {
 
     it('keeps an element whose model refuses to be deleted', function () {
         $element = TestKeptCustomerElement::findForModel(TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
-        TestKeptCustomer::deleting(fn () => false);
+        TestKeptCustomer::deleting(fn (): false => false);
 
         expect(fn () => Elements::deleteElement($element, hardDelete: true))->toThrow(RuntimeException::class)
             ->and(DB::table(Table::ELEMENTS)->where('id', $element->id)->exists())->toBeTrue();
@@ -796,7 +796,7 @@ describe('models that are kept while their element is trashed', function () {
         DB::table(Table::ELEMENTS)->where('id', $element->id)->update([
             'dateDeleted' => now()->subSeconds(Cms::config()->garbageCollection->softDeleteDuration + 1),
         ]);
-        TestKeptCustomer::deleting(fn () => false);
+        TestKeptCustomer::deleting(fn (): false => false);
 
         app(HardDeleteElements::class)();
 

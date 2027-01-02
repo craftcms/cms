@@ -215,7 +215,7 @@ describe('structure relationships', function () {
         $map = $result['map'];
         expect($map)->toBeArray();
 
-        $rootDescendants = array_filter($map, fn ($item) => $item['source'] === $this->root->id);
+        $rootDescendants = array_filter($map, fn ($item): bool => $item['source'] === $this->root->id);
         expect($rootDescendants)->toHaveCount(3);
 
         $descendantIds = array_map(fn (array $item) => $item['target'], $rootDescendants);
@@ -229,7 +229,7 @@ describe('structure relationships', function () {
 
         // child1 should have 1 descendant: grandChild
         $map = $result['map'];
-        $child1Descendants = array_filter($map, fn ($item) => $item['source'] === $this->child1->id);
+        $child1Descendants = array_filter($map, fn ($item): bool => $item['source'] === $this->child1->id);
         expect($child1Descendants)->toHaveCount(1);
 
         $descendantIds = array_map(fn (array $item) => $item['target'], $child1Descendants);
@@ -249,7 +249,7 @@ describe('structure relationships', function () {
         $map = $result['map'];
         expect($map)->toBeArray();
 
-        $rootChildren = array_filter($map, fn ($item) => $item['source'] === $this->root->id);
+        $rootChildren = array_filter($map, fn ($item): bool => $item['source'] === $this->root->id);
         expect($rootChildren)->toHaveCount(2);
 
         $childIds = array_map(fn (array $item) => $item['target'], $rootChildren);
@@ -270,7 +270,7 @@ describe('structure relationships', function () {
         $map = $result['map'];
         expect($map)->toBeArray();
 
-        $grandChildAncestors = array_filter($map, fn ($item) => $item['source'] === $this->grandChild->id);
+        $grandChildAncestors = array_filter($map, fn ($item): bool => $item['source'] === $this->grandChild->id);
         expect($grandChildAncestors)->toHaveCount(2);
 
         $ancestorIds = array_map(fn (array $item) => $item['target'], $grandChildAncestors);
@@ -290,7 +290,7 @@ describe('structure relationships', function () {
         $map = $result['map'];
         expect($map)->toBeArray();
 
-        $grandChildParents = array_filter($map, fn ($item) => $item['source'] === $this->grandChild->id);
+        $grandChildParents = array_filter($map, fn ($item): bool => $item['source'] === $this->grandChild->id);
         expect($grandChildParents)->toHaveCount(1);
 
         $parentIds = array_map(fn (array $item) => $item['target'], $grandChildParents);
@@ -305,7 +305,7 @@ describe('structure relationships', function () {
 
         // Root should have no parents
         $map = $result['map'];
-        $rootParents = array_filter($map, fn ($item) => $item['source'] === $this->root->id);
+        $rootParents = array_filter($map, fn ($item): bool => $item['source'] === $this->root->id);
         expect($rootParents)->toHaveCount(0);
     });
 
@@ -337,11 +337,11 @@ describe('structure relationships', function () {
         $map = $result['map'];
 
         // Root should have 3 descendants
-        $rootDescendants = array_filter($map, fn ($item) => $item['source'] === $this->root->id);
+        $rootDescendants = array_filter($map, fn ($item): bool => $item['source'] === $this->root->id);
         expect($rootDescendants)->toHaveCount(3);
 
         // child1 should have 1 descendant
-        $child1Descendants = array_filter($map, fn ($item) => $item['source'] === $this->child1->id);
+        $child1Descendants = array_filter($map, fn ($item): bool => $item['source'] === $this->child1->id);
         expect($child1Descendants)->toHaveCount(1);
     });
 
@@ -353,11 +353,11 @@ describe('structure relationships', function () {
         $map = $result['map'];
 
         // child1 should have 1 ancestor (root)
-        $child1Ancestors = array_filter($map, fn ($item) => $item['source'] === $this->child1->id);
+        $child1Ancestors = array_filter($map, fn ($item): bool => $item['source'] === $this->child1->id);
         expect($child1Ancestors)->toHaveCount(1);
 
         // grandChild should have 2 ancestors (child1, root)
-        $grandChildAncestors = array_filter($map, fn ($item) => $item['source'] === $this->grandChild->id);
+        $grandChildAncestors = array_filter($map, fn ($item): bool => $item['source'] === $this->grandChild->id);
         expect($grandChildAncestors)->toHaveCount(2);
     });
 });

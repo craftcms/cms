@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 beforeEach(function () {
     $this->info = (array) DB::table(Table::INFO)->select(['migrationsHash', 'newestMigration'])->first();
     $this->pluginMigrationsHashes = DB::table(Table::PLUGINS)->pluck('migrationsHash', 'handle');
-    $this->migrations = DB::table(Table::MIGRATIONS)->get()->map(fn (object $row) => (array) $row)->all();
+    $this->migrations = DB::table(Table::MIGRATIONS)->get()->map(fn (object $row): array => (array) $row)->all();
 });
 
 afterEach(function () {

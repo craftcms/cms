@@ -11,7 +11,7 @@ function renderAndApplyHeaderHeaders(string $template, array $variables = []): R
 {
     app(TemplateManager::class)->renderString($template, $variables);
 
-    return app(SetHeaders::class)->handle(Request::create('foo'), fn () => new Response);
+    return app(SetHeaders::class)->handle(Request::create('foo'), fn (): Response => new Response);
 }
 
 it('sets a response header', function () {

@@ -199,8 +199,8 @@ it('lets listeners cancel a request before it is sent, without reporting a failu
     registerTask();
     aiSettings(['defaults' => ['text' => ['provider' => 'anthropic']]]);
     AnonymousAgent::fake();
-    Event::listen(TaskRunning::class, fn (TaskRunning $event) => $event->cancel = true);
-    Event::listen(TaskFailed::class, fn () => throw new LogicException('A canceled request must not be reported as failed.'));
+    Event::listen(TaskRunning::class, fn (TaskRunning $event): true => $event->cancel = true);
+    Event::listen(TaskFailed::class, fn (): never => throw new LogicException('A canceled request must not be reported as failed.'));
 
     expect(fn () => app(Ai::class)->task('test:summarize')->prompt(new AnonymousAgent('Summarize.', [], []), 'Long text'))
         ->toThrow(fn (AiUnavailableException $e) => expect($e->reason)->toBe(AiUnavailableReason::Canceled));
@@ -231,12 +231,12 @@ it('reports a streamed prompt once the stream ends', function (): void {
 it('reports failed requests and rethrows their exception', function (string $method): void {
     registerTask();
     aiSettings(['defaults' => ['text' => ['provider' => 'anthropic']]]);
-    AnonymousAgent::fake([fn () => throw new RuntimeException('Overloaded')]);
+    AnonymousAgent::fake([fn (): never => throw new RuntimeException('Overloaded')]);
     $failed = [];
     Event::listen(TaskFailed::class, function (TaskFailed $event) use (&$failed): void {
         $failed[] = $event;
     });
-    Event::listen(TaskCompleted::class, fn () => throw new LogicException('A failed request must not complete.'));
+    Event::listen(TaskCompleted::class, fn (): never => throw new LogicException('A failed request must not complete.'));
 
     expect(function () use ($method): void {
         $response = app(Ai::class)->task('test:summarize')->{$method}(new AnonymousAgent('Summarize.', [], []), 'Long text');

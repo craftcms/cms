@@ -141,7 +141,7 @@ it('injects configured entries into named closures without losing bindings or mi
         string $slug,
         Request $request,
         string $suffix = 'default'
-    ) => new JsonResponse(['id' => $entry->id, 'slug' => $slug, 'routeSlug' => $request->route('slug'), 'suffix' => $suffix]))->name('entry.closure')->middleware([SubstituteBindings::class, ConfiguredEntryMiddleware::class]);
+    ): JsonResponse => new JsonResponse(['id' => $entry->id, 'slug' => $slug, 'routeSlug' => $request->route('slug'), 'suffix' => $suffix]))->name('entry.closure')->middleware([SubstituteBindings::class, ConfiguredEntryMiddleware::class]);
     Event::listen(SetRoute::class, function (SetRoute $event) {
         throw new RuntimeException('Registered routes must not dispatch SetRoute.');
     });
@@ -172,7 +172,7 @@ it('keeps ordinary route handling when no eligible entry matches', function () {
     createRoutableEntry('other-destination', '', 'entry.other');
     $unpublished = createRoutableEntry('unpublished', '', 'entry.optional');
     DB::table(Table::ELEMENTS)->where('id', $unpublished->id)->update(['enabled' => false]);
-    Route::get('/{slug}', fn (string $slug, #[CurrentElement] ?Entry $entry = null) => new JsonResponse(['slug' => $slug, 'id' => $entry?->id]))
+    Route::get('/{slug}', fn (string $slug, #[CurrentElement] ?Entry $entry = null): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $entry?->id]))
         ->name('entry.optional');
 
     $this->get('/eligible')->assertOk()->assertJsonPath('slug', 'eligible')->assertJsonPath('id', $eligible->id);
@@ -197,14 +197,14 @@ it('resolves current elements according to parameter type and optionality', func
         $response->assertNotFound();
     }
 })->with([
-    'required incompatible class' => [fn (string $slug, #[CurrentElement] Asset $element) => new JsonResponse(['slug' => $slug, 'id' => $element->id]), false, false],
-    'optional incompatible class' => [fn (string $slug, #[CurrentElement] ?Asset $element = null) => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), false, true],
-    'required incompatible union' => [fn (string $slug, #[CurrentElement] Asset|User $element) => new JsonResponse(['slug' => $slug, 'id' => $element->id]), false, false],
-    'optional incompatible union' => [fn (string $slug, #[CurrentElement] Asset|User|null $element = null) => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), false, true],
-    'required incompatible intersection' => [fn (string $slug, #[CurrentElement] Asset&ElementInterface $element) => new JsonResponse(['slug' => $slug, 'id' => $element->id]), false, false],
-    'optional incompatible intersection' => [fn (string $slug, #[CurrentElement] (Asset&ElementInterface)|null $element = null) => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), false, true],
-    'compatible union' => [fn (string $slug, #[CurrentElement] Asset|Entry $element) => new JsonResponse(['slug' => $slug, 'id' => $element->id]), true, false],
-    'compatible intersection in union' => [fn (string $slug, #[CurrentElement] (Entry&ElementInterface)|null $element = null) => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), true, true],
+    'required incompatible class' => [fn (string $slug, #[CurrentElement] Asset $element): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $element->id]), false, false],
+    'optional incompatible class' => [fn (string $slug, #[CurrentElement] ?Asset $element = null): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), false, true],
+    'required incompatible union' => [fn (string $slug, #[CurrentElement] Asset|User $element): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $element->id]), false, false],
+    'optional incompatible union' => [fn (string $slug, #[CurrentElement] Asset|User|null $element = null): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), false, true],
+    'required incompatible intersection' => [fn (string $slug, #[CurrentElement] Asset&ElementInterface $element): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $element->id]), false, false],
+    'optional incompatible intersection' => [fn (string $slug, #[CurrentElement] (Asset&ElementInterface)|null $element = null): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), false, true],
+    'compatible union' => [fn (string $slug, #[CurrentElement] Asset|Entry $element): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $element->id]), true, false],
+    'compatible intersection in union' => [fn (string $slug, #[CurrentElement] (Entry&ElementInterface)|null $element = null): JsonResponse => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), true, true],
 ]);
 
 it('routes nested Matrix entries using their per-site destination', function () {
@@ -219,7 +219,7 @@ it('routes nested Matrix entries using their per-site destination', function () 
     ], value: ['new1' => ['type' => $type->handle, 'slug' => 'nested-entry', 'title' => 'Nested entry']])->createElementWithFields();
     $entry = Entry::find()->ownerId($result->element->id)->one();
     Fields::saveField(Fields::getFieldById($result->fields['routedEntries']->id));
-    Route::get('/nested/{slug}', fn (string $slug, #[CurrentElement] ElementInterface $entry) => new JsonResponse(['id' => $entry->id, 'slug' => $slug]))->name('entry.nested');
+    Route::get('/nested/{slug}', fn (string $slug, #[CurrentElement] ElementInterface $entry): JsonResponse => new JsonResponse(['id' => $entry->id, 'slug' => $slug]))->name('entry.nested');
 
     $this->get('/'.$entry->uri)->assertOk()->assertJsonPath('id', $entry->id)->assertJsonPath('slug', 'nested-entry');
 });
@@ -259,7 +259,7 @@ it('injects the preview element into its registered route', function () {
         'siteId' => $entry->siteId,
         'canonicalId' => $entry->id,
     ])->assertOk()->json('token');
-    Route::get('/{slug}', fn (#[CurrentElement] Entry $entry, string $slug) => new JsonResponse(['id' => $entry->id, 'previewing' => $entry->previewing]))->name('entry.preview');
+    Route::get('/{slug}', fn (#[CurrentElement] Entry $entry, string $slug): JsonResponse => new JsonResponse(['id' => $entry->id, 'previewing' => $entry->previewing]))->name('entry.preview');
 
     $this->get('/registered-preview?token='.$token)->assertOk()->assertJsonPath('id', $entry->id)->assertJsonPath('previewing', true);
 });

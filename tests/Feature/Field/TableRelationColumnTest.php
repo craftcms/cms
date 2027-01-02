@@ -143,7 +143,7 @@ function storedRelations(Entry $source): array
         ->where('sourceId', $source->id)
         ->orderBy('targetId')
         ->get(['sourceSiteId', 'targetId'])
-        ->map(fn (object $row) => [(int) $row->sourceSiteId, (int) $row->targetId])
+        ->map(fn (object $row): array => [(int) $row->sourceSiteId, (int) $row->targetId])
         ->all();
 }
 
@@ -332,15 +332,15 @@ it('checks related elements for all cells with a fixed number of queries', funct
     $field = relationTable(['minRelations' => 1]);
 
     $queryCount = function (int $rows) use ($field, $targets): int {
-        $value = $field->normalizeValue(array_map(fn (int $id) => ['col1' => [$id]], array_slice($targets, 0, $rows)), null);
+        $value = $field->normalizeValue(array_map(fn (int $id): array => ['col1' => [$id]], array_slice($targets, 0, $rows)), null);
 
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $field->validateTableData($value, fn () => null);
+        $field->validateTableData($value, fn (): null => null);
         $serialized = $field->serializeValueForDb($value, new Entry);
         DB::disableQueryLog();
 
-        expect(array_column($serialized, 'col1'))->toBe(array_map(fn (int $id) => [$id], array_slice($targets, 0, $rows)));
+        expect(array_column($serialized, 'col1'))->toBe(array_map(fn (int $id): array => [$id], array_slice($targets, 0, $rows)));
 
         return count(DB::getQueryLog());
     };
@@ -396,7 +396,7 @@ it('draws the table editor’s relation cells with a fixed number of queries', f
     $field = relationTable();
 
     $resolve = function (int $rows) use ($field, $targets): array {
-        $value = $field->normalizeValue(array_map(fn (Entry $target) => ['col1' => [$target->id]], array_slice($targets, 0, $rows)), null);
+        $value = $field->normalizeValue(array_map(fn (Entry $target): array => ['col1' => [$target->id]], array_slice($targets, 0, $rows)), null);
 
         DB::flushQueryLog();
         DB::enableQueryLog();

@@ -93,7 +93,7 @@ it('binds manager-local handlers when they are set', function () {
 });
 
 it('rejects invalid factory results when handlers are first resolved', function () {
-    app(GqlArguments::class)->register('invalid', fn () => new stdClass);
+    app(GqlArguments::class)->register('invalid', fn (): stdClass => new stdClass);
 
     expect(fn () => new ArgumentManager()->prepareArguments(['invalid' => true]))
         ->toThrow(

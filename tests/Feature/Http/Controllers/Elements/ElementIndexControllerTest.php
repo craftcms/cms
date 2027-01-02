@@ -178,13 +178,13 @@ it('validates the returnUrl param for get-elements', function (Closure $returnUr
         'returnUrl' => $returnUrl(),
     ])->assertStatus($status);
 })->with([
-    'plain URL' => [fn () => 'https://example.com/admin/entries?site=default', 200],
+    'plain URL' => [fn (): string => 'https://example.com/admin/entries?site=default', 200],
     'encrypted Twig' => [fn () => Crypt::encrypt('{url}'), 200],
     // An edit page can carry its own encrypted return URL, and the index sends
     // the page URL as its own (https://github.com/craftcms/cms/issues/19983).
-    'nested encrypted returnUrl' => [fn () => 'https://example.com/admin/entries/1?returnUrl='.Crypt::encrypt('{url}').'{url}', 200],
-    'unencrypted Twig' => [fn () => 'https://example.com/admin/{url}', 400],
-    'unencrypted Twig beside a nested returnUrl' => [fn () => 'https://example.com/admin/{url}?returnUrl={url}', 400],
+    'nested encrypted returnUrl' => [fn (): string => 'https://example.com/admin/entries/1?returnUrl='.Crypt::encrypt('{url}').'{url}', 200],
+    'unencrypted Twig' => [fn (): string => 'https://example.com/admin/{url}', 400],
+    'unencrypted Twig beside a nested returnUrl' => [fn (): string => 'https://example.com/admin/{url}?returnUrl={url}', 400],
 ]);
 
 it('renders element table rows with strict Twig variables', function () {
@@ -192,7 +192,7 @@ it('renders element table rows with strict Twig variables', function () {
     EntryModel::factory()->create();
 
     ($this->postIndexAction)('get-elements')->assertOk()
-        ->assertJsonPath('html', fn (string $html) => str_contains($html, '<tr'));
+        ->assertJsonPath('html', fn (string $html): bool => str_contains($html, '<tr'));
 });
 
 it('sorts elements by the requested view state order', function () {
@@ -209,7 +209,7 @@ it('sorts elements by the requested view state order', function () {
             'tableColumns' => ['title'],
         ],
     ])->assertOk()
-        ->assertJsonPath('html', fn (string $html) => strpos($html, 'Alpha') < strpos($html, 'Bravo') &&
+        ->assertJsonPath('html', fn (string $html): bool => strpos($html, 'Alpha') < strpos($html, 'Bravo') &&
             strpos($html, 'Bravo') < strpos($html, 'Charlie'));
 });
 
@@ -236,7 +236,7 @@ it('sorts entries by post date ascending from the element index', function () {
             'tableColumns' => ['title', 'postDate'],
         ],
     ])->assertOk()
-        ->assertJsonPath('html', fn (string $html) => strpos($html, 'Oldest') < strpos($html, 'Middle') &&
+        ->assertJsonPath('html', fn (string $html): bool => strpos($html, 'Oldest') < strpos($html, 'Middle') &&
             strpos($html, 'Middle') < strpos($html, 'Newest'));
 });
 
@@ -257,7 +257,7 @@ it('uses the order history as secondary element index ordering', function () {
             'tableColumns' => ['title', 'slug'],
         ],
     ])->assertOk()
-        ->assertJsonPath('html', fn (string $html) => strpos($html, 'zulu') < strpos($html, 'alpha') &&
+        ->assertJsonPath('html', fn (string $html): bool => strpos($html, 'zulu') < strpos($html, 'alpha') &&
             strpos($html, 'alpha') < strpos($html, 'bravo'));
 });
 
@@ -319,7 +319,7 @@ it('returns filter hud html with asset payloads', function () {
             'elementType' => Entry::class,
         ],
     ])->assertOk()
-        ->assertJsonPath('hudHtml', fn (string $html) => str_contains($html, 'condition-container'))
+        ->assertJsonPath('hudHtml', fn (string $html): bool => str_contains($html, 'condition-container'))
         ->assertJsonStructure([
             'headHtml',
             'bodyHtml',
@@ -348,7 +348,7 @@ it('prefers the current users provisional draft for element table html', functio
     ], [
         'Accept' => 'application/json',
     ])->assertOk()
-        ->assertJsonPath('attributeHtml.title', fn (string $html) => str_contains($html, 'Draft Title'));
+        ->assertJsonPath('attributeHtml.title', fn (string $html): bool => str_contains($html, 'Draft Title'));
 });
 
 it('preserves the legacy action route contract for get-elements', function () {
@@ -577,17 +577,17 @@ it('disables embedded reordering when the view is filtered or re-sorted', functi
         ...$query(),
     ])->assertOk()->assertJsonPath('reorderable', false);
 })->with([
-    'search' => fn () => ['search' => 'First'],
-    'status' => fn () => ['status' => 'disabled'],
-    'trashed' => fn () => ['status' => 'trashed'],
-    'condition rules' => fn () => ['condition' => [
+    'search' => fn (): array => ['search' => 'First'],
+    'status' => fn (): array => ['status' => 'disabled'],
+    'trashed' => fn (): array => ['status' => 'trashed'],
+    'condition rules' => fn (): array => ['condition' => [
         'class' => EntryCondition::class,
         'conditionRules' => [[
             'class' => AuthorConditionRule::class,
             'elementIds' => [auth()->id()],
         ]],
     ]],
-    'different primary sort' => fn () => ['sort' => [['field' => 'dateCreated', 'direction' => 'asc']]],
+    'different primary sort' => fn (): array => ['sort' => [['field' => 'dateCreated', 'direction' => 'asc']]],
 ]);
 
 it('lists trashed nested entries in an embedded index, unlinked and without action menus, with Restore on offer', function () {

@@ -140,7 +140,7 @@ it('does not keep a session or the uploaders resources when starting fails', fun
         transportType: 'custom',
         transportOptions: [],
     ));
-    $uploader->shouldReceive('abort')->once()->withArgs(fn (UploadSession $session) => $session->state === ['uploadId' => 'multipart-id']);
+    $uploader->shouldReceive('abort')->once()->withArgs(fn (UploadSession $session): bool => $session->state === ['uploadId' => 'multipart-id']);
     app(Uploaders::class)->extend('custom', fn () => $uploader);
     Cms::config()->assets->uploader = 'custom';
     $this->withoutExceptionHandling();
@@ -228,7 +228,7 @@ it('rechecks permissions before resuming an upload', function () {
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
 
-    Gate::before(fn ($user, string $ability) => $ability === 'uploadAsset' ? false : null);
+    Gate::before(fn ($user, string $ability): ?false => $ability === 'uploadAsset' ? false : null);
 
     $this->getJson($session['urls']['status'])->assertForbidden();
     $this->head($session['urls']['transfer'], ['Tus-Resumable' => '1.0.0'])->assertForbidden();
@@ -442,7 +442,7 @@ describe('what the uploader read from the file', function () {
 
     it('only lists copies the uploader can view', function () {
         ($this->uploadImage)(['folderId' => $this->folder->id]);
-        Gate::before(fn ($user, string $ability, array $arguments) => $ability === 'view' && ($arguments[0] ?? null) instanceof Asset ? false : null);
+        Gate::before(fn ($user, string $ability, array $arguments): ?false => $ability === 'view' && ($arguments[0] ?? null) instanceof Asset ? false : null);
 
         expect(($this->uploadImage)(['folderId' => $this->folder->id])['duplicates'])->toBe([]);
     });
@@ -573,8 +573,8 @@ it('keeps the staged bytes when required processing fails and retries completion
     postJson($session['urls']['complete'])->assertOk();
     expect(Asset::find()->folderId($this->folder->id)->count())->toBe(1);
 })->with([
-    'processing error' => fn () => new RuntimeException('Required processing failed.'),
-    'image processing error' => fn () => new ImageException('Not enough memory available to perform this image operation.'),
+    'processing error' => fn (): RuntimeException => new RuntimeException('Required processing failed.'),
+    'image processing error' => fn (): ImageException => new ImageException('Not enough memory available to perform this image operation.'),
 ]);
 
 it('replaces the existing asset without creating a second asset', function (string $subpath) {
@@ -743,13 +743,13 @@ it('terminates tus uploads and tolerates repeated cleanup', function () {
 
 it('binds custom S3 signatures to the authorized sessions key and multipart id', function () {
     $uploader = Mockery::mock(S3Uploader::class)->makePartial();
-    $uploader->shouldReceive('start')->andReturnUsing(fn (UploadSession $session) => new UploadSetup(
+    $uploader->shouldReceive('start')->andReturnUsing(fn (UploadSession $session): UploadSetup => new UploadSetup(
         chunkSize: 5242880,
         state: ['uploadId' => 'multipart-id'],
         transportType: 's3',
         transportOptions: ['key' => $session->path(), 'uploadId' => 'multipart-id'],
     ));
-    $uploader->shouldReceive('sign')->once()->withArgs(fn (UploadSession $session, string $method, ?int $part) => $method === 'PUT' && $part === 1)
+    $uploader->shouldReceive('sign')->once()->withArgs(fn (UploadSession $session, string $method, ?int $part): bool => $method === 'PUT' && $part === 1)
         ->andReturn(['url' => 'https://storage.example/signed']);
     app(Uploaders::class)->extend('s3-test', fn () => $uploader);
     Cms::config()->assets->uploader = 's3-test';
@@ -767,7 +767,7 @@ it('binds custom S3 signatures to the authorized sessions key and multipart id',
     postJson($session['urls']['transfer'], $request)->assertForbidden();
     $this->deleteJson($session['urls']['transfer'], $request)->assertUnprocessable();
 
-    $uploader->shouldReceive('sign')->once()->withArgs(fn (UploadSession $session, string $method, ?int $part) => $method === 'DELETE')
+    $uploader->shouldReceive('sign')->once()->withArgs(fn (UploadSession $session, string $method, ?int $part): bool => $method === 'DELETE')
         ->andReturn(['url' => 'https://storage.example/abort']);
     $this->travel(25)->hours();
     $this->deleteJson($session['urls']['transfer'], [...$request, 'method' => 'DELETE'])

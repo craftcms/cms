@@ -24,7 +24,7 @@ $handle = function (string $route, array $params, Request $request): mixed {
 it('throws if no token is found', function () {
     $this->expectExceptionMessage('Valid token required');
 
-    app(RequireToken::class)->handle(Request::create('foo'), fn () => 'bar');
+    app(RequireToken::class)->handle(Request::create('foo'), fn (): string => 'bar');
 });
 
 it('gives the action the params of a token created for it, rather than the request’s', function () use ($downloadRoute, $handle) {

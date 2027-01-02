@@ -109,9 +109,9 @@ it('registers root control panel routes when the cp trigger is null', function (
         ->and($uris)->not()->toContain('{cpTrigger}/plugin-cp')
         ->and($uris)->not()->toContain('{cpTrigger}/{actionTrigger}/test-plugin/plugin-action');
 
-    $pluginActionRoutes = $routes->filter(fn ($route) => $route->uri() === '{actionTrigger}/test-plugin/plugin-action');
+    $pluginActionRoutes = $routes->filter(fn ($route): bool => $route->uri() === '{actionTrigger}/test-plugin/plugin-action');
 
-    expect($routes->first(fn ($route) => $route->uri() === 'plugin-cp')->middleware())->toContain('web', 'craft', 'craft.cp');
+    expect($routes->first(fn ($route): bool => $route->uri() === 'plugin-cp')->middleware())->toContain('web', 'craft', 'craft.cp');
     expect($pluginActionRoutes)->toHaveCount(1)
         ->and($pluginActionRoutes->first()->middleware())->toContain('web', 'craft', 'craft.cp');
 });

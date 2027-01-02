@@ -201,7 +201,7 @@ describe('js registration', function () {
 describe('jsWithVars', function () {
     it('encodes and injects variables into callback result', function () {
         $this->registry->jsWithVars(
-            fn ($name, $count) => "greet($name, $count)",
+            fn ($name, $count): string => "greet($name, $count)",
             ['Alice', 42],
         );
 
@@ -346,7 +346,7 @@ describe('script registration', function () {
 describe('scriptWithVars', function () {
     it('encodes and injects variables', function () {
         $this->registry->scriptWithVars(
-            fn ($config) => "init($config)",
+            fn ($config): string => "init($config)",
             [['debug' => true]],
         );
 
@@ -632,12 +632,12 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
         $middleCaptured = $this->registry->clearBuffer('js');
 
         // Inner buffer captured only inner content
-        $innerValues = implode('', array_map(fn ($entries) => implode('', $entries), $innerCaptured));
+        $innerValues = implode('', array_map(fn ($entries): string => implode('', $entries), $innerCaptured));
         expect($innerValues)->toContain('var inner = 1;')
             ->and($innerValues)->not->toContain('var middle = 1;');
 
         // Middle buffer captured only middle content
-        $middleValues = implode('', array_map(fn ($entries) => implode('', $entries), $middleCaptured));
+        $middleValues = implode('', array_map(fn ($entries): string => implode('', $entries), $middleCaptured));
         expect($middleValues)->toContain('var middle = 1;')
             ->and($middleValues)->not->toContain('var outer = 1;');
 
@@ -1016,9 +1016,9 @@ describe('deeply nested buffers', function () {
         $level1 = $this->registry->clearBuffer('js');
 
         // Each level captured only its own content
-        $l3Values = implode('', array_map(fn ($e) => implode('', $e), $level3));
-        $l2Values = implode('', array_map(fn ($e) => implode('', $e), $level2));
-        $l1Values = implode('', array_map(fn ($e) => implode('', $e), $level1));
+        $l3Values = implode('', array_map(fn ($e): string => implode('', $e), $level3));
+        $l2Values = implode('', array_map(fn ($e): string => implode('', $e), $level2));
+        $l1Values = implode('', array_map(fn ($e): string => implode('', $e), $level1));
 
         expect($l3Values)->toContain('level3')
             ->and($l3Values)->not->toContain('level2')
@@ -1056,7 +1056,7 @@ describe('mixed buffer types at different nesting depths', function () {
         expect(implode('', $cssCaptured))->toContain('.cssInner');
 
         // JS captured both jsInner and jsAlsoInner (both registered during JS buffer)
-        $jsValues = implode('', array_map(fn ($e) => implode('', $e), $jsCaptured));
+        $jsValues = implode('', array_map(fn ($e): string => implode('', $e), $jsCaptured));
         expect($jsValues)->toContain('jsInner')
             ->and($jsValues)->toContain('jsAlsoInner');
 

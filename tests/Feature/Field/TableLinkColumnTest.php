@@ -133,7 +133,7 @@ it('localizes a table value’s element links with a fixed number of queries', f
 
     $queryCount = function (int $links) use ($field, $owner, $targets): int {
         new ReflectionProperty(BaseElementLinkType::class, 'fetchedElements')->setValue(null, []);
-        $rows = $targets->take($links)->map(fn ($target) => ['col1' => ['type' => 'entry', 'value' => "{entry:$target->id@$target->siteId:url}"]])->all();
+        $rows = $targets->take($links)->map(fn ($target): array => ['col1' => ['type' => 'entry', 'value' => "{entry:$target->id@$target->siteId:url}"]])->all();
 
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -178,7 +178,7 @@ it('tracks and replaces element links in table cells', function () {
 it('loads the elements of all element links in a table value together', function () {
     $targets = EntryModel::factory(3)->create()->pluck('id')->all();
     $field = linkTable(['types' => ['entry']]);
-    $rows = $field->normalizeValue(array_map(fn (int $id) => ['col1' => ['type' => 'entry', 'value' => "{entry:$id@1:url}"]], $targets), null);
+    $rows = $field->normalizeValue(array_map(fn (int $id): array => ['col1' => ['type' => 'entry', 'value' => "{entry:$id@1:url}"]], $targets), null);
 
     expect($rows[0]['link']->getElement()->id)->toBe($targets[0]);
 

@@ -29,7 +29,7 @@ test('sendPasswordResetEmail dispatches ResetPasswordNotification', function () 
     Notification::assertSentTo(
         UserModel::findOrFail($user->id),
         ResetPasswordNotification::class,
-        fn ($notification, $channels) => in_array(MailChannel::class, $channels)
+        fn ($notification, $channels): bool => in_array(MailChannel::class, $channels)
     );
 });
 
@@ -48,12 +48,12 @@ test('queued reset password emails keep the front-end site of the request', func
     $user = ($admin ? UserModel::factory()->admin() : UserModel::factory())->createElement();
 
     // Ask for the reset in a front-end request on site B
-    (fn () => $this->isRunningInConsole = false)->call(app());
+    (fn (): false => $this->isRunningInConsole = false)->call(app());
     Sites::setCurrentSite($siteB->id);
     Users::sendPasswordResetEmail($user);
 
     // Send it from a queue worker, which runs in the console on the primary site
-    (fn () => $this->isRunningInConsole = true)->call(app());
+    (fn (): true => $this->isRunningInConsole = true)->call(app());
     Sites::setCurrentSite(null);
     app()->setLocale(Sites::getPrimarySite()->getLanguage());
     $notification = Notification::sent(UserModel::findOrFail($user->id), ResetPasswordNotification::class)->sole();

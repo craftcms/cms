@@ -63,12 +63,12 @@ it('gives the current user’s own address its country, name, and organization t
 
     expect(renderedAutocompletes($field, addressOwnedBy($owner)))->toBe($expected);
 })->with([
-    'Country, own' => fn () => [false, new CountryCodeField, true, ['countryCode' => 'country']],
-    'Country, someone else’s' => fn () => [false, new CountryCodeField, false, ['countryCode' => 'off']],
-    'Full Name, own' => fn () => [false, new FullNameField, true, ['fullName' => 'name']],
-    'Full Name, someone else’s' => fn () => [false, new FullNameField, false, ['fullName' => 'off']],
-    'First and Last Name, own' => fn () => [true, new FullNameField(['uid' => 'full-name']), true, ['firstName' => 'given-name', 'lastName' => 'family-name']],
-    'First and Last Name, someone else’s' => fn () => [true, new FullNameField(['uid' => 'full-name']), false, ['firstName' => 'off', 'lastName' => 'off']],
-    'Organization, own' => fn () => [false, new OrganizationField, true, ['organization' => 'organization']],
-    'Organization, someone else’s' => fn () => [false, new OrganizationField, false, ['organization' => 'off']],
+    'Country, own' => fn (): array => [false, new CountryCodeField, true, ['countryCode' => 'country']],
+    'Country, someone else’s' => fn (): array => [false, new CountryCodeField, false, ['countryCode' => 'off']],
+    'Full Name, own' => fn (): array => [false, new FullNameField, true, ['fullName' => 'name']],
+    'Full Name, someone else’s' => fn (): array => [false, new FullNameField, false, ['fullName' => 'off']],
+    'First and Last Name, own' => fn (): array => [true, new FullNameField(['uid' => 'full-name']), true, ['firstName' => 'given-name', 'lastName' => 'family-name']],
+    'First and Last Name, someone else’s' => fn (): array => [true, new FullNameField(['uid' => 'full-name']), false, ['firstName' => 'off', 'lastName' => 'off']],
+    'Organization, own' => fn (): array => [false, new OrganizationField, true, ['organization' => 'organization']],
+    'Organization, someone else’s' => fn (): array => [false, new OrganizationField, false, ['organization' => 'off']],
 ]);

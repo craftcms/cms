@@ -39,7 +39,7 @@ function choiceCrawler(Choice $control, bool $required = false, array $values = 
 function choiceOptionValues(Crawler $crawler): array
 {
     return $crawler->filter('select[name="settings[volume]"] option')->each(
-        fn (Crawler $option) => (string) $option->attr('value'),
+        fn (Crawler $option): string => (string) $option->attr('value'),
     );
 }
 
@@ -109,6 +109,6 @@ it('leaves a multi-select alone, which shows its empty state already', function 
     );
 
     expect($crawler->filter('select[multiple] option')->each(
-        fn (Crawler $option) => (string) $option->attr('value'),
+        fn (Crawler $option): string => (string) $option->attr('value'),
     ))->toBe(['volume:images', 'volume:docs']);
 });

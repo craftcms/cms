@@ -55,7 +55,7 @@ it('returns the copied entries a field’s sources list, in the order they were 
         'elementIds' => [$second->id, $elsewhere->id, $first->id],
     ]);
 
-    expect(collect($elements)->map(fn (array $element) => [$element['id'], $element['label']])->all())
+    expect(collect($elements)->map(fn (array $element): array => [$element['id'], $element['label']])->all())
         ->toBe([[$second->id, 'Second'], [$first->id, 'First']]);
 });
 

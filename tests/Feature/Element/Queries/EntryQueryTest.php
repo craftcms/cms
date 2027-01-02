@@ -43,7 +43,7 @@ test('editable/savable returns the sections a user has full access to', function
     Sections::refreshSections();
 
     actingAs(CraftCms\Cms\User\Models\User::factory()
-        ->withPermissions(array_map(fn (string $permission) => "$permission:{$entry->section->uid}", $permissions))
+        ->withPermissions(array_map(fn (string $permission): string => "$permission:{$entry->section->uid}", $permissions))
         ->createElement());
 
     expect(entryQuery()->{$method}()->ids())->toBe([$entry->id]);
@@ -60,7 +60,7 @@ test('editable/savable match the user’s own drafts of a peer’s entry', funct
     Sections::refreshSections();
 
     $user = CraftCms\Cms\User\Models\User::factory()
-        ->withPermissions(array_map(fn (string $permission) => "$permission:{$entry->section->uid}", $permissions))
+        ->withPermissions(array_map(fn (string $permission): string => "$permission:{$entry->section->uid}", $permissions))
         ->createElement();
     $peer = CraftCms\Cms\User\Models\User::factory()->createElement();
 

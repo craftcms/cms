@@ -164,10 +164,10 @@ describe('with the workbench content', function () {
         'structure' => ['content/entries/pages', 'Pages'],
         'structure view' => ['content/entries/pages?viewMode=structure', 'Pages'],
         'field showcase' => ['content/entries/showcase', 'Field Showcase'],
-        'entry' => [fn () => cpEditPath(EntryElement::find()->section('posts')->title('Welcome to Craft 6')->one()), 'Welcome to Craft 6'],
-        'entry activity' => [fn () => cpEditPath(EntryElement::find()->section('posts')->title('Welcome to Craft 6')->one()).'/activity', 'Activity for “Welcome to Craft 6”'],
-        'field showcase entry' => [fn () => cpEditPath(EntryElement::find()->section('showcase')->slug('kitchen-sink')->one()), 'Kitchen sink'],
-        'field showcase activity' => [fn () => cpEditPath(EntryElement::find()->section('showcase')->slug('kitchen-sink')->one()).'/activity', 'Activity for “Kitchen sink”'],
-        'field showcase revisions' => [fn () => cpEditPath(EntryElement::find()->section('showcase')->slug('kitchen-sink')->one()).'/revisions', 'Revisions for “Kitchen sink”'],
+        'entry' => [fn (): string => cpEditPath(EntryElement::find()->section('posts')->title('Welcome to Craft 6')->one()), 'Welcome to Craft 6'],
+        'entry activity' => [fn (): string => cpEditPath(EntryElement::find()->section('posts')->title('Welcome to Craft 6')->one()).'/activity', 'Activity for “Welcome to Craft 6”'],
+        'field showcase entry' => [fn (): string => cpEditPath(EntryElement::find()->section('showcase')->slug('kitchen-sink')->one()), 'Kitchen sink'],
+        'field showcase activity' => [fn (): string => cpEditPath(EntryElement::find()->section('showcase')->slug('kitchen-sink')->one()).'/activity', 'Activity for “Kitchen sink”'],
+        'field showcase revisions' => [fn (): string => cpEditPath(EntryElement::find()->section('showcase')->slug('kitchen-sink')->one()).'/revisions', 'Revisions for “Kitchen sink”'],
     ]);
 });

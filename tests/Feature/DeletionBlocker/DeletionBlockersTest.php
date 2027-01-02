@@ -70,7 +70,7 @@ function activeDeletionBlocker(string $type, mixed $subject, string $class): Del
 {
     $matches = array_values(array_filter(
         activeDeletionBlockers(app(BlockerRegistry::class)->blockers($type, $subject)),
-        fn (DeletionBlockerInterface $blocker) => $blocker instanceof $class,
+        fn (DeletionBlockerInterface $blocker): bool => $blocker instanceof $class,
     ));
 
     expect($matches)->toHaveCount(1);
@@ -198,7 +198,7 @@ it('offers to move a section’s entries only when another section accepts their
     EntryModel::factory()->forSection($about)->forEntryType($shared)->createElement();
     Sections::refreshSections();
 
-    $actionLabels = fn (SectionModel $section) => array_column(
+    $actionLabels = fn (SectionModel $section): array => array_column(
         activeDeletionBlocker('section', Sections::getSectionById($section->id), TrashedElementsBlocker::class)->getActions(),
         'label',
     );
@@ -294,13 +294,13 @@ it('describes what conditions that refer to deleted configuration will do', func
     ]);
     Fields::refreshFields();
 
-    $actionLabels = fn (string $type, mixed $subject) => array_column(
+    $actionLabels = fn (string $type, mixed $subject): array => array_column(
         activeDeletionBlocker($type, $subject, ConditionReferencesBlocker::class)->getActions(),
         'label',
     );
-    $hasConditionBlocker = fn (string $type, mixed $subject) => array_any(
+    $hasConditionBlocker = fn (string $type, mixed $subject): bool => array_any(
         activeDeletionBlockers(app(BlockerRegistry::class)->blockers($type, $subject)),
-        fn (DeletionBlockerInterface $blocker) => $blocker instanceof ConditionReferencesBlocker,
+        fn (DeletionBlockerInterface $blocker): bool => $blocker instanceof ConditionReferencesBlocker,
     );
 
     expect(conditionReferenceDescriptions('section', Sections::getSectionById($blog->id)))->toEqual([
@@ -411,9 +411,9 @@ it('lets plugins register subject types and add blockers to any type', function 
         }
     };
 
-    $subjectTypes->register('plugin-thing', fn ($id) => $id === 'abc' ? $thing : null);
-    $blockerRegistry->register('plugin-thing', fn (object $subject) => $subject === $thing ? [$custom] : []);
-    $blockerRegistry->register('user-group', fn () => [$custom]);
+    $subjectTypes->register('plugin-thing', fn ($id): ?stdClass => $id === 'abc' ? $thing : null);
+    $blockerRegistry->register('plugin-thing', fn (object $subject): array => $subject === $thing ? [$custom] : []);
+    $blockerRegistry->register('user-group', fn (): array => [$custom]);
 
     $groupModel = UserGroupModel::factory()->create();
     $userGroupBlockers = $blockerRegistry->blockers('user-group', UserGroups::getGroupById($groupModel->id));
@@ -428,7 +428,7 @@ it('lets plugins register subject types and add blockers to any type', function 
         ->and($userGroupBlockers[1])->toBeInstanceOf(ConditionReferencesBlocker::class)
         ->and($userGroupBlockers[2])->toBe($custom)
         ->and(fn () => $subjectTypes->find('nonexistent', 1))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => $blockerRegistry->register('nonexistent', fn () => []))->toThrow(InvalidArgumentException::class);
+        ->and(fn () => $blockerRegistry->register('nonexistent', fn (): array => []))->toThrow(InvalidArgumentException::class);
 });
 
 it('returns a subject’s active blockers to admins', function () {

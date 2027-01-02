@@ -14,7 +14,7 @@ beforeEach(function () {
 it('passes through for CP request', function () {
     $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard');
 
-    $result = $this->middleware->handle($request, fn () => 'passed');
+    $result = $this->middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -22,14 +22,14 @@ it('passes through for CP request', function () {
 it('aborts 401 for non-CP request', function () {
     $request = Request::create('/site-page');
 
-    expect(fn () => $this->middleware->handle($request, fn () => 'passed'))
+    expect(fn () => $this->middleware->handle($request, fn (): string => 'passed'))
         ->toThrow(fn (HttpException $e) => expect($e->getStatusCode())->toBe(401));
 });
 
 it('passes through for CP root request', function () {
     $request = Request::create('/'.Cms::config()->routing->cpTrigger);
 
-    $result = $this->middleware->handle($request, fn () => 'passed');
+    $result = $this->middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });

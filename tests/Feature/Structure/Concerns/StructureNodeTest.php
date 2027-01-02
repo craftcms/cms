@@ -120,7 +120,7 @@ it('rolls back changes when an operation is cancelled', function () {
 
     $child = new StructureElement(['structureId' => $this->structure->id]);
 
-    StructureElement::creating(fn (StructureElement $model) => $model === $child ? false : null);
+    StructureElement::creating(fn (StructureElement $model): ?false => $model === $child ? false : null);
 
     expect($child->appendTo($root))->toBeFalse();
     expect($root->refresh()->rgt)->toBe(2);

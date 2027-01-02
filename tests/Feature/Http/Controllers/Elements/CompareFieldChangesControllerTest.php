@@ -113,7 +113,7 @@ function comparisonEntry(string $summary = 'Old summary'): Entry
 function comparisonFieldUid(Entry $entry, string $handle): string
 {
     $layoutElement = collect($entry->getFieldLayout()->getCustomFieldElements())
-        ->first(fn (CustomField $element) => $element->getField()->handle === $handle);
+        ->first(fn (CustomField $element): bool => $element->getField()->handle === $handle);
 
     expect($layoutElement?->uid)->not->toBeNull();
 
@@ -127,7 +127,7 @@ function comparisonActionLabels(Entry $entry, string $handle): array
     $fieldNode = $layoutElement->uiNode(new FieldLayoutElementContext($entry, new UiContext));
 
     return collect($fieldNode->children())
-        ->filter(fn ($node) => $node instanceof ActionMenu)
+        ->filter(fn ($node): bool => $node instanceof ActionMenu)
         ->flatMap(fn (ActionMenu $node) => $node->props()['items'])
         ->pluck('label')
         ->filter()
@@ -398,7 +398,7 @@ it('previews fields that aren’t text, such as Matrix fields, read-only on both
     // There’s nothing to act on in a preview, so neither the field nor its entries’ fields have action menus.
     $types = fn (string $side): array => array_values(array_filter(
         Arr::flatten($response->json("preview.$side.nodes")),
-        fn ($value) => is_string($value) && str_starts_with($value, 'CraftCms\\Cms\\Ui\\Nodes\\'),
+        fn ($value): bool => is_string($value) && str_starts_with($value, 'CraftCms\\Cms\\Ui\\Nodes\\'),
     ));
 
     expect($response->json('preview.current.nodes.0.control.mode'))->toBe('readOnly')
@@ -824,7 +824,7 @@ it('compares a nested entry removed since the owner revision, from the field act
         $blocks = collect($entry->getFieldValue('blocks')->status(null)->all())->keyBy('title');
         $entry->setFieldValue('blocks', [
             'sortOrder' => array_map(fn (string $title) => $blocks[$title]->id ?? $title, array_keys($headings)),
-            'entries' => collect($headings)->mapWithKeys(fn (string $heading, string $title) => [
+            'entries' => collect($headings)->mapWithKeys(fn (string $heading, string $title): array => [
                 $blocks[$title]->id ?? $title => ['type' => 'block', 'title' => $title, 'fields' => ['heading' => $heading]],
             ])->all(),
         ]);

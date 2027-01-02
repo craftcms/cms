@@ -50,7 +50,7 @@ test('getAllLocaleIds returns all ICU locales with hyphens', function () {
     expect($localeIds)->toBeInstanceOf(Collection::class)
         ->and($localeIds)->toContain('en-US')
         ->and($localeIds)->toContain('nl')
-        ->and($localeIds->filter(fn (string $id) => str_contains($id, '_')))->toBeEmpty();
+        ->and($localeIds->filter(fn (string $id): bool => str_contains($id, '_')))->toBeEmpty();
 });
 
 test('getAllLocaleIds includes custom locale aliases', function () {
@@ -121,7 +121,7 @@ test('getAllLocales returns Locale objects with alias data', function () {
     app()->forgetInstance(I18NService::class);
 
     $locales = I18N::getAllLocales();
-    $aliased = $locales->first(fn (Locale $locale) => $locale->id === 'smj');
+    $aliased = $locales->first(fn (Locale $locale): bool => $locale->id === 'smj');
 
     expect($aliased)->not->toBeNull()
         ->and($aliased->aliasOf)->toBe('sv')
@@ -163,7 +163,7 @@ test('getAppLocales returns Locale objects with alias data', function () {
     app()->forgetInstance(I18NService::class);
 
     $appLocales = I18N::getAppLocales();
-    $nb = $appLocales->first(fn (Locale $locale) => $locale->id === 'nb');
+    $nb = $appLocales->first(fn (Locale $locale): bool => $locale->id === 'nb');
 
     expect($nb)->not->toBeNull()
         ->and($nb->aliasOf)->toBe('no')

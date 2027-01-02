@@ -320,7 +320,7 @@ it('evaluates asset field conditions against the uploaded file', function (Eleme
 
     expect($asset->getFieldValue('description'))->toBe('Described');
 })->with([
-    'filename' => [fn () => new FilenameConditionRule(['operator' => '=', 'value' => 'upload.txt']), 'data:text/plain;base64,SGVsbG8=', 'upload.txt', null],
-    'file kind' => [fn () => new FileTypeConditionRule(['values' => [FileKind::Image->value]]), 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'upload.png', null],
-    'replacement file kind' => [fn () => new FileTypeConditionRule(['values' => [FileKind::Image->value]]), 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'upload.png', 'old.txt'],
+    'filename' => [fn (): FilenameConditionRule => new FilenameConditionRule(['operator' => '=', 'value' => 'upload.txt']), 'data:text/plain;base64,SGVsbG8=', 'upload.txt', null],
+    'file kind' => [fn (): FileTypeConditionRule => new FileTypeConditionRule(['values' => [FileKind::Image->value]]), 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'upload.png', null],
+    'replacement file kind' => [fn (): FileTypeConditionRule => new FileTypeConditionRule(['values' => [FileKind::Image->value]]), 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'upload.png', 'old.txt'],
 ]);

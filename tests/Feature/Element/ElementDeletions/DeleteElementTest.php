@@ -553,7 +553,7 @@ it('updates the URIs of structure children it moves up', function () {
         $parentId = $entries[$slug]->id;
     }
 
-    $uris = fn () => [
+    $uris = fn (): array => [
         elementUri($entries['child']->id, $siteId),
         elementUri($entries['grandchild']->id, $siteId),
     ];

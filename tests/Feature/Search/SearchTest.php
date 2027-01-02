@@ -90,7 +90,7 @@ function indexedFieldKeywords(Entry $entry): array
         ->where('elementId', $entry->id)
         ->where('attribute', 'field')
         ->get(['layoutElementUid', 'keywords'])
-        ->mapWithKeys(fn (object $row) => [trim($row->layoutElementUid) => trim($row->keywords)])
+        ->mapWithKeys(fn (object $row): array => [trim($row->layoutElementUid) => trim($row->keywords)])
         ->all();
 }
 
@@ -152,13 +152,13 @@ describe('indexElementAttributes', function () {
     test('indexes each instance of a multi-instance field separately', function () {
         [$entry] = createEntriesWithMultiInstanceField();
         $layoutElements = collect($entry->getFieldLayout()->getCustomFields())
-            ->mapWithKeys(fn (FieldInterface $field) => [$field->handle => $field->layoutElement->uid]);
+            ->mapWithKeys(fn (FieldInterface $field): array => [$field->handle => $field->layoutElement->uid]);
 
         $keywords = DB::table(Table::SEARCHINDEX)
             ->where('elementId', $entry->id)
             ->where('attribute', 'field')
             ->pluck('keywords', 'layoutElementUid')
-            ->map(fn (string $keywords) => trim($keywords));
+            ->map(fn (string $keywords): string => trim($keywords));
 
         expect($keywords->all())->toEqualCanonicalizing([
             $layoutElements['summary'] => 'apple',
@@ -276,7 +276,7 @@ describe('indexElementAttributes', function () {
         $entry->element->siteSettings->first()->update(['title' => 'Updated Title']);
         $element = Elements::getElementById($entry->id);
 
-        Event::listen(KeywordsIndexing::class, fn () => throw new RuntimeException('Indexing failed'));
+        Event::listen(KeywordsIndexing::class, fn (): never => throw new RuntimeException('Indexing failed'));
 
         expect(fn () => Search::indexElementAttributes($element))->toThrow(RuntimeException::class);
 
@@ -516,7 +516,7 @@ describe('searchElements', function () {
         Event::listen(function (SearchResultsResolving $event) use ($entry2) {
             $event->results = array_values(array_filter(
                 $event->results,
-                fn (array $result) => (int) $result['elementId'] === $entry2->id,
+                fn (array $result): bool => (int) $result['elementId'] === $entry2->id,
             ));
         });
         Event::listen(function (SearchPerformed $event) use (&$performed) {

@@ -219,7 +219,7 @@ describe('asset folders', function () {
         expect(collect($props['data'])->pluck('label')->all())->toBe(['child'])
             // Uploads land in the folder on screen.
             ->and($props['source']['data']['folder-id'])->toBe($parent->id)
-            ->and(collect($props['folderBreadcrumbs'])->map(fn (array $crumb) => [$crumb['label'], $crumb['folderId']])->all())
+            ->and(collect($props['folderBreadcrumbs'])->map(fn (array $crumb): array => [$crumb['label'], $crumb['folderId']])->all())
             ->toBe([
                 ['Test volume', Folders::getRootFolderByVolumeId($this->volume->id)->id],
                 ['parent', $parent->id],
@@ -349,7 +349,7 @@ it('keeps the opener’s selection condition when the user changes the filters',
     EntryModel::factory()->createElement(['title' => 'Allowed']);
     EntryModel::factory()->createElement(['title' => 'Excluded']);
 
-    $titleCondition = fn (string $operator, string $value) => [
+    $titleCondition = fn (string $operator, string $value): array => [
         'class' => EntryCondition::class,
         'elementType' => Entry::class,
         'conditionRules' => [

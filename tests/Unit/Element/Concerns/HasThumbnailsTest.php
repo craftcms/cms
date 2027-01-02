@@ -120,7 +120,7 @@ describe('getThumbHtml', function () {
         $layout = Mockery::mock(FieldLayout::class);
         $layout->thumbSources = ['layoutElement:thumbnail'];
         $layout->shouldReceive('getThumbForElement')->once()
-            ->with('layoutElement:thumbnail', $element)->andReturn($fieldHtml ? new Thumb(fn () => $fieldHtml) : null);
+            ->with('layoutElement:thumbnail', $element)->andReturn($fieldHtml ? new Thumb(fn (): string => $fieldHtml) : null);
         $element->thumbnailLayout = $layout;
 
         $html = $element->getThumbHtml(120, $mode);

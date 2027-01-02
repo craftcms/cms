@@ -70,7 +70,7 @@ it('skips the lottery while the scheduler is running', function () {
 
 it('queues garbage collection daily on the scheduler', function (string $time, int $probability, int $expected) {
     Queue::fake();
-    app()->resolving(GarbageCollection::class, fn (GarbageCollection $gc) => $gc->probability = $probability);
+    app()->resolving(GarbageCollection::class, fn (GarbageCollection $gc): int => $gc->probability = $probability);
 
     Date::setTestNow($time);
     $this->artisan('schedule:run')->assertSuccessful();
@@ -84,9 +84,9 @@ it('queues garbage collection daily on the scheduler', function (string $time, i
 
 it('uses every action at least once', function () {
     $actions = collect(File::allFiles(__DIR__.'/../../../src/GarbageCollection/Actions'))
-        ->map(fn ($file) => 'CraftCms\\Cms\\GarbageCollection\\Actions\\'.Str::replaceLast('.php', '',
+        ->map(fn ($file): string => 'CraftCms\\Cms\\GarbageCollection\\Actions\\'.Str::replaceLast('.php', '',
             $file->getFilename()))
-        ->filter(fn ($action) => $action !== GarbageCollectionAction::class);
+        ->filter(fn ($action): bool => $action !== GarbageCollectionAction::class);
 
     runGarbageCollectionForTest(function (array $input) use ($actions) {
         foreach ($actions as $action) {
@@ -99,7 +99,7 @@ it('uses every action at least once', function () {
 
 test('it deletes partial elements', function (string $elementType, string $table) {
     runGarbageCollectionForTest(function (array $input) use ($table, $elementType) {
-        $found = findActionCall($input, DeletePartialElements::class)->first(fn ($call) => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
+        $found = findActionCall($input, DeletePartialElements::class)->first(fn ($call): bool => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
 
         expect($found)->not()->toBeNull("Action DeletePartialElements was not run for {$elementType} on {$table}");
     });
@@ -113,7 +113,7 @@ test('it deletes partial elements', function (string $elementType, string $table
 
 test('it deletes orphaned field layouts', function (string $elementType, string $table) {
     runGarbageCollectionForTest(function (array $input) use ($table, $elementType) {
-        $found = findActionCall($input, DeleteOrphanedFieldLayouts::class)->first(fn ($call) => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
+        $found = findActionCall($input, DeleteOrphanedFieldLayouts::class)->first(fn ($call): bool => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
 
         expect($found)->not()->toBeNull("Action DeleteOrphanedFieldLayouts was not run for {$elementType} on {$table}");
     });
@@ -124,7 +124,7 @@ test('it deletes orphaned field layouts', function (string $elementType, string 
 
 test('it deletes orphaned nested elements', function (string $elementType, string $table) {
     runGarbageCollectionForTest(function (array $input) use ($table, $elementType) {
-        $found = findActionCall($input, DeleteOrphanedNestedElements::class)->first(fn ($call) => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
+        $found = findActionCall($input, DeleteOrphanedNestedElements::class)->first(fn ($call): bool => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
 
         expect($found)->not()->toBeNull("Action DeleteOrphanedNestedElements was not run for {$elementType} on {$table}");
     });
@@ -136,7 +136,7 @@ test('it deletes orphaned nested elements', function (string $elementType, strin
 
 it('calls hard delete', function (string|array $tables) {
     runGarbageCollectionForTest(function (array $input) use ($tables) {
-        $found = findActionCall($input, HardDelete::class)->first(fn ($call) => is_array($call) && $tables === $call[1]['tables']);
+        $found = findActionCall($input, HardDelete::class)->first(fn ($call): bool => is_array($call) && $tables === $call[1]['tables']);
 
         expect($found)->not()->toBeNull('Action HardDelete was not run with parameter: '.json_encode($tables));
     });
@@ -170,7 +170,7 @@ it('prunes job progress records', function () {
         'dateUpdated' => now()->subDays(6),
     ]);
 
-    runGarbageCollectionForTest(fn (array $actions) => null);
+    runGarbageCollectionForTest(fn (array $actions): null => null);
 
     expect(JobProgress::query()->whereKey($jobProgress->getKey())->exists())->toBeFalse()
         ->and(JobProgress::query()->whereKey($recentJobProgress->getKey())->exists())->toBeTrue();
@@ -178,7 +178,7 @@ it('prunes job progress records', function () {
 
 function findActionCall(array $actions, string $action): Collection
 {
-    return collect($actions)->where(fn ($inputAction) => $inputAction === $action || $inputAction[0] === $action);
+    return collect($actions)->where(fn ($inputAction): bool => $inputAction === $action || $inputAction[0] === $action);
 }
 
 function runGarbageCollectionForTest(callable $assertActions): void

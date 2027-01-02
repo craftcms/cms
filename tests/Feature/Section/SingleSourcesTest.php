@@ -44,7 +44,7 @@ it('gives each single a source of its own, under a Singles heading', function ()
 
     $sources = app(ElementSources::class)->getSources(Entry::class);
     $source = $sources->firstWhere('key', "section:$single->uid");
-    $headingIndex = $sources->search(fn (array $s) => ($s['heading'] ?? null) === 'Singles');
+    $headingIndex = $sources->search(fn (array $s): bool => ($s['heading'] ?? null) === 'Singles');
 
     expect($source['label'])->toBe('Contact')
         ->and($source['defaultSort'])->toBe(['title', 'asc'])

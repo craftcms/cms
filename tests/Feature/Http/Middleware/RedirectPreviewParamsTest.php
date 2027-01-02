@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 beforeEach(function () {
     Cms::config()->disallowRobots(false);
 
-    Route::middleware(['web', 'craft', 'craft.web'])->match(['GET', 'HEAD', 'POST'], 'preview-page', fn () => 'page');
+    Route::middleware(['web', 'craft', 'craft.web'])->match(['GET', 'HEAD', 'POST'], 'preview-page', fn (): string => 'page');
 });
 
 it('redirects requests with a preview param but no valid token to the URL without it', function (string $query, string $location) {
@@ -53,13 +53,13 @@ it('lets shared caches store site redirects', function () {
 });
 
 it('redirects on plugin routes in the craft group', function () {
-    Route::middleware(['web', 'craft'])->get('plugin-page', fn () => 'page');
+    Route::middleware(['web', 'craft'])->get('plugin-page', fn (): string => 'page');
 
     $this->get('/plugin-page?x-craft-preview=foo')->assertStatus(301)->assertHeader('Location', '/plugin-page');
 });
 
 it('leaves action and control panel requests alone', function (string $url) {
-    Route::middleware(['web', 'craft'])->get(Cms::config()->routing->cpTrigger.'/plugin-page', fn () => 'page');
+    Route::middleware(['web', 'craft'])->get(Cms::config()->routing->cpTrigger.'/plugin-page', fn (): string => 'page');
 
     $this->get(str_replace('{cpTrigger}', Cms::config()->routing->cpTrigger, $url))->assertOk();
 })->with([
@@ -114,7 +114,7 @@ it('keeps over-nested params without an error', function () {
     $displayErrors = ini_set('display_errors', '0');
 
     try {
-        $response = app(RedirectPreviewParams::class)->handle($request, fn () => new Response('page'));
+        $response = app(RedirectPreviewParams::class)->handle($request, fn (): Response => new Response('page'));
     } finally {
         ini_set('display_errors', (string) $displayErrors);
     }
@@ -127,7 +127,7 @@ it('keeps the redirect on the same host', function (string $requestUri) {
     $request = Request::create('/preview-page?x-craft-preview=foo', server: ['HTTP_HOST' => 'evil.example']);
     $request->server->set('REQUEST_URI', $requestUri);
 
-    $response = app(RedirectPreviewParams::class)->handle($request, fn () => new Response('page'));
+    $response = app(RedirectPreviewParams::class)->handle($request, fn (): Response => new Response('page'));
 
     expect($response->getStatusCode())->toBe(301)
         ->and($response->headers->get('Location'))->toBe('/evil.example/preview-page');

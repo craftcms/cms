@@ -59,7 +59,7 @@ it('keeps stored group permissions whose provider is not registered', function (
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs(User::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
 
-    app(UserPermissions::class)->registerPermissionGroup('plugin:probe', fn () => new PermissionGroup(
+    app(UserPermissions::class)->registerPermissionGroup('plugin:probe', fn (): PermissionGroup => new PermissionGroup(
         handle: 'plugin:probe',
         heading: 'Probe',
         permissions: collect([new Permission('probe:view', 'View', nested: collect([new Permission('probe:edit', 'Edit')]))]),

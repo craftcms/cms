@@ -72,7 +72,7 @@ it('renders the entry activity page', function () {
             ->where('elementType', Entry::class)
             ->where('elementId', $this->entry->id)
             ->where('siteId', $this->entry->siteId)
-            ->where('activityTimelineUrl', fn (string $url) => str_contains($url, 'elements/activity') && str_contains($url, 'all=1'))
+            ->where('activityTimelineUrl', fn (string $url): bool => str_contains($url, 'elements/activity') && str_contains($url, 'all=1'))
         );
 });
 

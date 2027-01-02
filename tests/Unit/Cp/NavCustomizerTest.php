@@ -148,7 +148,7 @@ it('keeps sections out of sections, and what’s beneath an item out of other it
 });
 
 it('customizes what’s under a heading in a subnav, and moves it out, but not the heading', function () {
-    $tree = fn () => [
+    $tree = fn (): array => [
         new NavItem()->id('nav-settings')->label('Settings')->href('/admin/settings')->subnav([
             new NavItem()->id('nav-settings-system')->label('System')->group(true)->subnav([
                 new NavItem()->id('nav-settings-general')->label('General')->href('/admin/settings/general'),
@@ -178,7 +178,7 @@ it('customizes what’s under a heading in a subnav, and moves it out, but not t
 });
 
 it('moves something from beneath an item into a section, children and all, and back again', function () {
-    $tree = fn () => [
+    $tree = fn (): array => [
         new NavItem()->id('nav-users')->label('Users')->href('/admin/users')->subnav([
             new NavItem()->id('nav-users-admins')->label('Admins')->href('/admin/users/admins')->subnav([
                 new NavItem()->id('nav-users-admins-active')->label('Active')->href('/admin/users/admins/active'),
@@ -246,10 +246,10 @@ it('layers a group’s navigation over the default one, saving only what the gro
 
     $blog = collect($start)->firstWhere('id', 'nav-entries-blog');
     $edited = collect($start)
-        ->reject(fn (array $node) => $node['id'] === 'nav-entries-blog')
-        ->map(fn (array $node) => match ($node['id']) {
+        ->reject(fn (array $node): bool => $node['id'] === 'nav-entries-blog')
+        ->map(fn (array $node): array => match ($node['id']) {
             'custom-docs00' => [...$node, 'hidden' => true],
-            'nav-group-content' => [...$node, 'children' => array_map(fn (array $child) => match ($child['id']) {
+            'nav-group-content' => [...$node, 'children' => array_map(fn (array $child): array => match ($child['id']) {
                 'nav-assets' => [...$child, 'hidden' => false],
                 'nav-entries' => [...$child, 'children' => [$blog, ...$child['children']]],
                 default => $child,

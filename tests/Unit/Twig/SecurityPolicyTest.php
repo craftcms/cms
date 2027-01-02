@@ -99,7 +99,7 @@ describe('AllowedInSandbox attribute', function () {
     });
 
     it('blocks dynamic macro methods when the class is marked with the attribute', function () {
-        AllowedSandboxMacroTarget::macro('dynamicMethod', fn () => 'dynamic');
+        AllowedSandboxMacroTarget::macro('dynamicMethod', fn (): string => 'dynamic');
 
         try {
             expect(fn () => $this->policy->checkMethodAllowed(new AllowedSandboxMacroTarget, 'dynamicMethod'))
@@ -257,7 +257,7 @@ it('doesn’t let allowed filters and functions expose object data the sandbox d
     };
     $fingerprint = function (mixed $value) use (&$fingerprint): string {
         if (is_array($value)) {
-            return '['.implode(',', array_map(fn (int|string $k) => "$k:".$fingerprint($value[$k]), array_keys($value))).']';
+            return '['.implode(',', array_map(fn (int|string $k): string => "$k:".$fingerprint($value[$k]), array_keys($value))).']';
         }
 
         return is_object($value) ? 'object#'.spl_object_id($value) : var_export($value, true);
@@ -269,8 +269,8 @@ it('doesn’t let allowed filters and functions expose object data the sandbox d
 
     try {
         $callables = [
-            ...array_map(fn ($name) => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
-            ...array_map(fn ($name) => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
+            ...array_map(fn ($name): array => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
+            ...array_map(fn ($name): array => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
         ];
 
         foreach ($callables as [$type, $name, $callable]) {

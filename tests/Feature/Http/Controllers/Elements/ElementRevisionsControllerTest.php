@@ -114,7 +114,7 @@ describe('index', function () {
                 ->where('title', 'Revisions for “Updated Title”')
                 ->where('ui.nodes.0.props.rows.0.revision.label', 'Revision 1')
                 ->where('ui.nodes.0.props.rows.0.notes', 'Initial notes')
-                ->where('ui.nodes.0.props.rows.0.creator.html', fn (string $html) => str_contains($html, 'craft-chip'))
+                ->where('ui.nodes.0.props.rows.0.creator.html', fn (string $html): bool => str_contains($html, 'craft-chip'))
                 ->where('ui.nodes.0.props.pagination.total', 1));
     })->with('elementRevisionRoutes');
 

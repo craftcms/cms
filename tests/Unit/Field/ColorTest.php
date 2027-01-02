@@ -35,7 +35,7 @@ it('returns full color data in full GraphQL mode', function () {
             'fields' => [
                 'color' => [
                     'type' => new Color()->getContentGqlType(),
-                    'resolve' => fn () => new ColorData('#0000ff80', 'Blue'),
+                    'resolve' => fn (): ColorData => new ColorData('#0000ff80', 'Blue'),
                 ],
             ],
         ]),
@@ -86,7 +86,7 @@ it('returns HSL data for achromatic colors in GraphQL', function (string $hex, i
             'fields' => [
                 'color' => [
                     'type' => new Color()->getContentGqlType(),
-                    'resolve' => fn () => new ColorData($hex),
+                    'resolve' => fn (): ColorData => new ColorData($hex),
                 ],
             ],
         ]),

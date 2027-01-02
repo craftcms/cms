@@ -127,8 +127,8 @@ it('reuses the passed element and loads other related variants', function () {
 
     $activity = $this->elementActivity->getRecentActivity($draft);
 
-    $draftActivity = collect($activity)->first(fn (ElementActivityData $record) => $record->user->id === $draftUser->id);
-    $canonicalActivity = collect($activity)->first(fn (ElementActivityData $record) => $record->user->id === $canonicalUser->id);
+    $draftActivity = collect($activity)->first(fn (ElementActivityData $record): bool => $record->user->id === $draftUser->id);
+    $canonicalActivity = collect($activity)->first(fn (ElementActivityData $record): bool => $record->user->id === $canonicalUser->id);
 
     expect($draftActivity?->element)->toBe($draft)
         ->and($canonicalActivity)->not->toBeNull()

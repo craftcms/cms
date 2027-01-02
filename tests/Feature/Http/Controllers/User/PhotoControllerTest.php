@@ -198,7 +198,7 @@ test('destroy', function () {
 
 it('does not grant photo uploads through the asset guest authorizer', function () {
     auth()->logout();
-    app(AssetUploads::class)->allowGuestUploadsUsing(fn () => true);
+    app(AssetUploads::class)->allowGuestUploadsUsing(fn (): true => true);
 
     postJson(action([PhotoController::class, 'upload']), [
         'userId' => 1, 'filename' => 'avatar.jpg', 'size' => 3,

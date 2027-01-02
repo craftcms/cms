@@ -134,8 +134,8 @@ it('swaps Copy field handle for the inline chip when the preference is on', func
     actingAs($this->admin);
 
     $nodes = fieldActionNodes(customTextField());
-    $chip = collect($nodes)->first(fn ($node) => $node instanceof CopyAttribute);
-    $labels = array_column(collect($nodes)->first(fn ($n) => $n instanceof ActionMenu)->props()['items'], 'label');
+    $chip = collect($nodes)->first(fn ($node): bool => $node instanceof CopyAttribute);
+    $labels = array_column(collect($nodes)->first(fn ($n): bool => $n instanceof ActionMenu)->props()['items'], 'label');
 
     expect($chip)->not->toBeNull()
         ->and($chip->uid())->toBe('field-actions:fields.body:handle')
@@ -207,12 +207,12 @@ it('reports the control mode to listeners', function () {
 it('shows no action menu for a field without a visible label or instructions', function () {
     $field = customTextField()->label('__blank__');
 
-    expect(collect(fieldActionNodes($field))->contains(fn ($node) => $node instanceof ActionMenu))->toBeFalse();
+    expect(collect(fieldActionNodes($field))->contains(fn ($node): bool => $node instanceof ActionMenu))->toBeFalse();
 });
 
 it('keeps the action menu for a field with a hidden label but instructions', function () {
     $field = customTextField()->label('__blank__');
     $field->instructions = 'Write something.';
 
-    expect(collect(fieldActionNodes($field))->contains(fn ($node) => $node instanceof ActionMenu))->toBeTrue();
+    expect(collect(fieldActionNodes($field))->contains(fn ($node): bool => $node instanceof ActionMenu))->toBeTrue();
 });

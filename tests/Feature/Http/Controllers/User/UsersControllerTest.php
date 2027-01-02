@@ -88,7 +88,7 @@ describe('edit', function () {
                 ->where('docTitle', t('Profile'))
                 ->has('crumbs', 2)
                 ->where('crumbs.0.label', t('Users'))
-                ->where('crumbs.1.html', fn (string $html) => str_contains($html, '<a class="label-link"'))
+                ->where('crumbs.1.html', fn (string $html): bool => str_contains($html, '<a class="label-link"'))
                 ->has('ui.nodes')
                 ->has('subnav'));
     });
@@ -140,7 +140,7 @@ it('shows a prevalidated user’s errors on their fields', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('userId', $user->id)
             ->where('ui.errors', fn (Collection $errors) => $errors->contains(
-                fn (array $error) => $error['path'] === ['fields', 'bio'],
+                fn (array $error): bool => $error['path'] === ['fields', 'bio'],
             ))
         );
 });

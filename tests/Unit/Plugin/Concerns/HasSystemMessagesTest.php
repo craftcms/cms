@@ -9,7 +9,7 @@ use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 
 beforeEach(function () {
     I18N::shouldReceive('getSiteLocaleIds')->andReturn(collect([app()->getLocale()]));
-    I18N::shouldReceive('translate')->andReturnUsing(fn (string $message) => $message);
+    I18N::shouldReceive('translate')->andReturnUsing(fn (string $message): string => $message);
 });
 
 it('registers configured system message factories', function () {
@@ -19,7 +19,7 @@ it('registers configured system message factories', function () {
     ]);
 
     $plugin->setSystemMessages([
-        'test_plugin' => fn () => new SystemMessage([
+        'test_plugin' => fn (): SystemMessage => new SystemMessage([
             'key' => 'test_plugin',
             'heading' => 'Heading',
             'subject' => 'Subject',

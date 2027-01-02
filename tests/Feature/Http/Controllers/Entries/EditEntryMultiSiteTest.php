@@ -88,11 +88,11 @@ it('points each site switcher link at the same element on that site', function (
             ->where('crumbs', function (Collection $crumbs) {
                 $actions = collect($crumbs->first()['items'] ?? []);
 
-                return $actions->every(fn (array $action) => str_contains(
+                return $actions->every(fn (array $action): bool => str_contains(
                     (string) $action['href'],
                     (string) $this->entry->id,
                 ))
-                    && $actions->contains(fn (array $action) => str_contains(
+                    && $actions->contains(fn (array $action): bool => str_contains(
                         (string) $action['href'],
                         "site={$this->secondSite->handle}",
                     ));
@@ -124,7 +124,7 @@ it('renders a Sites pane with a status switch for each site', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi', function (Collection $sidebarUi) {
                 $control = collect($sidebarUi['nodes'])
-                    ->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control'] ?? null;
+                    ->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control'] ?? null;
 
                 return $control !== null
                     && $control['path'] === ['enabledForSite']
@@ -144,7 +144,7 @@ it('links each other site in the Sites pane to the Compare screen against it', f
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi', function (Collection $sidebarUi) {
                 $sites = collect($sidebarUi['nodes'])
-                    ->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'];
+                    ->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'];
                 $url = parse_url((string) $sites[1]['compareUrl']);
                 parse_str($url['query'] ?? '', $query);
 
@@ -170,10 +170,10 @@ it('omits the site switcher and per-site switches when the section is single-sit
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('crumbs', fn (Collection $crumbs) => $crumbs->doesntContain(
-                fn (array $crumb) => ($crumb['icon'] ?? null) === 'earth',
+                fn (array $crumb): bool => ($crumb['icon'] ?? null) === 'earth',
             ))
             ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes->doesntContain(
-                fn (array $node) => ($node['uid'] ?? null) === 'site-statuses'
+                fn (array $node): bool => ($node['uid'] ?? null) === 'site-statuses'
                     || ($node['control']['component'] ?? null) === 'craft:element-sites',
             ))
             ->etc()
@@ -196,7 +196,7 @@ it('lists every site the section is enabled for in the Sites pane', function () 
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi.nodes', function (Collection $nodes) use ($extraSite) {
-                $control = $nodes->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control'] ?? null;
+                $control = $nodes->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control'] ?? null;
 
                 return collect($control['props']['sites'] ?? [])->pluck('id')->contains($extraSite->id);
             })
@@ -216,7 +216,7 @@ it('doesn’t link a site only the draft has to the Compare screen', function ()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi', function (Collection $sidebarUi) {
                 $sites = collect(collect($sidebarUi['nodes'])
-                    ->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'])
+                    ->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'])
                     ->keyBy('id');
 
                 return $sites[$this->secondSite->id]['compareUrl'] === null;

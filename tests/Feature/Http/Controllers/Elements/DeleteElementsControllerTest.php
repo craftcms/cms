@@ -468,7 +468,7 @@ describe('replaceRelations', function () {
         ])->assertOk()
             ->assertJsonPath('message', 'Relations queued to be replaced.');
 
-        Queue::assertPushed(ReplaceRelations::class, fn (ReplaceRelations $job) => $job->sourceElementType === Entry::class &&
+        Queue::assertPushed(ReplaceRelations::class, fn (ReplaceRelations $job): bool => $job->sourceElementType === Entry::class &&
             $job->targetElementType === Entry::class &&
             collect($job->sourceIds)->sort()->values()->all() === collect([$firstSource->id, $secondSource->id])->sort()->values()->all() &&
             $job->oldTargetIds === [$oldTarget->id] &&

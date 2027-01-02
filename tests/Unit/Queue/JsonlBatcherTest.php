@@ -72,7 +72,7 @@ it('reads lines in reverse across chunk boundaries', function () {
 });
 
 it('throws when there are no more lines to read', function (bool $reverse) {
-    expect(fn () => iterator_to_array(new JsonlBatcher($this->path, $reverse)->getSlice(4, 1)))
+    expect(fn (): array => iterator_to_array(new JsonlBatcher($this->path, $reverse)->getSlice(4, 1)))
         ->toThrow(UnexpectedValueException::class, 'no more lines');
 })->with([
     'forward' => [false],
@@ -82,6 +82,6 @@ it('throws when there are no more lines to read', function (bool $reverse) {
 it('rejects lines that aren’t valid JSON', function () {
     file_put_contents($this->path, "{\"id\":1}\nnope\n");
 
-    expect(fn () => iterator_to_array(new JsonlBatcher($this->path)->getSlice(0, 2)))
+    expect(fn (): array => iterator_to_array(new JsonlBatcher($this->path)->getSlice(0, 2)))
         ->toThrow(UnexpectedValueException::class);
 });

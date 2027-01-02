@@ -170,8 +170,8 @@ it('aggregates validation errors when saving inline-edited elements', function (
             ],
         ],
     ])->assertOk()
-        ->assertJsonPath("errors.$firstEntry->id.requiredField.0", fn (string $message) => $message !== '')
-        ->assertJsonPath("errors.$secondEntry->id.requiredField.0", fn (string $message) => $message !== '');
+        ->assertJsonPath("errors.$firstEntry->id.requiredField.0", fn (string $message): bool => $message !== '')
+        ->assertJsonPath("errors.$secondEntry->id.requiredField.0", fn (string $message): bool => $message !== '');
 });
 
 it('keys validation errors for drafts to their own rows', function () {
@@ -188,8 +188,8 @@ it('keys validation errors for drafts to their own rows', function () {
         ],
     ])->assertOk()
         ->assertJsonMissingPath("errors.$entry->id")
-        ->assertJsonPath("errors.$firstDraft->id.title.0", fn (string $message) => $message !== '')
-        ->assertJsonPath("errors.$secondDraft->id.title.0", fn (string $message) => $message !== '');
+        ->assertJsonPath("errors.$firstDraft->id.title.0", fn (string $message): bool => $message !== '')
+        ->assertJsonPath("errors.$secondDraft->id.title.0", fn (string $message): bool => $message !== '');
 });
 
 it('returns save-time validation errors and rolls back the batch', function () {
@@ -212,7 +212,7 @@ it('returns save-time validation errors and rolls back the batch', function () {
         ],
     ])->assertOk()
         ->assertJsonMissingPath("errors.$entry->id")
-        ->assertJsonPath("errors.$draft->id.postDate.0", fn (string $message) => $message !== '');
+        ->assertJsonPath("errors.$draft->id.postDate.0", fn (string $message): bool => $message !== '');
 
     expect(Entry::find()->id($entry->id)->status(null)->one()?->slug)->toBe('entry-before');
 });
@@ -506,7 +506,7 @@ it('saves and clears inline asset alt text', function () {
 it('still authorizes saves before applying structured values', function () {
     $entry = EntryModel::factory()->createElement();
     $originalSlug = $entry->slug;
-    Gate::before(fn ($user, $ability) => $ability === 'save' ? false : null);
+    Gate::before(fn ($user, $ability): ?false => $ability === 'save' ? false : null);
 
     ($this->postSaveElements)([
         'siteId' => $entry->siteId,

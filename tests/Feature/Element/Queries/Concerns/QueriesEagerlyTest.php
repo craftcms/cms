@@ -116,12 +116,12 @@ test('with loads relations once when creating results', function (string $mode) 
         ->and($result->entriesField)->toBeInstanceOf(ElementCollection::class)
         ->and($result->entriesField->pluck('id')->all())->toBe([$relatedId]);
     Event::assertDispatchedTimes(ElementsEagerLoading::class, $mode === 'nested' ? 2 : 1);
-    expect(collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'postDate') && in_array($relatedId, $query['bindings'], true)))->toHaveCount(1);
+    expect(collect(DB::getQueryLog())->filter(fn ($query): bool => str_contains($query['query'], 'postDate') && in_array($relatedId, $query['bindings'], true)))->toHaveCount(1);
     if (! in_array($mode, ['override', 'cursor'], true)) {
         expect($hydratedRelations[$expectedId])->toBe($result->entriesField);
     }
     if ($mode === 'nested') {
-        Event::assertDispatched(fn (ElementsEagerLoading $event) => $event->with[0]->alias === 'writers');
+        Event::assertDispatched(fn (ElementsEagerLoading $event): bool => $event->with[0]->alias === 'writers');
         $queries = DB::getQueryLog();
         $result->entriesField->first()->getAuthors();
         expect(DB::getQueryLog())->toBe($queries);

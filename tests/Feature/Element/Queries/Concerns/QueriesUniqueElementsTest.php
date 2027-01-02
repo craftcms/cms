@@ -16,7 +16,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
 
 test('unique', function (bool $generic) {
-    $query = fn () => $generic ? new ElementQuery(EntryElement::class) : entryQuery();
+    $query = fn (): ElementQuery => $generic ? new ElementQuery(EntryElement::class) : entryQuery();
     $site1 = Site::firstOrFail();
     $site2 = Site::factory()->create();
 

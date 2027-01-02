@@ -61,7 +61,7 @@ test('showLogin redirects already authenticated users', function () {
 });
 
 test('showLogin shows the CP login form for guests with site Inertia middleware', function () {
-    app()->bind('site.inertia', fn () => new class extends Middleware
+    app()->bind('site.inertia', fn (): object => new class extends Middleware
     {
         protected $rootView = 'site-app';
     });
@@ -94,7 +94,7 @@ test('showLogin includes configured OAuth buttons', function (bool $cp) {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('auth/Login')
-            ->where('oauthLoginButtons.0', fn (string $button) => str_starts_with($button, '<craft-button href="'.($cp ? cp_url('oauth/test/redirect') : site_url('oauth/test/redirect')).'"') &&
+            ->where('oauthLoginButtons.0', fn (string $button): bool => str_starts_with($button, '<craft-button href="'.($cp ? cp_url('oauth/test/redirect') : site_url('oauth/test/redirect')).'"') &&
                 str_contains($button, 'Continue with Test OAuth')));
 })->with([
     'site' => false,
@@ -610,7 +610,7 @@ test('attemptLogin dispatches Failed event on wrong credentials', function () {
         'password' => 'wrongpassword',
     ])->assertBadRequest();
 
-    Event::assertDispatched(fn (Failed $event) => $event->user?->getAuthIdentifier() === $user->id
+    Event::assertDispatched(fn (Failed $event): bool => $event->user?->getAuthIdentifier() === $user->id
         && $event->credentials['loginName'] === $user->email);
 });
 
@@ -681,7 +681,7 @@ test('auth middleware redirects guests to the current site’s login path', func
     Site::factory()->create(['handle' => 'fr', 'baseUrl' => 'https://localhost/fr']);
     Sites::refreshSites();
 
-    Route::middleware(['web', 'craft', 'craft.web', 'auth'])->get('fr/account', fn () => 'ok');
+    Route::middleware(['web', 'craft', 'craft.web', 'auth'])->get('fr/account', fn (): string => 'ok');
 
     get('https://localhost/fr/account')->assertRedirect('https://localhost/fr/connexion');
 });

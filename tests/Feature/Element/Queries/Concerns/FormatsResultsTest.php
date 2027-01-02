@@ -133,7 +133,7 @@ it('maps concrete element table order columns', function (Closure $query, string
     'entry expiry date' => [entryQuery(...), 'expiryDate', 'entries.expiryDate'],
     'user full name' => [userQuery(...), 'fullName', 'users.fullName'],
     'user last login date' => [userQuery(...), 'lastLoginDate', 'users.lastLoginDate'],
-    'address country code' => [fn () => new AddressQuery, 'countryCode', 'addresses.countryCode'],
+    'address country code' => [fn (): AddressQuery => new AddressQuery, 'countryCode', 'addresses.countryCode'],
 ]);
 
 it('parses string order columns with directions', function () {
@@ -166,6 +166,6 @@ it('logs a deprecation for legacy string order columns', function () {
     entryQuery()->orderBy('dateUpdated DESC');
 
     expect(collect(array_keys(Deprecator::getRequestLogs()))
-        ->contains(fn (string $key) => str_starts_with($key, EntryQuery::class.'::orderBy(string)-')))
+        ->contains(fn (string $key): bool => str_starts_with($key, EntryQuery::class.'::orderBy(string)-')))
         ->toBeTrue();
 });

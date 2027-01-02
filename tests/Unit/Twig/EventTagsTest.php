@@ -112,7 +112,7 @@ it('outputs registered HTML once, in its part of the page', function (array $tem
     foreach ($order as [$before, $after]) {
         expect(strpos($html, (string) $before))->toBeLessThan(strpos($html, (string) $after), "`{$before}` should be output before `{$after}`:\n{$html}");
     }
-})->with(fn () => [
+})->with(fn (): array => [
     'tags added automatically' => [
         ['page' => eventTagsPage(main: eventTagsReg('page'))],
         ['page'],

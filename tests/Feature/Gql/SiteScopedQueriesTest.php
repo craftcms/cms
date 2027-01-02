@@ -45,7 +45,7 @@ beforeEach(function () {
         $schema = new GqlSchema([
             'scope' => [
                 "sections.{$this->section->uid}:read",
-                ...array_map(fn (Site $site) => "sites.$site->uid:read", $sites),
+                ...array_map(fn (Site $site): string => "sites.$site->uid:read", $sites),
             ],
         ]);
 

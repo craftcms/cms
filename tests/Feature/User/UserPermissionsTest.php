@@ -33,7 +33,7 @@ test('permission groups can be registered and removed', function () {
     expect($this->userPermissions->getAllPermissions()->contains('heading', 'Modern plugin'))->toBeFalse()
         ->and($this->userPermissions->validatePermission('manageModernPlugin'))->toBeFalse();
 
-    $this->userPermissions->registerPermissionGroup('plugin:modern', fn () => new PermissionGroup(
+    $this->userPermissions->registerPermissionGroup('plugin:modern', fn (): PermissionGroup => new PermissionGroup(
         handle: 'plugin:modern',
         heading: 'Modern plugin',
         permissions: collect([new Permission('manageModernPlugin', 'Manage modern plugin')]),

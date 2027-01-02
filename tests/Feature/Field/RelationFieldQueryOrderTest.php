@@ -60,14 +60,14 @@ function relatedTitles(int $sourceId, callable $modifyQuery): array
 }
 
 it('returns related elements in the order they were related', function () {
-    expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query))->toBe(['Banana', 'Apple', 'Cherry']);
+    expect(relatedTitles($this->sourceId, fn (EntryQuery $query): EntryQuery => $query))->toBe(['Banana', 'Apple', 'Cherry']);
 });
 
 it('returns related elements in the order they were related when only the relations table has them', function () {
     // Elements last saved before Craft 5.3 don’t store their relations in their content.
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->sourceId)->update(['content' => null]);
 
-    expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query))->toBe(['Banana', 'Apple', 'Cherry']);
+    expect(relatedTitles($this->sourceId, fn (EntryQuery $query): EntryQuery => $query))->toBe(['Banana', 'Apple', 'Cherry']);
 });
 
 it('replaces the related order with a custom order', function () {

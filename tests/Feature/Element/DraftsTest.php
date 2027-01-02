@@ -59,8 +59,8 @@ it('can create a draft', function () {
         DraftCreated::class,
     ]);
 
-    Event::listen(DraftCreating::class, fn () => true);
-    Event::listen(DraftCreated::class, fn () => true);
+    Event::listen(DraftCreating::class, fn (): true => true);
+    Event::listen(DraftCreated::class, fn (): true => true);
 
     Entry::factory()->create();
     $element = EntryElement::findOne();
@@ -108,8 +108,8 @@ it('can apply a draft', function () {
         DraftApplied::class,
     ]);
 
-    Event::listen(DraftApplying::class, fn () => true);
-    Event::listen(DraftApplied::class, fn () => true);
+    Event::listen(DraftApplying::class, fn (): true => true);
+    Event::listen(DraftApplied::class, fn (): true => true);
 
     Entry::factory()->create();
     $element = EntryElement::findOne();

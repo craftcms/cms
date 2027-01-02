@@ -192,7 +192,7 @@ test('migrate', function () {
     ]);
 
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+    Http::assertSent(fn ($request): bool => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
 test('a failed license info update still finishes the install', function () {

@@ -18,8 +18,8 @@ dataset('unavailable user states', [
     'inactive' => [['active' => false, 'pending' => false, 'suspended' => false], 60, AuthError::InvalidCredentials],
     'pending' => [['pending' => true], 60, AuthError::PendingVerification],
     'suspended' => [['suspended' => true], 60, AuthError::AccountSuspended],
-    'locked with cooldown' => [fn () => ['locked' => true, 'invalidLoginCount' => 2, 'lockoutDate' => now()], 60, AuthError::AccountCooldown],
-    'locked without cooldown' => [fn () => ['locked' => true, 'invalidLoginCount' => 2, 'lockoutDate' => now()], null, AuthError::AccountLocked],
+    'locked with cooldown' => [fn (): array => ['locked' => true, 'invalidLoginCount' => 2, 'lockoutDate' => now()], 60, AuthError::AccountCooldown],
+    'locked without cooldown' => [fn (): array => ['locked' => true, 'invalidLoginCount' => 2, 'lockoutDate' => now()], null, AuthError::AccountLocked],
     'password reset required' => [['passwordResetRequired' => true], 60, AuthError::PasswordResetRequired],
 ]);
 

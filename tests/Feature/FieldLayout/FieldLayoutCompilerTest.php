@@ -218,7 +218,7 @@ it('compiles custom fields and shared semantic layout content', function () {
 });
 
 it('puts what follows a collapsible heading into a group, up to the next heading or horizontal rule', function () {
-    $tip = fn (string $uid) => new Tip(['uid' => $uid, 'tip' => $uid]);
+    $tip = fn (string $uid): Tip => new Tip(['uid' => $uid, 'tip' => $uid]);
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
             $tip('before'),
@@ -282,10 +282,10 @@ it('preserves missing persisted UI providers without submitting their values', f
     app()->instance(Plugins::class, Mockery::mock(Plugins::class, function ($plugins) use ($missingNodeType, $missingControlType) {
         $plugins->shouldReceive('getPluginHandleByClass')->andReturn(null)->byDefault();
         $plugins->shouldReceive('getPluginHandleByClass')->with($missingNodeType)->andReturnUsing(
-            fn () => class_exists($missingNodeType, false) ? null : 'missing-node-plugin',
+            fn (): ?string => class_exists($missingNodeType, false) ? null : 'missing-node-plugin',
         );
         $plugins->shouldReceive('getPluginHandleByClass')->with($missingControlType)->andReturnUsing(
-            fn () => class_exists($missingControlType, false) ? null : 'missing-control-plugin',
+            fn (): ?string => class_exists($missingControlType, false) ? null : 'missing-control-plugin',
         );
         $plugins->shouldReceive('getPluginInfo')->with('missing-node-plugin')->andReturn([
             'isInstalled' => true,
@@ -423,7 +423,7 @@ it('carries per-field change-tracking status into the payload when compiling a d
     $payload = app(FieldLayoutCompiler::class)->compile($draft->getFieldLayout(), $draft);
 
     $props = collect($payload->nodes[0]->children)
-        ->keyBy(fn ($node) => implode('.', $node->control?->path ?? []))
+        ->keyBy(fn ($node): string => implode('.', $node->control?->path ?? []))
         ->map(fn ($node) => $node->props);
 
     expect($draft->getModifiedAttributes())->toContain('title')
@@ -485,7 +485,7 @@ it('reports outdated status for fields changed on the canonical element since th
 
     $payload = app(FieldLayoutCompiler::class)->compile($draft->getFieldLayout(), $draft);
     $props = collect($payload->nodes[0]->children)
-        ->keyBy(fn ($node) => implode('.', $node->control?->path ?? []))
+        ->keyBy(fn ($node): string => implode('.', $node->control?->path ?? []))
         ->map(fn ($node) => $node->props);
 
     expect($draft->getOutdatedAttributes())->toContain('title')

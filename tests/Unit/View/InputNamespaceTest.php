@@ -46,7 +46,7 @@ describe('with', function () {
     });
 
     it('returns the callback result', function () {
-        $result = $this->inputNamespace->with('foo', fn () => 'bar');
+        $result = $this->inputNamespace->with('foo', fn (): string => 'bar');
 
         expect($result)->toBe('bar');
     });
@@ -218,7 +218,7 @@ describe('namespaceInputs with string html', function () {
 
     it('does not call text that matches a global function name', function (string $text) {
         expect($this->inputNamespace->namespaceInputs($text, 'foo'))->toBe($text)
-            ->and($this->inputNamespace->namespaceInputs(fn () => $text, 'foo'))->toBe($text);
+            ->and($this->inputNamespace->namespaceInputs(fn (): string => $text, 'foo'))->toBe($text);
     })->with(['Blank', 'Time']);
 
     it('does not namespace excluded element name attributes', function () {
@@ -238,7 +238,7 @@ describe('namespaceInputs with callable', function () {
         $this->inputNamespace->set('active');
         $html = '<input type="text" name="title" id="title">';
 
-        $result = $this->inputNamespace->namespaceInputs(fn () => $html);
+        $result = $this->inputNamespace->namespaceInputs(fn (): string => $html);
 
         expect($result)->toBe($html);
     });
@@ -258,7 +258,7 @@ describe('namespaceInputs with callable', function () {
     it('restores the original namespace after the callable', function () {
         $this->inputNamespace->set('original');
 
-        $this->inputNamespace->namespaceInputs(fn () => '', 'widget');
+        $this->inputNamespace->namespaceInputs(fn (): string => '', 'widget');
 
         expect($this->inputNamespace->get())->toBe('original');
     });
@@ -278,7 +278,7 @@ describe('namespaceInputs with callable', function () {
 
     it('namespaces the callable output html', function () {
         $result = $this->inputNamespace->namespaceInputs(
-            fn () => '<input type="text" name="title" id="title">',
+            fn (): string => '<input type="text" name="title" id="title">',
             'foo',
         );
 

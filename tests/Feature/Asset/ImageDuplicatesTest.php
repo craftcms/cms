@@ -108,8 +108,8 @@ it('finds nothing for images without a hash', function () {
 });
 
 it('tells whether two images look different by their hashes, then their colors', function () {
-    $image = fn (?string $hash, array $grid = []) => new Asset(['analysis' => new ImageAnalysis(colors: new ImageColors(grid: $grid), hash: $hash)]);
-    $grid = fn (string $color) => [['#3a3a3a', $color], [$color, '#3a3a3a']];
+    $image = fn (?string $hash, array $grid = []): Asset => new Asset(['analysis' => new ImageAnalysis(colors: new ImageColors(grid: $grid), hash: $hash)]);
+    $grid = fn (string $color): array => [['#3a3a3a', $color], [$color, '#3a3a3a']];
     $duplicates = app(ImageDuplicates::class);
     $a = $image('0051000000005300', $grid('#ffffff'));
 

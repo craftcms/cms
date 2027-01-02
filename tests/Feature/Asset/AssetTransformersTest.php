@@ -95,10 +95,10 @@ it('reports and skips a transformer that can’t be built when listing definitio
         : throw new InvalidAssetTransformException('The imgix driver needs a domain.'));
     defineAssetTransformer('imgix');
     defineAssetTransformer('remote');
-    app(AssetTransformers::class)->extend('remote', fn () => new TestAssetTransformDriver);
+    app(AssetTransformers::class)->extend('remote', fn (): TestAssetTransformDriver => new TestAssetTransformDriver);
 
     expect(array_keys(app(AssetTransformers::class)->definitions()))->toEqualCanonicalizing(['craft', 'remote']);
-    Exceptions::assertReported(fn (InvalidAssetTransformException $e) => $e->getMessage() === 'The imgix driver needs a domain.');
+    Exceptions::assertReported(fn (InvalidAssetTransformException $e): bool => $e->getMessage() === 'The imgix driver needs a domain.');
 });
 
 it('builds the craft driver from its settings', function () {
@@ -113,7 +113,7 @@ it('builds the craft driver from its settings', function () {
 });
 
 it('reserves the craft driver name', function () {
-    expect(fn () => app(AssetTransformers::class)->extend('craft', fn () => new TestAssetTransformDriver))
+    expect(fn () => app(AssetTransformers::class)->extend('craft', fn (): TestAssetTransformDriver => new TestAssetTransformDriver))
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -291,7 +291,7 @@ it('logs invalid transformer config once and falls back to craft with debug mode
 
 it('falls back to craft with debug mode off when a transformer can’t be built', function () {
     config()->set('app.debug', false);
-    app(AssetTransformers::class)->extend('imgix', fn () => throw new InvalidAssetTransformException('The imgix driver needs a domain.'));
+    app(AssetTransformers::class)->extend('imgix', fn (): never => throw new InvalidAssetTransformException('The imgix driver needs a domain.'));
     defineAssetTransformer('imgix');
     $volume = assetOnVolume('imgix-source', ['handle' => 'imgix', 'assetTransformer' => 'imgix'])->getVolume();
     Log::shouldReceive('warning')
@@ -304,7 +304,7 @@ it('falls back to craft with debug mode off when a transformer can’t be built'
 it('still reads a disk’s deprecated asset_transformer key, with a deprecation warning', function () {
     // Only the driver is registered, as in beta.1, so there's no transformer with its name
     $imgix = new TestAssetTransformDriver;
-    app(AssetTransformers::class)->extend('imgix', fn () => $imgix);
+    app(AssetTransformers::class)->extend('imgix', fn (): TestAssetTransformDriver => $imgix);
     config()->set('filesystems.disks.legacy', ['driver' => 'local', 'root' => storage_path('framework/testing/legacy'), 'asset_transformer' => 'imgix']);
     config()->set('filesystems.disks.legacy-child', ['driver' => 'scoped', 'disk' => 'legacy', 'prefix' => 'child']);
     config()->set('filesystems.disks.legacy-craft', ['driver' => 'local', 'root' => storage_path('framework/testing/legacy-craft'), 'asset_transformer' => [
@@ -405,7 +405,7 @@ it('lets the Craft driver control immediate generation', function () {
     ]);
     $deferred = new CraftAssetTransformDriver($imageTransformer);
     $immediate = new CraftAssetTransformDriver($imageTransformer, generateBeforePageLoad: true);
-    $request = fn (?bool $immediately = null) => new AssetTransformRequest(
+    $request = fn (?bool $immediately = null): AssetTransformRequest => new AssetTransformRequest(
         $asset,
         new AssetTransformer('craft'),
         ['width' => 320],
@@ -502,8 +502,8 @@ it('passes complex custom parameters through without serializing or reusing them
     useAssetTransformer('remote');
     $asset = Asset::factory()->createElement();
     $transformers = app(AssetTransformers::class);
-    $first = fn () => 'first';
-    $second = fn () => 'second';
+    $first = fn (): string => 'first';
+    $second = fn (): string => 'second';
 
     $transformers->transform($asset, ['callback' => $first]);
     expect($driver->request->parameters['callback'])->toBe($first);
@@ -556,7 +556,7 @@ it('revalidates definitions after replacing a driver', function () {
     $transformers->transform($asset, ['width' => 100]);
     $transformers->transform($asset, ['width' => 100]);
 
-    $transformers->forgetTransformers()->extend('remote', fn () => new TestAssetTransformDriver(
+    $transformers->forgetTransformers()->extend('remote', fn (): TestAssetTransformDriver => new TestAssetTransformDriver(
         new AssetTransformDriverDefinition(parameterRules: ['width' => ['integer', 'max:50']]),
     ));
 
@@ -575,7 +575,7 @@ it('preserves parameter rules declared by a custom Craft driver definition', fun
         }
     };
     $transformers = app(AssetTransformers::class);
-    $transformers->extend('custom-craft', fn () => $driver);
+    $transformers->extend('custom-craft', fn (): object => $driver);
     defineAssetTransformer('custom-craft');
 
     expect($transformers->validateParameters('custom-craft', ['width' => 'auto']))
@@ -599,7 +599,7 @@ it('preloads requests grouped by driver', function (bool $perAsset) {
     $secondDriver = new TestPreloadingAssetTransformDriver;
     registerDriver('first', driver: $firstDriver);
     registerDriver('second', driver: $secondDriver);
-    $assets = collect(['first', 'second'])->map(fn (string $driver) => assetOnVolume("{$driver}-transformer-source", [
+    $assets = collect(['first', 'second'])->map(fn (string $driver): AssetElement => assetOnVolume("{$driver}-transformer-source", [
         'assetTransformer' => $driver,
     ], [
         'filename' => 'source.jpg',
@@ -666,7 +666,7 @@ function registerDriver(
     ?TestAssetTransformDriver $driver = null,
 ): TestAssetTransformDriver {
     $driver ??= new TestAssetTransformDriver(new AssetTransformDriverDefinition($parameterRules));
-    app(AssetTransformers::class)->extend($name, fn () => $driver);
+    app(AssetTransformers::class)->extend($name, fn (): TestAssetTransformDriver => $driver);
     defineAssetTransformer($name);
 
     return $driver;

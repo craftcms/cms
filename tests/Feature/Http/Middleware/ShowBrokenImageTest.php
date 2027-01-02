@@ -27,7 +27,7 @@ afterEach(function () {
 it('passes through non-response values', function () {
     $request = Request::create('/missing');
 
-    $result = $this->middleware->handle($request, fn () => 'not-a-response');
+    $result = $this->middleware->handle($request, fn (): string => 'not-a-response');
 
     expect($result)->toBe('not-a-response');
 });
@@ -35,7 +35,7 @@ it('passes through non-response values', function () {
 it('passes through non-404 responses', function () {
     $request = Request::create('/existing');
 
-    $response = $this->middleware->handle($request, fn () => new Response('ok', 200));
+    $response = $this->middleware->handle($request, fn (): Response => new Response('ok', 200));
 
     expect($response->getStatusCode())->toBe(200)
         ->and($response->getContent())->toBe('ok');
@@ -46,7 +46,7 @@ it('passes through 404 responses when no broken image path is configured', funct
     $request = Request::create('/missing');
     $request->headers->set('Accept', 'image/svg+xml');
 
-    $response = $this->middleware->handle($request, fn () => new Response('missing', 404));
+    $response = $this->middleware->handle($request, fn (): Response => new Response('missing', 404));
 
     expect($response->getStatusCode())->toBe(404)
         ->and($response->getContent())->toBe('missing');
@@ -56,7 +56,7 @@ it('passes through 404 responses when the request does not want an image', funct
     $request = Request::create('/missing');
     $request->headers->set('Accept', 'text/html');
 
-    $response = $this->middleware->handle($request, fn () => new Response('missing', 404));
+    $response = $this->middleware->handle($request, fn (): Response => new Response('missing', 404));
 
     expect($response->getStatusCode())->toBe(404)
         ->and($response->getContent())->toBe('missing');
@@ -66,7 +66,7 @@ it('returns the configured broken image for image 404 requests', function () {
     $request = Request::create('/missing');
     $request->headers->set('Accept', 'image/svg+xml');
 
-    $response = $this->middleware->handle($request, fn () => new Response('missing', 404));
+    $response = $this->middleware->handle($request, fn (): Response => new Response('missing', 404));
 
     expect($response->getStatusCode())->toBe(404)
         ->and($response->headers->get('Content-Type'))->toContain('image/svg+xml')
@@ -79,5 +79,5 @@ it('throws when the configured broken image path is invalid', function () {
     $request = Request::create('/missing');
     $request->headers->set('Accept', 'image/svg+xml');
 
-    $this->middleware->handle($request, fn () => new Response('missing', 404));
+    $this->middleware->handle($request, fn (): Response => new Response('missing', 404));
 })->throws(RuntimeException::class, 'Invalid broken image path: @tests/does-not-exist.svg');

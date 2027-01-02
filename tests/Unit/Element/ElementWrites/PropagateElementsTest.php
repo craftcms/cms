@@ -258,7 +258,7 @@ it('reports each element’s position in the propagation events', function () {
     $this->action->propagateElements(createQueryMock([$first, $second]));
 
     $positions = fn (string $class): array => Event::dispatched($class)
-        ->map(fn (array $args) => [$args[0]->element->id, $args[0]->position])
+        ->map(fn (array $args): array => [$args[0]->element->id, $args[0]->position])
         ->values()
         ->all();
 

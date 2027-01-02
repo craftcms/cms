@@ -78,5 +78,5 @@ it('returns source path info for asset folder steps', function () {
 
 it('returns source tree html', function () {
     ($this->postIndexSourceAction)('get-source-tree-html')->assertOk()
-        ->assertJsonPath('html', fn (string $html) => str_contains($html, 'sources-list'));
+        ->assertJsonPath('html', fn (string $html): bool => str_contains($html, 'sources-list'));
 });

@@ -167,7 +167,7 @@ it('returns an empty source list when nothing matches the restriction', function
 
 it('shows the sidebar only when there is a real choice of sources', function () {
     $heading = ['type' => ElementSources::TYPE_HEADING, 'heading' => 'Heading'];
-    $source = fn (string $key, array $extra = []) => ['type' => ElementSources::TYPE_NATIVE, 'key' => $key] + $extra;
+    $source = fn (string $key, array $extra = []): array => ['type' => ElementSources::TYPE_NATIVE, 'key' => $key] + $extra;
 
     expect($this->indexState->showSidebar([]))->toBeFalse()
         ->and($this->indexState->showSidebar([$heading]))->toBeFalse()

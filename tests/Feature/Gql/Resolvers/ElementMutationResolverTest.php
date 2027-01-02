@@ -121,7 +121,7 @@ it('dispatches ElementPopulating and ElementPopulated events', function () {
     $resolver = createConcreteElementMutationResolver();
     $resolver->publicPopulateElementWithData($entry, ['title' => 'New']);
 
-    Event::assertDispatched(fn (ElementPopulating $event) => $event->arguments === ['title' => 'New']);
+    Event::assertDispatched(fn (ElementPopulating $event): bool => $event->arguments === ['title' => 'New']);
 
     Event::assertDispatched(ElementPopulated::class);
 });

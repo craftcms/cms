@@ -116,7 +116,7 @@ it('rolls back a cancelled node operation and releases the structure lock', func
 
     $transactionLevel = DB::transactionLevel();
 
-    StructureElement::saving(fn (StructureElement $model) => $model->elementId === $child1->id ? false : null);
+    StructureElement::saving(fn (StructureElement $model): ?false => $model->elementId === $child1->id ? false : null);
 
     expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeFalse();
     expect(DB::transactionLevel())->toBe($transactionLevel);
@@ -150,7 +150,7 @@ it('moves a node from positions another operation shifted while the move waited'
     $nodes = StructureElement::where('structureId', $structure->id)
         ->orderBy('lft')
         ->get()
-        ->map(fn (StructureElement $node) => [$node->elementId, $node->lft, $node->rgt])
+        ->map(fn (StructureElement $node): array => [$node->elementId, $node->lft, $node->rgt])
         ->all();
 
     expect($shifted)->toBeTrue()
@@ -214,7 +214,7 @@ it('places a node from positions another connection committed after the transact
         $nodes = StructureElement::where('structureId', $structure->id)
             ->orderBy('lft')
             ->get()
-            ->map(fn (StructureElement $node) => [$node->elementId, $node->lft, $node->rgt, $node->level])
+            ->map(fn (StructureElement $node): array => [$node->elementId, $node->lft, $node->rgt, $node->level])
             ->all();
 
         expect($nodes)->toBe([
@@ -342,7 +342,7 @@ it('holds a structure lock taken inside a savepoint until the root transaction e
     DB::transaction(function () use ($structures, $lockAvailable) {
         try {
             DB::transaction(function () use ($structures) {
-                $structures->withLock(123, fn () => null);
+                $structures->withLock(123, fn (): null => null);
 
                 throw new RuntimeException('savepoint failure');
             });

@@ -54,7 +54,7 @@ function dashboardWidgets(): array
     Once::flush();
 
     return app(Dashboard::class)->getAllWidgets()
-        ->map(fn (WidgetInterface $widget) => [$widget::class, $widget->getTitle()])
+        ->map(fn (WidgetInterface $widget): array => [$widget::class, $widget->getTitle()])
         ->all();
 }
 
@@ -62,7 +62,7 @@ function dashboardWidget(string $class): WidgetInterface
 {
     Once::flush();
 
-    return app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget) => $widget instanceof $class);
+    return app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget): bool => $widget instanceof $class);
 }
 
 function ownWidget(string $type, int $sortOrder, array $settings = []): void

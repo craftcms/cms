@@ -89,7 +89,7 @@ it('moves the endpoints and OAuth routes for every later Octane operation', func
 });
 
 it('leaves existing routes at its OAuth paths alone', function (string $method, string $uri) {
-    Route::match([$method], $uri, fn () => 'custom')->name('custom-oauth');
+    Route::match([$method], $uri, fn (): string => 'custom')->name('custom-oauth');
     enableMcp(['authorizationRoute' => '/api']);
 
     expect(Route::getRoutes()->getByName('craft.mcp.authorization'))->toBeNull()
@@ -114,7 +114,7 @@ it('creates only the cached routes that could take its paths', function (?string
     enableMcp();
 
     if ($taken !== null) {
-        Route::post($taken, fn () => 'custom');
+        Route::post($taken, fn (): string => 'custom');
     }
 
     $counter = cacheRoutes(fn (LaravelRoute $route): bool => ! str_starts_with((string) $route->getName(), 'craft.mcp.'));

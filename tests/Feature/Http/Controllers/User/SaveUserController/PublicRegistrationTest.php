@@ -296,7 +296,7 @@ it('removes an inactive user’s groups before processing the registrant’s pho
     ]);
     app(Users::class)->assignUserToGroups($inactiveUser->id, [$staffGroup->id]);
 
-    Event::listen(UserPhotoSaving::class, fn () => throw new RuntimeException('Photo processing failed.'));
+    Event::listen(UserPhotoSaving::class, fn (): never => throw new RuntimeException('Photo processing failed.'));
 
     post(action(SaveUserController::class), [
         'email' => $inactiveUser->email,

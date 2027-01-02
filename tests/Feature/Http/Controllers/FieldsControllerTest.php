@@ -276,7 +276,7 @@ it('can edit a field', function () {
             ->where('ui.values.name', 'My plaintext field')
             ->where('ui.values.handle', 'plainText')
             ->where('ui.values.type', PlainText::class)
-            ->where('details', fn ($value) => is_string($value) && $value !== '')
+            ->where('details', fn ($value): bool => is_string($value) && $value !== '')
             ->has('ui.values.settings')
             ->has('ui.nodes'));
 });
@@ -433,7 +433,7 @@ it('renders composite field settings Controls', function (string $type, string $
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
     $control = collect($payload->nodes)
-        ->first(fn ($node) => $node->control?->component === $component)
+        ->first(fn ($node): bool => $node->control?->component === $component)
         ->control;
 
     $data = [
@@ -648,8 +648,8 @@ it('rejects scalar settings for the selected field type', function (array $paylo
 ]);
 
 it('suggests templates and entry routes for Matrix site destinations', function () {
-    Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] Entry $entry) => null);
-    Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user) => null);
+    Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] Entry $entry): null => null);
+    Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user): null => null);
 
     $this->get(action([FieldsController::class, 'create'], ['type' => Matrix::class]))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -668,7 +668,7 @@ it('suggests templates and entry routes for Matrix site destinations', function 
 });
 
 it('saves only the resolved Matrix site destination while keeping the URI format', function () {
-    Route::name('entries.nested')->get('nested/{slug}', fn () => null);
+    Route::name('entries.nested')->get('nested/{slug}', fn (): null => null);
 
     $site = Site::firstOrFail();
     $entryType = EntryType::factory()->withFieldLayout()->create();
@@ -888,7 +888,7 @@ it('rejects number settings that aren’t numbers', function (string $type, arra
 ]);
 
 it('saves number settings that are corrected before validation', function () {
-    Event::listen(FieldSaving::class, fn (FieldSaving $event) => $event->field->step = 2);
+    Event::listen(FieldSaving::class, fn (FieldSaving $event): int => $event->field->step = 2);
 
     $this->postJson(action([FieldsController::class, 'store']), [
         'type' => Range::class,

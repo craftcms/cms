@@ -63,7 +63,7 @@ function contentBlockPropagationFixture(Site $otherSite, string $translationMeth
                         [
                             'uid' => Str::uuid()->toString(),
                             'name' => 'Content',
-                            'elements' => array_map(fn (Field $field) => [
+                            'elements' => array_map(fn (Field $field): array => [
                                 'uid' => Str::uuid()->toString(),
                                 'type' => CustomField::class,
                                 'fieldUid' => $field->uid,

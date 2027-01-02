@@ -275,7 +275,7 @@ it('keeps the saved section config when an after-commit callback fails', functio
     ProjectConfig::rebuild();
     $section->handle = 'team';
     $section->name = 'Renamed';
-    Event::listen(SectionSaved::class, fn () => DB::afterCommit(fn () => throw new RuntimeException('Callback failed')));
+    Event::listen(SectionSaved::class, fn () => DB::afterCommit(fn (): never => throw new RuntimeException('Callback failed')));
 
     expect(fn () => $this->sections->saveSection($section))->toThrow(RuntimeException::class, 'Callback failed');
     expect(ProjectConfig::get("sections.$section->uid.name"))->toBe('Renamed')
@@ -288,8 +288,8 @@ it('can save a section', function () {
         SectionSaved::class,
     ]);
 
-    Event::listen(SectionSaving::class, fn () => null);
-    Event::listen(SectionSaved::class, fn () => null);
+    Event::listen(SectionSaving::class, fn (): null => null);
+    Event::listen(SectionSaved::class, fn (): null => null);
 
     expect(Section::count())->toBe(0);
 
@@ -325,7 +325,7 @@ it('queues section jobs after committing section changes', function (string $con
 
     $this->sections->handleChangedSection(new class(path: ProjectConfigService::PATH_SECTIONS.'.'.$section->uid, newValue: $config, tokenMatches: [$section->uid]) extends ConfigEvent {});
 
-    Queue::assertPushed($jobClass, fn (object $job) => $job->afterCommit === true);
+    Queue::assertPushed($jobClass, fn (object $job): bool => $job->afterCommit === true);
 })->with([
     'propagation updates' => ['propagationMethod', PropagationMethod::SiteGroup->value, ApplyNewPropagationMethod::class],
     'section resaves' => ['handle', 'updatedSection', ResaveElements::class],
@@ -340,7 +340,7 @@ it('queues section jobs even when a SectionSaved listener fails', function () {
     $config['handle'] = 'updatedSection';
 
     Queue::fake();
-    Event::listen(SectionSaved::class, fn () => throw new RuntimeException('Listener failed'));
+    Event::listen(SectionSaved::class, fn (): never => throw new RuntimeException('Listener failed'));
 
     expect(fn () => $this->sections->handleChangedSection(new class(path: ProjectConfigService::PATH_SECTIONS.'.'.$section->uid, newValue: $config, tokenMatches: [$section->uid]) extends ConfigEvent {}))
         ->toThrow(RuntimeException::class, 'Listener failed');
@@ -357,7 +357,7 @@ it('queues section jobs even when restoring a section’s entries fails', functi
     $this->sections->deleteSectionById($section->id);
 
     Queue::fake();
-    Event::listen(ElementRestoring::class, fn () => throw new LogicException('Restore failed'));
+    Event::listen(ElementRestoring::class, fn (): never => throw new LogicException('Restore failed'));
 
     expect(fn () => ProjectConfig::set("sections.$section->uid", $config))
         ->toThrow(LogicException::class, 'Restore failed');
@@ -556,9 +556,9 @@ it('can delete and restore a section by id', function () {
         SectionDeleted::class,
     ]);
 
-    Event::listen(SectionDeleting::class, fn () => null);
-    Event::listen(SectionDeletionApplying::class, fn () => null);
-    Event::listen(SectionDeleted::class, fn () => null);
+    Event::listen(SectionDeleting::class, fn (): null => null);
+    Event::listen(SectionDeletionApplying::class, fn (): null => null);
+    Event::listen(SectionDeleted::class, fn (): null => null);
 
     $types = EntryType::factory()->count(2)->create();
     $section = Section::factory()->withEntryTypes(...$types)->create();
@@ -605,7 +605,7 @@ it('keeps a structure’s nesting when restoring a deleted section', function (b
 
     $restored = EntryElement::find()->sectionId($section->id)->status(null)->all();
 
-    expect(array_map(fn (EntryElement $entry) => [$entry->id, $entry->level], $restored))
+    expect(array_map(fn (EntryElement $entry): array => [$entry->id, $entry->level], $restored))
         ->toBe([[$about->id, 1], [$pricing->id, 2], [$contact->id, 1]]);
 })->with([
     'enabled parent' => true,

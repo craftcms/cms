@@ -247,7 +247,7 @@ it('reports a new Craft version to the Craft API once, after the response', func
 
     get('/');
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+    Http::assertSent(fn ($request): bool => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
     expect(Info::fetch()->version)->toBe(Cms::VERSION);
 
     get('/');
@@ -302,7 +302,7 @@ it('formats CLI updates with the original package and selected version', functio
     if ($info) {
         Process::assertNothingRan();
     } else {
-        Process::assertRan(fn ($process) => in_array('craft:update:info', (array) $process->command, true));
+        Process::assertRan(fn ($process): bool => in_array('craft:update:info', (array) $process->command, true));
     }
 })->with([[null, true], ['1.5.0', true], [null, false], [null, true, true], [null, true, false, true]]);
 

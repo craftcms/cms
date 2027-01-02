@@ -95,10 +95,10 @@ it('tracks signed-in users’ session activity on site pages', function () {
 });
 
 it('opts routes in with withLazySession()', function () {
-    Route::middleware(['web', 'craft', 'craft.web'])->get('eager-session', fn () => 'eager');
-    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('lazy-session', fn () => 'lazy');
-    Route::middleware(['web', 'craft', 'craft.web'])->get('lazy-route-session', fn () => 'lazy')->withLazySession();
-    Route::withLazySession()->middleware(['web', 'craft', 'craft.web'])->get('lazy-first-session', fn () => 'lazy');
+    Route::middleware(['web', 'craft', 'craft.web'])->get('eager-session', fn (): string => 'eager');
+    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('lazy-session', fn (): string => 'lazy');
+    Route::middleware(['web', 'craft', 'craft.web'])->get('lazy-route-session', fn (): string => 'lazy')->withLazySession();
+    Route::withLazySession()->middleware(['web', 'craft', 'craft.web'])->get('lazy-first-session', fn (): string => 'lazy');
 
     get('/eager-session')->assertOk()->assertCookie(config('session.cookie'));
     get('/lazy-session')->assertOk()->assertCookieMissing(config('session.cookie'));
@@ -107,7 +107,7 @@ it('opts routes in with withLazySession()', function () {
 });
 
 it('keeps middleware added to a lazy route after it opts in', function () {
-    $route = Route::middleware('web')->withLazySession()->get('late-middleware', fn () => 'ok');
+    $route = Route::middleware('web')->withLazySession()->get('late-middleware', fn (): string => 'ok');
 
     StartLazySession::applyTo($route);
     $route->middleware('late-middleware');
@@ -148,7 +148,7 @@ it('saves the session when an unsafe request changes database records', function
 
 it('checks the final response for the CSRF token', function () {
     Route::middlewareGroup('host-token-web', [EncryptCookies::class, AddQueuedCookiesToResponse::class, HostTokenStartSession::class]);
-    Route::middleware('host-token-web')->withLazySession()->get('host-token', fn () => 'page');
+    Route::middleware('host-token-web')->withLazySession()->get('host-token', fn (): string => 'page');
 
     get('/host-token')
         ->assertOk()
@@ -210,8 +210,8 @@ it('reports why a lazy session was saved', function () {
     get('/writes?code=secret');
     get('/form');
 
-    Event::assertDispatched(fn (LazySessionSaved $event) => $event->keys === ['_flash', 'notice'] && $event->tokenLocation === null);
-    Event::assertDispatched(fn (LazySessionSaved $event) => $event->keys === [] && $event->tokenLocation === 'body');
+    Event::assertDispatched(fn (LazySessionSaved $event): bool => $event->keys === ['_flash', 'notice'] && $event->tokenLocation === null);
+    Event::assertDispatched(fn (LazySessionSaved $event): bool => $event->keys === [] && $event->tokenLocation === 'body');
     Log::shouldHaveReceived('debug')->with('Saved a new session for /writes (keys=_flash,notice).')->once();
     Log::shouldHaveReceived('debug')->with('Saved a new session for /form (token=body).')->once();
 });

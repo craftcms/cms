@@ -134,7 +134,7 @@ it('rejects unregistered live types and non-JSON-safe properties', function () {
     {
         public function props(): array
         {
-            return ['callback' => fn () => null];
+            return ['callback' => fn (): null => null];
         }
     };
     app(UiNodeTypes::class)->register($invalid::class);

@@ -702,7 +702,7 @@ it('counts a relation field’s elements alongside a list of them', function (st
 
     $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(id: {$source->id}) { ... on articlesType_Entry { $selection } } }", debugMode: true);
 
-    $targetIds = array_map(fn (EntryElement $entry) => ['id' => (string) $entry->id], $targets);
+    $targetIds = array_map(fn (EntryElement $entry): array => ['id' => (string) $entry->id], $targets);
 
     expect($result['errors'] ?? null)->toBeNull()
         ->and($result['data']['entry'])->toBe([

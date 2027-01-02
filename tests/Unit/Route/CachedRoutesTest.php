@@ -14,7 +14,7 @@ it('reuses compiled routes without sharing route mutations between applications'
     $dashboard = Route::getRoutes()->getByName('craft.cp.dashboard');
     $middleware = $dashboard->middleware();
     $dashboard->middleware('unit-test-only');
-    Route::get('unit-test-only', fn () => 'test')->name('unit-test-only');
+    Route::get('unit-test-only', fn (): string => 'test')->name('unit-test-only');
 
     $this->refreshApplication();
 

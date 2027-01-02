@@ -32,7 +32,7 @@ it('requires login', function () {
 it('requires the viewUsers permission', function () {
     get("/{$this->cpTrigger}/users/all")->assertOk();
 
-    Gate::before(fn ($user, $ability) => $ability === 'viewUsers' ? false : null);
+    Gate::before(fn ($user, $ability): ?false => $ability === 'viewUsers' ? false : null);
 
     get("/{$this->cpTrigger}/users")->assertForbidden();
 });
@@ -147,7 +147,7 @@ it('crumbs the “all users” source by name', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->count('crumbs', 2)
             ->where('crumbs.0.label', 'Users')
-            ->where('crumbs.0.href', fn ($href) => str_ends_with((string) $href, "/{$this->cpTrigger}/users"))
+            ->where('crumbs.0.href', fn ($href): bool => str_ends_with((string) $href, "/{$this->cpTrigger}/users"))
             ->where('crumbs.1.label', 'All users')
         );
 });

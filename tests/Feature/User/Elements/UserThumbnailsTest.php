@@ -122,8 +122,8 @@ it('shares the account menu avatar from the user field layout’s thumb source',
             ->where('craft.currentUser.avatar.srcset', '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w')
             ->where('craft.currentUser.avatar.animated', true)
             ->where('craft.currentUser.customThumb', false));
-        $avatarRequests = array_filter($this->driver->requests, fn ($request) => in_array($request->parameters['width'], [40, 80], true));
-        expect(array_map(fn ($request) => [$request->asset->id, $request->parameters['mode']], array_values($avatarRequests)))
+        $avatarRequests = array_filter($this->driver->requests, fn ($request): bool => in_array($request->parameters['width'], [40, 80], true));
+        expect(array_map(fn ($request): array => [$request->asset->id, $request->parameters['mode']], array_values($avatarRequests)))
             ->toBe([[$asset->id, 'crop'], [$asset->id, 'crop']]);
     } else {
         $response->assertInertia(fn (AssertableInertia $page) => $page

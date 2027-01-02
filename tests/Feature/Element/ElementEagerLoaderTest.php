@@ -37,7 +37,7 @@ function invokeElementEagerLoaderMethod(ElementEagerLoader $loader, string $meth
 
 it('creates eager loading plans from strings arrays aliases and nested paths', function () {
     $loader = app(ElementEagerLoader::class);
-    $when = fn (ElementInterface $element) => $element->id === 1;
+    $when = fn (ElementInterface $element): bool => $element->id === 1;
 
     $plans = $loader->createEagerLoadingPlans([
         'assets.transforms',
@@ -274,7 +274,7 @@ it('skips plans when their filter removes every source element and when maps res
             handle: 'filtered',
             alias: 'filtered',
             all: true,
-            when: fn () => false,
+            when: fn (): false => false,
         ),
         new EagerLoadPlan(
             handle: 'missing',
@@ -439,7 +439,7 @@ it('uses custom element factories and provisional drafts when requested', functi
 it('normalizes private eager loading maps and resolves untyped target ids from the database', function () {
     $loader = app(ElementEagerLoader::class);
     $entry = EntryModel::factory()->create();
-    $createElement = static fn () => new TestElementEagerLoaderResolvedTargetElement;
+    $createElement = static fn (): TestElementEagerLoaderResolvedTargetElement => new TestElementEagerLoaderResolvedTargetElement;
 
     DB::table(Table::ELEMENTS)
         ->where('id', $entry->id)

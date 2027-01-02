@@ -16,33 +16,33 @@ it('shows option labels and values as text in its preview', function (BaseOption
     expect($body->filter('i')->count())->toBe(0)
         ->and($body->text())->toBe('<i>x</i>');
 })->with([
-    'custom Checkboxes value' => fn () => [
+    'custom Checkboxes value' => fn (): array => [
         new Checkboxes([
             'customOptions' => true,
             'options' => [['label' => 'A', 'value' => 'a', 'default' => false]],
         ]),
         ['<i>x</i>'],
     ],
-    'custom Radio Buttons value' => fn () => [
+    'custom Radio Buttons value' => fn (): array => [
         new RadioButtons([
             'customOptions' => true,
             'options' => [['label' => 'A', 'value' => 'a', 'default' => false]],
         ]),
         '<i>x</i>',
     ],
-    'Dropdown value that’s no longer an option' => fn () => [
+    'Dropdown value that’s no longer an option' => fn (): array => [
         new Dropdown([
             'options' => [['label' => 'A', 'value' => 'a', 'default' => false]],
         ]),
         '<i>x</i>',
     ],
-    'Dropdown option label' => fn () => [
+    'Dropdown option label' => fn (): array => [
         new Dropdown([
             'options' => [['label' => '<i>x</i>', 'value' => 'a', 'default' => false]],
         ]),
         'a',
     ],
-    'Multi-select option label' => fn () => [
+    'Multi-select option label' => fn (): array => [
         new MultiSelect([
             'options' => [['label' => '<i>x</i>', 'value' => 'a', 'default' => false]],
         ]),

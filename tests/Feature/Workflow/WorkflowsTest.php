@@ -363,7 +363,7 @@ it('requires live eligible reviewers and excludes the requester', function () {
     expect($this->workflows->reviewData($this->draft, $this->author)->actionProps['canReview'])->toBeFalse();
 
     $group->users()->detach($this->reviewers[0]->id);
-    expect(fn () => reviewStageAs(
+    expect(fn (): WorkflowRun => reviewStageAs(
         $this->workflows,
         $this->reviewers[0],
         $run,
@@ -549,7 +549,7 @@ it('marks where a withdrawn review stopped and the stages it never reached', fun
     actAs($this->reviewers[1], fn () => $this->workflows->prepareForEditing($this->draft, $run->id));
 
     $stages = collect($this->workflows->reviewData($this->draft, $this->author)->runs)->first()->stages;
-    expect(array_map(fn ($stage) => [$stage->status, $stage->statusLabel], $stages))->toBe([
+    expect(array_map(fn ($stage): array => [$stage->status, $stage->statusLabel], $stages))->toBe([
         ['disabled', 'Withdrawn'],
         ['disabled', 'Not started'],
     ]);
@@ -887,7 +887,7 @@ it('reloads the draft after locking it for review submission', function () {
     workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     DB::table(Table::DRAFTS)->where('id', $this->draft->draftId)->update(['provisional' => true]);
 
-    expect(fn () => submitAs($this->workflows, $this->draft, $this->author))
+    expect(fn (): WorkflowRun => submitAs($this->workflows, $this->draft, $this->author))
         ->toThrow(WorkflowException::class, 'Only saved named drafts');
 });
 
@@ -908,7 +908,7 @@ it('does not submit disabled drafts for review', function () {
     $this->draft->enabled = false;
     expect(Elements::saveElement($this->draft, updateSearchIndex: false))->toBeTrue();
 
-    expect(fn () => submitAs($this->workflows, $this->draft, $this->author))
+    expect(fn (): WorkflowRun => submitAs($this->workflows, $this->draft, $this->author))
         ->toThrow(WorkflowException::class, 'Only enabled drafts');
 });
 

@@ -58,7 +58,7 @@ beforeEach(function () {
             'scope' => [
                 "$resource:read",
                 "$resource:$action",
-                ...array_map(fn (Site $site) => "sites.$site->uid:read", $sites),
+                ...array_map(fn (Site $site): string => "sites.$site->uid:read", $sites),
                 ...$extraScope,
             ],
         ]));

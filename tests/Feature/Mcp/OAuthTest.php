@@ -425,7 +425,7 @@ it('requires an S256 PKCE challenge from every client', function (?string $authM
     ])))->assertCreated()->json('client_id');
 
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
-    $this->get(route($route, array_filter(mcpAuthorizationParameters($clientId, $overrides), fn ($value) => $value !== null)))
+    $this->get(route($route, array_filter(mcpAuthorizationParameters($clientId, $overrides), fn ($value): bool => $value !== null)))
         ->assertStatus(400)
         ->assertJsonPath('error', 'invalid_request');
 })->with([

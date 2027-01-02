@@ -478,7 +478,7 @@ it('aligns field columns to the end for quantities', function () {
         'tabs' => [[
             'name' => 'Content',
             'elements' => $fields
-                ->map(fn ($field) => ['type' => CustomField::class, 'fieldUid' => $field->uid])
+                ->map(fn ($field): array => ['type' => CustomField::class, 'fieldUid' => $field->uid])
                 ->values()
                 ->all(),
         ]],

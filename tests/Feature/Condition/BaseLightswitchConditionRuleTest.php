@@ -55,7 +55,7 @@ it('modifyQuery filters by admin value', function (bool $ruleValue, bool $expect
     $results = $query->all();
 
     expect($results)->not->toBeEmpty();
-    expect(collect($results)->every(fn (User $user) => $user->admin === $expectedAdmin))->toBeTrue();
+    expect(collect($results)->every(fn (User $user): bool => $user->admin === $expectedAdmin))->toBeTrue();
 })->with([
     'filters to admins only' => [true, true],
     'filters to non-admins only' => [false, false],

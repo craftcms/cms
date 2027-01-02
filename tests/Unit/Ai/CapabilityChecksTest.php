@@ -263,7 +263,7 @@ it('doesn’t cache errors that can be fixed right away, but checks the model ag
         ->and(app(CapabilityChecks::class)->result(Capability::Vision, new ResolvedProvider('deepseek', 'deepseek-chat'))?->supported)->toBeTrue();
 })->with([
     'unreachable' => fn () => ProviderConnectionException::forProvider('deepseek'),
-    'bad API key' => fn () => new RequestException(new Response(new Psr7Response(401, [], '{"error":{"message":"Invalid API key"}}'))),
+    'bad API key' => fn (): RequestException => new RequestException(new Response(new Psr7Response(401, [], '{"error":{"message":"Invalid API key"}}'))),
     'overloaded' => fn () => ProviderOverloadedException::forProvider('deepseek'),
 ]);
 

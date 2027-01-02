@@ -179,7 +179,7 @@ it('processes with empty result set without error', function () {
 it('stores the bulk operation’s watched events before queuing the next batch', function () {
     Entry::factory()->count(2)->create();
 
-    app(BulkOpDeferrals::class)->defer('test.batched-element-job', fn () => null);
+    app(BulkOpDeferrals::class)->defer('test.batched-element-job', fn (): null => null);
 
     $job = new TestBatchedElementJob(EntryElement::class);
     $job->batchSize = 1;

@@ -43,7 +43,7 @@ it('keeps control panel responses out of caches unless they set their own cache 
 
     $this->get("/$uri")->assertOk()->assertHeader('Cache-Control', $expected);
 })->with([
-    'none set' => [fn () => 'page', 'no-store, private'],
+    'none set' => [fn (): string => 'page', 'no-store, private'],
     'private max-age' => [fn () => response('page', headers: ['Cache-Control' => 'private, max-age=3600']), 'max-age=3600, private'],
     'public default' => [function () {
         ResponseHeaders::cacheControl(default: true)->setPublic()->setSharedMaxAge(3600);
@@ -57,7 +57,7 @@ it('prevents caching responses on routes that use PreventResponseCachingByDefaul
 
     $this->get('/default-page')->assertOk()->assertHeader('Cache-Control', $expected);
 })->with([
-    'none set' => [fn () => 'page', 'no-store, private'],
+    'none set' => [fn (): string => 'page', 'no-store, private'],
     'own headers' => [fn () => response('page')->setPrivate()->setMaxAge(60), 'max-age=60, private'],
 ]);
 

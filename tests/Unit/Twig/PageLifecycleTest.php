@@ -41,7 +41,7 @@ describe('event dispatching', function () {
             $events[] = 'PageEnded';
         });
 
-        $this->lifecycle->wrap(fn () => 'content');
+        $this->lifecycle->wrap(fn (): string => 'content');
 
         expect($events)->toBe(['PageStarting', 'PageEnded']);
     });
@@ -206,7 +206,7 @@ describe('placeholder replacement', function () {
     it('keeps a position’s assets on the stack when the output has no placeholder for it', function () {
         $this->registry->css('.collected {}');
 
-        $output = $this->lifecycle->wrap(fn () => '<div>collected screen</div>');
+        $output = $this->lifecycle->wrap(fn (): string => '<div>collected screen</div>');
 
         expect($output)->toBe('<div>collected screen</div>')
             ->and($this->registry->headHtml())->toContain('.collected');
@@ -218,7 +218,7 @@ describe('placeholder replacement', function () {
             $event->bodyEndHtml = '<script src="jquery.js"></script>';
         });
 
-        $output = $this->lifecycle->wrap(fn () => '<div>collected screen</div>');
+        $output = $this->lifecycle->wrap(fn (): string => '<div>collected screen</div>');
 
         expect($output)->toBe('<div>collected screen</div>')
             ->and($this->registry->headHtml())->toContain('cp.css')
@@ -278,7 +278,7 @@ describe('output buffering', function () {
     it('does not leak output buffering on success', function () {
         $levelBefore = ob_get_level();
 
-        $this->lifecycle->wrap(fn () => 'content');
+        $this->lifecycle->wrap(fn (): string => 'content');
 
         expect(ob_get_level())->toBe($levelBefore);
     });

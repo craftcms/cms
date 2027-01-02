@@ -76,7 +76,7 @@ it('deep duplicates descendants once in their original hierarchy', function (boo
     Structures::append($structure->id, $sibling, $root);
 
     if ($skip === 'unauthorized') {
-        Gate::before(fn ($user, $ability, $arguments) => $ability === 'duplicate' && $arguments[0]->id === $sibling->id ? false : null);
+        Gate::before(fn ($user, $ability, $arguments): ?false => $ability === 'duplicate' && $arguments[0]->id === $sibling->id ? false : null);
     } elseif ($skip === 'invalid') {
         Event::listen(ElementSaving::class, function ($event) {
             if ($event->isNew && $event->element->title === 'Sibling') {

@@ -120,11 +120,11 @@ it('shows the install page', function () {
                 ->missing('timezoneOptions')
                 ->loadDeferredProps(function (AssertableInertia $reload) {
                     $reload->has('licenseHtml')
-                        ->where('licenseHtml', fn ($html) => str_contains($html, 'Copyright © Pixel &amp; Tonic, Inc.'))
+                        ->where('licenseHtml', fn ($html): bool => str_contains($html, 'Copyright © Pixel &amp; Tonic, Inc.'))
                         ->has('localeOptions')
                         ->has('timezoneOptions')
                         ->where('timezoneOptions', fn ($options) => collect($options)->contains(
-                            fn ($option) => ($option['value'] ?? null) === 'America/New_York' && str_ends_with($option['label'], '– New York'),
+                            fn ($option): bool => ($option['value'] ?? null) === 'America/New_York' && str_ends_with($option['label'], '– New York'),
                         ));
                 });
         })

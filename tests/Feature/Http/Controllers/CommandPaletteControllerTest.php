@@ -88,8 +88,8 @@ it('lists the available search providers and the actions that aren’t search-on
     expect(collect($response->json('providers'))->pluck('handle')->all())
         ->toContain('pages', 'actions', 'elements-user')
         ->and($actionIds)->toContain('create-section', 'enable-maintenance-mode')
-        ->and($actionIds->filter(fn (string $id) => str_starts_with($id, 'set-locale-')))->toBeEmpty()
-        ->and($actionIds->filter(fn (string $id) => str_starts_with($id, 'set-language-')))->toBeEmpty()
+        ->and($actionIds->filter(fn (string $id): bool => str_starts_with($id, 'set-locale-')))->toBeEmpty()
+        ->and($actionIds->filter(fn (string $id): bool => str_starts_with($id, 'set-language-')))->toBeEmpty()
         ->and($response->json('actions.0'))->not->toHaveKey('errors')
         ->and(collect($response->json('actions'))->firstWhere('id', 'create-section'))->not->toHaveKeys(['iconSvg', 'thumbHtml', 'action', 'view']);
 });
@@ -98,7 +98,7 @@ it('finds search-only actions when searching', function () {
     $ids = collect(paletteSearch('actions', 'formatting locale'))->pluck('id');
 
     expect($ids)->not->toBeEmpty()
-        ->and($ids->every(fn (string $id) => str_starts_with($id, 'set-locale-')))->toBeTrue();
+        ->and($ids->every(fn (string $id): bool => str_starts_with($id, 'set-locale-')))->toBeTrue();
 });
 
 it('leaves the actions the palette opened with to the palette to search', function () {
@@ -139,7 +139,7 @@ it('gives nav pages without icons their parent’s', function () {
     // By id, not label: Settings has a “Users” page of its own.
     $pages = collect(paletteSearch('pages', 'users'));
     $users = $pages->firstWhere('id', 'nav-users');
-    $allUsers = $pages->first(fn (array $page) => $page['label'] === 'All users' && $page['description'] === 'Users');
+    $allUsers = $pages->first(fn (array $page): bool => $page['label'] === 'All users' && $page['description'] === 'Users');
     $utilities = collect(paletteSearch('pages', 'utilities'))->keyBy('id');
 
     expect($users['icon'])->not->toBeNull()
@@ -301,8 +301,8 @@ it('only offers to delete settings where admin changes are allowed', function ()
 });
 
 it('offers the utilities’ tasks to admins', function () {
-    ClearCaches::add('data', ['label' => 'Data caches', 'info' => 'Anything cached with `Cache::put`', 'action' => fn () => null]);
-    ClearCaches::add('ide-helper', ['label' => 'IDE helper', 'action' => fn () => null]);
+    ClearCaches::add('data', ['label' => 'Data caches', 'info' => 'Anything cached with `Cache::put`', 'action' => fn (): null => null]);
+    ClearCaches::add('ide-helper', ['label' => 'IDE helper', 'action' => fn (): null => null]);
 
     $actions = collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('actions'))->keyBy('id');
 
@@ -366,7 +366,7 @@ it('finds entries the user can view, linking to their edit pages', function () {
         ->and($result['icon'])->toBe('book-open')
         ->and($result['iconColor'])->toBe('teal')
         ->and($result['elementActions'])->not->toBeEmpty()
-        ->and(collect($result['elementActions'])->every(fn (array $action) => ($action['type'] ?? null) === 'hr' || isset($action['behavior'])))->toBeTrue();
+        ->and(collect($result['elementActions'])->every(fn (array $action): bool => ($action['type'] ?? null) === 'hr' || isset($action['behavior'])))->toBeTrue();
 });
 
 it('offers to delete releases that can still be changed', function () {
@@ -396,7 +396,7 @@ it('keeps release actions to the permissions that allow them', function (array $
     actingAs(UserModel::factory()->withPermissions(['accessCp', ...$permissions])->createElement(['admin' => false]));
 
     $actionIds = collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('actions'))->pluck('id');
-    $ids = fn (array $templates) => array_map(fn (string $template) => sprintf($template, $release->id), $templates);
+    $ids = fn (array $templates): array => array_map(fn (string $template): string => sprintf($template, $release->id), $templates);
 
     foreach ($ids($offered) as $id) {
         expect($actionIds)->toContain($id);
@@ -534,7 +534,7 @@ it('searches the current Craft CMS docs on craftcms.com, linking out to what it 
         ->and($results[2]['description'])->toBe('Glossary');
 
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => $request->url() === DocsSearch::ENDPOINT.'?'.http_build_query([
+    Http::assertSent(fn ($request): bool => $request->url() === DocsSearch::ENDPOINT.'?'.http_build_query([
         'query' => 'matrix',
         'product' => 'cms',
         'version' => (int) Cms::VERSION,
@@ -549,8 +549,8 @@ it('searches the installed Commerce version’s docs too, taking results from ea
     ]);
     new ReflectionProperty($plugins, 'pluginsLoaded')->setValue($plugins, true);
 
-    $cms = fn (string $page) => ['id' => crc32($page), 'title' => $page, 'url' => "https://craftcms.com/docs/6.x/$page"];
-    $commerce = fn (string $page) => ['id' => crc32($page), 'title' => $page, 'url' => "https://craftcms.com/docs/commerce/5.x/$page"];
+    $cms = fn (string $page): array => ['id' => crc32($page), 'title' => $page, 'url' => "https://craftcms.com/docs/6.x/$page"];
+    $commerce = fn (string $page): array => ['id' => crc32($page), 'title' => $page, 'url' => "https://craftcms.com/docs/commerce/5.x/$page"];
     $commerceFails = false;
 
     Http::fake(function ($request) use ($cms, $commerce, &$commerceFails) {
@@ -566,7 +566,7 @@ it('searches the installed Commerce version’s docs too, taking results from ea
     expect(getJson(route('craft.cp.command-palette.docs', ['query' => 'price']))->assertOk()->json('results.*.label'))
         ->toBe(['a', 'x', 'b', 'c', 'y', 'd']);
 
-    Http::assertSent(fn ($request) => $request->url() === DocsSearch::ENDPOINT.'?query=price&product=commerce&version=5');
+    Http::assertSent(fn ($request): bool => $request->url() === DocsSearch::ENDPOINT.'?query=price&product=commerce&version=5');
 
     $commerceFails = true;
     Log::spy();
@@ -574,7 +574,7 @@ it('searches the installed Commerce version’s docs too, taking results from ea
     expect(getJson(route('craft.cp.command-palette.docs', ['query' => 'tax']))->assertOk()->json('results.*.label'))
         ->toBe(['a', 'b', 'c', 'd']);
 
-    Log::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_contains($message, 'commerce'))->once();
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'commerce'))->once();
 });
 
 it('says when the Craft CMS docs can’t be searched', function () {
@@ -586,14 +586,14 @@ it('says when the Craft CMS docs can’t be searched', function () {
 });
 
 it('lets plugins register pages, actions and search providers', function () {
-    app(PageRegistry::class)->register('plugin', fn (CraftUser $user) => [
+    app(PageRegistry::class)->register('plugin', fn (CraftUser $user): array => [
         new CommandPaletteItem()
             ->id('plugin-page')
             ->label('Plugin Reports')
             ->href(cp_url('plugin/reports')),
     ]);
 
-    app(ActionRegistry::class)->register('plugin', fn (CraftUser $user) => [
+    app(ActionRegistry::class)->register('plugin', fn (CraftUser $user): array => [
         new CommandPaletteItem()
             ->id('plugin-action')
             ->label('Clear plugin caches')
@@ -632,8 +632,8 @@ it('lets plugins register pages, actions and search providers', function () {
 });
 
 it('lets plugins remove search providers, pages and actions', function () {
-    app(PageRegistry::class)->register('plugin', fn () => [new CommandPaletteItem()->id('plugin-page')->label('Plugin Reports')]);
-    app(ActionRegistry::class)->register('plugin', fn () => [new CommandPaletteItem()->id('plugin-action')->label('Clear plugin caches')]);
+    app(PageRegistry::class)->register('plugin', fn (): array => [new CommandPaletteItem()->id('plugin-page')->label('Plugin Reports')]);
+    app(ActionRegistry::class)->register('plugin', fn (): array => [new CommandPaletteItem()->id('plugin-action')->label('Clear plugin caches')]);
 
     app(PageRegistry::class)->remove('plugin');
     app(ActionRegistry::class)->remove('plugin');

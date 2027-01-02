@@ -169,7 +169,7 @@ it('returns field layout data for new elements', function () {
             ->where('element.title', 'Unsaved Entry')
             ->where('element.sectionId', $this->section->id)
             ->where('element.typeId', $this->entryType->id)
-            ->where('element.slug', fn (string $slug) => $slug !== '')
+            ->where('element.slug', fn (string $slug): bool => $slug !== '')
             ->has('initialDeltaValues')
             ->has('headHtml')
             ->has('bodyHtml')

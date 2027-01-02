@@ -173,15 +173,15 @@ test('index shows permissions page for own account', function () {
             ->component('users/Permissions')
             ->where('user.isCurrent', true)
             ->where('groups', fn ($groups) => collect($groups)->contains(
-                fn (array $option) => $option['id'] === $group->id &&
+                fn (array $option): bool => $option['id'] === $group->id &&
                     $option['name'] === 'Editors' &&
                     $option['handle'] === 'editors' &&
                     $option['description'] === 'Can edit content.' &&
                     collect($option['permissions'])->all() === ['accessCp'],
             ))
-            ->where('currentGroupIds', fn ($groupIds) => collect($groupIds)->all() === [$group->id])
-            ->where('directPermissions', fn ($permissions) => collect($permissions)->all() === ['accessSiteWhenSystemIsOff'])
-            ->where('inheritedPermissions', fn ($permissions) => collect($permissions)->all() === ['accessCp'])
+            ->where('currentGroupIds', fn ($groupIds): bool => collect($groupIds)->all() === [$group->id])
+            ->where('directPermissions', fn ($permissions): bool => collect($permissions)->all() === ['accessSiteWhenSystemIsOff'])
+            ->where('inheritedPermissions', fn ($permissions): bool => collect($permissions)->all() === ['accessCp'])
             ->where('permissions', function ($groups): bool {
                 $permissions = collect($groups)
                     ->flatMap(fn (array $group): array => $group['permissions']);
@@ -335,6 +335,6 @@ it('shows the user’s status and actions in the header, as their profile does',
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('users/Permissions')
-            ->where('screen.userHeader.statusLabelHtml', fn (string $html) => str_contains($html, t('Active')))
+            ->where('screen.userHeader.statusLabelHtml', fn (string $html): bool => str_contains($html, t('Active')))
             ->where('screen.userHeader.actionMenu', fn (Collection $items) => $items->pluck('label')->contains(t('Suspend'))));
 });

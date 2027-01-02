@@ -161,7 +161,7 @@ describe('sortOptions', function () {
 
     test('section sort option has callable orderBy', function () {
         $options = Entry::sortOptions();
-        $sectionOption = Arr::first(array_filter($options, fn ($opt) => is_array($opt) && ($opt['attribute'] ?? null) === 'section')) ?? null;
+        $sectionOption = Arr::first(array_filter($options, fn ($opt): bool => is_array($opt) && ($opt['attribute'] ?? null) === 'section')) ?? null;
 
         expect($sectionOption)->not->toBeNull();
         expect($sectionOption['orderBy'])->toBeCallable();
@@ -169,7 +169,7 @@ describe('sortOptions', function () {
 
     test('entry type sort option has callable orderBy with database connection parameter', function () {
         $options = Entry::sortOptions();
-        $typeOption = Arr::first(array_filter($options, fn ($opt) => is_array($opt) && ($opt['attribute'] ?? null) === 'type')) ?? null;
+        $typeOption = Arr::first(array_filter($options, fn ($opt): bool => is_array($opt) && ($opt['attribute'] ?? null) === 'type')) ?? null;
 
         expect($typeOption)->not->toBeNull();
         expect($typeOption['orderBy'])->toBeCallable();
@@ -289,7 +289,7 @@ describe('attributePreviewHtml', function () {
         $attribute = [
             'value' => 'dateCreated',
             'label' => 'Date Created',
-            'placeholder' => fn () => new DateTime,
+            'placeholder' => fn (): DateTime => new DateTime,
         ];
 
         $html = Entry::attributePreviewHtml($attribute);

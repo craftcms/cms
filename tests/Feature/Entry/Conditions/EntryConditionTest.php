@@ -38,7 +38,7 @@ describe('selectableConditionRules', function () {
     it('returns entry-specific condition rule types', function () {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         expect($ruleClasses)
             ->toContain(AuthorConditionRule::class)
@@ -53,7 +53,7 @@ describe('selectableConditionRules', function () {
     it('includes parent ElementCondition rules', function () {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         expect($ruleClasses)
             ->toContain(TitleConditionRule::class)

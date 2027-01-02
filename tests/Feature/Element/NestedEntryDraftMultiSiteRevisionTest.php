@@ -219,7 +219,7 @@ function reorderedBlocks(array $blocks): array
 {
     return [
         'sortOrder' => array_map(fn (EntryElement $block) => $block->id, $blocks),
-        'entries' => collect($blocks)->mapWithKeys(fn (EntryElement $block) => [$block->id => ['type' => 'block']])->all(),
+        'entries' => collect($blocks)->mapWithKeys(fn (EntryElement $block): array => [$block->id => ['type' => 'block']])->all(),
     ];
 }
 

@@ -77,7 +77,7 @@ it('renders the asset edit screen as an Inertia page', function () {
             ->where('folderId', $this->folder->id)
             ->where('title', 'Current Title')
             ->where('readOnly', false)
-            ->where('activityTimelineUrl', fn (?string $url) => is_string($url)
+            ->where('activityTimelineUrl', fn (?string $url): bool => is_string($url)
                 && str_contains($url, 'elements/activity'))
         );
 });
@@ -284,7 +284,7 @@ describe('image analysis', function () {
                         ->and($values[t('Location')]->filter('.cp-photo-location__caption a')->attr('href'))->toBe('https://www.openstreetmap.org/copyright');
 
                     // The link is the item’s value, and the map is below it, in its own <dd>
-                    $location = new Crawler($html)->filter('.cp-metadata-list__item')->reduce(fn (Crawler $item) => $item->filter('dt')->text() === t('Location'));
+                    $location = new Crawler($html)->filter('.cp-metadata-list__item')->reduce(fn (Crawler $item): bool => $item->filter('dt')->text() === t('Location'));
                     $link = $location->filter('dd')->eq(0)->filter('a');
 
                     expect($location->filter('dd')->count())->toBe(2)
@@ -335,7 +335,7 @@ it('names where an image was taken without repeating its city, state, or country
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('metadataHtml', function (string $html) use ($expected): bool {
                 $value = new Crawler($html)->filter('.cp-metadata-list__item')
-                    ->reduce(fn (Crawler $item) => $item->filter('dt')->text() === t('Location'))
+                    ->reduce(fn (Crawler $item): bool => $item->filter('dt')->text() === t('Location'))
                     ->filter('dd')->eq(0);
 
                 expect($value->children()->count())->toBe($expected !== null ? 2 : 1)
@@ -379,7 +379,7 @@ it('shows a prevalidated asset’s errors on its fields', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui.errors', fn (Collection $errors) => $errors->contains(
-                fn (array $error) => $error['path'] === ['fields', 'caption'],
+                fn (array $error): bool => $error['path'] === ['fields', 'caption'],
             ))
         );
 });

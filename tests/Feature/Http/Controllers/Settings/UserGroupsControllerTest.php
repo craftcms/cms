@@ -151,7 +151,7 @@ test('edit renders team page when edition is team', function () {
 test('team page posts stored permissions that aren’t registered', function () {
     Edition::set(Edition::Team);
     $group = UserGroups::getTeamGroup();
-    UserPermissions::registerPermissionGroup('plugin:probe', fn () => new PermissionGroup(
+    UserPermissions::registerPermissionGroup('plugin:probe', fn (): PermissionGroup => new PermissionGroup(
         handle: 'plugin:probe',
         heading: 'Probe',
         permissions: collect([new Permission('probe:view', 'View')]),
@@ -175,9 +175,9 @@ test('team page form saves permissions and returns to the page', function () {
 
     $data = new Crawler(get($url)->assertOk()->inertiaProps('content'))
         ->filter('input[type="hidden"][name]')
-        ->each(fn (Crawler $input) => [$input->attr('name'), $input->attr('value')]);
+        ->each(fn (Crawler $input): array => [$input->attr('name'), $input->attr('value')]);
     $data[] = ['permissions[]', 'accessSiteWhenSystemIsOff'];
-    parse_str(implode('&', array_map(fn (array $field) => urlencode($field[0]).'='.urlencode($field[1]), $data)), $data);
+    parse_str(implode('&', array_map(fn (array $field): string => urlencode($field[0]).'='.urlencode($field[1]), $data)), $data);
 
     post($url, $data)->assertRedirect($url);
 

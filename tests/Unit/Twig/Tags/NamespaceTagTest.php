@@ -96,7 +96,7 @@ it('restores namespace and output buffers when the body throws', function (bool 
     $twig = new Environment(new ArrayLoader, ['use_yield' => $useYield]);
     $twig->addTokenParser(new NamespaceTokenParser);
     $twig->addTokenParser(new ExitTokenParser);
-    $twig->addFunction(new TwigFunction('fail', fn () => throw new $exception));
+    $twig->addFunction(new TwigFunction('fail', fn (): never => throw new $exception));
     InputNamespace::set('original');
     $level = ob_get_level();
 

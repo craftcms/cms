@@ -204,7 +204,7 @@ it('only checks models when a task’s provider or model changes, or when its la
 
 it('shows errors that can be fixed right away after saving, rather than in the settings', function (): void {
     app(AiTasks::class)->register(AltTextTask::class);
-    AttachmentProbe::fake([fn () => throw ProviderConnectionException::forProvider('anthropic')]);
+    AttachmentProbe::fake([fn (): never => throw ProviderConnectionException::forProvider('anthropic')]);
 
     post(route('craft.cp.settings.ai.store'), [
         'tasks' => ['test:altText' => ['enabled' => '1', 'provider' => 'anthropic', 'model' => 'claude-vision']],

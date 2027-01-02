@@ -16,6 +16,6 @@ it('guards convert-charset for non-mysql installs', function () {
 
     expect($exitCode)->toBe(1);
 })->skip(
-    fn () => in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true),
+    fn (): bool => in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true),
     'This assertion only applies to non-MySQL drivers.',
 );

@@ -68,7 +68,7 @@ beforeEach(function () {
     // out again once Mockery has defined the class for it.
     $this->totalEditableSections = 0;
     Sections::shouldReceive('hasEditableSections')
-        ->andReturnUsing(fn () => $this->totalEditableSections > 0);
+        ->andReturnUsing(fn (): bool => $this->totalEditableSections > 0);
     Volumes::shouldReceive('getTotalViewableVolumes')->andReturn(0);
 
     $user = Mockery::mock(CraftUser::class);
@@ -271,10 +271,10 @@ it('hands a group\'s children up for the legacy sidebar, which has no groups', f
 
     // Flat, and every one of them somewhere to go — a heading with no URL
     // would render as an unclickable nav item in the Twig sidebar.
-    expect($items->every(fn ($item) => ! $item->group))->toBeTrue()
+    expect($items->every(fn ($item): bool => ! $item->group))->toBeTrue()
         ->and($children->pluck('label'))->toContain('General')
-        ->and($children->every(fn ($item) => ! $item->group))->toBeTrue()
-        ->and($children->every(fn ($item) => $item->href !== null))->toBeTrue();
+        ->and($children->every(fn ($item): bool => ! $item->group))->toBeTrue()
+        ->and($children->every(fn ($item): bool => $item->href !== null))->toBeTrue();
 });
 
 it('lists the administrative nav items under an Administration group', function () {

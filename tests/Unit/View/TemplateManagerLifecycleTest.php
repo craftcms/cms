@@ -94,10 +94,10 @@ it('tracks render state and dispatches template events', function () {
         ->and($wasRendering)->toBeTrue()
         ->and($this->manager->isRenderingTemplate())->toBeFalse();
 
-    Event::assertDispatched(fn (TemplateRendering $event) => $event->template === 'example'
+    Event::assertDispatched(fn (TemplateRendering $event): bool => $event->template === 'example'
         && $event->variables === ['value' => 'test']
         && $event->templateMode === TemplateMode::Cp);
-    Event::assertDispatched(fn (TemplateRendered $event) => $event->rendererName === 'test'
+    Event::assertDispatched(fn (TemplateRendered $event): bool => $event->rendererName === 'test'
         && $event->template === 'example'
         && $event->output === 'example:test');
 });

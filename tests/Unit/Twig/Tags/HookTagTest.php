@@ -26,8 +26,8 @@ it('renders empty string when no handlers are registered', function () {
 
 it('concatenates output from multiple handlers', function () {
     $hooks = app(TemplateHooks::class);
-    $hooks->register('multi', fn (array &$context, bool &$handled) => 'A');
-    $hooks->register('multi', fn (array &$context, bool &$handled) => 'B');
+    $hooks->register('multi', fn (array &$context, bool &$handled): string => 'A');
+    $hooks->register('multi', fn (array &$context, bool &$handled): string => 'B');
 
     $result = $this->manager->renderString('{% hook "multi" %}');
 
@@ -52,7 +52,7 @@ it('stops invoking handlers when handled flag is set', function () {
 
         return 'First';
     });
-    $hooks->register('handled', fn (array &$context, bool &$handled) => 'Second');
+    $hooks->register('handled', fn (array &$context, bool &$handled): string => 'Second');
 
     $result = $this->manager->renderString('{% hook "handled" %}');
 

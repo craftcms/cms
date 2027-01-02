@@ -63,7 +63,7 @@ test('nested element manager view modes use entry types defined by listeners', f
             ->and($event->value)->toBe([$existingEntry]);
         $event->entryTypes = array_values(array_filter(
             $event->entryTypes,
-            fn (EntryType $entryType) => $entryType->id === $allowedEntryType->id,
+            fn (EntryType $entryType): bool => $entryType->id === $allowedEntryType->id,
         ));
     });
 

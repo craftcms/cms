@@ -417,7 +417,7 @@ it('renders sortable choices selected-first in a checkbox select', function () {
 it('uses scalar and choice Controls in built-in field settings', function () {
     $payload = app(UiResolver::class)->resolve(new PlainText()->settingsUi(), new UiContext(namespace: 'settings'));
     $components = collect($payload->nodes)
-        ->flatMap(fn ($node) => $node->children === null ? [$node] : [$node, ...$node->children])
+        ->flatMap(fn ($node): array => $node->children === null ? [$node] : [$node, ...$node->children])
         ->map(fn ($node) => $node->control?->component)
         ->filter();
 

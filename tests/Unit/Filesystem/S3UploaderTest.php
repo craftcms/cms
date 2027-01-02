@@ -42,7 +42,7 @@ beforeEach(function () {
     $this->disk = Mockery::mock(AwsS3V3Adapter::class);
     $this->disk->shouldReceive('getClient')->andReturn($this->client);
     $this->disk->shouldReceive('getConfig')->andReturn(['bucket' => 'upload-bucket', 'region' => 'us-east-1']);
-    $this->disk->shouldReceive('path')->andReturnUsing(fn (string $path) => 'prefix/'.$path);
+    $this->disk->shouldReceive('path')->andReturnUsing(fn (string $path): string => 'prefix/'.$path);
     Storage::shouldReceive('disk')->with('uploads')->andReturn($this->disk);
 });
 
@@ -103,7 +103,7 @@ it('uses multipart storage copies for objects larger than five gib', function ()
     $names = array_map(fn ($command) => $command->getName(), $this->commands);
     expect($names)->toContain('CreateMultipartUpload', 'UploadPartCopy', 'CompleteMultipartUpload')
         ->not->toContain('GetObject', 'PutObject');
-    expect(count(array_filter($names, fn ($name) => $name === 'UploadPartCopy')))->toBeGreaterThan(1);
+    expect(count(array_filter($names, fn ($name): bool => $name === 'UploadPartCopy')))->toBeGreaterThan(1);
 });
 
 it('copies between S3 disks that share credentials without downloading the file', function () {
@@ -112,7 +112,7 @@ it('copies between S3 disks that share credentials without downloading the file'
     $assets->shouldReceive('getConfig')->andReturn([
         'bucket' => 'asset-bucket', 'region' => 'us-east-1', 'visibility' => 'public', 'options' => ['CacheControl' => 'max-age=60'],
     ]);
-    $assets->shouldReceive('path')->andReturnUsing(fn (string $path) => 'assets/'.$path);
+    $assets->shouldReceive('path')->andReturnUsing(fn (string $path): string => 'assets/'.$path);
     $this->client->getHandlerList()->setHandler(function (CommandInterface $command) {
         $this->commands[] = $command;
 
@@ -121,7 +121,7 @@ it('copies between S3 disks that share credentials without downloading the file'
 
     new UploadedFile($this->disk, 'staged/photo.jpg', 'photo.jpg')->storeAs($assets, 'photos/photo.jpg', 'image/jpeg');
 
-    $copy = array_find($this->commands, fn ($command) => $command->getName() === 'CopyObject');
+    $copy = array_find($this->commands, fn ($command): bool => $command->getName() === 'CopyObject');
     expect(array_map(fn ($command) => $command->getName(), $this->commands))->not->toContain('GetObject', 'PutObject')
         ->and(urldecode($copy['CopySource']))->toBe('/upload-bucket/prefix/staged/photo.jpg')
         ->and($copy['Bucket'])->toBe('asset-bucket')
@@ -143,7 +143,7 @@ it('stores processed bytes when sanitization changed the local file', function (
     try {
         $path = $file->localPath();
         file_put_contents($path, 'sanitized');
-        $this->disk->shouldReceive('writeStream')->once()->withArgs(fn ($destination, $bytes, $options) => $destination === 'assets/image.svg'
+        $this->disk->shouldReceive('writeStream')->once()->withArgs(fn ($destination, $bytes, $options): bool => $destination === 'assets/image.svg'
             && stream_get_contents($bytes) === 'sanitized'
             && $options['mimetype'] === 'image/svg+xml')->andReturnUsing(fn ($destination, $bytes) => fclose($bytes));
 

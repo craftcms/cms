@@ -91,7 +91,7 @@ test('disables clone and revalidates when uri is invalid', function () {
     expect($clone->enabled)->toBeFalse()
         ->and($clone->validateCallCount)->toBe(2);
 
-    Event::assertDispatched(fn (ElementLifecyclePropagated $event) => $event->element === $clone && $event->isNew);
+    Event::assertDispatched(fn (ElementLifecyclePropagated $event): bool => $event->element === $clone && $event->isNew);
 });
 
 test('throws when validation still fails', function () {
@@ -636,7 +636,7 @@ test('only copies nested entries to sites the owner copy is in', function () {
         ->distinct()
         ->orderBy('siteId')
         ->pluck('siteId')
-        ->map(fn ($siteId) => (int) $siteId)
+        ->map(fn ($siteId): int => (int) $siteId)
         ->all();
     $nestedIds = DB::table(Table::ELEMENTS_OWNERS)->where('ownerId', $copy->id)->pluck('elementId')->all();
 

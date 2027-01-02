@@ -126,7 +126,7 @@ test('sends the invalidation form back where it came from', function () {
     ])
         ->assertRedirectBack();
 
-    Event::assertDispatched(fn (CacheTagsInvalidated $event) => $event->tags === ['test-tag-1', 'test-tag-2']);
+    Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === ['test-tag-1', 'test-tag-2']);
 });
 
 test('reports a failure when the cache store fails to invalidate tags', function () {

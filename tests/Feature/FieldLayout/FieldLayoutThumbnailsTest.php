@@ -78,7 +78,7 @@ it('uses the first thumb source with a thumbnail for the element', function () {
         ->withField('otherThumbnail', ThumbnailField::class, value: '<b>Third thumbnail</b>')
         ->createElementWithFields(save: false)->element;
     $layout = $entry->getFieldLayout();
-    $layout->thumbSources = array_map(fn (CustomField $field) => "layoutElement:{$field->uid}", $layout->getCustomFieldElements());
+    $layout->thumbSources = array_map(fn (CustomField $field): string => "layoutElement:{$field->uid}", $layout->getCustomFieldElements());
 
     expect($entry->getThumbHtml(120))->toBe('<b>Second thumbnail</b>');
 });

@@ -249,7 +249,7 @@ it('warns about changing a saved channel or structure’s type, whatever type is
     $warning = fn (?int $sectionId, SectionType $type) => collect(flattenUiNodes(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(['sectionId' => $sectionId, 'type' => $type->value]),
         'scope' => [],
-    ])->assertOk()->json('ui.nodes')))->first(fn (array $node) => ($node['control']['path'] ?? null) === ['type'])['props']['warning'] ?? null;
+    ])->assertOk()->json('ui.nodes')))->first(fn (array $node): bool => ($node['control']['path'] ?? null) === ['type'])['props']['warning'] ?? null;
 
     $channel = Section::factory()->create(['type' => SectionType::Channel]);
     $single = Section::factory()->create(['type' => SectionType::Single]);
@@ -262,7 +262,7 @@ it('warns about changing a saved channel or structure’s type, whatever type is
 
 function sectionUiControl(array $nodes, string $path): array
 {
-    return collect(flattenUiNodes($nodes))->first(fn (array $node) => ($node['control']['path'] ?? null) === [$path])['control'];
+    return collect(flattenUiNodes($nodes))->first(fn (array $node): bool => ($node['control']['path'] ?? null) === [$path])['control'];
 }
 
 it('shows the site settings columns for the section type', function () {
@@ -290,8 +290,8 @@ it('shows the site settings columns for the section type', function () {
 });
 
 it('suggests named routes alongside templates for site settings destinations', function () {
-    Route::name('pages.show')->get('pages/{slug}', fn () => null);
-    Route::name('pages.store')->post('pages', fn () => null);
+    Route::name('pages.show')->get('pages/{slug}', fn (): null => null);
+    Route::name('pages.store')->post('pages', fn (): null => null);
 
     $options = sectionUiControl(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(),
@@ -306,9 +306,9 @@ it('suggests named routes alongside templates for site settings destinations', f
 });
 
 it('only suggests routes that can accept entries for section destinations', function () {
-    Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] EntryElement $entry) => null);
-    Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user) => null);
-    Route::name('elements.page')->get('element-page/{slug}', fn (ElementInterface $element) => null);
+    Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] EntryElement $entry): null => null);
+    Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user): null => null);
+    Route::name('elements.page')->get('element-page/{slug}', fn (ElementInterface $element): null => null);
 
     $options = sectionUiControl(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(),
@@ -415,7 +415,7 @@ function validSectionData(array $overrides = []): array
 }
 
 it('saves and reloads normalized route destinations without requiring application code to exist', function (string $input, string $expected) {
-    Route::name('services.show')->get('services/{slug}', fn () => null);
+    Route::name('services.show')->get('services/{slug}', fn (): null => null);
 
     $site = Site::first();
     $data = validSectionData();
@@ -442,7 +442,7 @@ it('saves and reloads normalized route destinations without requiring applicatio
 ]);
 
 it('clears a section route when switching its destination to a template', function () {
-    Route::name('entries.show')->get('entries/{slug}', fn () => null);
+    Route::name('entries.show')->get('entries/{slug}', fn (): null => null);
 
     $site = Site::firstOrFail();
     $data = validSectionData();

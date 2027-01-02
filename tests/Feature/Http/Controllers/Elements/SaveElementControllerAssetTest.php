@@ -95,9 +95,9 @@ it('does not move an asset into a volume the user can’t save to', function (ar
     Storage::disk('save-asset-a')->assertExists('document.txt');
     Storage::disk('save-asset-b')->assertMissing('document.txt');
 })->with([
-    'newLocation' => fn () => ['newLocation' => "{folder:{$this->rootB->id}}document.txt"],
-    'newFolderId' => fn () => ['newFolderId' => $this->rootB->id],
-    'permitted newLocation, unpermitted newFolderId' => fn () => [
+    'newLocation' => fn (): array => ['newLocation' => "{folder:{$this->rootB->id}}document.txt"],
+    'newFolderId' => fn (): array => ['newFolderId' => $this->rootB->id],
+    'permitted newLocation, unpermitted newFolderId' => fn (): array => [
         'newLocation' => "{folder:{$this->subA->id}}document.txt",
         'newFolderId' => $this->rootB->id,
     ],
@@ -137,8 +137,8 @@ it('ignores a posted folderId and volumeId', function (array $params) {
         ->and($saved->title)->toBe('Renamed title');
     Storage::disk('save-asset-a')->assertExists('document.txt');
 })->with([
-    'folderId' => fn () => ['folderId' => $this->rootB->id, 'title' => 'Renamed title'],
-    'volumeId' => fn () => ['volumeId' => $this->volumeB->id, 'title' => 'Renamed title'],
+    'folderId' => fn (): array => ['folderId' => $this->rootB->id, 'title' => 'Renamed title'],
+    'volumeId' => fn (): array => ['volumeId' => $this->volumeB->id, 'title' => 'Renamed title'],
 ]);
 
 it('does not move a temporary upload into a volume the user can’t save to', function () {

@@ -19,7 +19,7 @@ function renderBladeAndApplyHeaders(string $template): Response
 {
     app(BladeRenderer::class)->renderString($template);
 
-    return app(SetHeaders::class)->handle(Request::create('foo'), fn () => new Response);
+    return app(SetHeaders::class)->handle(Request::create('foo'), fn (): Response => new Response);
 }
 
 it('sets a response header', function () {
@@ -33,7 +33,7 @@ it('isolates response headers to the request scope', function () {
 
     app()->forgetScopedInstances();
 
-    $response = app(SetHeaders::class)->handle(Request::create('foo'), fn () => new Response);
+    $response = app(SetHeaders::class)->handle(Request::create('foo'), fn (): Response => new Response);
 
     expect($response->headers->has('X-Custom'))->toBeFalse();
 });

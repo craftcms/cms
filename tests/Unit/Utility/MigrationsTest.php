@@ -34,7 +34,7 @@ it('lists new migrations before applied ones, with a button to apply them', func
 
     [$table] = migrationsPayload()['nodes'];
 
-    expect(array_map(fn (array $row) => [$row['name'], $row['status'], $row['batch']], $table['props']['rows']))
+    expect(array_map(fn (array $row): array => [$row['name'], $row['status'], $row['batch']], $table['props']['rows']))
         ->toBe([['m2_new', 'New', null], ['m1_old', 'Applied', 3]])
         ->and(Migrations::form()?->submitButtonLabel)->toBe('Apply new migrations');
 });

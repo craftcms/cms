@@ -41,7 +41,7 @@ it('lists the entry types available in each site, as new entries would get them'
     Event::listen(function (EntryTypesResolving $event) use ($reviewsOnlySite, $closedSite, &$authorIds): void {
         $authorIds[] = $event->entry->getAuthorIds();
         $event->entryTypes = match ($event->entry->siteId) {
-            $reviewsOnlySite->id => array_values(array_filter($event->entryTypes, fn (EntryTypeData $type) => $type->handle === 'review')),
+            $reviewsOnlySite->id => array_values(array_filter($event->entryTypes, fn (EntryTypeData $type): bool => $type->handle === 'review')),
             $closedSite->id => [],
             default => $event->entryTypes,
         };

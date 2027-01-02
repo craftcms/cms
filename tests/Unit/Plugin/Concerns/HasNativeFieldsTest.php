@@ -13,7 +13,7 @@ it('registers a native field provider under the plugin handle', function () {
         'name' => 'Test Plugin',
     ]);
 
-    $plugin->setNativeFields(fn (FieldLayout $layout, array $fields) => [...$fields, EntryTitleField::class]);
+    $plugin->setNativeFields(fn (FieldLayout $layout, array $fields): array => [...$fields, EntryTitleField::class]);
     $plugin->bootHasNativeFields();
 
     expect(app(NativeFields::class)->apply(new FieldLayout))->toContain(EntryTitleField::class);

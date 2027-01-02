@@ -158,7 +158,7 @@ class TestLocalizedSaveElementActionElement extends TestSaveElementActionElement
     public function getSupportedSites(): array
     {
         return collect(Sites::getAllSites(true))
-            ->map(fn ($site) => [
+            ->map(fn ($site): array => [
                 'siteId' => $site->id,
                 'propagate' => true,
                 'enabledByDefault' => true,
@@ -492,7 +492,7 @@ it('stores generated field values after save', function () {
         ->toMatchArray(['generated-field-uid' => 'Generated element']);
 
     $element->title = 'Rolled back';
-    $element->beforePropagation = fn () => throw new RuntimeException('Propagation failed');
+    $element->beforePropagation = fn (): never => throw new RuntimeException('Propagation failed');
     expect(fn () => $this->writes->saveElement($element, updateSearchIndex: false))
         ->toThrow(RuntimeException::class, 'Propagation failed');
     expect(DB::table(Table::ELEMENTS_SITES)->where('id', $element->siteSettingsId)->value('content'))

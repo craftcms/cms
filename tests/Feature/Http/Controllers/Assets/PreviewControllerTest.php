@@ -123,7 +123,7 @@ describe('image previews', function () {
         $uid = $this->volume->uid;
         actingAs(UserModel::factory()->withPermissions([
             'accessCp', "viewAssets:$uid", "viewPeerAssets:$uid",
-            ...array_map(fn (string $permission) => "$permission:$uid", $permissions),
+            ...array_map(fn (string $permission): string => "$permission:$uid", $permissions),
         ])->createElement());
 
         $html = postJson(action([PreviewController::class, 'previewFile']), [

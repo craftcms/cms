@@ -377,7 +377,7 @@ it('keeps what keyboard focus moves to clear of the version menus in the stacked
     // Narrow enough to stack the sides, and short enough that the page scrolls.
     $page = visitCompare($draft)->resize(600, 420);
     $summary = 'document.querySelector("[data-compare-side=to] input[name=\"fields[summary]\"]")';
-    $shiftTab = fn () => $page->withKeyDown('Shift', fn ($page) => $page->withKeyDown('Tab', fn () => null));
+    $shiftTab = fn () => $page->withKeyDown('Shift', fn ($page) => $page->withKeyDown('Tab', fn (): null => null));
 
     // Shift+Tab from B's summary moves focus to the field's actions. With them scrolled just under the stuck version
     // menus, still within the panel, the browser only scrolls them clear if it knows the menus are there.

@@ -58,7 +58,7 @@ describe('prepareAssetName', function () {
 
         AssetsHelper::prepareAssetName('test.jpg');
 
-        Event::assertDispatched(fn (SetAssetFilename $event) => $event->extension === '.jpg');
+        Event::assertDispatched(fn (SetAssetFilename $event): bool => $event->extension === '.jpg');
     });
 
     test('does not fire SetAssetFilename event when isFilename is false', function () {

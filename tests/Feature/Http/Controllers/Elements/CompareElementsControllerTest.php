@@ -143,7 +143,7 @@ function changedFields(AssertableInertia $page, string $side): array
     $changed = collect($page->toArray()['props']['rows'])->pluck('changed', "{$side}Uid");
 
     return collect(paneFields($page, $side))
-        ->mapWithKeys(fn (array $node) => [$node['props']['label'] => $changed[$node['props']['layoutUid'] ?? $node['uid']] ?? null])
+        ->mapWithKeys(fn (array $node): array => [$node['props']['label'] => $changed[$node['props']['layoutUid'] ?? $node['uid']] ?? null])
         ->all();
 }
 
@@ -175,7 +175,7 @@ it('compares a draft with the current entry by default', function () {
             ->where('to.ui.values', fn ($values) => collect($values)->flatten()->contains('Shown in the North Wing'))
             ->where('rows', fn ($rows) => collect($rows)->pluck('changed')->contains(true))
             ->where('to.editor.draftId', $draft->draftId)
-            ->where('redirectUrl', fn (string $url) => str_contains(Crypt::decrypt($url), "/compare/$entry->id?draftId=$draft->draftId")))
+            ->where('redirectUrl', fn (string $url): bool => str_contains(Crypt::decrypt($url), "/compare/$entry->id?draftId=$draft->draftId")))
         ->assertInertia(function (AssertableInertia $page) {
             foreach (['from', 'to'] as $side) {
                 expect(changedFields($page, $side))->toMatchArray([
@@ -211,8 +211,8 @@ it('links each version in the editor’s Versions panel to its default compariso
         ->assertInertia(function (AssertableInertia $page) use (&$links) {
             $links = collect($page->toArray()['props']['contextMenu']['items'])
                 ->where('type', 'link')
-                ->filter(fn (array $item) => $item['label'] !== 'View all revisions')
-                ->mapWithKeys(fn (array $item) => [$item['label'] => $item['compareHref'] ?? null])
+                ->filter(fn (array $item): bool => $item['label'] !== 'View all revisions')
+                ->mapWithKeys(fn (array $item): array => [$item['label'] => $item['compareHref'] ?? null])
                 ->all();
         });
 
@@ -331,7 +331,7 @@ it('lists only the current entry when the user has no unsaved edits to it', func
     get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('from.versionMenu.0.items', fn ($items) => collect($items)->pluck('label')->all() === ['Current'])
+            ->where('from.versionMenu.0.items', fn ($items): bool => collect($items)->pluck('label')->all() === ['Current'])
             ->where('from.edited', false));
 });
 
@@ -423,9 +423,9 @@ it('keeps a field only the older version shows in its place among the rows', fun
         ->assertOk()
         ->assertInertia(function (AssertableInertia $page) {
             $labels = collect([...paneFields($page, 'from'), ...paneFields($page, 'to')])
-                ->mapWithKeys(fn (array $node) => [$node['props']['layoutUid'] ?? $node['uid'] => $node['props']['label']]);
+                ->mapWithKeys(fn (array $node): array => [$node['props']['layoutUid'] ?? $node['uid'] => $node['props']['label']]);
             $rows = collect($page->toArray()['props']['rows'])
-                ->map(fn (array $row) => [$labels[$row['fromUid'] ?? $row['toUid']], $row['toUid'] !== null]);
+                ->map(fn (array $row): array => [$labels[$row['fromUid'] ?? $row['toUid']], $row['toUid'] !== null]);
 
             expect($rows->all())->toBe([
                 ['Summary', true],
@@ -444,7 +444,7 @@ it('keeps each field in its tab, along with sidebar tabs, which have no sidebar 
         ->assertOk()
         ->assertInertia(function (AssertableInertia $page) {
             foreach (['from', 'to'] as $side) {
-                $tabs = collect($page->toArray()['props'][$side]['ui']['nodes'])->map(fn (array $node) => [
+                $tabs = collect($page->toArray()['props'][$side]['ui']['nodes'])->map(fn (array $node): array => [
                     $node['props']['label'],
                     $node['props']['sidebar'] ?? false,
                     collect($node['children'])->pluck('props.label')->all(),
@@ -465,7 +465,7 @@ it('names the element in its heading with its chip, without a status', function 
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('title', 'Compare “Light and Line”')
-            ->where('elementChip', fn (string $html) => str_contains($html, '<craft-chip')
+            ->where('elementChip', fn (string $html): bool => str_contains($html, '<craft-chip')
                 && str_contains($html, 'Light and Line')
                 && str_contains($html, 'inline-chips')
                 && ! str_contains($html, 'show-status')));
@@ -589,7 +589,7 @@ it('disables the choices that would show the same site and version on both sides
     $disabled = fn (array $menu): array => collect($menu)
         ->flatMap(fn (array $item) => $item['items'] ?? [$item])
         ->filter(fn (array $item) => $item['disabled'] ?? false)
-        ->map(fn (array $item) => [$item['type'], $item['label'], isset($item['href'])])
+        ->map(fn (array $item): array => [$item['type'], $item['label'], isset($item['href'])])
         ->values()
         ->all();
 
@@ -688,7 +688,7 @@ function comparedAsset(): Asset
 
 it('compares two image assets as images, with their files’ details, but not other files', function () {
     // The images have no files to make thumbnails from.
-    Event::listen(fn (ThumbUrlResolving $event) => $event->url = "/thumbs/{$event->asset->filename}");
+    Event::listen(fn (ThumbUrlResolving $event): string => $event->url = "/thumbs/{$event->asset->filename}");
     config()->set('filesystems.disks.compare-test', ['driver' => 'local', 'root' => storage_path('framework/testing/compare')]);
     $volume = Volume::factory()->create(['disk' => 'compare-test']);
     $folderId = VolumeFolderModel::factory()->create(['volumeId' => $volume->id])->id;
@@ -709,7 +709,7 @@ it('compares two image assets as images, with their files’ details, but not ot
     get(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('images.details', fn (Collection $details) => $details->pluck('key')->all() === ['filename', 'dimensions', 'size', 'type', 'location'])
+            ->where('images.details', fn (Collection $details): bool => $details->pluck('key')->all() === ['filename', 'dimensions', 'size', 'type', 'location'])
             ->where('images.from.alt', 'Boats moored at dawn')
             ->where('images.to.alt', null)
             ->where('images.from.details.filename', 'harbor.jpg')
@@ -738,7 +738,7 @@ it('links an asset’s other sites to a comparison from its edit screen', functi
     get(Url::urlWithParams($asset->getCpEditUrl(), ['siteId' => $asset->siteId]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('sidebarUi.nodes', function (Collection $nodes) use ($asset) {
-            $sites = collect($nodes->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'])
+            $sites = collect($nodes->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'])
                 ->pluck('compareUrl', 'id');
 
             return $sites[$asset->siteId] === null &&
@@ -761,7 +761,7 @@ it('compares an asset in two sites, with site menus but no version menus, as ass
             ->where('from.versionMenu', [])
             ->where('to.versionMenu', [])
             // Sites are listed by their groups’ names, which the factory makes up.
-            ->where('to.siteMenu', fn (Collection $menu) => $menu->pluck('label')->sort()->values()->all() === collect([$primary->getName(), 'Secondary'])->sort()->values()->all())
+            ->where('to.siteMenu', fn (Collection $menu): bool => $menu->pluck('label')->sort()->values()->all() === collect([$primary->getName(), 'Secondary'])->sort()->values()->all())
             ->where('to.editor.siteId', $asset->siteId));
 });
 
@@ -778,7 +778,7 @@ it('shows a non-localized element without drafts or revisions with no menus, by 
             ->where('to.siteMenu', [])
             ->where('to.versionMenu', [])
             // Users have no field layout saved by default, which pairs the fields all the same.
-            ->where('rows', fn (Collection $rows) => $rows->isNotEmpty() && $rows->every(fn (array $row) => $row['fromUid'] === $row['toUid'] && $row['changed'] === false)));
+            ->where('rows', fn (Collection $rows): bool => $rows->isNotEmpty() && $rows->every(fn (array $row): bool => $row['fromUid'] === $row['toUid'] && $row['changed'] === false)));
 });
 
 it('lists only the versions and sites the user can view in each side’s menus', function () {
@@ -802,7 +802,7 @@ it('lists only the versions and sites the user can view in each side’s menus',
         ->assertInertia(fn (AssertableInertia $page) => $page
             // Not the current entry, its revisions, or someone else’s draft. Drafts are listed newest first, which
             // depends on whether they were saved in the same second.
-            ->where('to.versionMenu', fn (Collection $menu) => $menu->flatMap(fn (array $group) => $group['items'])->pluck('label')->sort()->values()->all() === ['First', 'Second'])
+            ->where('to.versionMenu', fn (Collection $menu): bool => $menu->flatMap(fn (array $group) => $group['items'])->pluck('label')->sort()->values()->all() === ['First', 'Second'])
             // Nor the site the user can’t edit.
             ->where('to.siteName', null)
             ->where('to.siteMenu', []));
@@ -862,13 +862,13 @@ it('links each editor’s versions and sites as its edit page does, without the 
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
     $revision = Entry::find()->revisionOf($entry)->status(null)->one();
     $hrefs = fn (array $items): array => collect($items)
-        ->flatMap(fn (array $item) => [$item['href'] ?? null, ...array_column($item['items'] ?? [], 'href')])
+        ->flatMap(fn (array $item): array => [$item['href'] ?? null, ...array_column($item['items'] ?? [], 'href')])
         ->filter()
         ->values()
         ->all();
     $links = fn (array $editor): array => [
         'versions' => $hrefs($editor['contextMenu']['items']),
-        'crumbs' => collect($editor['crumbs'])->flatMap(fn (array $crumb) => $hrefs($crumb['items'] ?? []))->all(),
+        'crumbs' => collect($editor['crumbs'])->flatMap(fn (array $crumb): array => $hrefs($crumb['items'] ?? []))->all(),
     ];
 
     $expected = [];
@@ -935,8 +935,8 @@ it('compares two separate entries, each by its own versions', function () {
             $page
                 ->component('elements/Compare')
                 ->where('title', 'Compare “Light and Line” with “Shadow and Form”')
-                ->where('fromElementChip', fn (string $html) => str_contains($html, 'Light and Line'))
-                ->where('elementChip', fn (string $html) => str_contains($html, 'Shadow and Form'))
+                ->where('fromElementChip', fn (string $html): bool => str_contains($html, 'Light and Line'))
+                ->where('elementChip', fn (string $html): bool => str_contains($html, 'Shadow and Form'))
                 ->where('from.label', 'Light and Line')
                 ->where('to.label', 'Shadow and Form')
                 ->where('from.ui.values', fn ($values) => collect($values)->flatten()->contains('Opens in March'))
@@ -945,7 +945,7 @@ it('compares two separate entries, each by its own versions', function () {
                 ->where('from.editor.canonicalId', $a->id)
                 ->where('to.editor.canonicalId', $b->id)
                 ->where('closeUrl', $returnUrl)
-                ->where('reverseUrl', fn (string $url) => str_contains($url, "/compare/$b->id/$a->id"));
+                ->where('reverseUrl', fn (string $url): bool => str_contains($url, "/compare/$b->id/$a->id"));
 
             $props = $page->toArray()['props'];
 
@@ -992,7 +992,7 @@ it('pairs the fields two entry types share, by their own layouts’ UIDs, for a 
     $section = Section::factory()->withEntryTypes($otherType)->create(['handle' => 'talks']);
     $b = EntryModel::factory()->forSection($section)->forEntryType($otherType)->createElement(['title' => 'Shadow and Form']);
     $summaryUid = fn (Entry $entry): string => collect($entry->getFieldLayout()->getElementsByType(CustomField::class))
-        ->first(fn (CustomField $element) => $element->getField()->handle === 'summary')->uid;
+        ->first(fn (CustomField $element): bool => $element->getField()->handle === 'summary')->uid;
 
     expect($summaryUid($a))->not->toBe($summaryUid($b));
 

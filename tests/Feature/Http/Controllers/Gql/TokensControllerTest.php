@@ -149,7 +149,7 @@ it('renders the token create and edit screens', function () {
             ->component('graphql/tokens/Edit')
             ->where('token.id', null)
             ->where('title', 'Create a new GraphQL token')
-            ->where('accessToken', fn ($accessToken) => is_string($accessToken) && $accessToken !== '')
+            ->where('accessToken', fn ($accessToken): bool => is_string($accessToken) && $accessToken !== '')
             ->where('schemaOptions', fn ($options) => collect($options)
                 ->pluck('value')
                 ->doesntContain($publicSchema?->id)));

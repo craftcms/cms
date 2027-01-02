@@ -200,7 +200,7 @@ it('toggles maintenance mode when admin changes are disabled', function () {
     ProjectConfig::set('system.retryDuration', 60);
     $systemName = ProjectConfig::get('system.name');
     $timeZone = ProjectConfig::get('system.timeZone');
-    Route::middleware('web')->get('maintenance-toggle-status', fn () => 'Application is live');
+    Route::middleware('web')->get('maintenance-toggle-status', fn (): string => 'Application is live');
 
     post(action([GeneralSettingsController::class, 'store']), [
         'maintenanceMode' => true,
@@ -241,7 +241,7 @@ it('toggles maintenance mode when admin changes are disabled', function () {
 it('updates retry responses without breaking the existing maintenance secret', function () {
     Cms::config()->allowAdminChanges = false;
     ProjectConfig::set('system.retryDuration', 60);
-    Route::middleware('web')->get('maintenance-retry-status', fn () => 'Application is live');
+    Route::middleware('web')->get('maintenance-retry-status', fn (): string => 'Application is live');
     app()->maintenanceMode()->activate([
         'retry' => 30,
         'secret' => 'maintenance-secret',
@@ -281,7 +281,7 @@ it('removes the retry header when retry duration is cleared', function () {
 });
 
 it('restricts maintenance mode changes to administrators', function (bool $initiallyActive) {
-    Route::middleware('web')->get('maintenance-authorization-status', fn () => 'Application is live');
+    Route::middleware('web')->get('maintenance-authorization-status', fn (): string => 'Application is live');
     actingAs(UserModel::factory()
         ->withPermissions(['accessCp', 'accessCpWhenSystemIsOff'])
         ->createElement(['admin' => false]));

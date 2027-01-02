@@ -630,7 +630,7 @@ it('returns the correct entry when duplication or saving fails', function (bool 
 
 it('only duplicates entries for users who can create and save entries in the section', function (array $permissions, bool $canDuplicate, bool $json, mixed $duplicate) {
     $author = User::factory()->withPermissions(array_map(
-        fn (string $permission) => "$permission:{$this->section->uid}",
+        fn (string $permission): string => "$permission:{$this->section->uid}",
         ['viewEntries', ...$permissions],
     ))->createElement();
     actingAs($author);
@@ -676,7 +676,7 @@ it('does not duplicate entries the user cannot view', function () {
     expect(Elements::saveElement($source))->toBeTrue();
 
     $user = User::factory()->withPermissions(array_map(
-        fn (string $permission) => "$permission:{$this->section->uid}",
+        fn (string $permission): string => "$permission:{$this->section->uid}",
         ['viewEntries', 'createEntries', 'saveEntries'],
     ))->createElement();
     actingAs($user);

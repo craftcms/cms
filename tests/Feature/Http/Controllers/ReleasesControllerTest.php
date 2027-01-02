@@ -159,7 +159,7 @@ it('schedules a release at the submitted time in the user’s time zone and requ
             ->where('readOnly', false)
             ->where('actionMenu', [])
             ->where('formActions.0.label', 'Save and continue editing')
-            ->where('editUi', fn ($editUi) => ! str_contains(Json::encode($editUi), 'targetDate'))
+            ->where('editUi', fn ($editUi): bool => ! str_contains(Json::encode($editUi), 'targetDate'))
             ->where('release.canUnschedule', true));
 
     getJson(route('craft.cp.releases.scheduleModal', $release))->assertForbidden();
@@ -285,7 +285,7 @@ it('sorts releases by their publication or target date with undated releases las
         get(route('craft.cp.releases.index', ['sort' => [['field' => 'date', 'direction' => $direction]]]))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('ui.nodes.0.props.rows', fn ($rows) => collect($rows)->pluck('id')->all() === array_map(fn (Release $release) => $release->id, $expected)));
+                ->where('ui.nodes.0.props.rows', fn ($rows): bool => collect($rows)->pluck('id')->all() === array_map(fn (Release $release) => $release->id, $expected)));
     }
 });
 
@@ -297,12 +297,12 @@ it('shows release dates with the system time zone’s abbreviation', function ()
     get(route('craft.cp.releases.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('ui.nodes.0.props.rows.0.date.html', fn (string $html) => str_contains($html, ' EST</time>')));
+            ->where('ui.nodes.0.props.rows.0.date.html', fn (string $html): bool => str_contains($html, ' EST</time>')));
 
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('metadataHtml', fn (string $html) => str_contains($html, '9:00')
+            ->where('metadataHtml', fn (string $html): bool => str_contains($html, '9:00')
                 && str_contains($html, ' EST')));
 });
 
@@ -315,12 +315,12 @@ it('shows release dates in the user’s formatting locale', function () {
         get(route('craft.cp.releases.index'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('ui.nodes.0.props.rows.0.date.html', fn (string $html) => str_contains($html, '15.11.2026')));
+                ->where('ui.nodes.0.props.rows.0.date.html', fn (string $html): bool => str_contains($html, '15.11.2026')));
 
         get(route('craft.cp.releases.show', $release))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('metadataHtml', fn (string $html) => str_contains($html, '15.11.2026')));
+                ->where('metadataHtml', fn (string $html): bool => str_contains($html, '15.11.2026')));
     });
 });
 
@@ -442,8 +442,8 @@ it('shows an entry’s publication warnings in its release row, in an Issues col
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('ui.nodes.0.props.rows.0.status.html', fn (string $html) => str_contains($html, 'Ready with warnings'))
-            ->where('ui.nodes.0.props.rows.0.issues.html', fn (string $html) => str_contains($html, 'Live changes will be merged into this draft before publication.')));
+            ->where('ui.nodes.0.props.rows.0.status.html', fn (string $html): bool => str_contains($html, 'Ready with warnings'))
+            ->where('ui.nodes.0.props.rows.0.issues.html', fn (string $html): bool => str_contains($html, 'Live changes will be merged into this draft before publication.')));
 
     expect($columns())->toBe(['title', 'status', 'issues']);
 });
@@ -490,7 +490,7 @@ it('previews every release draft in Live Preview, opening on the requested one',
             ->component('releases/Show')
             ->where('preview.selectedItemId', $itemIds[2])
             ->where('preview.closeUrl', route('craft.cp.releases.show', $release))
-            ->where('preview.items', fn ($items) => $items->pluck('title')->all() === ['First changed', 'Controller change', 'Second changed'])
+            ->where('preview.items', fn ($items): bool => $items->pluck('title')->all() === ['First changed', 'Controller change', 'Second changed'])
             ->where('preview.items.1.preview', null)
             ->where('preview.items.2.preview.targets.0.url', $second->getCanonical()->getUrl())
             ->where('preview.items.2.preview.tokenParams.draftId', $second->draftId)
@@ -514,7 +514,7 @@ it('previews every release draft in Live Preview, opening on the requested one',
     get(route('craft.cp.releases.preview', $release))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('preview.items.0.blockers', [])
-            ->where('preview.items.2.blockers', fn ($blockers) => count($blockers) === 1)
+            ->where('preview.items.2.blockers', fn ($blockers): bool => count($blockers) === 1)
             ->etc());
 
     $viewer = UserModel::factory()->withPermissions([
@@ -574,7 +574,7 @@ it('loads the release’s other drafts into each draft’s preview', function ()
     $tokenParams = get(route('craft.cp.releases.preview', $release))
         ->inertiaProps('preview.items.0.preview.tokenParams');
     $token = postJson(Url::actionUrl('preview/create-token'), $tokenParams)->assertOk()->json('token');
-    Route::get('/release-preview-titles', fn () => new JsonResponse(
+    Route::get('/release-preview-titles', fn (): JsonResponse => new JsonResponse(
         EntryElement::find()->sectionId($section->id)->orderBy('elements.id')->collect()->pluck('title'),
     ));
 
@@ -602,7 +602,7 @@ it('loads the release’s other drafts into each draft’s preview', function ()
     actingAs($viewer);
     $tokenParams = get(route('craft.cp.releases.preview', $release))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('preview.items', fn ($items) => $items->pluck('title')->all() === ['Previewed changed'])
+            ->where('preview.items', fn ($items): bool => $items->pluck('title')->all() === ['Previewed changed'])
             ->etc())
         ->inertiaProps('preview.items.0.preview.tokenParams');
     $token = postJson(Url::actionUrl('preview/create-token'), $tokenParams)->assertOk()->json('token');
@@ -627,7 +627,7 @@ it('offers adding to a release only while editing a draft', function (Closure $e
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('canAddToRelease', $canAddToRelease)
-            ->where('releaseOptions', fn ($options) => count($options) === ($canAddToRelease ? 1 : 0)));
+            ->where('releaseOptions', fn ($options): bool => count($options) === ($canAddToRelease ? 1 : 0)));
 })->with([
     'live entry' => [fn (EntryElement $draft): EntryElement => $draft->getCanonical(), false],
     'saved draft' => [fn (EntryElement $draft): EntryElement => $draft, true],
@@ -654,7 +654,7 @@ it('attaches a non-entry draft through HTTP and displays its release item', func
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('ui.nodes.0.props.rows.0.title.html', fn (string $html) => str_contains($html, 'appearance="plain"')
+            ->where('ui.nodes.0.props.rows.0.title.html', fn (string $html): bool => str_contains($html, 'appearance="plain"')
                 && str_contains($html, '<span class="context-label">Prepared content</span>')));
 });
 
@@ -674,7 +674,7 @@ it('shows release metadata without content links or removal actions', function (
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('release.canPublish', true)
-            ->where('ui.nodes.0.props.rows.0.title.html', fn (string $html) => str_contains($html, 'Controller change')
+            ->where('ui.nodes.0.props.rows.0.title.html', fn (string $html): bool => str_contains($html, 'Controller change')
                 && str_contains($html, '<span class="context-label">Controller draft</span>')
                 && ! str_contains($html, '<a '))
             ->where('ui.nodes.0.props.rows.0._deleteUrl', null)
@@ -700,7 +700,7 @@ it('lists a draft whose section was deleted and lets release managers remove it'
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui.nodes.0.props.rows.0.title.html', 'Controller change<span class="context-label">Controller draft</span>')
-            ->where('ui.nodes.0.props.rows.0.issues.html', fn (string $html) => str_contains($html, 'The entry has been deleted.'))
+            ->where('ui.nodes.0.props.rows.0.issues.html', fn (string $html): bool => str_contains($html, 'The entry has been deleted.'))
             ->where('ui.nodes.0.props.rows.0._deletable', true));
 
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'manageReleases'])->createElement());
@@ -723,7 +723,7 @@ it('lists a release’s drafts for publishing, holding publication until none ar
         ->assertJsonPath('submitDisabled', true)
         ->assertJsonPath('submitDisabledReason', '1 draft is blocking publication.')
         ->assertJsonCount(2, 'ui.nodes.0.props.rows')
-        ->assertJsonPath('ui.nodes.0.props.rows.1.status.html', fn (string $html) => str_contains($html, 'Blocked'));
+        ->assertJsonPath('ui.nodes.0.props.rows.1.status.html', fn (string $html): bool => str_contains($html, 'Blocked'));
 
     deleteJson($modal->json('ui.nodes.0.props.rows.1._deleteUrl'))->assertOk();
 
@@ -757,7 +757,7 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
     $this->releases->create('Empty release', null, $this->actor);
     $indexStatuses = fn () => collect(get(route('craft.cp.releases.index'), headers: ['X-Inertia' => 'true'])
         ->json('props.ui.nodes.0.props.rows'))
-        ->mapWithKeys(fn (array $row) => [$row['name']['label'] => $row['status']['html']]);
+        ->mapWithKeys(fn (array $row): array => [$row['name']['label'] => $row['status']['html']]);
 
     expect($indexStatuses()['Blocked schedule'])->toContain('Draft')->toContain('Blocked')
         ->and($indexStatuses()['Empty release'])->not->toContain('Blocked');
@@ -771,8 +771,8 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui.nodes.0.props.columns.1.key', 'status')
             ->where('ui.nodes.0.props.columns.2.key', 'issues')
-            ->where('ui.nodes.0.props.rows.0.status.html', fn (string $html) => str_contains($html, 'Blocked'))
-            ->where('ui.nodes.0.props.rows.0.issues.html', fn (string $html) => str_contains($html, 'The entry has been deleted.'))
+            ->where('ui.nodes.0.props.rows.0.status.html', fn (string $html): bool => str_contains($html, 'Blocked'))
+            ->where('ui.nodes.0.props.rows.0.issues.html', fn (string $html): bool => str_contains($html, 'The entry has been deleted.'))
             ->where('release.canPublish', true)
             ->where('release.canSchedule', false)
             ->where('publishDisabledReason', '1 draft is blocking publication.'));

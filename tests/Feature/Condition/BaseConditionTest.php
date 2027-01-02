@@ -333,7 +333,7 @@ describe('getSelectableConditionRules()', function () {
         $condition = new ElementCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
 
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         expect($ruleClasses)->toContain(TitleConditionRule::class);
         expect($ruleClasses)->toContain(SlugConditionRule::class);
@@ -346,7 +346,7 @@ describe('getSelectableConditionRules()', function () {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
 
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         // EntryCondition should include parent rules
         expect($ruleClasses)->toContain(TitleConditionRule::class);
@@ -375,7 +375,7 @@ describe('forProjectConfig filtering', function () {
         $condition->forProjectConfig = true;
 
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         // IdConditionRule returns false from supportsProjectConfig()
         expect($ruleClasses)->not->toContain(IdConditionRule::class);
@@ -386,7 +386,7 @@ describe('forProjectConfig filtering', function () {
         $condition->forProjectConfig = false;
 
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         expect($ruleClasses)->toContain(IdConditionRule::class);
     });
@@ -396,7 +396,7 @@ describe('forProjectConfig filtering', function () {
         $condition->forProjectConfig = true;
 
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         // TitleConditionRule supports project config (default true)
         expect($ruleClasses)->toContain(TitleConditionRule::class);

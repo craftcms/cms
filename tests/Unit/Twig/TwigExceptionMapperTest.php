@@ -39,7 +39,7 @@ it('maps errors thrown in templates to their source template', function () {
         expect($mapped)->toBeInstanceOf(DivisionByZeroError::class)
             ->and(realpath($mapped->getFile()))->toBe(realpath("$tempDir/broken.twig"))
             ->and($mapped->getLine())->toBe(2)
-            ->and(collect($mapped->getTrace())->pluck('file')->filter()->contains(fn (string $file) => str_contains($file, 'compiled_templates')))->toBeFalse();
+            ->and(collect($mapped->getTrace())->pluck('file')->filter()->contains(fn (string $file): bool => str_contains($file, 'compiled_templates')))->toBeFalse();
 
         return;
     } finally {
@@ -153,14 +153,14 @@ it('keeps string template filenames reportable', function () {
         $trace = app(TwigExceptionMapper::class)->map($exception)->getTrace();
 
         $files = collect($trace)
-            ->filter(fn (array $frame) => array_key_exists('file', $frame))
+            ->filter(fn (array $frame): bool => array_key_exists('file', $frame))
             ->pluck('file')
             ->all();
 
         expect($files)
             ->not->toBeEmpty()
             ->each->toBeString()
-            ->and(collect($files)->contains(fn (string $file) => str_contains($file, '(string template ')))->toBeTrue();
+            ->and(collect($files)->contains(fn (string $file): bool => str_contains($file, '(string template ')))->toBeTrue();
 
         return;
     }

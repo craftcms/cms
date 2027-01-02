@@ -424,7 +424,7 @@ test('escapeParam and unescapeParam are inverse operations', function (string $v
 test('normalizeParam resolves values', function () {
     $value = [1, 2, 3];
 
-    $result = Query::normalizeParam($value, fn ($item) => $item * 10);
+    $result = Query::normalizeParam($value, fn ($item): int|float => $item * 10);
 
     expect($result)->toBeTrue();
     expect($value)->toBe([10, 20, 30]);
@@ -433,7 +433,7 @@ test('normalizeParam resolves values', function () {
 test('normalizeParam preserves operator prefix', function () {
     $value = ['and', 1, 2];
 
-    $result = Query::normalizeParam($value, fn ($item) => $item * 10);
+    $result = Query::normalizeParam($value, fn ($item): int|float => $item * 10);
 
     expect($result)->toBeTrue();
     expect($value)->toBe(['and', 10, 20]);
@@ -458,7 +458,7 @@ test('normalizeParam handles null value', function () {
 test('normalizeParam wraps non-array value', function () {
     $value = 5;
 
-    $result = Query::normalizeParam($value, fn ($item) => $item * 10);
+    $result = Query::normalizeParam($value, fn ($item): int|float => $item * 10);
 
     expect($result)->toBeTrue();
     expect($value)->toBe([50]);

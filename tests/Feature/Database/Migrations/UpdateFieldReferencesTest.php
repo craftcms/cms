@@ -23,7 +23,7 @@ function trackedFieldReferenceRows(): array
         ->select(['fieldId', 'fieldInstanceUid', 'sourceId', 'sourceSiteId', 'targetId'])
         ->orderBy('sourceId')
         ->get()
-        ->map(fn (object $row) => (array) $row)
+        ->map(fn (object $row): array => (array) $row)
         ->all();
 }
 

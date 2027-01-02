@@ -37,8 +37,8 @@ test('contains', function () {
 
     expect($collection)->toBeInstanceOf(ElementCollection::class);
     expect($collection->contains('title', 'Theories of life'))->toBeTrue();
-    expect($collection->contains(fn (Entry $entry) => $entry->title === 'Theories of life'))->toBeTrue();
-    expect($collection->contains(fn (Entry $entry) => false))->toBeFalse();
+    expect($collection->contains(fn (Entry $entry): bool => $entry->title === 'Theories of life'))->toBeTrue();
+    expect($collection->contains(fn (Entry $entry): false => false))->toBeFalse();
 
     $first = $collection->first();
 
@@ -73,7 +73,7 @@ test('with eager-loads a homogeneous collection in order', function () {
     $collection = Entry::find()->limit(2)->collect();
 
     expect($collection->with([]))->toBe($collection);
-    Event::assertDispatched(fn (ElementsEagerLoading $event) => $event->elementType === Entry::class && $event->elements === $collection->all());
+    Event::assertDispatched(fn (ElementsEagerLoading $event): bool => $event->elementType === Entry::class && $event->elements === $collection->all());
     Event::assertDispatchedTimes(ElementsEagerLoading::class, 1);
 });
 
@@ -85,8 +85,8 @@ test('with eager-loads only compatible elements from a mixed collection', functi
     $collection = new ElementCollection([$entries[1], $user, $entries[0]]);
 
     expect($collection->with([]))->toBe($collection);
-    Event::assertDispatched(fn (ElementsEagerLoading $event) => $event->elementType === Entry::class && $event->elements === [$entries[1], $entries[0]]);
-    Event::assertDispatched(fn (ElementsEagerLoading $event) => $event->elementType === User::class && $event->elements === [$user]);
+    Event::assertDispatched(fn (ElementsEagerLoading $event): bool => $event->elementType === Entry::class && $event->elements === [$entries[1], $entries[0]]);
+    Event::assertDispatched(fn (ElementsEagerLoading $event): bool => $event->elementType === User::class && $event->elements === [$user]);
     Event::assertDispatchedTimes(ElementsEagerLoading::class, 2);
 });
 
@@ -111,7 +111,7 @@ test('map', function () {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
-    $mapped = $collection->map(fn (Entry $entry) => new Entry);
+    $mapped = $collection->map(fn (Entry $entry): Entry => new Entry);
     expect($mapped)->toBeInstanceOf(ElementCollection::class);
 
     $mapped = $collection->map(fn (Entry $entry) => $entry->id);
@@ -122,10 +122,10 @@ test('mapWithKeys', function () {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
-    $mapped = $collection->mapWithKeys(fn (Entry $entry, int|string $key) => [$entry->id => new Entry]);
+    $mapped = $collection->mapWithKeys(fn (Entry $entry, int|string $key): array => [$entry->id => new Entry]);
     expect($mapped)->toBeInstanceOf(ElementCollection::class);
 
-    $mapped = $collection->mapWithKeys(fn (Entry $entry, int|string $key) => [$entry->id => $entry->id]);
+    $mapped = $collection->mapWithKeys(fn (Entry $entry, int|string $key): array => [$entry->id => $entry->id]);
     expect($mapped)->toBeInstanceOf(Collection::class)
         ->not->toBeInstanceOf(ElementCollection::class);
 });
@@ -137,11 +137,11 @@ test('fresh', function () {
     $collection->each(function (Entry $entry) {
         $entry->title .= 'edit';
     });
-    expect($collection->contains(fn (Entry $entry) => ! str_ends_with((string) $entry->title, 'edit')))->toBeFalse();
+    expect($collection->contains(fn (Entry $entry): bool => ! str_ends_with((string) $entry->title, 'edit')))->toBeFalse();
 
     $fresh = $collection->fresh();
     expect($fresh)->toHaveCount($collection->count());
-    expect($fresh->contains(fn (Entry $entry) => ! str_ends_with((string) $entry->title, 'edit')))->toBeTrue();
+    expect($fresh->contains(fn (Entry $entry): bool => ! str_ends_with((string) $entry->title, 'edit')))->toBeTrue();
 });
 
 test('diff', function () {

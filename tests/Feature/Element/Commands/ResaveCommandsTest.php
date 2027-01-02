@@ -193,7 +193,7 @@ it('passes fields and default value options to queued resave jobs', function () 
     $this->artisan('craft:resave:entries --with-fields=featured --set=featured --to-default --queue')
         ->assertSuccessful();
 
-    Queue::assertPushed(ResaveElements::class, fn (ResaveElements $job) => $job->withFields === ['featured']
+    Queue::assertPushed(ResaveElements::class, fn (ResaveElements $job): bool => $job->withFields === ['featured']
         && $job->set === 'featured'
         && $job->toDefault);
 });
@@ -316,7 +316,7 @@ it('applies site options when resaving entries', function (string $options, arra
     $entry = Entry::factory()->forSection($section)->title('Article')->createElement();
 
     $sites = fn () => EntryElement::find()->id($entry->id)->site('*')->status(null)->get()
-        ->mapWithKeys(fn (EntryElement $entry) => [$entry->getSite()->handle => [$entry->title, $entry->getEnabledForSite()]])
+        ->mapWithKeys(fn (EntryElement $entry): array => [$entry->getSite()->handle => [$entry->title, $entry->getEnabledForSite()]])
         ->all();
 
     expect($sites())->toBe(['defaultSite' => ['Article', true]]);

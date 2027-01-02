@@ -324,9 +324,9 @@ it('gives each sort attribute its default direction', function () {
     $options = controlProps($ui, ['sources', 'structured', 'defaultSort', 'attr'])['options'];
 
     expect($options)->not->toBeEmpty()
-        ->and(collect($options)->every(fn (array $option) => in_array($option['defaultDir'] ?? null, ['asc', 'desc'], true)))->toBeTrue()
+        ->and(collect($options)->every(fn (array $option): bool => in_array($option['defaultDir'] ?? null, ['asc', 'desc'], true)))->toBeTrue()
         ->and(collect($options)->every(
-            fn (array $option) => ($option['group'] ?? null) === (str_starts_with((string) $option['value'], 'field:') ? 'Fields' : null),
+            fn (array $option): bool => ($option['group'] ?? null) === (str_starts_with((string) $option['value'], 'field:') ? 'Fields' : null),
         ))->toBeTrue();
 });
 
@@ -891,7 +891,7 @@ it('stores the count toggle', function () {
 it('lists new entry pages beside the pages they were added next to in saved navigations', function () {
     $projectConfig = app(ProjectConfig::class);
     $navigations = app(CustomNavigations::class);
-    $customSource = fn (string $label) => [
+    $customSource = fn (string $label): array => [
         'label' => $label,
         'condition' => [
             'class' => ElementCondition::class,
@@ -955,7 +955,7 @@ it('lists new entry pages beside the pages they were added next to in saved navi
 
 it('lists a new entry page in the section its neighbor ends up in', function () {
     $navigations = app(CustomNavigations::class);
-    $customSource = fn (string $label) => [
+    $customSource = fn (string $label): array => [
         'label' => $label,
         'condition' => ['class' => ElementCondition::class, 'elementType' => Entry::class, 'conditionRules' => []],
     ];

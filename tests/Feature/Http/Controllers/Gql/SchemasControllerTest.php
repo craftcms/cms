@@ -138,7 +138,7 @@ it('renders the schemas table, and the create and edit screens', function () {
             ->where('title', 'Create a new GraphQL Schema')
             ->where('permissions', fn ($permissions) => collect($permissions)
                 ->pluck('permissions')
-                ->contains(fn (array $groupPermissions) => array_key_exists('directive:parseRefs', $groupPermissions))));
+                ->contains(fn (array $groupPermissions): bool => array_key_exists('directive:parseRefs', $groupPermissions))));
 
     get(action([SchemasController::class, 'edit'], ['schemaId' => $schema->id]))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -156,7 +156,7 @@ it('creates and updates schemas', function () {
         'permissions' => $scope,
     ])->assertOk();
 
-    $schema = collect(Gql::getSchemas())->first(fn (GqlSchema $schema) => $schema->name === 'Created Schema');
+    $schema = collect(Gql::getSchemas())->first(fn (GqlSchema $schema): bool => $schema->name === 'Created Schema');
 
     expect($schema)->not->toBeNull()
         ->and($schema?->scope)->toBe($scope);
@@ -180,7 +180,7 @@ it('redirects to the saved schema edit page when saving and continuing', functio
         'permissions' => schemaControllerScope(),
     ]);
 
-    $schema = collect(Gql::getSchemas())->first(fn (GqlSchema $schema) => $schema->name === 'Continued Schema');
+    $schema = collect(Gql::getSchemas())->first(fn (GqlSchema $schema): bool => $schema->name === 'Continued Schema');
 
     expect($schema)->not->toBeNull();
 

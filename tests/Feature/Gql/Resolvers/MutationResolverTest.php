@@ -52,7 +52,7 @@ it('accepts resolution data via constructor', function () {
 it('normalizes values using registered normalizers', function () {
     $resolver = createConcreteMutationResolver();
 
-    $resolver->setValueNormalizer('price', fn ($value) => (float) $value * 100);
+    $resolver->setValueNormalizer('price', fn ($value): float => (float) $value * 100);
 
     expect($resolver->publicNormalizeValue('price', '12.50'))->toBe(1250.0);
 });
@@ -66,7 +66,7 @@ it('returns value unchanged when no normalizer is registered', function () {
 it('can remove a normalizer by setting null', function () {
     $resolver = createConcreteMutationResolver();
 
-    $resolver->setValueNormalizer('price', fn ($value) => (float) $value * 100);
+    $resolver->setValueNormalizer('price', fn ($value): float => (float) $value * 100);
     $resolver->setValueNormalizer('price');
 
     expect($resolver->publicNormalizeValue('price', '12.50'))->toBe('12.50');
@@ -74,7 +74,7 @@ it('can remove a normalizer by setting null', function () {
 
 it('accepts normalizers via constructor', function () {
     $resolver = createConcreteMutationResolver([], [
-        'count' => fn ($v) => (int) $v,
+        'count' => fn ($v): int => (int) $v,
     ]);
 
     expect($resolver->publicNormalizeValue('count', '42'))->toBe(42);

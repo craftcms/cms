@@ -778,7 +778,7 @@ it('applies the same Matrix rules within nested Matrix fields', function (): voi
 
     // The parent entry can be given by ID or UUID
     foreach ([$column->id, "uid:$column->uid"] as $columnId) {
-        expect(fn () => $update(['sortOrder' => [$b->id]], $columnId))
+        expect(fn (): array => $update(['sortOrder' => [$b->id]], $columnId))
             ->toThrow(ToolCallException::class, "blocks[$column->id].innerBlocks: `sortOrder` leaves out existing entries $a->id.");
     }
 

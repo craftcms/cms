@@ -503,7 +503,7 @@ describe('store', function () {
             ]),
         )->assertOk()
             ->assertJsonPath('title', 'CP Draft Title')
-            ->assertJsonPath('docTitle', fn (string $docTitle) => str_contains($docTitle, '(CP Draft)'))
+            ->assertJsonPath('docTitle', fn (string $docTitle): bool => str_contains($docTitle, '(CP Draft)'))
             ->assertJsonStructure([
                 'previewTargets',
                 'deltaNames',

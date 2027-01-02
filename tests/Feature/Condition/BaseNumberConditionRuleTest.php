@@ -239,7 +239,7 @@ describe('modifyQuery', function () {
 
         $results = $query->all();
 
-        expect(collect($results)->every(fn ($el) => $el->id > $entry->id))->toBeTrue()
+        expect(collect($results)->every(fn ($el): bool => $el->id > $entry->id))->toBeTrue()
             ->and($results)->toHaveCount(2);
     });
 
@@ -252,7 +252,7 @@ describe('modifyQuery', function () {
 
         $results = $query->all();
 
-        expect(collect($results)->every(fn ($el) => $el->id <= $entry->id))->toBeTrue()
+        expect(collect($results)->every(fn ($el): bool => $el->id <= $entry->id))->toBeTrue()
             ->and($results)->toHaveCount(2);
     });
 
@@ -279,7 +279,7 @@ describe('modifyQuery', function () {
         $results = $query->all();
 
         expect($results)->toHaveCount(2)
-            ->and(collect($results)->every(fn ($el) => $el->id >= (int) $min))->toBeTrue();
+            ->and(collect($results)->every(fn ($el): bool => $el->id >= (int) $min))->toBeTrue();
     });
 
     test('between operator with only max filters correctly', function () {
@@ -291,7 +291,7 @@ describe('modifyQuery', function () {
 
         $results = $query->all();
 
-        expect(collect($results)->every(fn ($el) => $el->id <= (int) $max))->toBeTrue();
+        expect(collect($results)->every(fn ($el): bool => $el->id <= (int) $max))->toBeTrue();
     });
 
     test('between operator with neither bound returns all entries', function () {

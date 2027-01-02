@@ -54,7 +54,7 @@ it('refuses a template-based input without the adapter', function () {
         protected string $inputTemplate = 'my-plugin/_input';
     };
 
-    expect(fn () => relationInputHtml($field))
+    expect(fn (): string => relationInputHtml($field))
         ->toThrow(LogicException::class, 'only craftcms/yii2-adapter supports');
 });
 

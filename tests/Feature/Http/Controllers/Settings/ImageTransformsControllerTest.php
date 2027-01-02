@@ -77,7 +77,7 @@ function validTransformData(array $overrides = []): array
 
 function registerControllerAssetTransformDriver(string $driver = 'custom'): string
 {
-    app(AssetTransformers::class)->extend($driver, fn () => new ControllerAssetTransformDriver);
+    app(AssetTransformers::class)->extend($driver, fn (): ControllerAssetTransformDriver => new ControllerAssetTransformDriver);
     defineAssetTransformer($driver);
 
     return $driver;

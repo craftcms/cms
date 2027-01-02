@@ -23,7 +23,7 @@ beforeEach(function () {
 it('aborts 503 for site requests when the database ran newer migrations', function () {
     $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(false);
 
-    app(CheckForUpdates::class)->handle(Request::create('/site-page'), fn () => 'passed');
+    app(CheckForUpdates::class)->handle(Request::create('/site-page'), fn (): string => 'passed');
 })->throws(HttpException::class);
 
 it('throws for CP requests when the database ran newer migrations', function () {
@@ -31,7 +31,7 @@ it('throws for CP requests when the database ran newer migrations', function () 
 
     app(CheckForUpdates::class)->handle(
         Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard'),
-        fn () => 'passed',
+        fn (): string => 'passed',
     );
 })->throws(RuntimeException::class);
 
@@ -43,7 +43,7 @@ it('passes through when no updates pending', function () {
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('foo');
 
-    $result = $middleware->handle($request, fn () => 'passed');
+    $result = $middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -56,7 +56,7 @@ it('passes through for regular site request when no updates pending', function (
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/site-page');
 
-    $result = $middleware->handle($request, fn () => 'passed');
+    $result = $middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -69,7 +69,7 @@ it('passes through for action request when no updates pending', function () {
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/actions/app/health-check');
 
-    $result = $middleware->handle($request, fn () => 'passed');
+    $result = $middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -86,7 +86,7 @@ it('cleans compiled templates and views when craft version changed', function ()
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/site-page');
 
-    $result = $middleware->handle($request, fn () => 'passed');
+    $result = $middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed')
         ->and(File::exists($staleView))->toBeFalse();
@@ -104,7 +104,7 @@ it('renders db update page for cp request when craft update pending', function (
     $middleware = app(CheckForUpdates::class);
     $request = Request::create(Cms::config()->routing->cpTrigger);
 
-    $response = $middleware->handle($request, fn () => 'passed');
+    $response = $middleware->handle($request, fn (): string => 'passed');
 
     expect($response->getContent())
         ->toContain('Complete the Update')
@@ -125,7 +125,7 @@ it('renders db update page for cp request when plugin update pending', function 
     $middleware = app(CheckForUpdates::class);
     $request = Request::create(Cms::config()->routing->cpTrigger);
 
-    $response = $middleware->handle($request, fn () => 'passed');
+    $response = $middleware->handle($request, fn (): string => 'passed');
 
     expect($response->getContent())->toContain('Complete the Update');
 });
@@ -136,7 +136,7 @@ it('aborts 503 for site request when craft update pending', function () {
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/site-page');
 
-    $middleware->handle($request, fn () => 'passed');
+    $middleware->handle($request, fn (): string => 'passed');
 })->throws(HttpException::class);
 
 it('aborts 503 for site request when plugin update pending', function () {
@@ -147,7 +147,7 @@ it('aborts 503 for site request when plugin update pending', function () {
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/site-page');
 
-    $middleware->handle($request, fn () => 'passed');
+    $middleware->handle($request, fn (): string => 'passed');
 })->throws(HttpException::class);
 
 it('allows updater CP routes when update pending', function () {
@@ -157,7 +157,7 @@ it('allows updater CP routes when update pending', function () {
     $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/updates/migrate');
     $request->setRouteResolver(fn () => Route::getRoutes()->getByName('craft.cp.updates.migrate'));
 
-    $result = $middleware->handle($request, fn () => 'passed');
+    $result = $middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -168,7 +168,7 @@ it('allows health check action when update pending', function () {
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/actions/app/health-check');
 
-    $result = $middleware->handle($request, fn () => 'passed');
+    $result = $middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -179,7 +179,7 @@ it('allows migrate action when update pending', function () {
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/'.Cms::config()->routing->actionTrigger.'/migrate');
 
-    $result = $middleware->handle($request, fn () => 'passed');
+    $result = $middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -190,7 +190,7 @@ it('allows pluginstore install migrate action when update pending', function () 
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/actions/pluginstore/install/migrate');
 
-    $result = $middleware->handle($request, fn () => 'passed');
+    $result = $middleware->handle($request, fn (): string => 'passed');
 
     expect($result)->toBe('passed');
 });
@@ -204,7 +204,7 @@ it('allows users login action when update pending', function () {
     $middleware = app(CheckForUpdates::class);
     $request = Request::create(Cms::config()->routing->cpTrigger.'/actions/users/login');
 
-    $response = $middleware->handle($request, fn () => 'passed');
+    $response = $middleware->handle($request, fn (): string => 'passed');
 
     expect($response->getContent())->toContain('Complete the Update');
 });
@@ -215,7 +215,7 @@ it('aborts 503 for disallowed action when update pending', function () {
     $middleware = app(CheckForUpdates::class);
     $request = Request::create('/actions/entries/save');
 
-    $middleware->handle($request, fn () => 'passed');
+    $middleware->handle($request, fn (): string => 'passed');
 })->throws(HttpException::class);
 
 it('throws exception when craft breakpoint was skipped', function () {
@@ -226,5 +226,5 @@ it('throws exception when craft breakpoint was skipped', function () {
     $request = Request::create(Cms::config()->routing->cpTrigger);
     $request->attributes->set('isCpRequest', true);
 
-    $middleware->handle($request, fn () => 'passed');
+    $middleware->handle($request, fn (): string => 'passed');
 })->throws(RuntimeException::class);

@@ -69,7 +69,7 @@ class BrowserTestCase extends TestCase
 
         // Testbench reports a console app, which builds URLs from the primary site rather than the request. The
         // browser sends real requests, so they're handled as such once the setup above has run as usual.
-        (fn () => $this->isRunningInConsole = false)->call($this->app);
+        (fn (): false => $this->isRunningInConsole = false)->call($this->app);
 
         // Every request shares this app, so values memoized for one request mustn't carry over to the next. That
         // includes the request's context (such as its template mode) and the controller, which its route keeps

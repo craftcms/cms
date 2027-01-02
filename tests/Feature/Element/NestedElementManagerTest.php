@@ -133,7 +133,7 @@ function createMatrixManager(Matrix $field): NestedElementManager
 {
     return new NestedElementManager(
         EntryElement::class,
-        fn (ElementInterface $owner) => createMatrixQuery($field, $owner),
+        fn (ElementInterface $owner): EntryQuery => createMatrixQuery($field, $owner),
         [
             'field' => $field,
             'criteria' => [

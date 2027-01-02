@@ -669,7 +669,7 @@ it('logs a deprecation when the command runs by a deprecated name, with or witho
 
 it('schedules status updates every minute', function () {
     $event = collect(app(Schedule::class)->events())
-        ->firstOrFail(fn (ScheduledEvent $event) => $event->description === 'craft:update-element-statuses');
+        ->firstOrFail(fn (ScheduledEvent $event): bool => $event->description === 'craft:update-element-statuses');
 
     expect($event->expression)->toBe('* * * * *')
         ->and($event->filtersPass(app()))->toBeTrue();

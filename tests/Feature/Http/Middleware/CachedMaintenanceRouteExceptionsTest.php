@@ -65,7 +65,7 @@ it('restores Craft exception tracking so cached paths do not bypass host route m
     $this->restoreCachedMaintenanceRouteExceptions();
 
     $path = Cms::config()->routing->actionTrigger.'/users/login';
-    Route::get($path, fn () => 'host route');
+    Route::get($path, fn (): string => 'host route');
     auth()->logout();
     app()->maintenanceMode()->activate([]);
 
@@ -73,7 +73,7 @@ it('restores Craft exception tracking so cached paths do not bypass host route m
 });
 
 it('rebuilds maintenance exceptions when the route cache is invalidated', function () {
-    Route::allowDuringMaintenance()->get('new-maintenance-exception', fn () => 'ok');
+    Route::allowDuringMaintenance()->get('new-maintenance-exception', fn (): string => 'ok');
     CachedState::$cachedRoutes = null;
     $this->setUpWithCachedRoutes();
 

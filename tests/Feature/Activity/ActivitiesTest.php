@@ -145,7 +145,7 @@ it('attributes unauthenticated HTTP activity to an anonymous actor', function ()
 });
 
 it('rejects invalid changes', function () {
-    expect(fn () => new ActivityChange('', null, 'Ready'))
+    expect(fn (): ActivityChange => new ActivityChange('', null, 'Ready'))
         ->toThrow(InvalidArgumentException::class);
 });
 

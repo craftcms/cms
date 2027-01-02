@@ -43,7 +43,7 @@ it('hard deletes trashed section entries that have revisions, but not nested ent
     ]);
 
     $revisionElementIds = collect([$sectionEntry->id, $nestedEntry->id])
-        ->mapWithKeys(fn (int $canonicalId) => [
+        ->mapWithKeys(fn (int $canonicalId): array => [
             $canonicalId => Element::factory()->create([
                 'type' => Entry::class,
                 'canonicalId' => $canonicalId,

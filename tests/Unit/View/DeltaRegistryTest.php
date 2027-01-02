@@ -50,7 +50,7 @@ describe('withActive', function () {
     });
 
     it('returns the callback result', function () {
-        $result = $this->registry->withActive(true, fn () => 'hello');
+        $result = $this->registry->withActive(true, fn (): string => 'hello');
 
         expect($result)->toBe('hello');
     });

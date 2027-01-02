@@ -36,7 +36,7 @@ test('can queue a find and replace job', function () {
         ->assertOk()
         ->assertJsonPath('message', 'Replace job dispatched.');
 
-    Queue::assertPushed(FindAndReplace::class, fn (FindAndReplace $job) => $job->find === 'oldtext' && $job->replace === 'newtext');
+    Queue::assertPushed(FindAndReplace::class, fn (FindAndReplace $job): bool => $job->find === 'oldtext' && $job->replace === 'newtext');
 });
 
 test('requires find and replace parameters', function () {

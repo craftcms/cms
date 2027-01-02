@@ -63,8 +63,8 @@ it('restores a trashed entry and updates restore side effects', function () {
         ->and($entry->dateDeleted)->toBeNull()
         ->and($entry->deletedWithOwner)->toBeNull();
 
-    Event::assertDispatched(fn (ElementRestoring $event) => $event->element->id === $entry->id);
-    Event::assertDispatched(fn (ElementRestored $event) => $event->element->id === $entry->id);
+    Event::assertDispatched(fn (ElementRestoring $event): bool => $event->element->id === $entry->id);
+    Event::assertDispatched(fn (ElementRestored $event): bool => $event->element->id === $entry->id);
 });
 
 it('reads fresh cached queries from ElementRestored listeners', function () {

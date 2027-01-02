@@ -280,7 +280,7 @@ it('keeps each site’s content block when saving an owner queried in several si
     setContentBlockRequestContext($context);
 
     $owners = EntryElement::find()->id([$ids['a'], $ids['b']])->site('*')->status(null)->all();
-    $owner = collect($owners)->first(fn (EntryElement $owner) => $owner->id === $ids['a'] && $owner->siteId === $secondSite->id);
+    $owner = collect($owners)->first(fn (EntryElement $owner): bool => $owner->id === $ids['a'] && $owner->siteId === $secondSite->id);
     $owner->title = 'Renamed';
     expect(Elements::saveElement($owner))->toBeTrue();
 

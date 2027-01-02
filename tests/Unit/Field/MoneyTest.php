@@ -79,7 +79,7 @@ test('normalizeValue', function (mixed $money, string $value, ?string $defaultVa
 
     expect($normalized)->toBeInstanceOf(\Money\Money::class);
     expect($normalized->getAmount())->toBe($value);
-})->with(fn () => [
+})->with(fn (): array => [
     'money-object' => [new \Money\Money(100, new Currency('USD')), '100', null],
     'default-value' => [null, '123', '123'],
     'array-passed' => [

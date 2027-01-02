@@ -74,7 +74,7 @@ describe('AdminConditionRule', function () {
         $results = $query->all();
 
         expect($results)->not->toBeEmpty();
-        expect(collect($results)->every(fn (User $user) => $user->admin === $expectedAdmin))->toBeTrue();
+        expect(collect($results)->every(fn (User $user): bool => $user->admin === $expectedAdmin))->toBeTrue();
     })->with([
         'filters to admins only' => [true, true],
         'filters to non-admins only' => [false, false],
@@ -177,7 +177,7 @@ describe('GroupConditionRule', function () {
         expect(User::find()->count())->toBeGreaterThan(0)
             ->and($query->count())->toBe(0)
             ->and($restored->getConditionRules()->getRules())->toHaveCount(1)
-            ->and(array_map(fn (ConditionRuleInterface $rule) => $rule::class, $restored->getSelectableConditionRules()))
+            ->and(array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $restored->getSelectableConditionRules()))
             ->not->toContain(GroupConditionRule::class);
     });
 

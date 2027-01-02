@@ -444,7 +444,7 @@ it('requires the GraphQL permission for access tokens, unless the user is an adm
     $user = UserModel::factory()->withPermissions(['accessCp'])->createElement(['admin' => false]);
 
     expect(app(PersonalAccessTokens::class)->scopeGroupsFor($user)->has('graphql'))->toBeFalse()
-        ->and(fn () => gqlUserToken($user))->toThrow(InvalidArgumentException::class);
+        ->and(fn (): string => gqlUserToken($user))->toThrow(InvalidArgumentException::class);
 
     $admin = UserModel::factory()->createElement(['admin' => true]);
     gqlAsUser(gqlUserToken($admin), '{ ping }')->assertOk()->assertJsonPath('data.ping', 'pong');

@@ -416,9 +416,9 @@ it('puts back a reset dashboard once, as it was', function () {
         'color' => 'teal',
         'tab' => $tab,
     ])->assertOk();
-    $rows = fn () => [
-        DB::table(Table::WIDGETS)->orderBy('id')->get()->map(fn (object $row) => (array) $row)->all(),
-        DB::table(Table::DASHBOARD_TABS)->orderBy('id')->get()->map(fn (object $row) => (array) $row)->all(),
+    $rows = fn (): array => [
+        DB::table(Table::WIDGETS)->orderBy('id')->get()->map(fn (object $row): array => (array) $row)->all(),
+        DB::table(Table::DASHBOARD_TABS)->orderBy('id')->get()->map(fn (object $row): array => (array) $row)->all(),
         UserModel::query()->whereKey(Auth::id())->value('hasDashboard'),
     ];
     $before = $rows();

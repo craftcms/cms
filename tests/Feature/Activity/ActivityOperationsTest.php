@@ -25,7 +25,7 @@ function recordUpdate(string $id): ActivityEvent
 it('groups the events recorded during an operation, and keeps what it was called', function () {
     $before = recordUpdate('before');
     [$first, $second] = Context::scope(
-        fn () => [recordUpdate('first'), recordUpdate('second')],
+        fn (): array => [recordUpdate('first'), recordUpdate('second')],
         hidden: [ActivityEventRecorder::ContextOperation => new ActivityOperation(
             type: TestBatchOperation::class,
             id: 'batch-1',
@@ -44,7 +44,7 @@ it('groups the events recorded during an operation, and keeps what it was called
 
 it('lets the operation’s type decide whether a viewer gets a link to it', function () {
     $event = Context::scope(
-        fn () => recordUpdate('first'),
+        fn (): ActivityEvent => recordUpdate('first'),
         hidden: [ActivityEventRecorder::ContextOperation => new ActivityOperation(TestBatchOperation::class, 'batch-1', 'Nightly sync')],
     );
 
@@ -57,7 +57,7 @@ it('lets the operation’s type decide whether a viewer gets a link to it', func
 });
 
 it('names a bulk action’s operation in the viewer’s language', function () {
-    $event = ElementActionOperation::for(new Delete, Entry::class, 2)->scope(fn () => recordUpdate('first'));
+    $event = ElementActionOperation::for(new Delete, Entry::class, 2)->scope(fn (): ActivityEvent => recordUpdate('first'));
     app()->setLocale('de');
 
     $operation = app(ActivityTimelinePresenter::class)

@@ -82,15 +82,15 @@ test('DisableInputs', function (?string $expected, callable|string|null $html) {
     ],
     [
         null,
-        fn () => null,
+        fn (): null => null,
     ],
     [
         '',
-        fn () => '',
+        fn (): string => '',
     ],
     [
         '<input type="text" name="foo" disabled>',
-        fn () => '<input type="text" name="foo">',
+        fn (): string => '<input type="text" name="foo">',
     ],
     // https://github.com/nystudio107/craft-retour/issues/329
     [

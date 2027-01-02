@@ -113,10 +113,10 @@ it('decides whether a shared cache may store a response', function (string $meth
         $cacheability->stop();
     }
 })->with([
-    'public GET' => ['GET', fn () => null, true],
-    'public HEAD' => ['HEAD', fn () => null, true],
-    'POST' => ['POST', fn () => null, false],
-    'QUERY' => ['QUERY', fn () => null, false],
+    'public GET' => ['GET', fn (): null => null, true],
+    'public HEAD' => ['HEAD', fn (): null => null, true],
+    'POST' => ['POST', fn (): null => null, false],
+    'QUERY' => ['QUERY', fn (): null => null, false],
     'expires later' => ['GET', fn () => app(CacheDependencyCollector::class)->addExpiryDate(now()->addMinute()), true],
     'already expired' => ['GET', fn () => app(CacheDependencyCollector::class)->addExpiryDate(now()), false],
     'no-cache' => ['GET', fn (Response $response) => $response->headers->set('Cache-Control', 'no-cache'), false],

@@ -22,7 +22,7 @@ it('gives each element site row saved with a uid of 0 its own UUID', function ()
     $siteId = Sites::getPrimarySite()->id;
     DB::table(Table::ELEMENTS_SITES)->insert(
         DB::table(Table::ELEMENTS)->where('type', 'BackfillTestElement')->pluck('id')
-            ->map(fn (int $elementId) => [
+            ->map(fn (int $elementId): array => [
                 'elementId' => $elementId,
                 'siteId' => $siteId,
                 'dateCreated' => $now,
@@ -39,7 +39,7 @@ it('gives each element site row saved with a uid of 0 its own UUID', function ()
 
     expect($existingUid)->toBeUuid()
         ->and($uids[$existingId])->toBe($existingUid)
-        ->and($uids->filter(fn (string $uid) => $uid === '0'))->toBeEmpty()
+        ->and($uids->filter(fn (string $uid): bool => $uid === '0'))->toBeEmpty()
         ->and($uids->unique())->toHaveCount($uids->count())
         ->and($uids->every(fn (string $uid) => Str::isUuid($uid)))->toBeTrue();
 });

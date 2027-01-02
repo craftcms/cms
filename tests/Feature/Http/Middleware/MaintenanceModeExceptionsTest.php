@@ -112,7 +112,7 @@ test('public-only actions are blocked during maintenance mode', function () {
 
 test('route exceptions do not expose non-Craft routes using another method', function () {
     auth()->logout();
-    Route::get(Cms::config()->routing->actionTrigger.'/users/login', fn () => 'host route');
+    Route::get(Cms::config()->routing->actionTrigger.'/users/login', fn (): string => 'host route');
 
     get(action_url('users/login'))
         ->assertServiceUnavailable();
@@ -120,7 +120,7 @@ test('route exceptions do not expose non-Craft routes using another method', fun
 
 test('valid site tokens do not bypass maintenance mode on plain Laravel routes', function () {
     auth()->logout();
-    Route::middleware('web')->get('maintenance-mode-token-test', fn () => 'ok');
+    Route::middleware('web')->get('maintenance-mode-token-test', fn (): string => 'ok');
 
     get('/maintenance-mode-token-test?'.http_build_query([
         Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
@@ -131,7 +131,7 @@ test('valid site tokens do not bypass maintenance mode on plain Laravel routes',
 test('valid but unvalidated site tokens do not bypass maintenance mode on Craft web routes', function () {
     auth()->logout();
     Route::middleware(['web', 'craft.web'])
-        ->get('maintenance-mode-unvalidated-site-token-test', fn () => 'ok');
+        ->get('maintenance-mode-unvalidated-site-token-test', fn (): string => 'ok');
 
     get('/maintenance-mode-unvalidated-site-token-test?'.http_build_query([
         Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),

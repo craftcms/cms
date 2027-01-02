@@ -68,7 +68,7 @@ it('modifies and persists a factory-created field layout', function () {
     $savedLayout = Fields::getLayoutById($layout->id);
     $savedField = array_find(
         $savedLayout->getTab('SEO')->getElements(),
-        fn ($element) => $element instanceof CustomField && $element->getFieldUid() === $this->field->uid,
+        fn ($element): bool => $element instanceof CustomField && $element->getFieldUid() === $this->field->uid,
     );
 
     expect($savedField)->toBeInstanceOf(CustomField::class)

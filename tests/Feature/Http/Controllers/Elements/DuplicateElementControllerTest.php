@@ -402,7 +402,7 @@ describe('bulkDuplicate', function () {
 
         if ($failure === 'authorization') {
             $gate = Mockery::mock(Gate::getFacadeRoot())->makePartial();
-            $gate->shouldReceive('check')->withArgs(fn (string $ability, mixed $element) => $ability === 'duplicate' && $element instanceof Entry && $element->duplicateOf?->id === $entries[1]->id
+            $gate->shouldReceive('check')->withArgs(fn (string $ability, mixed $element): bool => $ability === 'duplicate' && $element instanceof Entry && $element->duplicateOf?->id === $entries[1]->id
             )->once()->andReturn(false);
             Gate::swap($gate);
         }
@@ -573,7 +573,7 @@ describe('bulkDuplicate', function () {
         ]);
 
         $asDraft
-            ? $response->assertOk()->assertJsonPath('newElements.0.draftId', fn ($draftId) => $draftId !== null)
+            ? $response->assertOk()->assertJsonPath('newElements.0.draftId', fn ($draftId): bool => $draftId !== null)
             : $response->assertForbidden();
     })->with([
         'draft' => [true],

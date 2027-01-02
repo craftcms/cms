@@ -99,9 +99,9 @@ describe('toDateTime', function () {
         'null type' => [false, null],
         'empty string' => [false, ''],
         'empty array' => [false, []],
-        'year' => [fn () => new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC')), '2021'],
-        'datetime with timezone' => [fn () => new DateTime('2021-09-01T12:00', new DateTimeZone('Europe/Berlin')), ['datetime' => '2021-09-01T12:00', 'timezone' => 'Europe/Berlin']],
-        'datetime immutable' => [fn () => new DateTime('@1625575906'), fn () => new DateTimeImmutable('@1625575906')],
+        'year' => [fn (): DateTime => new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC')), '2021'],
+        'datetime with timezone' => [fn (): DateTime => new DateTime('2021-09-01T12:00', new DateTimeZone('Europe/Berlin')), ['datetime' => '2021-09-01T12:00', 'timezone' => 'Europe/Berlin']],
+        'datetime immutable' => [fn (): DateTime => new DateTime('@1625575906'), fn (): DateTimeImmutable => new DateTimeImmutable('@1625575906')],
         'other locale' => [new DateTime('2023-09-26 00:00:00', new DateTimeZone('UTC')), ['date' => '26/9/2023', 'locale' => 'en-GB']],
         'constructor' => [new DateTime('2am', new DateTimeZone('America/Los_Angeles')), '2am'],
     ]);
@@ -136,7 +136,7 @@ describe('toDateTime', function () {
             ->and($date?->getTimezone()->getName())->toBe($this->utcTimeZone->getName());
     })->with([
         'mysql' => '2018-08-08 20:00:00',
-        'array' => fn () => ['date' => '08-09-2018', 'time' => '08:00 PM'],
+        'array' => fn (): array => ['date' => '08-09-2018', 'time' => '08:00 PM'],
         'w3c format' => '2018-08-09T20:00:00',
         'datetime object' => new DateTime('2018-08-09', new DateTimeZone('UTC')),
     ]);
@@ -187,13 +187,13 @@ describe('toDateTime', function () {
         expect($date)->toBeInstanceOf(DateTime::class)
             ->and($date?->format('Y-m-d H:i:s'))->toBe($expectedDate->format('Y-m-d H:i:s'));
     })->with([
-        'invalid date valid time' => [fn () => ['date' => '2018-08-09', 'time' => '08:00 PM'], supportSystemDateTime(...)],
-        'invalid date format' => [fn () => ['date' => '2018-08-09'], supportSystemDateTimeAtMidnight(...)],
+        'invalid date valid time' => [fn (): array => ['date' => '2018-08-09', 'time' => '08:00 PM'], supportSystemDateTime(...)],
+        'invalid date format' => [fn (): array => ['date' => '2018-08-09'], supportSystemDateTimeAtMidnight(...)],
         'basic mysql format' => ['2018-08-09 20:00:00', supportSystemDateTime(...)],
-        'array diff separator slash' => [fn () => ['date' => '08/09/2018', 'time' => '08:00 PM'], supportSystemDateTime(...)],
-        'array diff separator dot' => [fn () => ['date' => '08.09.2018', 'time' => '08:00 PM'], supportSystemDateTime(...)],
-        'array format' => [fn () => ['date' => '08-09-2018', 'time' => '08:00 PM'], supportSystemDateTime(...)],
-        'dotted meridiem' => [fn () => ['date' => '08-09-2018', 'time' => '08:00 p.m.'], supportSystemDateTime(...)],
+        'array diff separator slash' => [fn (): array => ['date' => '08/09/2018', 'time' => '08:00 PM'], supportSystemDateTime(...)],
+        'array diff separator dot' => [fn (): array => ['date' => '08.09.2018', 'time' => '08:00 PM'], supportSystemDateTime(...)],
+        'array format' => [fn (): array => ['date' => '08-09-2018', 'time' => '08:00 PM'], supportSystemDateTime(...)],
+        'dotted meridiem' => [fn (): array => ['date' => '08-09-2018', 'time' => '08:00 p.m.'], supportSystemDateTime(...)],
         'w3c format' => ['2018-08-09T20:00:00', supportSystemDateTime(...)],
         'unix timestamp' => ['1533844800', supportSystemDateTime(...)],
     ]);

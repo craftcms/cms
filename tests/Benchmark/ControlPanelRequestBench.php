@@ -23,7 +23,7 @@ class ControlPanelRequestBench extends BenchCase
         // Entry IDs depend on the seed, so `{section}` stands for the section's first entry
         $this->resolvedPath = preg_replace_callback(
             '/\{(\w+)\}/',
-            fn (array $match) => (string) $this->query(<<<SQL
+            fn (array $match): string => (string) $this->query(<<<SQL
                 select min(e.id) from entries e
                 join sections s on s.id = e.sectionId
                 join elements el on el.id = e.id

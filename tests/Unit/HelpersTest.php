@@ -75,7 +75,7 @@ test('maxPowerCaptain', function () {
 });
 
 test('silence', function () {
-    expect(silence(fn () => 'foo'))->toBe('foo');
+    expect(silence(fn (): string => 'foo'))->toBe('foo');
     expect(silence(function () {}))->toBeNull();
     expect(silence(function (): void {}))->toBeNull();
 });

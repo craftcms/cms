@@ -122,7 +122,7 @@ it('keeps saving suspended after a nested call returns', function () {
     $projectConfig = app(ProjectConfig::class);
 
     $projectConfig->withoutSaving(function () use ($projectConfig) {
-        $projectConfig->withoutSaving(fn () => null);
+        $projectConfig->withoutSaving(fn (): null => null);
         $projectConfig->set('afterNestedCall', true);
         $projectConfig->saveModifiedConfigData();
     });
@@ -365,7 +365,7 @@ function countStoredConfigCacheCalls(string ...$events): Closure
     Event::listen($events, function (RetrievingKey|RetrievingManyKeys|WritingKey|WritingManyKeys $event) use (&$count) {
         $keys = $event instanceof RetrievingKey || $event instanceof WritingKey ? [$event->key] : $event->keys;
 
-        if (array_filter($keys, fn (string $key) => str_starts_with($key, ProjectConfig::STORED_CACHE_KEY)) !== []) {
+        if (array_filter($keys, fn (string $key): bool => str_starts_with($key, ProjectConfig::STORED_CACHE_KEY)) !== []) {
             $count++;
         }
     });
@@ -839,7 +839,7 @@ it('keeps other processes from changing the config while a save writes its YAML 
     $otherChange = null;
     Event::listen(YamlFilesWritten::class, function () use ($otherProcess, &$otherChange) {
         Date::setTestNow(now()->addSeconds(2));
-        $otherChange = rescue(fn () => $otherProcess->set('flushRace.value', 'Other'), fn (Throwable $e) => $e, false);
+        $otherChange = rescue(fn () => $otherProcess->set('flushRace.value', 'Other'), fn (Throwable $e): Throwable => $e, false);
     });
 
     try {

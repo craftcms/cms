@@ -104,7 +104,7 @@ it('dispatches ThumbUrlResolving event in getThumbUrl', function () {
 
     $this->assets->getThumbUrl($asset, 100);
 
-    Event::assertDispatched(fn (ThumbUrlResolving $event) => $event->asset->id === $asset->id
+    Event::assertDispatched(fn (ThumbUrlResolving $event): bool => $event->asset->id === $asset->id
         && $event->width === 100
         && $event->height === 100
         && $event->mode === ImageTransformMode::Crop);
@@ -306,7 +306,7 @@ it('dispatches AssetReplacing event with filename', function () {
         // The save may fail due to missing filesystem setup, but the event should still fire
     }
 
-    Event::assertDispatched(fn (AssetReplacing $event) => $event->asset->id === $asset->id
+    Event::assertDispatched(fn (AssetReplacing $event): bool => $event->asset->id === $asset->id
         && $event->filename === 'new-filename.jpg');
 
     File::delete($tempFile);

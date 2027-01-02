@@ -320,14 +320,14 @@ it('adds elements with tab helpers', function () {
         ->getElements();
 
     expect($elements)->toHaveCount(8)
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof CustomField && $element->required))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Heading && $element->heading === 'Metadata'))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Tip && $element->dismissible))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Tip && $element->style === Tip::STYLE_WARNING))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Markdown))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Template))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof HorizontalRule))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof LineBreak))->toBeTrue();
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof CustomField && $element->required))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Heading && $element->heading === 'Metadata'))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Tip && $element->dismissible))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Tip && $element->style === Tip::STYLE_WARNING))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Markdown))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Template))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof HorizontalRule))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof LineBreak))->toBeTrue();
 });
 
 it('invalidates field caches when fields are added and removed', function () {
@@ -373,7 +373,7 @@ it('removes tabs and rehomes mandatory fields', function () {
 
     $mandatoryField = array_find(
         $layout->getTab('Legacy')->getElements(),
-        fn (FieldLayoutElement $element) => $element instanceof TextField && $element->attribute() === 'title',
+        fn (FieldLayoutElement $element): bool => $element instanceof TextField && $element->attribute() === 'title',
     );
 
     expect($layout->getTabs())->toHaveCount(1)
@@ -398,11 +398,11 @@ it('keeps only the first instance of a native field', function (string $factory)
         'thumbSources' => ['layoutElement:photo-2'],
     ]);
 
-    $uids = fn (string $tab) => array_map(
+    $uids = fn (string $tab): array => array_map(
         fn (FieldLayoutElement $element) => $element->uid,
         array_values(array_filter(
             $layout->getTab($tab)->getElements(),
-            fn (FieldLayoutElement $element) => $element instanceof PhotoField || $element instanceof Heading,
+            fn (FieldLayoutElement $element): bool => $element instanceof PhotoField || $element instanceof Heading,
         )),
     );
 

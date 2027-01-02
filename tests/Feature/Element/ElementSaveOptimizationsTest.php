@@ -86,7 +86,7 @@ function optimizationsOwner(array $texts): EntryElement
     $owner = optimizationsReloadOwner($model->id);
     $owner->title = 'Owner';
     $owner->setFieldValue('blocks', collect($texts)
-        ->mapWithKeys(fn (string $text, int $i) => ['new'.($i + 1) => [
+        ->mapWithKeys(fn (string $text, int $i): array => ['new'.($i + 1) => [
             'type' => 'block',
             'fields' => ['blockText' => $text],
         ]])
@@ -124,7 +124,7 @@ function optimizationsOwnershipRows(EntryElement $owner): array
         ->where('ownerId', $owner->id)
         ->orderBy('sortOrder')
         ->get(['elementId', 'sortOrder'])
-        ->map(fn (object $row) => [(int) $row->elementId, (int) $row->sortOrder])
+        ->map(fn (object $row): array => [(int) $row->elementId, (int) $row->sortOrder])
         ->all();
 }
 
@@ -160,7 +160,7 @@ function optimizationsSetElementType(int $elementId, string $type): void
 it('looks up a nested element’s owner type once per save, across all sites', function () {
     $owner = optimizationsOwner(['First', 'Second', 'Third']);
     $owner->setFieldValue('blocks', collect(optimizationsBlocks($owner))
-        ->mapWithKeys(fn (EntryElement $block) => [$block->id => [
+        ->mapWithKeys(fn (EntryElement $block): array => [$block->id => [
             'type' => 'block',
             'fields' => ['blockText' => $block->getFieldValue('blockText').' (edited)'],
         ]])

@@ -96,7 +96,7 @@ it('applies safe orderBy criteria to eager-loaded elements', function (mixed $or
     'string' => 'elements.id desc',
     'column => SORT_DESC' => [['elements.id' => SORT_DESC]],
     'column/direction pairs' => [[['elements.id', 'desc']]],
-    'expression' => fn () => new Expression(DB::getQueryGrammar()->wrap('elements.id').' desc'),
+    'expression' => fn (): Expression => new Expression(DB::getQueryGrammar()->wrap('elements.id').' desc'),
 ]);
 
 it('ignores unsafe orderBy criteria for eager-loaded elements', function (mixed $orderBy) {
@@ -124,14 +124,14 @@ it('applies custom ordering, offset, and limit to elements eager-loaded via eage
     expect(eagerlyLoadRelatedIds($this->sourceIds, $modifyQuery, $one))->toBe($expected($relatedIds))
         ->and($lazyIds)->toBe($expected($relatedIds));
 })->with([
-    'default order' => [fn (EntryQuery $query) => $query, fn (array $ids) => $ids],
+    'default order' => [fn (EntryQuery $query): EntryQuery => $query, fn (array $ids): array => $ids],
     'orderBy' => [fn (EntryQuery $query) => $query->orderBy('elements.id', 'desc'), array_reverse(...)],
     'orderByRaw' => [fn (EntryQuery $query) => $query->orderByRaw(DB::getQueryGrammar()->wrap('elements.id').' desc'), array_reverse(...)],
     'replaced orderBy' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc'), array_reverse(...)],
-    'replaced orderBy and limit' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc')->limit(1), fn (array $ids) => [$ids[1]]],
-    'replaced orderBy and offset' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc')->offset(1), fn (array $ids) => [$ids[0]]],
-    'limit' => [fn (EntryQuery $query) => $query->limit(1), fn (array $ids) => [$ids[0]]],
-    'replaced orderBy and one()' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc'), fn (array $ids) => [$ids[1]], true],
+    'replaced orderBy and limit' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc')->limit(1), fn (array $ids): array => [$ids[1]]],
+    'replaced orderBy and offset' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc')->offset(1), fn (array $ids): array => [$ids[0]]],
+    'limit' => [fn (EntryQuery $query) => $query->limit(1), fn (array $ids): array => [$ids[0]]],
+    'replaced orderBy and one()' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc'), fn (array $ids): array => [$ids[1]], true],
 ]);
 
 it('lazily eager-loads every instance of a multi-instance relation field', function () {

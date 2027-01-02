@@ -83,7 +83,7 @@ it('does not show a previewed draft to later requests', function () {
         'canonicalId' => $entry->id,
     ])->json('token');
 
-    Route::get('/octane-preview', fn () => Elements::getElementById($entry->id, EntryElement::class)?->previewing
+    Route::get('/octane-preview', fn (): string => Elements::getElementById($entry->id, EntryElement::class)?->previewing
         ? 'previewing'
         : 'live');
 
@@ -99,7 +99,7 @@ it('does not show a previewed draft to later requests', function () {
 it('does not give later requests the previous site’s CRAFT_SITE env vars', function () {
     Site::factory()->create(['handle' => 'secondSite']);
 
-    $siteEnvVars = fn () => Env::get('CRAFT_SITE', 'none').' '.Env::get('CRAFT_SITE_UPPER', 'none');
+    $siteEnvVars = fn (): string => Env::get('CRAFT_SITE', 'none').' '.Env::get('CRAFT_SITE_UPPER', 'none');
     $cpUrl = '/'.Cms::config()->routing->cpTrigger.'/octane-site-env';
     Route::get('/octane-site-env', $siteEnvVars);
     Route::get($cpUrl, $siteEnvVars);
@@ -155,7 +155,7 @@ it('gives later requests the worker’s starting memory limit', function () {
 
         return ini_get('memory_limit');
     });
-    Route::get('/octane-memory-limit', fn () => ini_get('memory_limit'));
+    Route::get('/octane-memory-limit', fn (): string|false => ini_get('memory_limit'));
 
     $responses = serveFromOctaneWorker([
         Request::create('/octane-raise-memory-limit'),

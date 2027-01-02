@@ -84,7 +84,7 @@ it('ignores an unsigned return URL that leaves Craft', function (string $returnU
         ->and($default)->not->toContain('evil');
 })->with([
     'another host' => 'https://evil.example/landing',
-    'another host with the CP host as user info' => fn () => sprintf('http://%s@evil.example/', request()->getHttpHost()),
+    'another host with the CP host as user info' => fn (): string => sprintf('http://%s@evil.example/', request()->getHttpHost()),
     'protocol-relative' => '//evil.example/landing',
     'backslash-relative' => '/\\evil.example/landing',
     'javascript' => 'javascript:alert(1)//evil',

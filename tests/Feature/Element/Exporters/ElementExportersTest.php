@@ -37,7 +37,7 @@ it('creates exporters from strings, arrays, and existing instances', function ()
 
 it('resolves canonical exporters for a source', function () {
     $exporters = $this->elementExporters->availableExporters(Entry::class, '*');
-    $types = array_map(fn (ElementExporterInterface $exporter) => $exporter::class, $exporters);
+    $types = array_map(fn (ElementExporterInterface $exporter): string => $exporter::class, $exporters);
 
     expect($types)->toBe([
         Raw::class,
@@ -92,6 +92,6 @@ it('honors register exporters listeners when building available exporters', func
 
     $exporters = $this->elementExporters->availableExporters(Entry::class, '*');
 
-    expect(array_map(fn (ElementExporterInterface $exporter) => $exporter::class, $exporters))
+    expect(array_map(fn (ElementExporterInterface $exporter): string => $exporter::class, $exporters))
         ->toContain($customExporter::class);
 });

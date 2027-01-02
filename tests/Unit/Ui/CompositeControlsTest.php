@@ -90,7 +90,7 @@ function compositeControlsCrawler(ControlMode $mode = ControlMode::Editable): Cr
 
 it('resolves documented composite Control shapes and properties', function () {
     $payload = app(UiResolver::class)->resolve(compositeControlsUi(), new UiContext(namespace: 'settings'));
-    $controls = collect($payload->nodes)->mapWithKeys(fn ($node) => [
+    $controls = collect($payload->nodes)->mapWithKeys(fn ($node): array => [
         $node->control->component => $node->control,
     ]);
 

@@ -56,7 +56,7 @@ it('sends users who stopped being active to the control panel login page', funct
 ]);
 
 it('lets users who stopped being active keep browsing the site as a guest', function (): void {
-    Route::get('_test/craft-session-status', fn () => new JsonResponse([
+    Route::get('_test/craft-session-status', fn (): JsonResponse => new JsonResponse([
         'userId' => Auth::guard(Cms::config()->security->getAuthGuard())->id(),
     ]))->middleware(['craft', 'craft.web']);
     $user = UserModel::factory()->createElement(['admin' => true]);

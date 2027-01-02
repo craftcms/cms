@@ -67,7 +67,7 @@ it('resolves and renders ordered element relationships', function () {
         // Identity only; the payload also carries what the chip's own action
         // menu needs (`url`, `canEdit`, `canCopy`, …), covered separately.
         ->and(array_map(
-            fn (array $element) => array_intersect_key($element, array_flip(['id', 'label', 'siteId'])),
+            fn (array $element): array => array_intersect_key($element, array_flip(['id', 'label', 'siteId'])),
             $control->props['elements'],
         ))->toBe([
             ['id' => $second->id, 'label' => 'Second entry', 'siteId' => 1],

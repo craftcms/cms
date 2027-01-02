@@ -146,9 +146,9 @@ it('only returns and counts linked elements the schema can query', function (arr
         ->and($entry['draftCount'])->toBe(0);
 })->with([
     'entry in another section' => [
-        fn () => [['type' => 'entry', 'value' => $this->secret->id], 'Secret'],
+        fn (): array => [['type' => 'entry', 'value' => $this->secret->id], 'Secret'],
         [],
-        fn () => ["sections.{$this->secretSection->uid}:read"],
+        fn (): array => ["sections.{$this->secretSection->uid}:read"],
     ],
     'disabled entry' => [
         function () {
@@ -157,13 +157,13 @@ it('only returns and counts linked elements the schema can query', function (arr
 
             return [['type' => 'entry', 'value' => $this->secret->id], 'Secret'];
         },
-        fn () => ["sections.{$this->secretSection->uid}:read"],
-        fn () => ["sections.{$this->secretSection->uid}:read", 'elements.inactive:read'],
+        fn (): array => ["sections.{$this->secretSection->uid}:read"],
+        fn (): array => ["sections.{$this->secretSection->uid}:read", 'elements.inactive:read'],
     ],
     'draft' => [
-        fn () => [['type' => 'entry', 'value' => Drafts::createDraft($this->secret, User::findOne()->id)->id], 'Secret'],
-        fn () => ["sections.{$this->secretSection->uid}:read"],
-        fn () => ["sections.{$this->secretSection->uid}:read", 'elements.drafts:read'],
+        fn (): array => [['type' => 'entry', 'value' => Drafts::createDraft($this->secret, User::findOne()->id)->id], 'Secret'],
+        fn (): array => ["sections.{$this->secretSection->uid}:read"],
+        fn (): array => ["sections.{$this->secretSection->uid}:read", 'elements.drafts:read'],
     ],
     'entry in another site' => [
         function () {
@@ -172,8 +172,8 @@ it('only returns and counts linked elements the schema can query', function (arr
 
             return [['type' => 'entry', 'value' => sprintf('{entry:%s@%s:url}', $this->secret->id, $this->otherSite->id)], 'Secret'];
         },
-        fn () => ["sections.{$this->secretSection->uid}:read"],
-        fn () => ["sections.{$this->secretSection->uid}:read", "sites.{$this->otherSite->uid}:read"],
+        fn (): array => ["sections.{$this->secretSection->uid}:read"],
+        fn (): array => ["sections.{$this->secretSection->uid}:read", "sites.{$this->otherSite->uid}:read"],
     ],
     'nested entry' => [
         function () {
@@ -187,7 +187,7 @@ it('only returns and counts linked elements the schema can query', function (arr
             return [['type' => 'entry', 'value' => $nested->id], Entry::find()->id($nested->id)->status(null)->one()->title];
         },
         [],
-        fn () => ["nestedentryfields.{$this->matrixField->uid}:read"],
+        fn (): array => ["nestedentryfields.{$this->matrixField->uid}:read"],
     ],
     'asset in another volume' => [
         function () {
@@ -196,6 +196,6 @@ it('only returns and counts linked elements the schema can query', function (arr
             return [['type' => 'asset', 'value' => $this->asset->id], $this->asset->title];
         },
         [],
-        fn () => ['volumes.'.Volumes::getVolumeById($this->asset->volumeId)->uid.':read'],
+        fn (): array => ['volumes.'.Volumes::getVolumeById($this->asset->volumeId)->uid.':read'],
     ],
 ]);

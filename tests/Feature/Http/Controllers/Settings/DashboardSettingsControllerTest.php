@@ -41,7 +41,7 @@ beforeEach(function () {
 function builderWidgets(?Closure $edit = null): array
 {
     $widgets = collect(get(route('craft.cp.settings.dashboard.index'))->assertOk()->inertiaProps('widgets'))
-        ->map(fn (array $widget) => [
+        ->map(fn (array $widget): array => [
             'key' => $widget['key'],
             'hidden' => $widget['hidden'],
             ...collect($widget['widget'])->only(['type', 'settings', 'colspan', 'color'])->all(),
@@ -68,7 +68,7 @@ it('saves alongside custom widgets with long file names', function () {
         File::put(resource_path('widgets/'.str_repeat('quarterly-report', 4).'.md'), "---\nshowByDefault: true\n---\n# Report");
         File::put(resource_path('widgets/'.str_repeat('é', 60).'.md'), "---\nshowByDefault: true\n---\n# Résumé");
 
-        putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [
+        putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets): array => [
             ...$widgets,
             'craft-news' => [...$widgets['craft-news'], 'colspan' => 2],
         ])])->assertOk();
@@ -96,9 +96,9 @@ it('saves only what changed, and users’ dashboards get it', function () {
     Once::flush();
     $widgets = app(Dashboard::class)->getAllWidgets();
 
-    expect($widgets->map(fn (WidgetInterface $widget) => $widget::class)->all())->not->toContain(RecentEntries::class)
+    expect($widgets->map(fn (WidgetInterface $widget): string => $widget::class)->all())->not->toContain(RecentEntries::class)
         ->toContain(MyDrafts::class)
-        ->and($widgets->first(fn (WidgetInterface $widget) => $widget instanceof Feed)->limit)->toBe(2);
+        ->and($widgets->first(fn (WidgetInterface $widget): bool => $widget instanceof Feed)->limit)->toBe(2);
 });
 
 it('saves tabs and widgets moved onto them, and shows them in the builder', function () {
@@ -158,7 +158,7 @@ it('lets admins set Recent Entries’ authors to environment variables, which on
 
     // Users can still change the widget they inherit, and keep only their change.
     Once::flush();
-    $widget = app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget) => $widget instanceof RecentEntries);
+    $widget = app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget): bool => $widget instanceof RecentEntries);
 
     postJson(action([WidgetsController::class, 'update']), [
         'widgetId' => $widget->id,
@@ -186,7 +186,7 @@ it('only offers and accepts widgets whose settings can be kept in project config
         ->toHaveKey(MyDrafts::class)
         ->not->toHaveKey(IdSettingsWidget::class);
 
-    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets): array => [
         ...$widgets,
         'w-ids1' => ['key' => 'w-ids1', 'type' => IdSettingsWidget::class, 'settings' => [], 'hidden' => false],
     ])])->assertJsonValidationErrorFor('type');
@@ -204,12 +204,12 @@ it('lets admins add Markdown widgets, which users get sanitized but can’t add 
         'content' => "**Be brief.**\n\n<script>alert(1)</script>",
     ]];
 
-    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets): array => [
         ...$widgets,
         'w-md1' => ['key' => 'w-md1', 'type' => MarkdownWidget::class, 'hidden' => false, 'settings' => ['content' => 'No label']],
     ])])->assertJsonValidationErrorFor('label');
 
-    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [...$widgets, 'w-md1' => $markdown])])
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets): array => [...$widgets, 'w-md1' => $markdown])])
         ->assertOk();
 
     Once::flush();
@@ -231,7 +231,7 @@ it('lets admins add Markdown widgets, which users get sanitized but can’t add 
         'settings' => [...$markdown['settings'], 'title' => 'My title', 'content' => 'Mine'],
     ])->assertOk();
 
-    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets) => [
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(fn (array $widgets): array => [
         ...$widgets,
         'w-md1' => [...$markdown, 'settings' => [...$markdown['settings'], 'title' => 'New title', 'content' => '**Be briefer.**']],
     ])])->assertOk();
@@ -260,7 +260,7 @@ it('gives users the first matching group dashboard over the default one, on Craf
     $news = function (): ?Feed {
         Once::flush();
 
-        return app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget) => $widget instanceof Feed);
+        return app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget): bool => $widget instanceof Feed);
     };
 
     expect([$news()->title, $news()->limit])->toBe(['Writers news', 3]);
@@ -283,7 +283,7 @@ it('offers users the Markdown widgets of each of their groups, and those they de
     $editors->users()->attach($user->id);
     $writers->users()->attach($user->id);
 
-    $markdown = fn (string $label) => ['type' => MarkdownWidget::class, 'settings' => ['label' => $label, 'content' => "_{$label}_"]];
+    $markdown = fn (string $label): array => ['type' => MarkdownWidget::class, 'settings' => ['label' => $label, 'content' => "_{$label}_"]];
     $dashboards->saveDefault(['widgets' => ['w-all1' => $markdown('For everyone')]]);
     // The editors' dashboard is the one the user gets; the writers' only adds a widget.
     $dashboards->saveGroupDashboard(UserGroups::getGroupByUid($editors->uid), []);
@@ -337,7 +337,7 @@ it('saves only what a group’s dashboard changes from the default one, includin
     app(CustomDashboards::class)->saveDefault(['widgets' => ['craft-news' => ['hidden' => true, 'colspan' => 2]]]);
 
     $widgets = collect(get(route('craft.cp.settings.dashboard.edit', ['groupUid' => $group->uid]))->assertOk()->inertiaProps('widgets'))
-        ->map(fn (array $widget) => [
+        ->map(fn (array $widget): array => [
             'key' => $widget['key'],
             'hidden' => $widget['key'] === 'craft-news' ? false : $widget['hidden'],
             ...collect($widget['widget'])->only(['type', 'settings', 'colspan', 'color'])->all(),

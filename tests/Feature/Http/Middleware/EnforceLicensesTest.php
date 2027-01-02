@@ -24,9 +24,9 @@ beforeEach(function () {
 
 it('passes through if no user is authenticated', function () {
     $request = Request::create('foo');
-    $request->setUserResolver(fn () => null);
+    $request->setUserResolver(fn (): null => null);
 
-    $result = $this->middleware->handle($request, fn () => 'bar');
+    $result = $this->middleware->handle($request, fn (): string => 'bar');
 
     expect($result)->toBe('bar');
 });
@@ -35,7 +35,7 @@ it('passes through if edition can test', function () {
     $request = Request::create('foo');
     $request->setUserResolver(fn () => Mockery::mock(CraftUser::class));
 
-    $result = $this->middleware->handle($request, fn () => 'bar');
+    $result = $this->middleware->handle($request, fn (): string => 'bar');
 
     expect($result)->toBe('bar');
 });
@@ -53,7 +53,7 @@ it('passes through if no license issues', function () {
     $request = Request::create('foo');
     $request->setUserResolver(fn () => Mockery::mock(CraftUser::class));
 
-    $result = $middleware->handle($request, fn () => 'bar');
+    $result = $middleware->handle($request, fn (): string => 'bar');
 
     expect($result)->toBe('bar');
 
@@ -76,7 +76,7 @@ it('shows licensing screen when license issues exist', function () {
     $request->headers->set('X-Inertia', 'true');
     $request->setUserResolver(fn () => Mockery::mock(CraftUser::class));
 
-    $result = $middleware->handle($request, fn () => new Response);
+    $result = $middleware->handle($request, fn (): Response => new Response);
 
     expect($result->getStatusCode())->toBe(402);
     expect($result->headers->get('Cache-Control'))->toBe('no-store, private');

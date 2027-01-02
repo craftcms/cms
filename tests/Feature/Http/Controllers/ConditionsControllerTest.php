@@ -196,7 +196,7 @@ it('rejects a new rule without an available generated field', function (array $c
         ...$this->payload,
         'rule' => ['class' => GeneratedFieldConditionRule::class, ...$config],
     ])->assertUnprocessable()->assertJsonValidationErrorFor('rule');
-})->with([fn () => ['fieldUid' => (string) Str::uuid()], fn () => []]);
+})->with([fn (): array => ['fieldUid' => (string) Str::uuid()], fn (): array => []]);
 
 it('rejects a posted field rule without a field UID', function (string $class) {
     if ($class === GeneratedFieldConditionRule::class) {

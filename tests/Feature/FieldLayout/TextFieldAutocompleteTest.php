@@ -35,9 +35,9 @@ beforeEach(function () {
 it('gives the current user’s own account fields their autocomplete tokens', function (BaseField $field, string $token) {
     expect(renderedAutocomplete($field, $this->admin))->toBe($token);
 })->with([
-    'Full Name' => fn () => [new FullNameField, 'name'],
-    'Username' => fn () => [new UsernameField, 'username'],
-    'Email' => fn () => [new EmailField, 'email'],
+    'Full Name' => fn (): array => [new FullNameField, 'name'],
+    'Username' => fn (): array => [new UsernameField, 'username'],
+    'Email' => fn (): array => [new EmailField, 'email'],
 ]);
 
 it('turns autocomplete off on another user’s account fields', function (BaseField $field) {
@@ -45,9 +45,9 @@ it('turns autocomplete off on another user’s account fields', function (BaseFi
 
     expect(renderedAutocomplete($field, $other))->toBe('off');
 })->with([
-    'Full Name' => fn () => new FullNameField,
-    'Username' => fn () => new UsernameField,
-    'Email' => fn () => new EmailField,
+    'Full Name' => fn (): FullNameField => new FullNameField,
+    'Username' => fn (): UsernameField => new UsernameField,
+    'Email' => fn (): EmailField => new EmailField,
 ]);
 
 it('passes a text field’s configured autocomplete on, and defaults to off', function (array $config, string $expected) {
@@ -62,8 +62,8 @@ it('passes a text field’s configured autocomplete on, and defaults to off', fu
 it('turns autocomplete off on account fields rendered without a user', function (BaseField $field) {
     expect(renderedAutocomplete($field, null))->toBe('off');
 })->with([
-    'Full Name' => fn () => new FullNameField,
-    'Username' => fn () => new UsernameField,
+    'Full Name' => fn (): FullNameField => new FullNameField,
+    'Username' => fn (): UsernameField => new UsernameField,
 ]);
 
 it('gives the current user’s own first and last name fields their autocomplete tokens', function () {

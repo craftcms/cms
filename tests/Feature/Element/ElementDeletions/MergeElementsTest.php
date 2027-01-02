@@ -101,7 +101,7 @@ test('replaces related field values with the prevailing element id', function ()
         ->and($relations)->toBe([$this->prevailingEntry->id])
         ->and(DB::table(Table::ELEMENTS)->where('id', $this->mergedEntry->id)->value('dateDeleted'))->not->toBeNull();
 
-    Event::assertDispatched(fn (ElementsMerged $event) => $event->mergedElementId === $this->mergedEntry->id
+    Event::assertDispatched(fn (ElementsMerged $event): bool => $event->mergedElementId === $this->mergedEntry->id
         && $event->prevailingElementId === $this->prevailingEntry->id);
 });
 
@@ -222,7 +222,7 @@ test('bounds duplicate relation and structure queries', function () {
     ]);
     $now = now();
 
-    DB::table(Table::RELATIONS)->insert($sourceEntries->map(fn (EntryElement $source) => [
+    DB::table(Table::RELATIONS)->insert($sourceEntries->map(fn (EntryElement $source): array => [
         'fieldId' => $this->field->id,
         'sourceId' => $source->id,
         'sourceSiteId' => $source->siteId,
@@ -239,7 +239,7 @@ test('bounds duplicate relation and structure queries', function () {
         'uid' => Str::uuid()->toString(),
     ]));
 
-    DB::table(Table::STRUCTUREELEMENTS)->insert($structureIds->map(fn (int $structureId) => [
+    DB::table(Table::STRUCTUREELEMENTS)->insert($structureIds->map(fn (int $structureId): array => [
         'elementId' => $this->mergedEntry->id,
         'structureId' => $structureId,
         'lft' => 1,
@@ -270,11 +270,11 @@ test('dispatches find and replace jobs for entry reference tags', function () {
 
     app(ElementDeletions::class)->mergeElements($this->mergedEntry, $this->prevailingEntry);
 
-    Queue::assertPushed(FindAndReplace::class, fn (FindAndReplace $job) => $job->find === '{entry:'.$this->mergedEntry->id.':'
+    Queue::assertPushed(FindAndReplace::class, fn (FindAndReplace $job): bool => $job->find === '{entry:'.$this->mergedEntry->id.':'
         && $job->replace === '{entry:'.$this->prevailingEntry->id.':'
         && $job->afterCommit === true);
 
-    Queue::assertPushed(FindAndReplace::class, fn (FindAndReplace $job) => $job->find === '{entry:'.$this->mergedEntry->id.'}'
+    Queue::assertPushed(FindAndReplace::class, fn (FindAndReplace $job): bool => $job->find === '{entry:'.$this->mergedEntry->id.'}'
         && $job->replace === '{entry:'.$this->prevailingEntry->id.'}'
         && $job->afterCommit === true);
 

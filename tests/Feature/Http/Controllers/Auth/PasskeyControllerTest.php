@@ -58,7 +58,7 @@ test('login counts an invalid passkey once', function () {
         }
     };
 
-    app()->singleton(Passkeys::class, fn () => $passkeys);
+    app()->singleton(Passkeys::class, fn (): object => $passkeys);
 
     $this->withSession([
         $passkeys->passkeyRequestOptionsParam => Json::encode(['challenge' => 'test']),

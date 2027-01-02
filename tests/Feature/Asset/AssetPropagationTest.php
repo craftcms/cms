@@ -463,7 +463,7 @@ it('only lists other sites within a disclosure when there are more than 10 sites
     expect($html)->toContain('>10 other sites</button>')
         ->not->toContain("site-{$this->primarySite->id}-field sel hidden");
 
-    foreach (Sites::getAllSiteIds()->reject(fn (int $siteId) => $siteId === $this->primarySite->id) as $siteId) {
+    foreach (Sites::getAllSiteIds()->reject(fn (int $siteId): bool => $siteId === $this->primarySite->id) as $siteId) {
         expect($html)->toContain("site-$siteId-field hidden");
     }
 

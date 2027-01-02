@@ -182,9 +182,9 @@ it('shows the account security nav for sso only users', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('subnav', fn ($subnav) => collect($subnav)->contains(
-                fn (array $item) => ($item['label'] ?? null) === 'Account Security' &&
-                    collect($item['subnav'] ?? [])->contains(fn (array $subitem) => ($subitem['label'] ?? null) === 'Sign-in Providers') &&
-                    collect($item['subnav'] ?? [])->doesntContain(fn (array $subitem) => ($subitem['label'] ?? null) === 'Password & Verification')
+                fn (array $item): bool => ($item['label'] ?? null) === 'Account Security' &&
+                    collect($item['subnav'] ?? [])->contains(fn (array $subitem): bool => ($subitem['label'] ?? null) === 'Sign-in Providers') &&
+                    collect($item['subnav'] ?? [])->doesntContain(fn (array $subitem): bool => ($subitem['label'] ?? null) === 'Password & Verification')
             )));
 });
 
@@ -197,7 +197,7 @@ it('marks stateless providers as unavailable for connecting', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('providers.0.canConnect', false)
-            ->where('providers.0.disabledReason', fn (?string $reason) => str_contains($reason ?? '', 'stateless OAuth')));
+            ->where('providers.0.disabledReason', fn (?string $reason): bool => str_contains($reason ?? '', 'stateless OAuth')));
 });
 
 it('requires an elevated session to connect a provider', function () {
@@ -357,7 +357,7 @@ it('does not disconnect the last sign in method', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('providers.0.connected', true)
             ->where('providers.0.canDisconnect', false)
-            ->where('providers.0.disabledReason', fn (?string $reason) => str_contains($reason ?? '', 'only way to sign in')));
+            ->where('providers.0.disabledReason', fn (?string $reason): bool => str_contains($reason ?? '', 'only way to sign in')));
 
     delete(cp_url('myaccount/sign-in-providers/test'))
         ->assertCpMessage('error');

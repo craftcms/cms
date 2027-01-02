@@ -38,7 +38,7 @@ beforeEach(function (): void {
 function registerTestScopeGroup(?Closure $userScopes = null): void
 {
     $tokens = app(PersonalAccessTokens::class);
-    $tokens->registerScopeGroup('test-api', fn () => new ScopeGroup(
+    $tokens->registerScopeGroup('test-api', fn (): ScopeGroup => new ScopeGroup(
         handle: 'test-api',
         label: 'Test API',
         scopes: ['test-api:read' => 'Read test data', 'test-api:write' => 'Change test data'],
@@ -62,7 +62,7 @@ it('hides the screen when no scope group is registered', function (): void {
 });
 
 it('lists the scope groups and scopes the user may grant', function (): void {
-    registerTestScopeGroup(fn (UserElement $user, array $scopes) => ['test-api:read']);
+    registerTestScopeGroup(fn (UserElement $user, array $scopes): array => ['test-api:read']);
 
     get(action([PersonalAccessTokensController::class, 'index']))
         ->assertOk()
@@ -82,7 +82,7 @@ it('lists the scope groups and scopes the user may grant', function (): void {
 
 it('offers the screen in the user menu only when the user may grant a scope', function (?array $grantableScopes, bool $showTokens): void {
     if ($grantableScopes !== null) {
-        registerTestScopeGroup(fn (UserElement $user, array $scopes) => $grantableScopes);
+        registerTestScopeGroup(fn (UserElement $user, array $scopes): array => $grantableScopes);
     }
 
     get(action([PreferencesController::class, 'index']))
@@ -195,7 +195,7 @@ it('creates Passport personal access tokens that authenticate as the user', func
 });
 
 it('rejects scopes the user may not grant', function (array $scopes): void {
-    registerTestScopeGroup(fn (UserElement $user, array $scopes) => ['test-api:read']);
+    registerTestScopeGroup(fn (UserElement $user, array $scopes): array => ['test-api:read']);
 
     postJson(action([PersonalAccessTokensController::class, 'store']), [
         'name' => 'Build script',
@@ -248,7 +248,7 @@ it('lists and revokes tokens and authorized apps for registered scope groups onl
 it('creates tokens with scopes from several scope groups', function (): void {
     registerTestScopeGroup();
     $tokens = app(PersonalAccessTokens::class);
-    $tokens->registerScopeGroup('other-api', fn () => new ScopeGroup(
+    $tokens->registerScopeGroup('other-api', fn (): ScopeGroup => new ScopeGroup(
         handle: 'other-api',
         label: 'Other API',
         scopes: ['other-api:read' => 'Read other data'],

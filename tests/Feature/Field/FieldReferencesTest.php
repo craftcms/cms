@@ -37,7 +37,7 @@ function fieldReferenceRows(): array
         ->orderBy('fieldInstanceUid')
         ->orderBy('targetId')
         ->get()
-        ->map(fn (object $row) => (array) $row)
+        ->map(fn (object $row): array => (array) $row)
         ->all();
 }
 
@@ -218,7 +218,7 @@ it('queues reference replacement from the delete elements controller', function 
         ->assertOk()
         ->assertJsonPath('message', 'Reference queued to be replaced.');
 
-    Queue::assertPushed(ReplaceReferences::class, fn (ReplaceReferences $job) => $job->sourceElementType === EntryElement::class &&
+    Queue::assertPushed(ReplaceReferences::class, fn (ReplaceReferences $job): bool => $job->sourceElementType === EntryElement::class &&
         $job->targetElementType === EntryElement::class &&
         $job->sourceSiteId === $source->siteId &&
         $job->refs === [[

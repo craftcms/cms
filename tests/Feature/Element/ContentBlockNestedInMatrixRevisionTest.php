@@ -179,7 +179,7 @@ it('finds a nested content block for a revisioned matrix block entry via the bat
         ->get();
     expect($batch)->toHaveCount(2);
 
-    $batchedRevisionBlockEntry = $batch->first(fn (EntryElement $e) => $e->id === $revisionBlockEntry->id);
+    $batchedRevisionBlockEntry = $batch->first(fn (EntryElement $e): bool => $e->id === $revisionBlockEntry->id);
     expect($batchedRevisionBlockEntry)->not->toBeNull();
 
     // This is where #19543 bites: the batched lookup's `->revisions(true)` missed the relinked

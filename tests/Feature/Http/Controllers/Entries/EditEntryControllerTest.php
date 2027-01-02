@@ -95,9 +95,9 @@ it('renders the entry edit screen as an Inertia page', function () {
             ->where('sectionHandle', 'news')
             ->where('saveId', $this->entry->id)
             ->where('readOnly', false)
-            ->where('activityTimelineUrl', fn (?string $url) => is_string($url)
+            ->where('activityTimelineUrl', fn (?string $url): bool => is_string($url)
                 && str_contains($url, 'elements/activity'))
-            ->where('activityPageUrl', fn (?string $url) => is_string($url)
+            ->where('activityPageUrl', fn (?string $url): bool => is_string($url)
                 && str_ends_with((string) parse_url($url, PHP_URL_PATH), '/activity'))
         );
 });
@@ -108,7 +108,7 @@ it('compiles the field layout into a UI payload', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('ui.nodes')
             ->where('ui.nodes', fn (Collection $nodes) => $nodes
-                ->contains(fn (array $node) => ($node['uid'] ?? null) === 'entry-content'))
+                ->contains(fn (array $node): bool => ($node['uid'] ?? null) === 'entry-content'))
             ->etc()
         );
 });
@@ -117,7 +117,7 @@ it('points the form at the entry save action', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('saveUrl', fn (string $url) => str_contains($url, 'entries/save-entry'))
+            ->where('saveUrl', fn (string $url): bool => str_contains($url, 'entries/save-entry'))
             ->etc()
         );
 });
@@ -126,7 +126,7 @@ it('sends Save back to the entries index', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('redirectUrl', fn (string $url) => Crypt::decrypt($url) === cp_url('content/entries'))
+            ->where('redirectUrl', fn (string $url): bool => Crypt::decrypt($url) === cp_url('content/entries'))
             ->etc()
         );
 });
@@ -137,7 +137,7 @@ it('keeps Save on a named draft', function () {
     get(cp_url(sprintf('entries/news/%d-%s?draftId=%d', $this->entry->id, $this->entry->slug, $draft->draftId)))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('redirectUrl', fn (string $url) => Crypt::decrypt($url) === '{cpEditUrl}')
+            ->where('redirectUrl', fn (string $url): bool => Crypt::decrypt($url) === '{cpEditUrl}')
             ->etc()
         );
 });
@@ -148,14 +148,14 @@ it('compiles the meta fields into a sidebar UI', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi.nodes', function (Collection $nodes) {
                 $paths = $nodes
-                    ->map(fn (array $node) => implode('.', $node['control']['path'] ?? []))
+                    ->map(fn (array $node): string => implode('.', $node['control']['path'] ?? []))
                     ->all();
                 $slug = $nodes->first(
-                    fn (array $node) => ($node['control']['path'] ?? null) === ['slug'],
+                    fn (array $node): bool => ($node['control']['path'] ?? null) === ['slug'],
                 );
 
                 $postDate = $nodes->first(
-                    fn (array $node) => ($node['control']['path'] ?? null) === ['postDate'],
+                    fn (array $node): bool => ($node['control']['path'] ?? null) === ['postDate'],
                 );
 
                 return in_array('slug', $paths, true)
@@ -167,7 +167,7 @@ it('compiles the meta fields into a sidebar UI', function () {
                     && ($slug['props']['icon'] ?? null) === 'link'
                     && ($postDate['props']['icon'] ?? null) === 'calendar';
             })
-            ->where('metadataHtml', fn (?string $html) => is_string($html) && $html !== '')
+            ->where('metadataHtml', fn (?string $html): bool => is_string($html) && $html !== '')
             ->etc()
         );
 });
@@ -182,7 +182,7 @@ it('lets meta field listeners change the sidebar UI', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi.nodes', function (Collection $nodes) {
                 $paths = $nodes
-                    ->map(fn (array $node) => implode('.', $node['control']['path'] ?? []))
+                    ->map(fn (array $node): string => implode('.', $node['control']['path'] ?? []))
                     ->all();
 
                 return in_array('slug', $paths, true)
@@ -205,7 +205,7 @@ it('includes the parent field for structure entries', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
-                ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['parentId']))
+                ->contains(fn (array $node): bool => ($node['control']['path'] ?? null) === ['parentId']))
             ->etc()
         );
 });
@@ -253,7 +253,7 @@ it('offers the alternate save actions beside Save', function () {
 
                 return $labels->contains('Save and continue editing')
                     && $labels->contains('Save and add another')
-                    && $actions->contains(fn (array $action) => str_contains(
+                    && $actions->contains(fn (array $action): bool => str_contains(
                         (string) ($action['actionUrl'] ?? ''),
                         'elements/duplicate',
                     ));
@@ -300,10 +300,10 @@ it('renders a revision read-only in the Inertia editor', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('elements/Edit')
             ->where('readOnly', true)
-            ->where('activityTimelineUrl', fn (?string $url) => is_string($url)
+            ->where('activityTimelineUrl', fn (?string $url): bool => is_string($url)
                 && str_contains($url, 'elements/activity'))
             ->where('canAutosave', false)
-            ->where('notice', fn (?string $notice) => is_string($notice)
+            ->where('notice', fn (?string $notice): bool => is_string($notice)
                 && str_contains($notice, 'viewing a revision'))
             ->where('editorActions.buttons', fn (Collection $actions) => $actions
                 ->pluck('label')->contains('Revert content from this revision'))
@@ -346,7 +346,7 @@ it('lists drafts and revisions in the context menu', function () {
                 return $labels->contains('Current')
                     && $labels->contains('Drafts')
                     && $labels->contains('Working Draft')
-                    && $items->contains(fn (array $item) => ($item['selected'] ?? false) === true);
+                    && $items->contains(fn (array $item): bool => ($item['selected'] ?? false) === true);
             })
             ->etc()
         );
@@ -388,7 +388,7 @@ it('lists the section switcher’s options when the user can’t edit every sect
         "viewEntries:$pages->uid",
     ])->createElement());
     // Console requests get every section as editable.
-    (fn () => $this->isRunningInConsole = false)->call(app());
+    (fn (): false => $this->isRunningInConsole = false)->call(app());
 
     $sectionCrumb = collect(get($this->entry->getCpEditUrl())->assertOk()->inertiaProps('crumbs'))
         ->firstWhere('label', $this->section->name);
@@ -450,7 +450,7 @@ it('links to every revision only when the context menu leaves some out', functio
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('contextMenu.items', fn (Collection $items) => $items->pluck('label')->contains('View all revisions') === $linked)
+            ->where('contextMenu.items', fn (Collection $items): bool => $items->pluck('label')->contains('View all revisions') === $linked)
             ->etc()
         );
 })->with([
@@ -469,9 +469,9 @@ it('renders a provisional draft in the Inertia editor', function () {
             ->where('draftId', $draft->draftId)
             ->where('canonicalId', $this->entry->id)
             ->where('notice', 'Showing your unsaved changes.')
-            ->where('applyDraftUrl', fn (string $url) => str_contains($url, 'elements/apply-draft'))
+            ->where('applyDraftUrl', fn (string $url): bool => str_contains($url, 'elements/apply-draft'))
             ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
-                ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
+                ->contains(fn (array $node): bool => ($node['control']['path'] ?? null) === ['slug']
                     && ($node['control']['props']['autoGenerate'] ?? null) === false))
             ->etc()
         );
@@ -481,8 +481,8 @@ it('autosaves against the shared draft action', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('autosaveUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
-            ->where('discardDraftUrl', fn (string $url) => str_contains($url, 'elements/delete-draft'))
+            ->where('autosaveUrl', fn (string $url): bool => str_contains($url, 'elements/save-draft'))
+            ->where('discardDraftUrl', fn (string $url): bool => str_contains($url, 'elements/delete-draft'))
             ->where('canAutosave', true)
             ->where('isProvisionalDraft', false)
             ->where('draftId', null)
@@ -530,7 +530,7 @@ it('generates an unpublished draft’s slug from its title until the slug is cus
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
-                ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
+                ->contains(fn (array $node): bool => ($node['control']['path'] ?? null) === ['slug']
                     && ($node['control']['props']['autoGenerate'] ?? true) === $autoGenerate))
             ->etc()
         );
@@ -567,7 +567,7 @@ it('keeps generating an unpublished draft’s slug after saving it makes the slu
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi.nodes', fn (Collection $nodes) => $nodes
-                ->contains(fn (array $node) => ($node['control']['path'] ?? null) === ['slug']
+                ->contains(fn (array $node): bool => ($node['control']['path'] ?? null) === ['slug']
                     && ! array_key_exists('autoGenerate', $node['control']['props'])))
             ->etc()
         );
@@ -624,7 +624,7 @@ it('creates a workflow entry as a draft before offering review', function () {
             ->component('elements/Edit')
             ->where('editorActions.primary.label', 'Create entry')
             ->where('editorActions.primary.panelId', null)
-            ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
+            ->where('editorActions.primary.actionUrl', fn (string $url): bool => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.dropProvisional', 1)
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', false)
@@ -703,7 +703,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
             ->component('elements/Edit')
             ->where('editorActions.primary.label', 'Request review')
             ->where('editorActions.primary.panelId', 'workflow')
-            ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
+            ->where('editorActions.primary.actionUrl', fn (string $url): bool => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', true)
             ->where('editorActions.menu', function (Collection $actions) {
@@ -735,7 +735,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('editorActions.primary.label', 'Save draft')
             ->where('editorActions.primary.panelId', null)
-            ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
+            ->where('editorActions.primary.actionUrl', fn (string $url): bool => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', false)
             ->where('editorActions.buttons', function (Collection $actions) {
@@ -921,7 +921,7 @@ it('routes deletion through the deletion-blockers flow', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('actionMenu', function (Collection $items) {
-                $delete = $items->first(fn (array $item) => ($item['behavior']['type'] ?? null) === 'delete');
+                $delete = $items->first(fn (array $item): bool => ($item['behavior']['type'] ?? null) === 'delete');
 
                 return $delete !== null
                     && ($delete['destructive'] ?? false) === true
@@ -939,7 +939,7 @@ it('omits the Edit action and never offers it on the edit screen', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('actionMenu', fn (Collection $items) => $items
                 ->pluck('label')
-                ->doesntContain(fn (string $label) => str_starts_with($label, 'Edit ')))
+                ->doesntContain(fn (string $label): bool => str_starts_with($label, 'Edit ')))
             ->etc()
         );
 });
@@ -967,8 +967,8 @@ it('links preview targets straight at the element when it is live', function () 
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('previewTargets', fn (Collection $targets) => $targets->isNotEmpty()
-                && $targets->every(fn (array $target) => ! str_contains((string) $target['url'], 'preview/create-token')))
+            ->where('previewTargets', fn (Collection $targets): bool => $targets->isNotEmpty()
+                && $targets->every(fn (array $target): bool => ! str_contains((string) $target['url'], 'preview/create-token')))
             ->etc()
         );
 });
@@ -984,8 +984,8 @@ it('links preview targets through a token when the element is not public', funct
     )))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('previewTargets', fn (Collection $targets) => $targets->isNotEmpty()
-                && $targets->every(fn (array $target) => str_contains((string) $target['url'], 'preview/create-token')
+            ->where('previewTargets', fn (Collection $targets): bool => $targets->isNotEmpty()
+                && $targets->every(fn (array $target): bool => str_contains((string) $target['url'], 'preview/create-token')
                     && str_contains((string) $target['url'], 'redirect=')))
             ->etc()
         );
@@ -999,7 +999,7 @@ it('gives Live Preview untokenized targets and the token the View links share', 
             ->where('preview.targets.0.url', $this->entry->getUrl())
             ->where('preview.targets.0.refresh', true)
             ->where('preview.tokenParams.canonicalId', $this->entry->id)
-            ->where('preview.token', fn (string $token) => strlen($token) === 32)
+            ->where('preview.token', fn (string $token): bool => strlen($token) === 32)
             ->etc()
         );
 });
@@ -1026,9 +1026,9 @@ it('polls for activity against the canonical element', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('activityUrl', fn (?string $url) => is_string($url)
+            ->where('activityUrl', fn (?string $url): bool => is_string($url)
                 && str_contains($url, 'elements/recent-activity'))
-            ->where('updatedTimestamps', fn (Collection $stamps) => $stamps->has('element')
+            ->where('updatedTimestamps', fn (Collection $stamps): bool => $stamps->has('element')
                 && $stamps->has('canonical'))
             ->where('elementDisplayName', 'entry')
             ->etc()

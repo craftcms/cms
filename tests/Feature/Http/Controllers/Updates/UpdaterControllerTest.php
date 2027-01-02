@@ -185,7 +185,7 @@ test('aborting after a failed backup turns maintenance mode off', function () {
     $updates = Mockery::mock(app(Updates::class));
     $updates->shouldReceive('areMigrationsPending')->andReturn(true);
     app()->instance(Updates::class, $updates);
-    Event::listen(BackupCreating::class, fn () => throw new RuntimeException('Backup failed'));
+    Event::listen(BackupCreating::class, fn (): never => throw new RuntimeException('Backup failed'));
     app(Maintenance::class)->startUpdate();
     $data = Crypt::encrypt(Json::encode(['migrate' => ['craft']]));
 
@@ -342,7 +342,7 @@ test('pending migrations can still be finished anonymously with updates disabled
     ])->assertOk()
         ->assertJsonPath('finished', true);
 
-    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+    Http::assertSent(fn ($request): bool => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
 test('missing Composer stops self-updates before maintenance mode', function () {

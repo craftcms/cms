@@ -38,7 +38,7 @@ it('registers the collector when debugbar resolves later', function () {
 
     app()->forgetInstance('debugbar');
     app()->forgetInstance(LaravelDebugbar::class);
-    app()->singleton('debugbar', fn () => $debugbar);
+    app()->singleton('debugbar', fn (): LaravelDebugbar => $debugbar);
     app()->instance(LaravelDebugbar::class, $debugbar);
 
     new DebugServiceProvider(app())->boot();

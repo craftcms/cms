@@ -53,7 +53,7 @@ it('registers cache commands after all service providers have booted', function 
 
     ClearCaches::add('plugin', [
         'label' => 'Plugin caches',
-        'action' => fn () => null,
+        'action' => fn (): null => null,
     ]);
     ClearCaches::addTag('plugin', 'Plugin caches');
 

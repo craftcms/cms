@@ -40,7 +40,7 @@ it('renders the edit screen for the draft, to open in Live Preview', function ()
             ->component('elements/Edit')
             ->where('title', 'Draft Title')
             ->where('draftId', $draft->draftId)
-            ->where('standalonePreview.redirect', fn (string $redirect) => Crypt::decrypt($redirect) === ElementHelper::postEditUrl($draft))
+            ->where('standalonePreview.redirect', fn (string $redirect): bool => Crypt::decrypt($redirect) === ElementHelper::postEditUrl($draft))
         );
 });
 
@@ -57,7 +57,7 @@ it('leaves for a signed return url once saved', function () {
     ]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('standalonePreview.redirect', fn (string $redirect) => Crypt::decrypt($redirect) === 'entries')
+            ->where('standalonePreview.redirect', fn (string $redirect): bool => Crypt::decrypt($redirect) === 'entries')
         );
 });
 

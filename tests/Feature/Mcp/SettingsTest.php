@@ -45,7 +45,7 @@ it('exposes the authenticated MCP connection settings', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('settings.Extend.mcp.label', 'MCP')
             ->where('settings.Extend.mcp.url', route('craft.cp.settings.mcp.index'))
-            ->where('settings.Extend.mcp.iconName', fn ($iconName) => in_array($iconName, ['robot', 'light/robot'], true)))
+            ->where('settings.Extend.mcp.iconName', fn ($iconName): bool => in_array($iconName, ['robot', 'light/robot'], true)))
         ->assertOk();
 
     get(route('craft.cp.settings.mcp.index'))
@@ -264,7 +264,7 @@ it('serves the MCP endpoint ahead of Settings → Routes routes that match its p
 })->with(['route collection' => [false], 'compiled route collection' => [true]]);
 
 it('rejects an authorization endpoint whose OAuth routes would replace existing ones', function (): void {
-    Route::get('api/oauth/{action}', fn () => 'custom');
+    Route::get('api/oauth/{action}', fn (): string => 'custom');
     actingAs(User::find()->one());
 
     post(route('craft.cp.settings.mcp.store'), new Settings(['enabled' => true, 'authorizationRoute' => '/api'])->toArray())
