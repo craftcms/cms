@@ -6,7 +6,7 @@
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))
 - Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
-- Craft no longer adds a trigram index to the search index on PostgreSQL, or includes the `pg_trgm` extension in database backups, as it broke restoring backups into databases without the extension. Databases that already have the index and extension keep them. ([#21609](https://github.com/craftcms/cms/pull/21609))
+- Craft no longer adds a trigram index to the search index on PostgreSQL, or includes the `pg_trgm` extension in database backups, as it broke restoring backups into databases without the extension. Databases that already have the index and extension keep them. ([#22502](https://github.com/craftcms/cms/pull/22502))
 - Fixed a bug where Content Block fields lost their nested fields, and field layouts lost their Template elements, after the Yii 2 adapter was removed. ([#22477](https://github.com/craftcms/cms/issues/22477))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
