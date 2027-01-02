@@ -1479,6 +1479,7 @@ return [
     'Copy plugin handle' => 'Copy plugin handle',
     'Copy reference tag' => 'Copy reference tag',
     'Copy selected {type}' => 'Copy selected {type}',
+    'Copy the HTTP header' => 'Copy the HTTP header',
     'Copy the URL' => 'Copy the URL',
     'Copy the URL, and open it in a new private window.' => 'Copy the URL, and open it in a new private window.',
     'Copy the activation URL' => 'Copy the activation URL',

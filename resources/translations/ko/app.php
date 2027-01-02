@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => '플러그인 핸들 복사',
     'Copy reference tag' => '참고 태그 복사하기',
     'Copy selected {type}' => '선택한 {type} 복사',
+    'Copy the HTTP header' => 'HTTP 헤더 복사',
     'Copy the URL' => 'URL 복사',
     'Copy the URL, and open it in a new private window.' => 'URL을 복사하여 새 비공개 창에서 여십시오.',
     'Copy the activation URL' => '활성화 URL 복사',

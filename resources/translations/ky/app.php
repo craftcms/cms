@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Плагиндин идентификаторун көчүрүү',
     'Copy reference tag' => 'Шилтеме тегин көчүрүү',
     'Copy selected {type}' => 'Тандалган элементтерди ({type}) көчүрүү',
+    'Copy the HTTP header' => 'HTTP аталышын көчүрүү',
     'Copy the URL' => 'URL дарегин көчүрүү',
     'Copy the URL, and open it in a new private window.' => 'URL дарегин көчүрүп, аны жаңы купуя терезеде ачыңыз.',
     'Copy the activation URL' => 'Жандандыруу URL дарегин көчүрүү',

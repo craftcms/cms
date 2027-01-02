@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'プラグインハンドルをコピー',
     'Copy reference tag' => '参照タグを',
     'Copy selected {type}' => '選択した {type} をコピー',
+    'Copy the HTTP header' => 'HTTP ヘッダーをコピー',
     'Copy the URL' => 'URLをコピー',
     'Copy the URL, and open it in a new private window.' => 'URLをコピーして、新しいプライベートウィンドウで開いてください。',
     'Copy the activation URL' => '認証URLをコピー',

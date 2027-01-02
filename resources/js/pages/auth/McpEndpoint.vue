@@ -187,6 +187,7 @@
               <span>{{ t('HTTP header') }}</span>
               <craft-copy-button
                 :value="authorizationHeader"
+                :label="t('Copy the HTTP header')"
                 :tooltip-label="t('Copy')"
               ></craft-copy-button>
             </figcaption>

@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'نسخ مؤشر الملحق',
     'Copy reference tag' => 'نسخ علامة المرجع',
     'Copy selected {type}' => 'نسخ ما تم تحديده من {type}',
+    'Copy the HTTP header' => 'نسخ ترويسة HTTP',
     'Copy the URL' => 'نسخ عنوان URL',
     'Copy the URL, and open it in a new private window.' => 'انسخ الرابط وافتحه في نافذة خاصة جديدة.',
     'Copy the activation URL' => 'نسخ عنوان URL الخاص بالتنشيط',

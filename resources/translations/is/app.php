@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Afritaðu kerfisheiti viðbótar',
     'Copy reference tag' => 'Afritaðu tilvísunarmerki',
     'Copy selected {type}' => 'Afrita valda þætti ({type})',
+    'Copy the HTTP header' => 'Afrita HTTP-hausinn',
     'Copy the URL' => 'Afritaðu slóðina',
     'Copy the URL, and open it in a new private window.' => 'Afritaðu slóðina og opnaðu hana í nýjum huliðsglugga.',
     'Copy the activation URL' => 'Afritaðu virkjunarslóðina',

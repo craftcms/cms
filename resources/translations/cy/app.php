@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Copïo dynodwr yr ategyn',
     'Copy reference tag' => 'Copïo’r tag cyfeirio',
     'Copy selected {type}' => 'Copïo’r {type} a ddewiswyd',
+    'Copy the HTTP header' => 'Copïo’r pennyn HTTP',
     'Copy the URL' => 'Copïo’r URL',
     'Copy the URL, and open it in a new private window.' => 'Copïwch yr URL, a’i agor mewn ffenestr breifat newydd.',
     'Copy the activation URL' => 'Copïo’r URL actifadu',

@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Kopier plugin-handle',
     'Copy reference tag' => 'Kopiér reference mærke',
     'Copy selected {type}' => 'Kopier valgte {type}',
+    'Copy the HTTP header' => 'Kopiér HTTP-headeren',
     'Copy the URL' => 'Kopier url’en',
     'Copy the URL, and open it in a new private window.' => 'Kopier URL’en, og åbn den i et nyt privat vindue.',
     'Copy the activation URL' => 'Kopier aktiverings-url',

@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Salin handle plugin',
     'Copy reference tag' => 'Salin tag referensi',
     'Copy selected {type}' => 'Salin {type} yang dipilih',
+    'Copy the HTTP header' => 'Salin header HTTP',
     'Copy the URL' => 'Salin URL',
     'Copy the URL, and open it in a new private window.' => 'Salin URL, lalu buka di jendela pribadi baru.',
     'Copy the activation URL' => 'Salin URL aktivasi',

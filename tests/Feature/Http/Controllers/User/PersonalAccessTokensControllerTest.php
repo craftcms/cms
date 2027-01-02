@@ -6,13 +6,16 @@ use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Auth\PersonalAccessTokens\ScopeGroup;
 use CraftCms\Cms\Http\Controllers\Users\PersonalAccessTokensController;
 use CraftCms\Cms\Http\Controllers\Users\PreferencesController;
+use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
@@ -101,6 +104,14 @@ it('lets users with MCP access grant MCP read and write scopes, but not admin', 
     app(UserPermissions::class)->saveUserPermissions($this->user->id, $permissions);
     actingAs($this->user->fresh());
 
+    foreach (array_diff(['mcp:read', 'mcp:write', 'mcp:admin'], $grantable) as $scope) {
+        postJson(action([PersonalAccessTokensController::class, 'store']), [
+            'name' => 'MCP script',
+            'scopes' => [$scope],
+            'expiresIn' => 7,
+        ])->assertUnprocessable()->assertJsonValidationErrors('scopes');
+    }
+
     if ($grantable === []) {
         get(action([PersonalAccessTokensController::class, 'index']))->assertForbidden();
     } else {
@@ -110,16 +121,23 @@ it('lets users with MCP access grant MCP read and write scopes, but not admin', 
                 ->where('groups.0.handle', 'mcp')
                 ->where('groups.0.scopes', fn ($scopes) => collect($scopes)->pluck('value')->all() === $grantable));
 
-        $token = createTestToken(['scopes' => $grantable]);
-        $this->withToken($token)->get('personal-access-token-test')->assertOk()->assertContent((string) $this->user->id);
-    }
+        $tokens = ['mcp:read' => createTestToken(['scopes' => ['mcp:read']]), 'mcp:write' => createTestToken(['scopes' => ['mcp:write']])];
+        app(RouteRegistrar::class)->register();
+        $listTools = function (string $token): TestResponse {
+            app('auth')->forgetGuards();
 
-    foreach (array_diff(['mcp:read', 'mcp:write', 'mcp:admin'], $grantable) as $scope) {
-        postJson(action([PersonalAccessTokensController::class, 'store']), [
-            'name' => 'MCP script',
-            'scopes' => [$scope],
-            'expiresIn' => 7,
-        ])->assertUnprocessable()->assertJsonValidationErrors('scopes');
+            return $this->withToken($token)->postJson(route('craft.mcp.server'), McpRequest::payload('tools/list'), McpRequest::headers('tools/list'));
+        };
+
+        $readTools = $listTools($tokens['mcp:read'])->assertOk()->json('result.tools.*.name');
+        $writeTools = $listTools($tokens['mcp:write'])->assertOk()->json('result.tools.*.name');
+        expect($readTools)->not->toBeEmpty()->not->toContain('preferences_update')
+            ->and($writeTools)->toContain('preferences_update');
+
+        // Tokens stop working as soon as the user loses access
+        $this->user->update(['admin' => false]);
+        app(UserPermissions::class)->saveUserPermissions($this->user->id, ['accessCp']);
+        $listTools($tokens['mcp:read'])->assertUnauthorized();
     }
 })->with([
     'user with accessMcp' => [false, ['accessCp', 'accessMcp'], ['mcp:read', 'mcp:write']],

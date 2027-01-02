@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => '复制插件标识名',
     'Copy reference tag' => '复制参考标签',
     'Copy selected {type}' => '复制所选{type}',
+    'Copy the HTTP header' => '复制 HTTP 标头',
     'Copy the URL' => '复制 URL',
     'Copy the URL, and open it in a new private window.' => '复制该 URL，并在新的隐私窗口中打开。',
     'Copy the activation URL' => '复制激活 URL',

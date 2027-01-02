@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Copiar el identificador del complemento',
     'Copy reference tag' => 'Copiar etiqueta de referencia',
     'Copy selected {type}' => 'Copiar la selección ({type})',
+    'Copy the HTTP header' => 'Copiar el encabezado HTTP',
     'Copy the URL' => 'Copiar el URL',
     'Copy the URL, and open it in a new private window.' => 'Copia la URL y ábrela en una nueva ventana privada.',
     'Copy the activation URL' => 'Copiar el URL de activación',

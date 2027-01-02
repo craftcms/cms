@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Копіювати дескриптор плагіну',
     'Copy reference tag' => 'Копіювати тег посилань',
     'Copy selected {type}' => 'Копіювати вибране ({type})',
+    'Copy the HTTP header' => 'Копіювати HTTP-заголовок',
     'Copy the URL' => 'Копіювати URL-адресу',
     'Copy the URL, and open it in a new private window.' => 'Скопіюйте URL-адресу й відкрийте її в новому вікні приватного перегляду.',
     'Copy the activation URL' => 'Копіювати URL-адресу для активації',

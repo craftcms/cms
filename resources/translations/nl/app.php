@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Plug-inhandle kopiëren',
     'Copy reference tag' => 'Kopieer referentie-tag',
     'Copy selected {type}' => 'Geselecteerde {type} kopiëren',
+    'Copy the HTTP header' => 'De HTTP-header kopiëren',
     'Copy the URL' => 'Kopieer de URL',
     'Copy the URL, and open it in a new private window.' => 'Kopieer de URL en open deze in een nieuw privévenster.',
     'Copy the activation URL' => 'De activerings-URL kopiëren',

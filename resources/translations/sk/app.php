@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Kopírovať rukoväť pluginu',
     'Copy reference tag' => 'Referenčný tag pre copy',
     'Copy selected {type}' => 'Kopírovať vybrané {type}',
+    'Copy the HTTP header' => 'Kopírovať HTTP hlavičku',
     'Copy the URL' => 'Kopírovať URL',
     'Copy the URL, and open it in a new private window.' => 'Skopírujte URL a otvorte ju v novom súkromnom okne.',
     'Copy the activation URL' => 'Kopírovať aktivačnú URL',

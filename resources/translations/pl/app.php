@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Kopiuj dojście wtyczki',
     'Copy reference tag' => 'Skopiuj tag odniesienia',
     'Copy selected {type}' => 'Skopiuj wybrane elementy ({type})',
+    'Copy the HTTP header' => 'Kopiuj nagłówek HTTP',
     'Copy the URL' => 'Kopiuj adres URL',
     'Copy the URL, and open it in a new private window.' => 'Skopiuj adres URL i otwórz go w nowym oknie prywatnym.',
     'Copy the activation URL' => 'Kopiuj aktywacyjny adres URL',

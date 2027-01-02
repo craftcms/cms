@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'คัดลอกตัวจัดการปลั๊กอิน',
     'Copy reference tag' => 'คัดลอกแท็กอ้างอิง',
     'Copy selected {type}' => 'คัดลอก {type} ที่เลือก',
+    'Copy the HTTP header' => 'คัดลอกส่วนหัว HTTP',
     'Copy the URL' => 'คัดลอก URL',
     'Copy the URL, and open it in a new private window.' => 'คัดลอก URL แล้วเปิดในหน้าต่างส่วนตัวใหม่',
     'Copy the activation URL' => 'คัดลอก URL การเปิดใช้งาน',

@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Plug-in-Identifikator kopieren',
     'Copy reference tag' => 'Referenz-Schlagwort kopieren',
     'Copy selected {type}' => 'Ausgewählte {type} kopieren',
+    'Copy the HTTP header' => 'HTTP-Header kopieren',
     'Copy the URL' => 'Die URL kopieren',
     'Copy the URL, and open it in a new private window.' => 'Kopiere die URL und öffne sie in einem neuen privaten Fenster.',
     'Copy the activation URL' => 'Aktivierungs-URL kopieren',

@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'A beépülő modul fogantyújának másolása',
     'Copy reference tag' => 'Referenciacímke másolása',
     'Copy selected {type}' => 'Kiválasztott {type} másolása',
+    'Copy the HTTP header' => 'HTTP-fejléc másolása',
     'Copy the URL' => 'Az URL-cím másolása',
     'Copy the URL, and open it in a new private window.' => 'Másolja ki az URL-t, és nyissa meg egy új privát ablakban.',
     'Copy the activation URL' => 'Aktivációs URL másolása',

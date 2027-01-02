@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'העתק את מזהה התוסף הייחודי',
     'Copy reference tag' => 'העתק תג קישור',
     'Copy selected {type}' => 'להעתיק את ה-{type} שנבחרו',
+    'Copy the HTTP header' => 'העתקת כותרת ה-HTTP',
     'Copy the URL' => 'העתק את כתובת ה-URL',
     'Copy the URL, and open it in a new private window.' => 'העתק את הכתובת ופתח אותה בחלון פרטי חדש.',
     'Copy the activation URL' => 'העתק את URL ההפעלה',

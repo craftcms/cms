@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Eklenti tanımlayıcısını kopyala',
     'Copy reference tag' => 'Referans etiketini kopyala',
     'Copy selected {type}' => 'Seçili {type} öğesini kopyala',
+    'Copy the HTTP header' => 'HTTP başlığını kopyala',
     'Copy the URL' => 'URL’yi kopyala',
     'Copy the URL, and open it in a new private window.' => 'URL’yi kopyalayın ve yeni bir gizli pencerede açın.',
     'Copy the activation URL' => 'Etkinleştirme URL’sini kopyala',

@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'کپی کردن مدیریت پلاگین',
     'Copy reference tag' => 'کپی ارجاع به برچسب',
     'Copy selected {type}' => 'کپی کردن {type} انتخاب شده',
+    'Copy the HTTP header' => 'کپی سرآیند HTTP',
     'Copy the URL' => 'کپی آدرس اینترنتی',
     'Copy the URL, and open it in a new private window.' => 'URL را کپی کنید و آن را در یک پنجره خصوصی جدید باز کنید.',
     'Copy the activation URL' => 'لینک فعال‌سازی را کپی کنید',

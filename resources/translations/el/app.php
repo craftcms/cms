@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Αντιγραφή λαβής πρόσθετου',
     'Copy reference tag' => 'Αντιγραφή ετικέτας αναφοράς',
     'Copy selected {type}' => 'Αντιγραφή επιλεγμένων {type}',
+    'Copy the HTTP header' => 'Αντιγραφή της κεφαλίδας HTTP',
     'Copy the URL' => 'Αντιγραφή του URL',
     'Copy the URL, and open it in a new private window.' => 'Αντιγράψτε το URL και ανοίξτε το σε νέο ιδιωτικό παράθυρο.',
     'Copy the activation URL' => 'Αντιγραφή του URL ενεργοποίησης',

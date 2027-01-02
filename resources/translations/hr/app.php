@@ -1471,6 +1471,7 @@ return [
     'Copy plugin handle' => 'Kopiraj identifikator dodatka',
     'Copy reference tag' => 'Kopiraj referentnu oznaku',
     'Copy selected {type}' => 'Kopiraj odabrane elemente ({type})',
+    'Copy the HTTP header' => 'Kopiraj HTTP zaglavlje',
     'Copy the URL' => 'Kopiraj URL',
     'Copy the URL, and open it in a new private window.' => 'Kopirajte URL i otvorite ga u novom privatnom prozoru.',
     'Copy the activation URL' => 'Kopiraj URL za aktivaciju',
