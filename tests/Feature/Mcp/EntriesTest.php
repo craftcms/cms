@@ -11,6 +11,7 @@ use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Time;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -299,6 +300,34 @@ it('accepts times of day for Time fields in Matrix entries', function (): void {
         ->and(fn () => $elements->update('entries', id: $id, fields: [
             'slots' => ['entries' => [['slot' => ['startsAt' => 'not-a-time']]]],
         ]))->toThrow(ToolCallException::class, 'startsAt: The value couldn’t be parsed.');
+});
+
+it('takes integer amounts in the minor unit for Money fields in Matrix entries', function (): void {
+    $price = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
+    $blockType = EntryType::factory()->withField($price)->create(['handle' => 'item', 'hasTitleField' => false, 'titleFormat' => '{id}']);
+    $items = Field::factory()->create([
+        'handle' => 'items',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $section = Section::factory()->withEntryTypes(EntryType::factory()->withField($items)->create())->create();
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $elements = app(ElementCapabilities::class);
+    $schema = $elements->fieldSchema('entries', context: ['sectionId' => $section->id])['schema']['properties']['items'];
+
+    expect($schema['properties']['entries']['items']['properties']['item']['properties']['price'])
+        ->toBe(['type' => ['integer', 'null'], 'description' => 'An integer amount in the minor unit of USD. For example, 1234 is 12.34 USD.']);
+
+    $id = $elements->create('entries', ['sectionId' => $section->id, 'title' => 'Owner'], [
+        'items' => ['entries' => [['item' => ['price' => 1250]]]],
+    ])['element']['id'];
+
+    expect(Entry::find()->id($id)->one()->getFieldValue('items')->all()[0]->getFieldValue('price')?->getAmount())->toBe('1250')
+        ->and(fn () => $elements->update('entries', id: $id, fields: [
+            'items' => ['entries' => [['item' => ['price' => 12.5]]]],
+        ]))->toThrow(ToolCallException::class, 'Invalid fields: /items/entries/0/item/price: ');
 });
 
 it('adds new Matrix entries after the existing ones when sortOrder is omitted', function (): void {
@@ -606,6 +635,33 @@ it('creates live entries only for users who can save entries in the section', fu
         ->assertJsonPath('result.isError', true)
         ->assertJsonPath('result.content.0.text', fn (string $text): bool => str_contains($text, 'not authorized to create live entries'));
     expect($find('Peer'))->toBeNull();
+});
+
+it('filters listed entries by view or save permission', function (): void {
+    Edition::set(Edition::Pro);
+    $uid = $this->section->uid;
+    $elements = app(ElementCapabilities::class);
+    $writer = User::factory()->withPermissions([])->create(['admin' => false]);
+    app(UserPermissions::class)->saveUserPermissions($writer->id, ['accessCp', 'accessMcp', "viewEntries:$uid", "viewPeerEntries:$uid", "saveEntries:$uid"]);
+    $own = $elements->create('entries', ['sectionId' => $this->section->id, 'title' => 'Own', 'authorId' => $writer->id], ['summary' => 'Own'])['element']['id'];
+    $peer = $elements->create('entries', ['sectionId' => $this->section->id, 'title' => 'Peer'], ['summary' => 'Peer'])['element']['id'];
+
+    Passport::actingAs($writer, ['mcp:write'], 'craft-mcp');
+    $call = fn (string $tool, array $arguments) => McpRequest::send($this, 'tools/call', ['name' => $tool, 'arguments' => $arguments])
+        ->assertOk()
+        ->assertJsonPath('result.isError', false);
+    $list = fn (array $criteria): array => collect($call('elements_list', [
+        'type' => 'entries',
+        'criteria' => ['sectionId' => $this->section->id, ...$criteria],
+    ])->json('result.structuredContent.elements'))->pluck('id')->sort()->values()->all();
+
+    $call('elements_schema', ['type' => 'entries'])
+        ->assertJsonPath('result.structuredContent.criteria.properties.editable.description', 'Whether to only return entries that the user has permission to view.')
+        ->assertJsonPath('result.structuredContent.criteria.properties.savable.description', 'Whether to only return entries that the user has permission to save.');
+
+    expect($list(['editable' => true]))->toBe([$own, $peer])
+        ->and($list(['savable' => true]))->toBe([$own])
+        ->and($list(['savable' => false]))->toBe([$peer]);
 });
 
 it('saves new entries as drafts for users who can only create entries in a section that requires approval', function (): void {
