@@ -11,7 +11,6 @@ use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -105,7 +104,6 @@ readonly class RegisterClientController
                 confidential: $authMethod !== 'none',
                 enableDeviceFlow: false,
             );
-            $this->grantScopes($client, $resource);
 
             // Set once the client is authorized, so garbage collection can find registered clients that never were.
             // Clients created any other way always have an `updated_at` value.
@@ -135,17 +133,6 @@ readonly class RegisterClientController
             'Cache-Control' => 'no-store',
             'Pragma' => 'no-cache',
         ]);
-    }
-
-    private function grantScopes(Model $client, OAuthResource $resource): void
-    {
-        $scopes = $client->refresh()->getAttribute('scopes');
-
-        if (! is_array($scopes)) {
-            return;
-        }
-
-        $client->forceFill(['scopes' => array_values(array_unique([...$scopes, ...$resource->scopes()]))])->save();
     }
 
     private function invalidMetadata(string $description): JsonResponse
