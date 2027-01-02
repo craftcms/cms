@@ -6,8 +6,10 @@ use CraftCms\Cms\Auth\OAuth\Exceptions\ProviderConfigurationException;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserGroups;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\CustomButtonRenderer;
 use CraftCms\Cms\Tests\TestClasses\OAuth\CustomUserGroupResolver;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
@@ -166,6 +168,20 @@ describe('provider configuration', function () {
 
         expect(app(OAuth::class)->getProviderDefinition('test')->controlsAccess)->toBeTrue();
     });
+
+    test('deprecated settings are logged without the client secret', function (string $setting) {
+        configureOAuthManagerProvider([
+            'clientSecret' => 'super-secret-value',
+            $setting => true,
+        ]);
+
+        app(OAuth::class)->getProviderDefinitions();
+
+        $log = collect(Deprecator::getRequestLogs())->firstWhere('key', "oauthProviders.test.$setting");
+
+        expect($log)->not->toBeNull()
+            ->and(Json::encode($log->traces))->not->toContain('super-secret-value');
+    })->with(['activatesUsers', 'stateless']);
 
     test('provider credentials are parsed for environment variables', function () {
         $_SERVER['OAUTH_TEST_CLIENT_ID'] = 'env-client-id';

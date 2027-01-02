@@ -116,11 +116,13 @@ class OAuth
             return $this->providerDefinitions = collect();
         }
 
-        return $this->providerDefinitions = collect($this->generalConfig->users->oauthProviders)
-            ->mapWithKeys(function (mixed $config, int|string $handle): array {
+        $deprecations = [];
+
+        $this->providerDefinitions = collect($this->generalConfig->users->oauthProviders)
+            ->mapWithKeys(function (mixed $config, int|string $handle) use (&$deprecations): array {
                 try {
                     [$handle, $config] = $this->normalizeProviderConfigEntry($handle, $config);
-                    $definition = $this->normalizeProvider($handle, $config);
+                    $definition = $this->normalizeProvider($handle, $config, $deprecations);
                 } catch (MissingProviderCredentialsException $e) {
                     // Unset credentials are an environment matter, so even in debug mode
                     // the site keeps working without the provider.
@@ -139,6 +141,16 @@ class OAuth
 
                 return $definition !== null ? [$handle => $definition] : [];
             });
+
+        /**
+         * Log deprecations once the frames that hold provider configs have returned,
+         * since deprecation stack traces record their arguments, including client secrets.
+         */
+        foreach ($deprecations as $key => $message) {
+            Deprecator::log($key, $message);
+        }
+
+        return $this->providerDefinitions;
     }
 
     public function getProviderDefinition(string $handle): ?ProviderDefinition
@@ -402,7 +414,10 @@ class OAuth
         $user->setHasSsoIdentity(null);
     }
 
-    private function normalizeProvider(string $handle, mixed $config): ?ProviderDefinition
+    /**
+     * @param  array<string, string>  $deprecations  Deprecation messages to log, indexed by key
+     */
+    private function normalizeProvider(string $handle, mixed $config, array &$deprecations): ?ProviderDefinition
     {
         if (is_string($config)) {
             $config = ['driver' => $config];
@@ -418,12 +433,12 @@ class OAuth
         $config = $this->validateProviderConfig($handle, $config);
 
         if (array_key_exists('activatesUsers', $config)) {
-            Deprecator::log("oauthProviders.$handle.activatesUsers", "The `activatesUsers` setting for the `$handle` OAuth provider has been renamed to `controlsAccess`.");
+            $deprecations["oauthProviders.$handle.activatesUsers"] = "The `activatesUsers` setting for the `$handle` OAuth provider has been renamed to `controlsAccess`.";
         }
 
         if (array_key_exists('stateless', $config)) {
             // Socialite's state check ties each sign-in to the session that started it, which prevents login CSRF
-            Deprecator::log("oauthProviders.$handle.stateless", "The `stateless` setting for the `$handle` OAuth provider is deprecated and no longer has any effect. Craft always verifies the OAuth state.");
+            $deprecations["oauthProviders.$handle.stateless"] = "The `stateless` setting for the `$handle` OAuth provider is deprecated and no longer has any effect. Craft always verifies the OAuth state.";
         }
 
         $enabled = (bool) ($config['enabled'] ?? true);
