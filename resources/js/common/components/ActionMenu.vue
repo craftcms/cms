@@ -15,7 +15,12 @@
       buttonVariant?: ButtonVariant;
       /** Puts a filter box at the top — worth it once the list is long. */
       searchable?: boolean;
-      /** Passed to the invoker; see `craft-button`'s `flush`. */
+      /**
+       * Passed to the invoker; see `craft-button`'s `flush`. Defaults to every
+       * side, and Vue gives an `undefined` binding the default too, so pass
+       * `false` for none. Only flush a side with no other button beside it,
+       * which it would cover (WCAG 2.5.8).
+       */
       flush?: boolean | string;
       /** Passed to the invoker; see `craft-button`'s `inherit`. */
       inherit?: boolean;
@@ -55,18 +60,21 @@
   );
 
   // The default invoker is rendered once (see below), so a new label, such as
-  // a renamed element's, is set on it directly.
+  // a renamed element's, or a new flush, such as when a drag handle appears
+  // beside it, is set on it directly.
   const defaultInvoker = useTemplateRef<HTMLElement>('defaultInvoker');
+  function syncAttribute(name: string, value: string | null | undefined): void {
+    if (value === null || value === undefined) {
+      defaultInvoker.value?.removeAttribute(name);
+    } else {
+      defaultInvoker.value?.setAttribute(name, value);
+    }
+  }
   watch(
     () => props.label,
-    (label) => {
-      if (label) {
-        defaultInvoker.value?.setAttribute('aria-label', label);
-      } else {
-        defaultInvoker.value?.removeAttribute('aria-label');
-      }
-    }
+    (label) => syncAttribute('aria-label', label || null)
   );
+  watch(invokerFlush, (flush) => syncAttribute('flush', flush));
 
   /**
    * Whether the items have been rendered. A lazy menu renders them once the

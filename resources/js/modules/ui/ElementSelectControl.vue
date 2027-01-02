@@ -734,7 +734,9 @@
             </template>
             <!--
               Cards get a pencil straight to the editor, so their menu leaves
-              the edit item out; a chip keeps it in the menu.
+              the edit item out; a chip keeps it in the menu. The menu is only
+              flush on a side with no button beside it, so it doesn't cover
+              the pencil or the drag handle.
             -->
             <template #actions="{element}">
               <craft-button
@@ -752,9 +754,9 @@
                 :flush="
                   list.isList.value
                     ? 'inline-start'
-                    : list.isThumbs.value
-                      ? 'inline-end'
-                      : undefined
+                    : sortable
+                      ? false
+                      : 'inline-end'
                 "
               />
             </template>

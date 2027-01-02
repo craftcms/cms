@@ -1818,23 +1818,22 @@ describe('ElementSelectControl', () => {
     });
 
     /**
-     * A thumbnail's menu sits in its corner, padded like a chip's, so a flush
-     * button would bleed its hover to the tile's edge.
+     * A thumbnail's menu sits in its corner, padded like a chip's. With no
+     * drag handle after it, it's flush with the tile's edge. A sortable
+     * field's handle sits beside it instead, so the menu keeps its own target
+     * (see `ElementSelectControl.browser.test.ts`).
      */
-    it('lines a thumbnail’s action menu up with its edge', async () => {
+    it('lines an unsortable thumbnail’s action menu up with its edge', async () => {
       const root = await mount({
         props: {viewMode: 'thumbs', limit: 3},
-        value: [5, 6],
+        value: [5],
       });
       const invokers = [
         ...root.querySelectorAll('.thumb-actions craft-button[slot="invoker"]'),
       ];
 
-      expect(invokers).toHaveLength(2);
-      expect(invokers.map((invoker) => invoker.getAttribute('flush'))).toEqual([
-        'inline-end',
-        'inline-end',
-      ]);
+      expect(invokers).toHaveLength(1);
+      expect(invokers[0]?.getAttribute('flush')).toBe('inline-end');
     });
 
     it('selects a card through its checkbox too', async () => {
