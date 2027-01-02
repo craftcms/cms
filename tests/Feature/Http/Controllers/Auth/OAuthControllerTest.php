@@ -218,7 +218,7 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity($provider, 'provider-user-site', $user->id))->toBeTrue();
     })->with(['same provider' => 'test', 'other provider' => 'other']);
 
-    test('stateless provider callbacks leave a pending connection alone', function (bool $providerFails) {
+    test('stateless control panel sign-ins leave a pending connection alone', function (bool $providerFails) {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         app(GeneralConfig::class)->users->oauthProviders([
             'test' => [
@@ -238,7 +238,12 @@ describe('callback flow', function () {
             'provider' => 'test',
             'userId' => $user->id,
         ];
-        session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
+        $oauthState = [
+            'state' => 'connection-state',
+            'code_verifier' => 'connection-verifier',
+            'oauth.temp' => 'connection-temp-credentials',
+        ];
+        session()->put([OAuth::CONNECT_SESSION_KEY => $connectRequest, ...$oauthState]);
         FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
             'id' => 'provider-sso-user',
             'email' => $user->email,
@@ -248,13 +253,14 @@ describe('callback flow', function () {
             FakeOAuthProvider::$exception = new InvalidStateException;
         }
 
-        // Provider-initiated sign-ins arrive at the callback without going through `redirect()`.
-        get(oauthControllerCallbackUrl(provider: 'sso'))->assertRedirect($providerFails
-            ? oauthControllerLoginUrl(false)
-            : Url::siteUrl(app(GeneralConfig::class)->routing->getPostLoginRedirect()));
+        get(oauthControllerRedirectUrl(true, 'sso'))->assertRedirect();
+        get(oauthControllerCallbackUrl(true, 'sso'))->assertRedirect($providerFails
+            ? oauthControllerLoginUrl(true)
+            : Url::cpUrl(app(GeneralConfig::class)->routing->getPostCpLoginRedirect()));
 
         expect(Auth::id())->toBe($providerFails ? null : $user->id)
-            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
+            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest)
+            ->and(array_map(fn (string $key) => session($key), array_keys($oauthState)))->toBe(array_values($oauthState));
     })->with(['provider succeeds' => false, 'provider fails' => true]);
 
     test('starting a control panel sign-in abandons an unfinished connection', function (bool $providerFails) {
