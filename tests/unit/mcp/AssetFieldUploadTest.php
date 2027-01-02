@@ -66,8 +66,16 @@ class AssetFieldUploadTest extends TestCase
         Craft::$app->getUser()->setIdentity(null);
     }
 
-    public function testStagedUploadMatchesFinalFilenameAndKeepsFieldValues(): void
+    #[DataProvider('stagedUploadFilenameDataProvider')]
+    public function testStagedUploadMatchesFinalFilenameAndKeepsFieldValues(string $filename): void
     {
+        // Files without an extension must stay that way once they’re moved out of the temporary folder
+        $general = Craft::$app->getConfig()->getGeneral();
+        $allowedFileExtensions = $general->allowedFileExtensions;
+        $general->allowedFileExtensions[] = '';
+        $file = Craft::getAlias("@root/mcp-upload-test/$filename");
+        copy($this->file, $file);
+
         $caption = new PlainText(['name' => 'Caption', 'handle' => 'caption']);
         self::assertTrue(Craft::$app->getFields()->saveField($caption));
         $this->fields[] = $caption;
@@ -82,7 +90,7 @@ class AssetFieldUploadTest extends TestCase
         self::assertTrue(Craft::$app->getVolumes()->saveVolume($volume));
 
         $rule = new FilenameConditionRule();
-        $rule->value = 'photo.png';
+        $rule->value = $filename;
         $condition = new AssetCondition(Asset::class);
         $condition->addConditionRule($rule);
         $field = new AssetsField([
@@ -95,14 +103,26 @@ class AssetFieldUploadTest extends TestCase
         self::assertTrue(Craft::$app->getFields()->saveField($field));
         $this->fields[] = $field;
 
-        $result = $this->createAsset(['fieldId' => $field->id, 'fields' => ['caption' => 'Hello'], 'file' => ['path' => $this->file]]);
+        try {
+            $result = $this->createAsset(['fieldId' => $field->id, 'fields' => ['caption' => 'Hello'], 'file' => ['path' => $file]]);
+        } finally {
+            $general->allowedFileExtensions = $allowedFileExtensions;
+        }
         self::assertArrayNotHasKey('isError', array_filter($result), json_encode($result));
 
         Craft::$app->getElements()->invalidateAllCaches();
         $asset = Asset::find()->id(json_decode($result['content'][0]['text'], true)['asset']['id'])->one();
-        self::assertSame('photo.png', $asset->getFilename());
+        self::assertSame($filename, $asset->getFilename());
         self::assertSame('field-upload-test/', $asset->getFolder()->path);
         self::assertSame('Hello', $asset->getFieldValue('caption'));
+    }
+
+    public static function stagedUploadFilenameDataProvider(): array
+    {
+        return [
+            'with an extension' => ['photo.png'],
+            'without an extension' => ['README'],
+        ];
     }
 
     public function testUploadUrlsRequirePermissionToSaveAssets(): void

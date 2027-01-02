@@ -5,8 +5,11 @@ namespace crafttests\unit\services;
 use Craft;
 use craft\db\Table;
 use craft\elements\Asset;
+use craft\elements\conditions\assets\AssetCondition;
+use craft\elements\conditions\assets\FilenameConditionRule;
 use craft\elements\User;
 use craft\events\AuthorizeUploadEvent;
+use craft\fields\Assets as AssetsField;
 use craft\helpers\Db;
 use craft\helpers\FileHelper;
 use craft\services\Uploads;
@@ -341,6 +344,41 @@ class UploadsTest extends TestCase
         }
 
         $asset = Asset::find()->id(Craft::$app->getUploads()->complete($upload['id'])['assetId'])->one();
+        self::assertSame('one', file_get_contents("$this->root/{$asset->getPath()}"));
+    }
+
+    public function testFilesWithoutAnExtensionStayThatWayWhenStagedForASelectionCondition(): void
+    {
+        $general = Craft::$app->getConfig()->getGeneral();
+        $allowedFileExtensions = $general->allowedFileExtensions;
+        $general->allowedFileExtensions[] = '';
+        // Any rule makes the upload go through the temporary folder; this one matches every filename
+        $rule = new FilenameConditionRule();
+        $rule->operator = '!bw';
+        $rule->value = 'zzz';
+        $condition = new AssetCondition(Asset::class);
+        $condition->addConditionRule($rule);
+        $field = new AssetsField([
+            'name' => 'Notes',
+            'handle' => 'notesUploadTest',
+            'defaultUploadLocationSource' => 'volume:' . Craft::$app->getVolumes()->getVolumeById(1000)->uid,
+        ]);
+        $field->setSelectionCondition($condition->getConfig());
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+
+        try {
+            $upload = Craft::$app->getUploads()->start(AssetUploadHandler::class, 'notes', 3, [
+                'fieldId' => $field->id,
+                'context' => ['site' => 'form'],
+            ]);
+            $this->send($upload, 'one');
+            $asset = Asset::find()->id(Craft::$app->getUploads()->complete($upload['id'])['assetId'])->one();
+        } finally {
+            $general->allowedFileExtensions = $allowedFileExtensions;
+            Craft::$app->getFields()->deleteField($field);
+        }
+
+        self::assertSame('notes', $asset->getFilename());
         self::assertSame('one', file_get_contents("$this->root/{$asset->getPath()}"));
     }
 

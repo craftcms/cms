@@ -216,10 +216,13 @@ readonly class Assets
                 $asset->newFolderId = $tempFolder->id;
                 $asset->setVolumeId($tempFolder->volumeId);
                 $asset->title ??= \craft\helpers\Assets::filename2Title(pathinfo($filename, PATHINFO_FILENAME));
+                // Drop the dot uniqid() adds, so a file without an extension doesn’t get one when it’s moved
+                $extension = pathinfo($filename, PATHINFO_EXTENSION);
+                $stagedFilename = str_replace('.', '', uniqid('asset', true)) . ($extension !== '' ? ".$extension" : '');
             }
 
             $asset->tempFilePath = $path;
-            $asset->setFilename($staged ? uniqid('asset', true) . '.' . pathinfo($filename, PATHINFO_EXTENSION) : $filename);
+            $asset->setFilename($stagedFilename ?? $filename);
             $asset->setMimeType(\craft\helpers\FileHelper::getMimeType($path, checkExtension: false));
             $asset->avoidFilenameConflicts = true;
             $asset->sanitizeOnUpload = true;
