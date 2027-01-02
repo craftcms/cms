@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\DB;
 function runMigrateRemainingFieldLayoutElementTypes(): void
 {
     (require dirname(__DIR__, 4).'/src/Database/Migrations/2027_01_02_000000_migrate_remaining_field_layout_element_types.php')->up();
-    Fields::refreshFields();
 }
 
 it('updates Craft 5 layout element types in a Content Block field’s settings', function () {
@@ -50,6 +49,8 @@ it('updates Craft 5 layout element types in a Content Block field’s settings',
     $layoutUid = array_key_first($settings['fieldLayouts']);
     $settings['fieldLayouts'][$layoutUid]['tabs'][0]['elements'][0]['type'] = 'craft\\fieldlayoutelements\\CustomField';
     DB::table(Table::FIELDS)->where('id', $details->id)->update(['settings' => Json::encode($settings)]);
+    Fields::refreshFields();
+    expect(Fields::getFieldById($details->id)->getFieldLayout()->getCustomFields())->toBe([]);
 
     runMigrateRemainingFieldLayoutElementTypes();
 
@@ -70,6 +71,7 @@ it('updates Craft 5 Template layout elements in field layouts and project config
                 'name' => 'Content',
                 'elements' => [
                     ['uid' => Str::uuid()->toString(), 'type' => 'craft\\fieldlayoutelements\\Template', 'template' => '_help', 'templateMode' => 'site'],
+                    ['uid' => Str::uuid()->toString(), 'type' => 'CraftCms\\Yii2Adapter\\FieldLayout\\LayoutElements\\Template', 'template' => '_resaved', 'templateMode' => 'site'],
                 ],
             ],
         ],
@@ -92,11 +94,11 @@ it('updates Craft 5 Template layout elements in field layouts and project config
 
     runMigrateRemainingFieldLayoutElementTypes();
 
-    $element = Fields::getLayoutById($layoutId)->getTabs()[0]->getElements()[0];
+    $elements = Fields::getLayoutById($layoutId)->getTabs()[0]->getElements();
 
-    expect(Json::decode(DB::table(Table::FIELDLAYOUTS)->where('id', $layoutId)->value('config'))['tabs'][0]['elements'][0]['type'])
-        ->toBe(Template::class)
-        ->and($projectConfig->get("$path.tabs.0.elements.0.type"))->toBe(Template::class)
-        ->and($element)->toBeInstanceOf(Template::class)
-        ->and($element->template)->toBe('_help');
+    expect(array_column(Json::decode(DB::table(Table::FIELDLAYOUTS)->where('id', $layoutId)->value('config'))['tabs'][0]['elements'], 'type'))
+        ->toBe([Template::class, Template::class])
+        ->and(array_column($projectConfig->get("$path.tabs.0.elements"), 'type'))->toBe([Template::class, Template::class])
+        ->and($elements)->each->toBeInstanceOf(Template::class)
+        ->and(array_map(fn (Template $element) => $element->template, $elements))->toBe(['_help', '_resaved']);
 });

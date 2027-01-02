@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Migration;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\FieldLayout\LayoutElements;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Json;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Updates the Craft 5 layout element types that `2026_09_27_000000_migrate_field_layout_element_types` missed, which
  * only resolve while the Yii 2 adapter is installed: every type in field settings, such as a Content Block’s field
- * layout, which it didn’t update because it muted project config events, and `Template` everywhere.
+ * layout, which it didn’t update because it muted project config events, and `Template` everywhere, including the
+ * adapter’s class name, which layouts saved while the adapter was installed store.
  */
 return new class extends Migration
 {
@@ -43,6 +45,7 @@ return new class extends Migration
         'craft\fieldlayoutelements\users\FullNameField' => LayoutElements\Users\FullNameField::class,
         'craft\fieldlayoutelements\users\PhotoField' => LayoutElements\Users\PhotoField::class,
         'craft\fieldlayoutelements\users\UsernameField' => LayoutElements\Users\UsernameField::class,
+        'CraftCms\Yii2Adapter\FieldLayout\LayoutElements\Template' => LayoutElements\Template::class,
     ];
 
     public function up(): void
@@ -59,6 +62,8 @@ return new class extends Migration
                 }
             }
         }
+
+        app(Fields::class)->refreshFields();
 
         $this->changeProjectConfig(function (ProjectConfig $projectConfig): void {
             $muteEvents = $projectConfig->muteEvents;
