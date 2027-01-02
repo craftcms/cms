@@ -416,7 +416,7 @@ it('uses custom element factories and provisional drafts when requested', functi
             ['source' => 1, 'target' => 602],
         ],
         'criteria' => ['withProvisionalDrafts' => true],
-        'createElement' => function (ElementQuery $query, array $result, ElementInterface $sourceElement) {
+        'createElement' => function (ElementQuery $query, array $result, ElementInterface $sourceElement): object {
             $element = new $query->elementType($result);
             $element->title = $sourceElement->id.'-'.$result['title'];
 

@@ -97,7 +97,7 @@ it('takes a custom token', function (): void {
 
 it('only advertises the label when the option is enabled', function (): void {
     $props = fn (?callable $configure): array => app(UiResolver::class)->resolve(
-        Ui::make([Field::make('Sources', (function () use ($configure) {
+        Ui::make([Field::make('Sources', (function () use ($configure): Choice {
             $c = Choice::make('sources')->multiple()->presentation(ChoicePresentation::Checkboxes)
                 ->options([['label' => 'Uploads', 'value' => 'volume:uploads']]);
             if ($configure) {

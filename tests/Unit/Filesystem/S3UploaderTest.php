@@ -9,6 +9,7 @@ use CraftCms\Cms\Filesystem\Data\UploadedFile;
 use CraftCms\Cms\Filesystem\Models\UploadSession;
 use CraftCms\Cms\Filesystem\Uploaders\S3Uploader;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter as S3Adapter;
@@ -24,7 +25,7 @@ beforeEach(function (): void {
     $this->client = new S3Client([
         'version' => 'latest', 'region' => 'us-east-1',
         'credentials' => ['key' => 'test', 'secret' => 'test'],
-        'handler' => function (CommandInterface $command) {
+        'handler' => function (CommandInterface $command): PromiseInterface {
             $this->commands[] = $command;
 
             return Create::promiseFor(new Result(match ($command->getName()) {
@@ -113,7 +114,7 @@ it('copies between S3 disks that share credentials without downloading the file'
         'bucket' => 'asset-bucket', 'region' => 'us-east-1', 'visibility' => 'public', 'options' => ['CacheControl' => 'max-age=60'],
     ]);
     $assets->shouldReceive('path')->andReturnUsing(fn (string $path) => 'assets/'.$path);
-    $this->client->getHandlerList()->setHandler(function (CommandInterface $command) {
+    $this->client->getHandlerList()->setHandler(function (CommandInterface $command): PromiseInterface {
         $this->commands[] = $command;
 
         return Create::promiseFor(new Result($command->getName() === 'HeadObject' ? ['ContentLength' => 3] : []));

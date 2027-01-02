@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Markdown\Flavors\GfmFlavor;
 use CraftCms\Cms\Markdown\Markdown;
 use CraftCms\Cms\Markdown\MarkdownOptions;
+use League\CommonMark\MarkdownConverter;
 
 beforeEach(function (): void {
     $this->markdown = app(Markdown::class);
@@ -83,7 +84,7 @@ describe('Markdown', function (): void {
 
         $flavor = new GfmFlavor("<br>\n");
 
-        $this->markdown->extend('custom', function (MarkdownOptions $options) use (&$calls, $flavor) {
+        $this->markdown->extend('custom', function (MarkdownOptions $options) use (&$calls, $flavor): MarkdownConverter {
             $calls++;
 
             return $flavor($options);

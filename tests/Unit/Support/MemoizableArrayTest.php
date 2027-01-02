@@ -436,7 +436,7 @@ describe('enum comparison', function (): void {
 
         $array = new MemoizableArray(
             $rawResults,
-            function (object $result) {
+            function (object $result): object {
                 $normalized = clone $result;
                 $normalized->type = TestEnum::from($result->type);
 
@@ -459,7 +459,7 @@ describe('enum comparison', function (): void {
 
         $array = new MemoizableArray(
             $rawResults,
-            function (object $result) {
+            function (object $result): object {
                 $normalized = clone $result;
                 $normalized->type = TestEnum::from($result->type);
 
@@ -483,7 +483,7 @@ describe('enum comparison', function (): void {
 
         $array = new MemoizableArray(
             $rawResults,
-            function (object $result) {
+            function (object $result): object {
                 $normalized = clone $result;
                 $normalized->type = TestEnum::from($result->type);
 

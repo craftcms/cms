@@ -229,7 +229,7 @@ if (is_string($tiaDirectory) && $tiaDirectory !== '') {
  * Attribute values: a string must match exactly; `true` asserts the attribute
  * is present (any value); `false` asserts it is absent.
  */
-expect()->extend('toContainTag', function (string $tag, array $attributes = []) {
+expect()->extend('toContainTag', function (string $tag, array $attributes = []): object {
     $html = (string) $this->value;
 
     $dom = new DOMDocument;

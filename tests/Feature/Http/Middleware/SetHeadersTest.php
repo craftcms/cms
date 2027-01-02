@@ -12,6 +12,7 @@ use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +26,7 @@ beforeEach(function (): void {
     $this->responseHeaders = app(ResponseHeaderAccumulator::class);
     $this->middleware = app(SetHeaders::class);
 
-    Route::get('/test-response-headers', function () {
+    Route::get('/test-response-headers', function (): ResponseFactory|Response {
         if (($value = request()->query('value')) !== null) {
             ResponseHeaders::set('X-Test', $value);
         }

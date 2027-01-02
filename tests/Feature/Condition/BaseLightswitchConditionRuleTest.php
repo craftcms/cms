@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
@@ -23,7 +24,7 @@ it('matchElement returns expected result', function (Closure $createUser, bool $
         true,
     ],
     'false for non-admin when value is true' => [
-        function () {
+        function (): ElementInterface|array|null {
             $nonAdmin = UserModel::factory()->create(['admin' => false]);
 
             return User::find()->id($nonAdmin->id)->one();
@@ -32,7 +33,7 @@ it('matchElement returns expected result', function (Closure $createUser, bool $
         false,
     ],
     'true for non-admin when value is false' => [
-        function () {
+        function (): ElementInterface|array|null {
             $nonAdmin = UserModel::factory()->create(['admin' => false]);
 
             return User::find()->id($nonAdmin->id)->one();

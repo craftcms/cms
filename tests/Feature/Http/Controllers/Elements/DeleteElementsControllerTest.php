@@ -196,7 +196,7 @@ describe('destroy', function (): void {
             ->map(fn (Entry $entry) => $entry->id)
             ->all();
 
-        app()->bind(ElementsService::class, function () use (&$deletedIds) {
+        app()->bind(ElementsService::class, function () use (&$deletedIds): ElementsService {
             return new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class), $deletedIds) extends ElementsService
             {
                 public function __construct(

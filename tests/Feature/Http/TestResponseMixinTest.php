@@ -8,6 +8,9 @@ use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
@@ -23,7 +26,7 @@ use function Pest\Laravel\withHeaders;
 beforeEach(function (): void {
     actingAs(User::findOne());
 
-    Route::middleware('web')->post('/test-messages/{response}', function (string $response) {
+    Route::middleware('web')->post('/test-messages/{response}', function (string $response): RedirectResponse|ResponseFactory|Response {
         request()->attributes->set('isCpRequest', true);
         Flash::success('Entry saved.', target: 'save');
 

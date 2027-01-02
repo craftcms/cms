@@ -28,6 +28,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -427,7 +428,7 @@ test('render markdown renders GFM tables', function (): void {
 
 test('refetching elements leaves messages and broadcasts queued for the next page', function (array $action, Closure $body): void {
     $entry = EntryModel::factory()->create();
-    Route::middleware('web')->post('/test-save', function () {
+    Route::middleware('web')->post('/test-save', function (): RedirectResponse {
         request()->attributes->set('isCpRequest', true);
         Flash::success('Entry saved.');
         session()->broadcastToJs(['event' => 'saveElement', 'id' => 1]);

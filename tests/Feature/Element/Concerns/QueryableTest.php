@@ -92,7 +92,7 @@ describe('get', function (): void {
         'draft' => fn (Entry $entry) => app(Drafts::class)->createDraft($entry)->id,
         'provisional draft' => fn (Entry $entry) => app(Drafts::class)->createDraft($entry, User::findOne()->id, provisional: true)->id,
         'revision' => fn (Entry $entry) => app(Revisions::class)->createRevision($entry),
-        'disabled' => function (Entry $entry) {
+        'disabled' => function (Entry $entry): ?int {
             $entry->enabled = false;
             Elements::saveElement($entry);
 

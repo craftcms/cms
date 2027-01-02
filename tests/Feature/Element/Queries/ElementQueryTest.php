@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Address\Models\Address;
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Models\Element as ElementModel;
@@ -63,7 +64,7 @@ it('preserves select expressions bindings and mapped aliases across element type
     'assets' => fn () => Asset::factory()->createElement(),
     'users' => fn () => User::factory()->createElement(),
     'addresses' => fn () => Address::factory()->createElement(),
-    'content blocks' => function () {
+    'content blocks' => function (): ElementInterface|array|null {
         $field = Field::factory()->create(['type' => ContentBlockField::class]);
         $owner = EntryModel::factory()->create();
         $element = ElementModel::factory()->create(['type' => ContentBlock::class]);
