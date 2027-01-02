@@ -17,6 +17,7 @@ use craft\db\Table;
 use craft\elements\User;
 use craft\events\IndexKeywordsEvent;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Db;
 use craft\helpers\ElementHelper;
 use craft\services\Search;
 use craft\test\TestCase;
@@ -117,6 +118,64 @@ class SearchTest extends TestCase
         self::assertSame(' testindexelementattributes2 test com ', $this->_getSearchIndexValueByAttribute('email', $searchIndex));
         self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $searchIndex));
         self::assertSame(' wilkerson ', $this->_getSearchIndexValueByAttribute('lastname', $searchIndex));
+    }
+
+    public function testIndexElementAttributesOnlyDeletesExistingKeywords(): void
+    {
+        $user = $this->_makeUser(3);
+        $isDelete = fn (string $sql): bool => (bool)preg_match('/^\s*DELETE\s+FROM\s+\S*searchindex\S*\s/i', $sql);
+
+        // A delete that matches nothing can take a gap lock on MySQL and deadlock against other transactions
+        // inserting keywords for their own new elements
+        $firstIndexStatements = $this->_recordStatements(fn (): bool => $this->search->indexElementAttributes($user));
+        self::assertSame([], array_values(array_filter($firstIndexStatements, $isDelete)));
+
+        $user->firstName = 'jane';
+        $reindexStatements = $this->_recordStatements(fn (): bool => $this->search->indexElementAttributes($user));
+        self::assertCount(1, array_filter($reindexStatements, $isDelete));
+        self::assertSame(' jane ', $this->_getSearchIndexValueByAttribute('firstname', $this->_searchIndexRows($user->id)));
+    }
+
+    public function testIndexElementAttributesReplacesKeywordsIndexedAfterTheExistenceCheck(): void
+    {
+        if (Craft::$app->getDb()->getIsPgsql()) {
+            $this->markTestSkipped('Postgres reads committed rows, and aborts the transaction on a failed statement.');
+        }
+
+        $user = $this->_makeUser(4);
+        $db = Craft::$app->getDb();
+        $oldCommandClass = $db->commandClass;
+        $db->commandClass = AfterQueryCommand::class;
+
+        // Within a MySQL transaction, the check reads a snapshot that can miss keywords another process
+        // indexed since, so they show up only once the check has run
+        $indexedElsewhere = false;
+        AfterQueryCommand::$callback = function (string $sql) use ($user, &$indexedElsewhere): void {
+            if (!$indexedElsewhere && preg_match('/^\s*SELECT EXISTS\(SELECT \*\s+FROM\s+\S*searchindex\S*\s/i', $sql)) {
+                $indexedElsewhere = true;
+                $row = [
+                    'elementId' => $user->id,
+                    'attribute' => 'firstname',
+                    'fieldId' => 0,
+                    'siteId' => $user->siteId,
+                    'keywords' => ' stale ',
+                ];
+                if (Craft::$app->getDb()->getIsPgsql()) {
+                    $row['keywords_vector'] = ' stale ';
+                }
+                Db::insert(Table::SEARCHINDEX, $row);
+            }
+        };
+
+        try {
+            $this->search->indexElementAttributes($user);
+        } finally {
+            $db->commandClass = $oldCommandClass;
+            AfterQueryCommand::$callback = null;
+        }
+
+        self::assertTrue($indexedElsewhere);
+        self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $this->_searchIndexRows($user->id)));
     }
 
     public static function deadlockDataProvider(): array
