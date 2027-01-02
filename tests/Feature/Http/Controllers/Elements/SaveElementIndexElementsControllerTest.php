@@ -219,7 +219,7 @@ it('saves inline edits of a row with provisional changes to the provisional draf
 
     $row = $rows[$entry->id];
     $posted = [];
-    foreach ((new Crawler(implode('', $row['inlineInputHtml'])))->filter('craft-inline-attribute-ui') as $ui) {
+    foreach (new Crawler(implode('', $row['inlineInputHtml']))->filter('craft-inline-attribute-ui') as $ui) {
         $posted = array_replace_recursive($posted, json_decode($ui->getAttribute('data-payload'), true)['values']);
     }
     $key = array_key_first($posted['inline']);
