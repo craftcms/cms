@@ -215,6 +215,11 @@ export default class CraftIcon extends LitElement {
           overflow: visible;
         }
 
+        /* Slotted icons that don't set a fill take the text color, like fetched ones. */
+        ::slotted(svg:not([fill])) {
+          fill: currentColor;
+        }
+
         :host([appearance~='badge']) {
           border: 1px solid var(--c-color-border-quiet);
           color: var(--c-color-on-quiet);
