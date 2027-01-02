@@ -43,14 +43,38 @@ class Icon extends ViewComponent
 
     protected Color|string|null $color = null;
 
+    /** Whether the default slot holds the SVG that {@see self::name()} inlined, rather than one passed to {@see self::svg()}. */
+    private bool $inlinedName = false;
+
     protected function tagName(): string
     {
         return 'craft-icon';
     }
 
-    /** Icon name; legacy aliases and custom icons are resolved at render time. */
+    /**
+     * Icon name; legacy aliases and custom icons are resolved at render time.
+     *
+     * Anything the web component can't fetch by name, such as an icon set’s icon or the path to an SVG file, is inlined
+     * with {@see Icons::svg()} instead.
+     */
     public function name(?string $name): static
     {
+        if ($this->inlinedName) {
+            $this->svg(null);
+        }
+
+        if ($name !== null && ! Icons::isSystemIcon($name)) {
+            $this->name = null;
+
+            // An SVG passed to svg() wins over the name, as it does for system icons.
+            if (($this->slots[static::DEFAULT_SLOT] ?? null) === null) {
+                $this->svg(Icons::svg($name));
+                $this->inlinedName = true;
+            }
+
+            return $this;
+        }
+
         $this->name = $name;
 
         return $this;
@@ -111,6 +135,7 @@ class Icon extends ViewComponent
         $this->slots[static::DEFAULT_SLOT] = $svg === null || $svg instanceof Htmlable
             ? $svg
             : new HtmlString((string) $svg);
+        $this->inlinedName = false;
 
         return $this;
     }
