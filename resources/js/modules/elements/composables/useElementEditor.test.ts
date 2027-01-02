@@ -2530,10 +2530,7 @@ describe('useElementEditor', () => {
        * A response that failed validation. It comes back in the body, as
        * `asJsonFailure()` answers it, so the page stays as it is.
        */
-      async fail(
-        errors: Record<string, string>,
-        body: Record<string, unknown> = {}
-      ) {
+      async fail(errors: Record<string, string>) {
         const {options} = this.last();
         expect(options.headers).toMatchObject({'X-Craft-Json-Failure': '1'});
         expect(
@@ -2543,7 +2540,6 @@ describe('useElementEditor', () => {
               message: 'Couldn’t save entry.',
               messages: [{type: 'error', message: 'Couldn’t save entry.'}],
               errors,
-              ...body,
             },
             headers: {},
           })
@@ -2596,7 +2592,7 @@ describe('useElementEditor', () => {
 
     const save = interceptSave();
     mounted.editor.save();
-    await save.fail({title: 'Title cannot be blank.'}, {updatedTimestamp: 3});
+    await save.fail({title: 'Title cannot be blank.'});
     save.restore();
     vi.useRealTimers();
 

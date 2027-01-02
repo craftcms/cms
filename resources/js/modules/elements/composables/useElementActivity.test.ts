@@ -205,40 +205,25 @@ describe('useElementActivity', () => {
   });
 
   /**
-   * A failed save writes the draft but loads nothing newer, so only the
-   * draft's stamp moves. A change to the canonical, noticed before or after,
-   * still shows.
+   * A failed save can write the draft without the screen loading anything, so
+   * the stamps it left are adopted rather than reported. A notice already
+   * showing stays.
    */
-  it('keeps a canonical notice when rebasing only the draft', async () => {
+  it('adopts stamps without reporting them, keeping a notice already shown', async () => {
     const draftStamp = canonicalStamp + 30;
-    const activity = mount({
-      draftId: () => 99,
-      isProvisionalDraft: () => true,
-    });
+    const activity = mount({draftId: () => 99, isProvisionalDraft: () => true});
     activity.rebase({element: draftStamp, canonical: canonicalStamp});
 
     postSpy.mockResolvedValue({
       data: {
         activity: [],
-        updatedTimestamp: draftStamp,
-        canonicalUpdatedTimestamp: canonicalStamp + 120,
+        updatedTimestamp: draftStamp + 10,
+        canonicalUpdatedTimestamp: canonicalStamp,
       },
     });
+    await activity.poll({adopt: true});
     await activity.poll();
-    expect(activity.staleType.value).toBe('canonical');
-
-    activity.rebase({element: draftStamp + 10});
-    expect(activity.staleType.value).toBe('canonical');
-  });
-
-  it('compares the canonical against what was loaded after rebasing only the draft', async () => {
-    const draftStamp = canonicalStamp + 30;
-    const activity = mount({
-      draftId: () => 99,
-      isProvisionalDraft: () => true,
-    });
-    activity.rebase({element: draftStamp, canonical: canonicalStamp});
-    activity.rebase({element: draftStamp + 10});
+    expect(activity.isStale.value).toBe(false);
 
     postSpy.mockResolvedValue({
       data: {
@@ -248,7 +233,16 @@ describe('useElementActivity', () => {
       },
     });
     await activity.poll();
+    expect(activity.staleType.value).toBe('canonical');
 
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 20,
+        canonicalUpdatedTimestamp: canonicalStamp + 120,
+      },
+    });
+    await activity.poll({adopt: true});
     expect(activity.staleType.value).toBe('canonical');
   });
 

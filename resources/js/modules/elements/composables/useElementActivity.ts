@@ -59,9 +59,21 @@ export function useElementActivity(options: Options) {
   // someone else's change — they're dropped instead.
   let baseline = 0;
 
-  async function poll(): Promise<void> {
+  /**
+   * With `adopt`, takes the stamps the server reports as the baseline without
+   * reporting them as a change, as after a failed save: it may have written
+   * the draft, and the screen stays as it is rather than loading what the
+   * save left behind.
+   */
+  async function poll({adopt = false}: {adopt?: boolean} = {}): Promise<void> {
     if (!options.url) {
       return;
+    }
+
+    // An adopting poll supersedes any in flight, which describe the state
+    // before what it's adopting.
+    if (adopt) {
+      baseline++;
     }
 
     const polled = baseline;
@@ -92,7 +104,7 @@ export function useElementActivity(options: Options) {
         data.canonicalUpdatedTimestamp !== canonicalStamp &&
         !data.canonicalUpdatedBySelf;
 
-      if (elementChanged || canonicalChanged) {
+      if (!adopt && (elementChanged || canonicalChanged)) {
         isStale.value = true;
         staleType.value = elementChanged ? 'element' : 'canonical';
       }
@@ -110,26 +122,15 @@ export function useElementActivity(options: Options) {
    *
    * Saving in place bumps the element's `dateUpdated` without navigating away,
    * which the next poll would otherwise report as someone else's change.
-   * Given only the element's stamp, as after a failed save that wrote the
-   * draft but loaded nothing newer, the canonical's baseline and any notice
-   * about it stay as they were.
    */
-  function rebase(
-    timestamps: Pick<Options['updatedTimestamps'], 'element'> &
-      Partial<Options['updatedTimestamps']>
-  ): void {
+  function rebase(timestamps: Options['updatedTimestamps']): void {
     baseline++;
 
     // Both stamps are comparable against what the poll reports: a save reports
     // the `dateUpdated` of the element it just wrote, and the server keeps that
     // the same instant as the one it reads back out of storage.
     elementStamp = timestamps.element;
-
-    if (timestamps.canonical !== undefined) {
-      canonicalStamp = timestamps.canonical;
-    } else if (staleType.value === 'canonical') {
-      return;
-    }
+    canonicalStamp = timestamps.canonical;
 
     isStale.value = false;
     staleType.value = null;

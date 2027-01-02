@@ -514,15 +514,7 @@ class ElementDraftsController
         try {
             $canonical = $this->drafts->applyDraft($elementToApply, $attributes);
         } catch (InvalidElementException $exception) {
-            // A validate-only apply fails on a clone, but the editor is
-            // polling the draft, so the response reports on that.
-            if ($exception->element !== $element) {
-                $element->clearErrors();
-                $element->errors()->merge($exception->element->errors()->getMessages());
-                $element->addInvalidNestedElementIds($exception->element->getInvalidNestedElementIds());
-            }
-
-            return new ElementResponse()->applyDraftFailure($element);
+            return new ElementResponse()->applyDraftFailure($exception->element);
         } catch (LockTimeoutException) {
             abort(500, 'Could not acquire a lock to save the element.');
         }

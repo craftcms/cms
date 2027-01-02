@@ -109,9 +109,6 @@ class ElementResponse
             'errors' => $element->errors()->getMessages(),
             'errorSummary' => $this->errorSummary($element),
             'invalidNestedElementIds' => $element->getInvalidNestedElementIds(),
-            // A failed save of a draft still writes it, so an editor that
-            // stays put needs its new stamp to tell its own write apart.
-            'updatedTimestamp' => $element->dateUpdated?->getTimestamp(),
         ];
 
         // The Inertia editor matches errors to UI Controls by path, which is
