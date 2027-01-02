@@ -237,6 +237,23 @@ class EmbeddedNestedElementScope implements EmbeddedIndexScope
             $selectedElements = $elements->filter(
                 fn (ElementInterface $element): bool => in_array($element->id, $ids, true),
             )->values();
+
+            // Collections hold canonical elements, but a row with the current user's provisional draft posts the draft's ID
+            $missingIds = array_values(array_diff($ids, $selectedElements->pluck('id')->all()));
+            $first = $elements->first();
+
+            if ($missingIds !== [] && $first instanceof ElementInterface) {
+                $canonicalIds = $elements->pluck('id')->all();
+                $first::find()
+                    ->id($missingIds)
+                    ->provisionalDrafts()
+                    ->draftCreator(auth()->id())
+                    ->siteId($first->siteId)
+                    ->status(null)
+                    ->get()
+                    ->filter(fn (ElementInterface $draft): bool => in_array($draft->getCanonicalId(), $canonicalIds, true))
+                    ->each(fn (ElementInterface $draft) => $selectedElements->push($draft));
+            }
         }
 
         abort_if($selectedElements->count() !== count($ids), 400, 'One or more elements do not belong to this owner and attribute');

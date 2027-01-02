@@ -92,10 +92,9 @@ class SaveElementIndexElementsController
                     ->provisionalDrafts(null)
                     ->offset(0)
                     ->limit(null)
-                    ->get()
-                    ->map(fn (ElementInterface $element): ElementInterface => isset($draftIds[$element->id])
-                        ? app(Drafts::class)->withProvisionalDrafts([$element])[0]
-                        : $element);
+                    ->get();
+                $withDrafts = app(Drafts::class)->withProvisionalDrafts($elements->filter(fn (ElementInterface $element): bool => isset($draftIds[$element->id]))->all());
+                $elements = $elements->map(fn (ElementInterface $element, int $key): ElementInterface => $withDrafts[$key] ?? $element);
             } else {
                 $elements = $this->getElements(
                     elementType: $elementType,

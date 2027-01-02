@@ -834,3 +834,36 @@ it('rejects inline edits that post an element ID', function (string $attribute) 
         ->and($savedEntry->uid)->toBe($entry->uid)
         ->and($savedEntry->getCanonicalId())->toBe($entry->id);
 })->with(['id', 'uid', 'canonicalId']);
+
+it('saves inline edits of an owned address with provisional changes to the provisional draft', function () {
+    $owner = UserModel::factory()->createElement();
+    $address = AddressModel::factory()->withOwnedElement($owner, 1)->createElement([
+        'countryCode' => 'US',
+        'administrativeArea' => 'OR',
+        'locality' => 'Portland',
+        'postalCode' => '97201',
+        'addressLine1' => 'Live line',
+    ]);
+    $draft = app(Drafts::class)->createDraft(Address::find()->id($address->id)->one(), auth()->id(), provisional: true);
+    $draft->addressLine2 = 'Unsaved line';
+    expect(app(Elements::class)->saveElement($draft))->toBeTrue();
+    $manager = User::find()->id($owner->id)->one()->getAddressManager()->getIndexData($owner);
+
+    ($this->postSaveElements)([
+        ...$manager,
+        'context' => ElementSources::CONTEXT_EMBEDDED_INDEX,
+        'source' => '__IMP__',
+        'elementType' => Address::class,
+        'siteId' => $address->siteId,
+        'namespace' => 'inline',
+        'inline' => ["element-$draft->id" => ['addressLine1' => 'Edited line']],
+    ])->assertOk()->assertJsonMissingPath('errors');
+
+    $live = Address::find()->id($address->id)->status(null)->one();
+    $draft = Address::find()->draftOf($live)->provisionalDrafts()->status(null)->one();
+
+    expect($live->addressLine1)->toBe('Live line')
+        ->and($live->addressLine2)->toBeNull()
+        ->and($draft->addressLine1)->toBe('Edited line')
+        ->and($draft->addressLine2)->toBe('Unsaved line');
+})->issue(22442);
