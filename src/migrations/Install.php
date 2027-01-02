@@ -13,7 +13,6 @@ namespace craft\migrations;
 use Craft;
 use craft\base\Field;
 use craft\db\Migration;
-use craft\db\pgsql\Schema as PgsqlSchema;
 use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\Entry;
@@ -1034,14 +1033,11 @@ class Install extends Migration
             $sql = 'CREATE INDEX ' . $this->db->quoteTableName($this->db->getIndexName()) . ' ON ' . Table::SEARCHINDEX . ' USING btree(keywords)';
             $this->db->createCommand($sql)->execute();
 
-            // Add a trigram index on searchindex.keywords for LIKE-based (wildcard) searches, if pg_trgm is available
-            /** @var PgsqlSchema $schema */
-            $schema = $this->db->getSchema();
-            $trigramSchema = $schema->ensureTrigramExtension();
-            if ($trigramSchema !== null) {
-                $sql = 'CREATE INDEX ' . $this->db->quoteTableName($this->db->getIndexName()) . ' ON ' . Table::SEARCHINDEX . ' USING GIN([[keywords]] ' . $this->db->quoteColumnName("$trigramSchema.gin_trgm_ops") . ')';
-                $this->db->createCommand($sql)->execute();
-            }
+            // Don’t add a trigram (pg_trgm) index on keywords here or in a migration, even though it speeds up
+            // the LIKE searches in Search::_getSqlFromTerm(). The index makes the database depend on the pg_trgm
+            // extension, which lives in a schema and isn’t part of Craft’s schema-only backups. Backups then fail
+            // to restore into databases without pg_trgm, and `--clean` restores can’t drop a schema that holds
+            // the extension. Sites that want the index can add it themselves. (#21609 was reverted for this.)
         }
     }
 
