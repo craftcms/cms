@@ -54,7 +54,8 @@ use League\Flysystem\Local\LocalFilesystemAdapter;
 uses(DatabaseTestCase::class);
 
 beforeEach(function(): void {
-    $this->driver = $driver = new CompatibilityAssetTransformDriver();
+    $driver = new CompatibilityAssetTransformDriver();
+    $this->driver = $driver;
     app(AssetTransformers::class)->extend('compatibility-test', fn(): CompatibilityAssetTransformDriver => $driver);
     // The default transformer stands in for `craft` without the volume choosing a transformer, which would take
     // precedence over legacy transformers.

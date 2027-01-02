@@ -91,6 +91,7 @@ trait OverridesResults
      */
     public function clearResultOverride(): void
     {
-        $this->override = $this->overrideCriteria = null;
+        $this->override = null;
+        $this->overrideCriteria = null;
     }
 }

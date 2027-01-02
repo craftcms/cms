@@ -149,7 +149,8 @@ class Uploads
     /** @return array{removed: int, failed: int} */
     public function cleanupExpired(): array
     {
-        $removed = $failed = 0;
+        $removed = 0;
+        $failed = 0;
 
         foreach (UploadSession::query()->where('expiresAt', '<=', Query::prepareDateForDb(now()))->lazyById(100) as $expired) {
             try {

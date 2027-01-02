@@ -218,7 +218,8 @@ it('forgets memoized element types once the outermost save ends', function (stri
 it('forgets memoized element types when an element is hard-deleted during a save', function () {
     $owner = optimizationsOwner([]);
     $doomed = optimizationsOwner([]);
-    $before = $after = 'not checked';
+    $before = 'not checked';
+    $after = 'not checked';
 
     Event::listen(ElementSaved::class, function (ElementSaved $event) use ($owner, $doomed, &$before, &$after) {
         // (The owner is saved for each site it propagates to)

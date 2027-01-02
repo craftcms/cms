@@ -92,9 +92,7 @@ abstract class BaseBatchedJob extends BaseJob
      */
     final protected function data(): Batchable
     {
-        if (!isset($this->_data)) {
-            $this->_data = $this->loadData();
-        }
+        $this->_data ??= $this->loadData();
 
         return $this->_data;
     }
@@ -104,9 +102,7 @@ abstract class BaseBatchedJob extends BaseJob
      */
     final protected function totalItems(): int
     {
-        if (!isset($this->_totalItems)) {
-            $this->_totalItems = $this->data()->count();
-        }
+        $this->_totalItems ??= $this->data()->count();
 
         return $this->_totalItems;
     }

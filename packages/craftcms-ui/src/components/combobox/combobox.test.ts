@@ -249,6 +249,27 @@ describe('craft-combobox', () => {
     expect(combobox.hasAttribute('has-prefix-icon')).toBe(true);
   });
 
+  it('shows an option’s icon SVG in place of a named icon', async () => {
+    const combobox = await createFixture((c) => {
+      c.options = [
+        {
+          label: 'Custom',
+          value: 'custom',
+          data: {iconSvg: '<svg viewBox="0 0 16 16"><circle r="7"/></svg>'},
+        },
+      ];
+      c.value = 'custom';
+    });
+
+    const prefix = combobox.shadowRoot?.querySelector('craft-icon.prefix');
+    const option = optionEls(combobox)[0]!.querySelector('craft-icon');
+    expect(prefix?.hasAttribute('name')).toBe(false);
+    expect(prefix?.querySelector('svg circle')).not.toBeNull();
+    expect(option?.hasAttribute('name')).toBe(false);
+    expect(option?.querySelector('svg circle')).not.toBeNull();
+    expect(combobox.hasAttribute('has-prefix-icon')).toBe(true);
+  });
+
   it('swaps the textbox icon when another option is chosen', async () => {
     const combobox = await createFixture((c) => {
       c.options = [

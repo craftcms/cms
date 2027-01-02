@@ -146,6 +146,17 @@ readonly class Icons
         ];
     }
 
+    /**
+     * Returns whether an icon is one of Craft’s own icons, which `<craft-icon>` can fetch by name, rather than a
+     * custom icon, the path to an SVG file, or SVG markup, which have to be inlined with {@see self::svg()}.
+     *
+     * @since 6.0.0
+     */
+    public static function isSystemIcon(string $icon): bool
+    {
+        return preg_match('/^([a-z\-]+\/)?[\da-z\-]+$/', $icon) === 1;
+    }
+
     public static function resolveIconPath(string $icon): string
     {
         $icon = self::resolveIconName($icon);
@@ -194,7 +205,7 @@ readonly class Icons
                 }
 
                 $svg = Html::svg($svg, throwException: true);
-            } elseif (preg_match('/^([a-z\-]+\/)?[\da-z\-]+$/', $icon)) {
+            } elseif (self::isSystemIcon($icon)) {
                 $path = self::resolveIconPath($icon);
 
                 if (! file_exists($path)) {

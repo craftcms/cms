@@ -170,7 +170,7 @@ The rule of thumb is what the icon sits beside:
 
 A badge is `aria-hidden` like any other icon until it has a label, and its color alone doesn't tell anyone the status. Say the status in nearby text or in the `label`.
 
-The component colors an icon fetched by `name` with `currentColor`, which keeps it visible in forced colors mode. It doesn't recolor slotted artwork, so draw a slotted `<svg>` with `currentColor` too.
+The component colors an icon fetched by `name` with `currentColor`, which keeps it visible in forced colors mode. A slotted `<svg>` gets `currentColor` too when it has no `fill` attribute. It keeps any fill it sets, on the `<svg>` or on its shapes, so give such artwork enough contrast yourself.
 
 ## Properties
 

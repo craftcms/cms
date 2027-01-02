@@ -87,7 +87,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB as DbFacade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
-use JsonSerializable;
 use LogicException;
 use Override;
 use Stringable;
@@ -116,7 +115,7 @@ use function CraftCms\Cms\t;
  * @since 6.0.0
  */
 #[Ruleset(UserRules::class)]
-class User extends Element implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, CraftUser, HasLocalePreference, JsonSerializable, MustVerifyEmailContract
+class User extends Element implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, CraftUser, HasLocalePreference, MustVerifyEmailContract
 {
     use Authenticatable {
         getAuthPassword as getAuthPasswordAuthenticatable;
@@ -969,16 +968,6 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return Arr::except(parent::fields(), self::HIDDEN_ATTRIBUTES);
     }
 
-    /**
-     * Encodes the user with [[fields()]], so `json_encode()` and Twig’s `json_encode` filter leave out its secrets too.
-     *
-     * @return array<string, mixed>
-     */
-    public function jsonSerialize(): array
-    {
-        return $this->toArray();
-    }
-
     #[Override]
     public function extraFields(): array
     {
@@ -1080,7 +1069,8 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             $this->fullName = null;
         } elseif (array_key_exists('fullName', $values)) {
             // Unset firstName and lastName so NameTrait::prepareNamesForSave() can set them
-            $this->firstName = $this->lastName = null;
+            $this->firstName = null;
+            $this->lastName = null;
         }
 
         parent::setAttributes($values);
@@ -2408,7 +2398,8 @@ XML;
         $this->prepareNamesForSave();
 
         // Names resolved before saving, such as during validation, may predate the names just derived
-        $this->_resolvedName = $this->_resolvedFriendlyName = null;
+        $this->_resolvedName = null;
+        $this->_resolvedFriendlyName = null;
 
         $model->photoId = $this->photoId;
         $model->affiliatedSiteId = $this->affiliatedSiteId;
@@ -2425,14 +2416,17 @@ XML;
             $hash = Hash::make($this->newPassword);
             $this->lastPasswordChangeDate = now();
 
-            $model->password = $this->password = $hash;
+            $model->password = $hash;
+            $this->password = $hash;
             $model->invalidLoginWindowStart = null;
-            $model->invalidLoginCount = $this->invalidLoginCount = null;
+            $model->invalidLoginCount = null;
+            $this->invalidLoginCount = null;
             $model->lastPasswordChangeDate = $this->lastPasswordChangeDate;
 
             // If the user required a password reset *before this request*, then set passwordResetRequired to false
             if (! $isNew && $model->getOriginal('passwordResetRequired')) {
-                $model->passwordResetRequired = $this->passwordResetRequired = false;
+                $model->passwordResetRequired = false;
+                $this->passwordResetRequired = false;
             }
 
             $newPassword = $this->newPassword;

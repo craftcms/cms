@@ -247,7 +247,7 @@ it('adds repeated rules inside a group and confirms removal of a populated group
   );
 
   const nested = submitted().rules[0] as GroupConfig;
-  expect(nested.rules).toHaveLength(2);
+  expect(Object.keys(nested.rules)).toHaveLength(2);
   expect(nested.rules[0]!.uid).not.toBe(nested.rules[1]!.uid);
 
   confirmInDialog.mockResolvedValue(false);

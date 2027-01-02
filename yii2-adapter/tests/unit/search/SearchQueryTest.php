@@ -46,9 +46,7 @@ class SearchQueryTest extends TestCase
 
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
-        if (!isset($config['term'])) {
-            $config['term'] = $term;
-        }
+        $config['term'] ??= $term;
 
         return new SearchQueryTerm($config);
     }
