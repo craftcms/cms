@@ -680,6 +680,14 @@ class ExtensionTest extends TestCase
             'bazbar/',
             '{{ "/foo/bar/"|replace({"/foo/": "baz"}, regex=false) }}',
         );
+
+        // https://github.com/craftcms/cms/issues/22450
+        $this->testRenderResult(
+            'a <i>b</b>|a <i>b</b>|a b|6|1,5',
+            '{%- macro box() %}a <b>b</b>{% endmacro -%}' .
+            '{%- set text %}a <b>b</b>{% endset -%}' .
+            '{{ text|replace("<b>", "<i>")|raw }}|{{ text|replace({"<b>": "<i>"})|raw }}|{{ _self.box()|replace("/<\\\/?b>/", "")|raw }}|{{ 5|replace("5", "6") }}|{{ 1.5|replace({".": ","}) }}',
+        );
     }
 
     public function testDateFilter(): void
