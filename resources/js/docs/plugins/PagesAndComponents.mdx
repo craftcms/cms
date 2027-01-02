@@ -38,12 +38,14 @@ plugin's handle.
 
 The page renders inside the control panel's screen layout: header, breadcrumbs,
 secondary nav and details column. Fill its regions with `craft:layout-slot`,
-and add details panels with `craft:screen-panel`. Those components only render on a page your plugin registered.
+and add details panels with `craft:screen-panel`, as
+[Layout Slots](https://craftcms.com/docs/6.x/extend/cp.html#layout-slots) describes. Those components only
+render on a page your plugin registered.
 
 ## Components the server names
 
 Some of what the server sends names a Vue component to draw it with: a UI
-node or control, a dashboard widget, a workflow
+node or control ([UI Builder](https://craftcms.com/docs/6.x/extend/forms.html)), a dashboard widget, a workflow
 stage's actions. Register the component under that name:
 
 ```ts
@@ -95,3 +97,6 @@ UiValues.registerValueAcceptor('my-plugin:slug', (control, {value}) => {
   return typeof value === 'string' && value.length <= maxLength;
 });
 ```
+
+[Custom Nodes and Controls](https://craftcms.com/docs/6.x/extend/forms.html#custom-nodes-and-controls)
+covers controls and the `craft:ui-value-change` event in full.
