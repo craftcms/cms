@@ -48,9 +48,20 @@ class Icon extends ViewComponent
         return 'craft-icon';
     }
 
-    /** Icon name; legacy aliases and custom icons are resolved at render time. */
+    /**
+     * Icon name; legacy aliases and custom icons are resolved at render time.
+     *
+     * Anything the web component can't fetch by name, such as an icon set’s icon or the path to an SVG file, is inlined
+     * with {@see Icons::svg()} instead.
+     */
     public function name(?string $name): static
     {
+        if ($name !== null && ! Icons::isSystemIcon($name)) {
+            $this->name = null;
+
+            return $this->svg(Icons::svg($name));
+        }
+
         $this->name = $name;
 
         return $this;

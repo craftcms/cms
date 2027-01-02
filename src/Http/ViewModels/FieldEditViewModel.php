@@ -236,11 +236,11 @@ class FieldEditViewModel extends ViewModel
                 );
 
                 return [
-                    'data' => [
-                        'icon' => $icon['family'] === 'solid'
-                            ? $icon['name']
-                            : "{$icon['family']}/{$icon['name']}",
-                    ],
+                    'data' => match (true) {
+                        ! Icons::isSystemIcon($icon['name']) => ['iconSvg' => Icons::svg($icon['name'])],
+                        $icon['family'] === 'solid' => ['icon' => $icon['name']],
+                        default => ['icon' => "{$icon['family']}/{$icon['name']}"],
+                    },
                     'value' => $class,
                     'label' => $class === $currentType || $compatibleFieldTypes->contains($class)
                         ? $name
