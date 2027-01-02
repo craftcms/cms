@@ -23,6 +23,8 @@ export interface InlineEditingSaveResult {
 export interface InlineEditableRow extends Record<string, unknown> {
   id: string | number;
   inlineEditable?: boolean;
+  /** Provisional drafts' inputs are named after the draft, not the row's canonical element */
+  inlineInputId?: string | number;
   inlineInputHtml?: Record<string, string>;
 }
 
@@ -148,7 +150,9 @@ export function useInlineEditing<Row extends InlineEditableRow>(options: {
       findDeltaData(
         initialInputs.replaceAll('+', '%20'),
         submittedInputs.replaceAll('+', '%20'),
-        editingIds.value.map((id) => `inline[element-${id}]`)
+        toValue(options.editableRows)
+          .filter((entry) => editingIds.value.includes(entry.id))
+          .map((entry) => `inline[element-${entry.inlineInputId ?? entry.id}]`)
       )
     );
     if (!body.has('modifiedDeltaNames[]')) {

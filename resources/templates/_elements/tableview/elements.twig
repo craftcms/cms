@@ -22,16 +22,18 @@
             .count() ?? 0)
         : 0 %}
     {% set elementTitle = element.title ?: element.id %}
+    {% set canonicalId = element.isProvisionalDraft ? element.getCanonicalId() : element.id %}
     {% set showInputs = (inlineEditing ?? false) and not element.trashed and can('save', element) %}
     {% tag 'tr' with {
       data: {
-        id: element.isProvisionalDraft ? element.getCanonicalId() : element.id,
+        id: canonicalId,
+        'input-id': showInputs ? element.id : false,
         title: elementTitle,
         level: structure ? element.level : false,
         descendants: structure ? totalDescendants : false,
       },
       class: {
-        disabled: (element.isProvisionalDraft ? element.getCanonicalId() : element.id) in disabledElementIds,
+        disabled: canonicalId in disabledElementIds,
       }|filter|keys,
     } %}
         {% if selectable %}
@@ -61,9 +63,9 @@
                         {% endif %}
                         {%- if structure and totalDescendants %}
                             {% set toggleLabel = 'Show {title} children'|t('app', {title: elementTitle}) %}
-                            <button type="button" class="toggle{% if element.id not in collapsedElementIds %} expanded{% endif
+                            <button type="button" class="toggle{% if canonicalId not in collapsedElementIds %} expanded{% endif
                             %}" title="{{ 'Show/hide children'|t('app') }}" aria-label="{{ toggleLabel }}"
-                            aria-expanded="{{  element.id not in collapsedElementIds ? 'true' : 'false' }}"></button>
+                            aria-expanded="{{  canonicalId not in collapsedElementIds ? 'true' : 'false' }}"></button>
                         {% endif %}
                         {% set chip = elementChip(element, {
                             context,

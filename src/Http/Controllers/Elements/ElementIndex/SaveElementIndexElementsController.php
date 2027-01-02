@@ -223,7 +223,20 @@ class SaveElementIndexElementsController
                 );
             }
 
+            $fieldHandles = array_keys($data[$postedElementKey]['fields'] ?? []);
+            $oldFieldValues = $element->getIsDraft() ? $element->getSerializedFieldValues($fieldHandles) : [];
+
             $element->setFieldValuesFromRequest("$namespace.$postedElementKey.fields");
+
+            if ($element->getIsDraft()) {
+                // The whole row gets posted, but only the fields that really changed should be tracked as modified.
+                // Otherwise the draft would overwrite later changes to the other fields when it's applied.
+                $newFieldValues = $element->getSerializedFieldValues($fieldHandles);
+                $element->setDirtyFields(array_filter(
+                    $element->getDirtyFields(),
+                    fn (string $handle): bool => ($newFieldValues[$handle] ?? null) !== ($oldFieldValues[$handle] ?? null),
+                ), false);
+            }
 
             // Check again in case the request changed something authorization depends on, such as the owner
             Gate::authorize('saveWithOwners', $element);
@@ -236,10 +249,7 @@ class SaveElementIndexElementsController
 
             $names = array_merge(
                 array_keys($attributes),
-                array_map(
-                    fn (string $handle): string => "field:$handle",
-                    array_keys($data[$postedElementKey]['fields'] ?? []),
-                ),
+                array_map(fn (string $handle): string => "field:$handle", $fieldHandles),
             );
 
             if (! $element->validate($names)) {

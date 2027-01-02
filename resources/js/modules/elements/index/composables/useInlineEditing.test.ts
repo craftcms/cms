@@ -35,14 +35,15 @@ describe('useInlineEditing', () => {
   });
 
   function setup(
-    save?: (body: URLSearchParams) => Promise<InlineEditingSaveResult | false>
+    save?: (body: URLSearchParams) => Promise<InlineEditingSaveResult | false>,
+    inputId = 11
   ) {
     const saveInline = save ?? vi.fn(async () => ({message: 'Changes saved.'}));
     container = document.createElement('div');
     container.innerHTML = `
       <div data-inline-id="11">
         <craft-inline-attribute-ui>
-          <input name="inline[element-11][title]" value="Original">
+          <input name="inline[element-${inputId}][title]" value="Original">
         </craft-inline-attribute-ui>
       </div>
     `;
@@ -64,8 +65,9 @@ describe('useInlineEditing', () => {
         {
           id: 11,
           title: 'Original',
+          ...(inputId !== 11 ? {inlineInputId: inputId} : {}),
           inlineInputHtml: {
-            title: '<input name="inline[element-11][title]" value="Original">',
+            title: `<input name="inline[element-${inputId}][title]" value="Original">`,
           },
         },
       ],
@@ -135,6 +137,23 @@ describe('useInlineEditing', () => {
     });
     expect(host.errors).toEqual({title: ['Title is not allowed.']});
     expect(input.value).toBe('Edited');
+  });
+
+  // A provisional draft's row has its canonical element's ID, but its inputs are named after the draft
+  it('saves a row whose inputs are named after a provisional draft', async () => {
+    const save = vi.fn(async (_body: URLSearchParams) => ({
+      message: 'Changes saved.',
+    }));
+    const {state, input} = setup(save, 20);
+    await state.start();
+    input.value = 'Edited';
+
+    await state.save();
+
+    expect(save).toHaveBeenCalledOnce();
+    const body = save.mock.calls[0]![0];
+    expect(body.get('inline[element-20][title]')).toBe('Edited');
+    expect(body.getAll('modifiedDeltaNames[]')).toEqual(['inline[element-20]']);
   });
 
   it('requires confirmation before discarding changed inputs', async () => {

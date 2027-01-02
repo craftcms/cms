@@ -276,12 +276,11 @@ Craft.TableElementIndexView = Craft.BaseElementIndexView.extend({
     const deltaNames = this.$elementContainer
       .children()
       .toArray()
-      .map(
-        (e) =>
-          `${this.elementIndex.nestedInputNamespace}[element-${$(e).data(
-            'id'
-          )}]`
-      );
+      .map((e) => {
+        // Provisional drafts’ inputs are named after the draft, not the canonical element
+        const id = $(e).data('input-id') ?? $(e).data('id');
+        return `${this.elementIndex.nestedInputNamespace}[element-${id}]`;
+      });
     return Craft.findDeltaData(
       this.initialSerializedValue,
       this.serializeInputs(),

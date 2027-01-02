@@ -46,6 +46,7 @@ use Illuminate\Support\Facades\Gate;
 use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -191,6 +192,72 @@ it('keys validation errors for drafts to their own rows', function () {
         ->assertJsonPath("errors.$firstDraft->id.title.0", fn (string $message) => $message !== '')
         ->assertJsonPath("errors.$secondDraft->id.title.0", fn (string $message) => $message !== '');
 });
+
+it('saves inline edits of a row with provisional changes to the provisional draft', function () {
+    $fixture = EntryModel::factory()
+        ->withField('summaryText', PlainText::class, value: 'Live summary')
+        ->withField('bodyText', PlainText::class, value: 'Live text')
+        ->createElementWithFields();
+    $entry = $fixture->element;
+    $draft = app(Drafts::class)->createDraft($entry, auth()->id(), provisional: true);
+    $draft->setFieldValue('summaryText', 'Unfinished summary');
+    expect(app(Elements::class)->saveElement($draft))->toBeTrue();
+
+    // The live entry changes after the draft was created
+    $live = Entry::find()->id($entry->id)->one();
+    $live->setFieldValue('bodyText', 'Newer text');
+    expect(app(Elements::class)->saveElement($live))->toBeTrue();
+
+    $summaryColumn = 'field:'.$fixture->field('summaryText')->uid;
+    $bodyColumn = 'field:'.$fixture->field('bodyText')->uid;
+    $rows = collect(get(route('craft.cp.content.index', [
+        'page' => 'entries',
+        'viewMode' => 'table',
+        'columns' => ['slug', $summaryColumn, $bodyColumn],
+        'editable' => true,
+    ]))->assertOk()->inertiaProps('data'))->keyBy('id');
+
+    $row = $rows[$entry->id];
+    $posted = [];
+    foreach ((new Crawler(implode('', $row['inlineInputHtml'])))->filter('craft-inline-attribute-ui') as $ui) {
+        $posted = array_replace_recursive($posted, json_decode($ui->getAttribute('data-payload'), true)['values']);
+    }
+    $key = array_key_first($posted['inline']);
+    expect($posted['inline'][$key]['fields'])->toEqualCanonicalizing(['summaryText' => 'Unfinished summary', 'bodyText' => 'Newer text']);
+
+    // The live entry changes once more before the row is saved
+    $live = Entry::find()->id($entry->id)->one();
+    $live->setFieldValue('bodyText', 'Newest text');
+    expect(app(Elements::class)->saveElement($live))->toBeTrue();
+
+    // Only the slug is edited, but the whole row is posted
+    expect($posted['inline'][$key])->toHaveKey('slug');
+    $posted['inline'][$key]['slug'] = 'new-slug';
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'inline',
+        'inline' => $posted['inline'],
+    ])->assertOk()->assertJsonMissingPath('errors');
+
+    $live = Entry::find()->id($entry->id)->one();
+    expect($live->slug)->toBe($entry->slug)
+        ->and($live->getFieldValue('summaryText'))->toBe('Live summary');
+
+    // The row keeps the live entry's ID, but its inputs are the draft's
+    expect($key)->toBe("element-$draft->id")
+        ->and($row['inlineInputId'])->toBe($draft->id);
+
+    $draft = Entry::find()->draftOf($entry)->draftCreator(auth()->id())->provisionalDrafts()->status(null)->one();
+    expect($draft->slug)->toBe('new-slug')
+        ->and($draft->getFieldValue('summaryText'))->toBe('Unfinished summary')
+        ->and($draft->getModifiedFields())->toBe(['summaryText']);
+
+    app(Drafts::class)->applyDraft($draft);
+    $live = Entry::find()->id($entry->id)->one();
+    expect($live->slug)->toBe('new-slug')
+        ->and($live->getFieldValue('summaryText'))->toBe('Unfinished summary')
+        ->and($live->getFieldValue('bodyText'))->toBe('Newest text');
+})->issue(22442);
 
 it('returns save-time validation errors and rolls back the batch', function () {
     $entry = EntryModel::factory()->createElement(['slug' => 'entry-before']);

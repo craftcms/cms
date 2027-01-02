@@ -525,6 +525,8 @@ abstract class ContentIndexViewModel extends ViewModel
                 array_slice($orderBy, 1),
             ),
             'returnUrl' => $this->request->returnUrl(),
+            // Inline edits are saved to the current user's provisional drafts, so indexData() shows those
+            ...($this->request->boolean('editable') ? ['inlineEditing' => true] : []),
         ];
     }
 
@@ -1849,7 +1851,7 @@ abstract class ContentIndexViewModel extends ViewModel
 
             $next = $elements[$index + 1] ?? null;
 
-            if ($next !== null && ! in_array($element->id, $collapsedIds, true)) {
+            if ($next !== null && ! in_array($element->isProvisionalDraft ? $element->getCanonicalId() : $element->id, $collapsedIds, true)) {
                 $flags[$element->id] = $next->level > $element->level;
 
                 continue;
@@ -2037,10 +2039,11 @@ abstract class ContentIndexViewModel extends ViewModel
      * A stable, unique row id for the client's table/selection keying. Defaults
      * to the element id; element types with non-element rows (e.g. asset
      * folders, which have no element id) override this to stay collision-free.
+     * A provisional draft's row has its canonical element's ID.
      */
     protected function rowId(ElementInterface $element): string|int|null
     {
-        return $element->id;
+        return $element->isProvisionalDraft ? $element->getCanonicalId() : $element->id;
     }
 
     /** @return array<string, mixed> */
@@ -2101,6 +2104,8 @@ abstract class ContentIndexViewModel extends ViewModel
         return [
             'inlineEditable' => true,
             ...($this->request->boolean('editable') ? [
+                // A provisional draft's inputs are named after the draft, but its row has its canonical element's ID
+                'inlineInputId' => $element->id,
                 'inlineInputHtml' => collect($attributes)
                     ->mapWithKeys(fn (string $attribute): array => [
                         $attribute => InputNamespace::namespaceInputs(
