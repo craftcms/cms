@@ -76,13 +76,13 @@ export default class CraftInputSearch extends CraftInput {
 
         :host {
           --_clear-inset: calc(
-            (var(--_control-height) - var(--c-size-control-sm)) / 2
+            (var(--_control-height) - var(--_control-sm)) / 2
           );
         }
 
         :host([clearable]) .input-group__input ::slotted([slot='input']) {
           padding-inline-end: calc(
-            var(--c-size-control-sm) + var(--_clear-inset) * 2
+            var(--_control-sm) + var(--_clear-inset) * 2
           );
         }
 

@@ -85,8 +85,6 @@
   /* Block-level, so it fills the row even as `flush` pulls it outward. */
   .workflow-review-run__heading {
     display: flex;
-    --c-button-height: var(--c-size-touch-target);
-    --c-button-spacing-inline: var(--c-spacing-xs);
   }
 
   .workflow-review-run__heading::part(content) {

@@ -18,10 +18,10 @@ input[type='radio'].cp-radio {
   flex-shrink: 0;
   /* Center the box on the first line of its label */
   line-height: inherit;
-  margin-block: calc((1lh - var(--c-checkbox-size)) / 2);
+  margin-block: calc((1lh - var(--c-checkbox-size, var(--c-choice-size))) / 2);
   margin-inline: 0;
-  width: var(--c-checkbox-size);
-  height: var(--c-checkbox-size);
+  width: var(--c-checkbox-size, var(--c-choice-size));
+  height: var(--c-checkbox-size, var(--c-choice-size));
   border: var(--c-form-control-border-width) var(--c-form-control-border-style)
     var(--c-checkbox-border-color, var(--c-form-control-border-color));
   border-radius: var(--c-checkbox-radius);

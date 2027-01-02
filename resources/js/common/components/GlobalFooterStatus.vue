@@ -121,7 +121,7 @@
   /* As tall as the edition badge beside them, with text as large, the same
      corners, and their text as far from their edges. */
   .global-footer-status__badge {
-    --c-size-control-xs: 18px;
+    --c-badge-height: 18px;
     --c-text-xs: 10px;
 
     &:not(.global-footer-status__badge--filled) {

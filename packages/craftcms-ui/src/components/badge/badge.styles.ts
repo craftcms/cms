@@ -46,18 +46,16 @@ export default css`
     align-items: center;
   }
 
-  /* A badge with a label is as tall as a small control, so it lines up with
-     the buttons and inputs beside it. */
   .badge--labeled {
     /* Border included, as a control's is; the preflight's border-box doesn't
        reach into the shadow root. */
     box-sizing: border-box;
-    block-size: var(--c-size-control-sm);
+    block-size: var(--c-badge-height, calc(24rem / 16));
     padding-inline: calc(0.5em + 1px);
   }
 
   .badge--small.badge--labeled {
-    block-size: var(--c-size-control-xs);
+    block-size: var(--c-badge-height, calc(16rem / 16));
   }
 
   /*

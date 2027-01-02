@@ -1380,7 +1380,8 @@
 
   .assistant-chat__option > input:has(+ .assistant-chat__message-box) {
     margin-block-start: calc(
-      var(--c-spacing-xs) + (1lh - var(--c-checkbox-size)) / 2
+      var(--c-spacing-xs) +
+        (1lh - var(--c-checkbox-size, var(--c-choice-size))) / 2
     );
   }
 
