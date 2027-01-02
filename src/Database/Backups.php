@@ -137,12 +137,6 @@ final readonly class Backups
 
         $command = $this->resolveRestoreCommand($connection, $filePath, $restoreFormat);
 
-        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
-        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
-        if ($connection->isPgsql()) {
-            TrigramExtension::ensure($connection);
-        }
-
         // A custom restore command string reads the backup itself
         $input = $connection->isPgsql() && ! is_string($this->generalConfig->backups->restoreCommand)
             ? new PostgresBackupCommand($connection, $filePath, restoreFormat: $restoreFormat)->restoreInput()
