@@ -7,6 +7,7 @@
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))
 - Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
 - Fixed a bug where unsaved changes could be lost when saves in several browser tabs failed validation at the same time. ([#22454](https://github.com/craftcms/cms/issues/22454), [#22488](https://github.com/craftcms/cms/pull/22488))
+- Fixed a bug where Content Block fields lost their nested fields, and field layouts lost their Template elements, after the Yii 2 adapter was removed. ([#22477](https://github.com/craftcms/cms/issues/22477))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))
@@ -26,6 +27,7 @@
 - Fixed a bug where the `@craftRequireLogin`, `@craftRequireAdmin`, and `@craftRequirePermission` Blade directives could return a 500 error when denying access. ([#22388](https://github.com/craftcms/cms/pull/22388))
 - Fixed a bug where messages that Yii-based plugins logged in queue jobs weren’t saved when the control panel ran the jobs. ([#22402](https://github.com/craftcms/cms/issues/22402))
 - Fixed a bug where the stdio MCP server rejected every configuration change after another process changed the project config. ([#22401](https://github.com/craftcms/cms/issues/22401))
+- Fixed a bug where MCP element queries ignored the `savable` criterion, and described `editable` as checking edit permissions. ([#22449](https://github.com/craftcms/cms/issues/22449))
 - Fixed a bug where pasting a copied draft in an element index created a published element instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where element cards shown in a grid could be cut off in narrow containers. ([#22451](https://github.com/craftcms/cms/pull/22451))
 - Fixed a bug where Number fields that format numbers for a locale didn’t offer to paste plain numbers. ([#22341](https://github.com/craftcms/cms/pull/22341))
@@ -36,6 +38,7 @@
 - Fixed a JavaScript error that occurred when clicking a link on the front-end login page. ([#22466](https://github.com/craftcms/cms/pull/22466))
 - Fixed a bug where asset conflict prompts showed an unlabeled checkbox when there were no remaining conflicts. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where icon-only `craft-button`s, and `craft-radio`s drawn as buttons or cards, were still shown when they had the `hidden` attribute. ([#21891](https://github.com/craftcms/cms/issues/21891))
+- Fixed a bug where MCP clients weren’t told that Money field values are integers in the currency’s minor unit, so an amount such as `12.5` could be saved as `0.12`. ([#22460](https://github.com/craftcms/cms/pull/22460))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
