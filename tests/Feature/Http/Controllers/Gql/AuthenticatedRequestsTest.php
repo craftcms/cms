@@ -200,6 +200,22 @@ it('rejects invalid access tokens and tokens without a GraphQL scope', function 
     }],
 ]);
 
+it('names the requested variant of the API’s URL as the resource in its challenge’s metadata', function (string $path): void {
+    app(Factory::class)->forgetGuards();
+    $challenge = jsonToExactUrl('POST', url('/').$path, ['query' => '{ __typename }'], ['Authorization' => 'Bearer not.a.jwt'])
+        ->assertUnauthorized()
+        ->headers->get('WWW-Authenticate');
+    preg_match('/resource_metadata="([^"]+)"/', (string) $challenge, $match);
+
+    // RFC 9728 requires clients to reject metadata whose resource isn’t the URL they requested
+    jsonToExactUrl('GET', $match[1])
+        ->assertOk()
+        ->assertJsonPath('resource', url('/').$path);
+})->with([
+    'trailing slash' => ['/graphql/'],
+    'percent-encoded path' => ['/gr%61phql'],
+]);
+
 it('rejects invalid access tokens without OAuth keys', function (): void {
     config()->set('passport.private_key');
     config()->set('passport.public_key');
