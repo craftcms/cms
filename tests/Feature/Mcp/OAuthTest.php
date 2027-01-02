@@ -594,6 +594,8 @@ it('rejects authorization requests for another resource', function (array $resou
     // A string key names the parameter, such as `resource[0]`
     $query = implode('', array_map(fn (string $resource, int|string $name): string => '&'.(is_string($name) ? $name : 'resource').'='.rawurlencode(match ($resource) {
         'MCP' => route('craft.mcp.authorization').'/',
+        // Laravel routes percent-encoded paths to the same route
+        'MCP, percent-encoded' => str_replace('/mcp', '/m%63p', route('craft.mcp.authorization')),
         'Endpoint' => route('craft.mcp.server'),
         'GraphQL' => route('craft.graphql.api'),
         default => $resource,
@@ -613,6 +615,7 @@ it('rejects authorization requests for another resource', function (array $resou
 })->with([
     'its own URL' => [['MCP'], true],
     'the Endpoint’s URL' => [['Endpoint'], true],
+    'its own URL, percent-encoded' => [['MCP, percent-encoded'], true],
     'no resource' => [[], true],
     'another resource’s URL' => [['GraphQL'], false],
     'another site' => [['https://attacker.example/mcp/auth'], false],
