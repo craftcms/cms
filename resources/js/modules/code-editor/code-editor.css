@@ -1,0 +1,91 @@
+/*
+ * Hides the raw code until `<craft-code-editor>` is defined and shows its
+ * skeleton.
+ */
+craft-code-editor:not(:defined) > textarea {
+  visibility: hidden;
+}
+
+/*
+ * Stands in for the editor while CodeMirror loads, with a bar for each line
+ * of code. It matches the editor's size, so nothing moves when it's replaced.
+ */
+.code-editor-skeleton {
+  --line-height: 19.5px;
+  --border-width: var(--c-form-control-border-width, 1px);
+  display: flex;
+  box-sizing: border-box;
+  min-block-size: calc(
+    max(70px, var(--rows, 0) * var(--line-height) + 8px) + 2 *
+      var(--border-width)
+  );
+  block-size: calc(
+    var(--lines) * var(--line-height) + 8px + 2 * var(--border-width)
+  );
+  max-block-size: calc(var(--max-height, none) + 2 * var(--border-width));
+  overflow: hidden;
+  border: var(--border-width) var(--c-form-control-border-style, solid)
+    var(--c-form-control-border-color);
+  border-radius: var(--c-form-control-radius);
+  background: var(--c-form-control-fill);
+  font-family: var(--c-font-mono, monospace);
+  font-size: 13px;
+
+  &.readonly {
+    background: var(--c-surface-sunken);
+  }
+
+  &.with-lint-gutter .code-editor-skeleton-gutter {
+    padding-inline-end: 18px;
+  }
+}
+
+/* Line numbers, then fold markers */
+.code-editor-skeleton-gutter {
+  flex: none;
+  box-sizing: content-box;
+  inline-size: calc(max(var(--digits) * 1ch + 8px, 20px) + 10px);
+  border-inline-end: 1px solid #ddd;
+  border-start-start-radius: var(--c-form-control-radius);
+  border-end-start-radius: var(--c-form-control-radius);
+  background: #f5f5f5;
+}
+
+.code-editor-skeleton-content {
+  /* Keeps the lines' margins from collapsing */
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-inline-size: 0;
+  padding: 4px 6px;
+}
+
+.code-editor-skeleton-line {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: min(calc(var(--length) * 1ch), calc(100% - var(--indent) * 1ch));
+  block-size: 9px;
+  margin-block: calc((var(--line-height) - 9px) / 2);
+  margin-inline-start: calc(var(--indent) * 1ch);
+  /* Forced colors drop the fill but draw a transparent border. */
+  border: 1px solid transparent;
+  border-radius: var(--c-radius-sm);
+  background-color: var(--c-color-neutral-fill-quiet);
+
+  &.empty {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .code-editor-skeleton-line {
+    animation: code-editor-skeleton-pulse 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes code-editor-skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

@@ -1,7 +1,9 @@
+import {t} from '@craftcms/ui';
 import type {
   CodeEditorLanguage,
   CodeEditorViewHandle,
 } from './code-editor-view';
+import './code-editor.css';
 
 export interface CodeEditorPasteDetail {
   from: number;
@@ -213,19 +215,15 @@ export class CraftCodeEditor extends HTMLElement {
 
   private async start(): Promise<void> {
     const textarea = this.textarea;
+    const skeleton = this.showSkeleton(textarea);
     const {createCodeEditorView} = await import('./code-editor-view');
     if (!this.isConnected || this.handle) {
+      skeleton.remove();
       return;
     }
 
-    // Someone may have started typing in the textarea while CodeMirror loaded
-    const focused = document.activeElement === textarea;
-    const {selectionStart, selectionEnd} = textarea;
-
     this.container = document.createElement('div');
-    textarea.after(this.container);
-    textarea.hidden = true;
-    textarea.style.display = 'none';
+    skeleton.replaceWith(this.container);
 
     this.handle = createCodeEditorView({
       parent: this.container,
@@ -254,13 +252,6 @@ export class CraftCodeEditor extends HTMLElement {
       },
     });
 
-    if (focused) {
-      this.handle.view.focus();
-      this.handle.view.dispatch({
-        selection: {anchor: selectionStart, head: selectionEnd},
-      });
-    }
-
     // Keep the editor in step with the textarea’s state and validation
     this.observer = new MutationObserver(() => {
       this.handle?.setReadOnly(this.readOnly);
@@ -278,6 +269,56 @@ export class CraftCodeEditor extends HTMLElement {
         'aria-required',
       ],
     });
+  }
+
+  /**
+   * Hides the textarea behind a placeholder with a bar for each line of code,
+   * sized like the editor, until CodeMirror loads.
+   */
+  private showSkeleton(textarea: HTMLTextAreaElement): HTMLElement {
+    const lines = textarea.value.split('\n');
+    const skeleton = document.createElement('div');
+    skeleton.className = 'code-editor-skeleton';
+    skeleton.classList.toggle('readonly', this.readOnly);
+    skeleton.classList.toggle('with-lint-gutter', this.language === 'json');
+    skeleton.style.setProperty('--lines', String(lines.length));
+    skeleton.style.setProperty('--rows', String(textarea.rows));
+    skeleton.style.setProperty('--digits', String(String(lines.length).length));
+    const maxHeight = this.getAttribute('max-height');
+    if (maxHeight) {
+      skeleton.style.setProperty('--max-height', maxHeight);
+    }
+    const label = document.createElement('span');
+    label.className = 'sr-only';
+    label.textContent = t('Loading');
+
+    const gutter = document.createElement('div');
+    gutter.className = 'code-editor-skeleton-gutter';
+    const content = document.createElement('div');
+    content.className = 'code-editor-skeleton-content';
+    for (const line of lines.slice(0, 100)) {
+      const bar = document.createElement('span');
+      bar.className = 'code-editor-skeleton-line';
+      const code = line.trimStart();
+      if (code) {
+        bar.style.setProperty('--indent', String(line.length - code.length));
+        bar.style.setProperty(
+          '--length',
+          String(Math.min(code.trimEnd().length, 100))
+        );
+      } else {
+        bar.classList.add('empty');
+      }
+      content.append(bar);
+    }
+    gutter.setAttribute('aria-hidden', 'true');
+    content.setAttribute('aria-hidden', 'true');
+    skeleton.append(label, gutter, content);
+
+    textarea.after(skeleton);
+    textarea.hidden = true;
+    textarea.style.display = 'none';
+    return skeleton;
   }
 
   private stop(): void {
