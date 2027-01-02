@@ -111,7 +111,7 @@ class NestedElementOwnershipWritesTest extends TestCase
         $canonicalPlacements = $this->_placements($page->id);
         self::assertCount(2, $canonicalPlacements);
 
-        $statements = $this->_recordStatements(function () use ($page, &$draft) {
+        $statements = $this->_recordStatements(function () use ($page, &$draft): void {
             $draft = Craft::$app->getDrafts()->createDraft($page, 1);
         });
 
@@ -126,7 +126,7 @@ class NestedElementOwnershipWritesTest extends TestCase
     {
         $page = $this->_savePage();
 
-        $statements = $this->_recordStatements(function () use ($page, &$revisionId) {
+        $statements = $this->_recordStatements(function () use ($page, &$revisionId): void {
             $revisionId = Craft::$app->getRevisions()->createRevision($page, force: true);
         });
 
@@ -166,7 +166,7 @@ class NestedElementOwnershipWritesTest extends TestCase
      */
     private function _placements(int $ownerId): array
     {
-        return array_map('intval', (new Query())
+        return array_map(intval(...), (new Query())
             ->select(['elementId', 'sortOrder'])
             ->from(Table::ELEMENTS_OWNERS)
             ->where(['ownerId' => $ownerId])

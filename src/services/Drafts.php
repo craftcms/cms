@@ -183,7 +183,7 @@ class Drafts extends Component
 
                     if (!empty($placements)) {
                         Db::batchInsert(Table::ELEMENTS_OWNERS, ['elementId', 'ownerId', 'sortOrder'], array_map(
-                            fn (array $placement) => [$placement['elementId'], $draft->id, $placement['sortOrder']],
+                            fn (array $placement): array => [$placement['elementId'], $draft->id, $placement['sortOrder']],
                             $placements,
                         ));
                     }
