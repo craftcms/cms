@@ -173,20 +173,11 @@ it('lists field descriptions, handles, types, usages, and permitted actions', fu
 ]);
 
 it('inlines field type icons that can’t be fetched by name', function (string $icon) {
-    $fieldType = new class extends PlainText
-    {
-        public static string $icon;
-
-        #[Override]
-        public static function icon(): string
-        {
-            return self::$icon;
-        }
-    };
+    $fieldType = SvgIconFieldsControllerTestField::class;
     $fieldType::$icon = $icon;
-    app(FieldTypes::class)->register($fieldType::class);
+    app(FieldTypes::class)->register($fieldType);
     Fields::saveField($field = Fields::createField([
-        'type' => $fieldType::class,
+        'type' => $fieldType,
         'name' => 'Custom Icon',
         'handle' => 'customIcon',
     ]));
@@ -198,7 +189,7 @@ it('inlines field type icons that can’t be fetched by name', function (string 
     $editResponse = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))->assertOk();
     $typeField = collect(flattenUiNodes($editResponse->inertiaProps('ui.nodes')))
         ->first(fn (array $node): bool => data_get($node, 'control.path') === ['type']);
-    $option = collect(data_get($typeField, 'control.props.options'))->firstWhere('value', $fieldType::class);
+    $option = collect(data_get($typeField, 'control.props.options'))->firstWhere('value', $fieldType);
 
     expect($indexIcon->attr('name'))->toBeNull()
         ->and($indexIcon->filter('svg rect')->count())->toBe(1)
@@ -1310,3 +1301,14 @@ it('tells the designer when a layout element’s field was deleted', function ()
         ->assertNotFound()
         ->assertJsonPath('message', 'The field no longer exists.');
 });
+
+class SvgIconFieldsControllerTestField extends PlainText
+{
+    public static string $icon;
+
+    #[Override]
+    public static function icon(): string
+    {
+        return self::$icon;
+    }
+}

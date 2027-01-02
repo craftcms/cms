@@ -43,6 +43,9 @@ class Icon extends ViewComponent
 
     protected Color|string|null $color = null;
 
+    /** Whether the default slot holds the SVG that {@see self::name()} inlined, rather than one passed to {@see self::svg()}. */
+    private bool $inlinedName = false;
+
     protected function tagName(): string
     {
         return 'craft-icon';
@@ -56,10 +59,16 @@ class Icon extends ViewComponent
      */
     public function name(?string $name): static
     {
+        if ($this->inlinedName) {
+            $this->svg(null);
+        }
+
         if ($name !== null && ! Icons::isSystemIcon($name)) {
             $this->name = null;
+            $this->svg(Icons::svg($name));
+            $this->inlinedName = true;
 
-            return $this->svg(Icons::svg($name));
+            return $this;
         }
 
         $this->name = $name;
@@ -122,6 +131,7 @@ class Icon extends ViewComponent
         $this->slots[static::DEFAULT_SLOT] = $svg === null || $svg instanceof Htmlable
             ? $svg
             : new HtmlString((string) $svg);
+        $this->inlinedName = false;
 
         return $this;
     }
