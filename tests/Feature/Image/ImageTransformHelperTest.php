@@ -22,7 +22,7 @@ use League\Flysystem\Filesystem as Flysystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 
 beforeEach(function (): void {
-    Storage::extend('image-transform-helper-test-fake-remote', function ($app, array $config) {
+    Storage::extend('image-transform-helper-test-fake-remote', function ($app, array $config): FilesystemAdapter {
         $adapter = new LocalFilesystemAdapter($config['root']);
 
         return new FilesystemAdapter(new Flysystem($adapter), $adapter, $config);

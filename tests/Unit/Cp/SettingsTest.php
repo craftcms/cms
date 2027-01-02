@@ -13,7 +13,7 @@ beforeEach(fn () => app(Settings::class)->remove('Extend', 'mcp', 'graphql'));
 it('adds settings lazily for the current mode', function (): void {
     $settings = app(Settings::class);
     $resolved = false;
-    $settings->registerSetting('Modules', 'normal', function (Settings $settings) use (&$resolved) {
+    $settings->registerSetting('Modules', 'normal', function (Settings $settings) use (&$resolved): array {
         $resolved = $settings === app(Settings::class);
 
         return ['label' => 'Normal'];

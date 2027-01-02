@@ -55,7 +55,7 @@ describe('create', function (): void {
     });
 
     test('create requires proper authorization', function (): void {
-        Gate::before(function ($user, $ability) {
+        Gate::before(function ($user, $ability): ?false {
             if ($ability === 'registerUsers') {
                 return false;
             }

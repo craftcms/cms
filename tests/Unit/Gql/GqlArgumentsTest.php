@@ -41,7 +41,7 @@ it('contains its built-in handlers in order', function (): void {
 it('updates and removes handlers without changing their position or instantiating them', function (): void {
     RegistryArgumentHandler::$instances = 0;
     $factoryCalls = 0;
-    $factory = function () use (&$factoryCalls) {
+    $factory = function () use (&$factoryCalls): RegistryArgumentHandler {
         $factoryCalls++;
 
         return new RegistryArgumentHandler;

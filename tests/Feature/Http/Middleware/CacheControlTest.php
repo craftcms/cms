@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Storage;
 it('keeps the cache headers of site and action responses on Craft’s routes', function (string $uri): void {
     $uri = str_replace('{actionTrigger}', Cms::config()->routing->actionTrigger, $uri);
 
-    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function () {
+    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function (): string {
         ResponseHeaders::setCache(3600);
 
         return 'page';
@@ -45,7 +45,7 @@ it('keeps control panel responses out of caches unless they set their own cache 
 })->with([
     'none set' => [fn () => 'page', 'no-store, private'],
     'private max-age' => [fn () => response('page', headers: ['Cache-Control' => 'private, max-age=3600']), 'max-age=3600, private'],
-    'public default' => [function () {
+    'public default' => [function (): string {
         ResponseHeaders::cacheControl(default: true)->setPublic()->setSharedMaxAge(3600);
 
         return 'page';
@@ -98,7 +98,7 @@ it('prevents caching responses that contain the CSRF token', function (string $t
 
 it('prevents caching responses that have already expired, whatever cache headers they set', function (): void {
     // Craft's transformer expires the collection when it generates a temporary URL.
-    Route::middleware(['web', 'craft'])->get('expired-page', function () {
+    Route::middleware(['web', 'craft'])->get('expired-page', function (): string {
         app(CacheDependencyCollector::class)->expireNow();
         ResponseHeaders::setCache(3600);
 
@@ -146,7 +146,7 @@ it('prevents caching token, site token and saved session responses on every rout
 
 it('treats routes that use the craft group through another group as Craft’s', function (): void {
     Route::middlewareGroup('site-pages', ['web', 'craft']);
-    Route::middleware('site-pages')->get('test-page', function () {
+    Route::middleware('site-pages')->get('test-page', function (): string {
         ResponseHeaders::setCache(3600);
         app(CacheDependencyCollector::class)->expireNow();
 

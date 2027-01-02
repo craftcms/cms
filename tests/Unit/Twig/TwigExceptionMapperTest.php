@@ -29,7 +29,7 @@ it('maps errors thrown in templates to their source template', function (): void
         app(TemplateManager::class)->renderTemplate('broken', templateMode: TemplateMode::Site);
     } catch (Throwable $exception) {
         $handler = app(ExceptionHandler::class);
-        $handler->reportable(function (Throwable $reported) use (&$mapped) {
+        $handler->reportable(function (Throwable $reported) use (&$mapped): bool {
             $mapped = $reported;
 
             return false;

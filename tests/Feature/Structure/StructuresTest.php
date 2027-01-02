@@ -310,7 +310,7 @@ it('keeps the structure lock for the rest of a callback after a nested move', fu
         'children' => [$child1, $child2],
     ] = createStructureHierarchy();
 
-    $lockHeldAfterMove = app(Structures::class)->withLock($structure->id, function () use ($structure, $child1, $child2) {
+    $lockHeldAfterMove = app(Structures::class)->withLock($structure->id, function () use ($structure, $child1, $child2): bool {
         expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue();
 
         $contender = Cache::lock("structure:{$structure->id}", 30);

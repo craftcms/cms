@@ -146,7 +146,7 @@ it('compiles the meta fields into a sidebar UI', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sidebarUi.nodes', function (Collection $nodes) {
+            ->where('sidebarUi.nodes', function (Collection $nodes): bool {
                 $paths = $nodes
                     ->map(fn (array $node) => implode('.', $node['control']['path'] ?? []))
                     ->all();
@@ -180,7 +180,7 @@ it('lets meta field listeners change the sidebar UI', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sidebarUi.nodes', function (Collection $nodes) {
+            ->where('sidebarUi.nodes', function (Collection $nodes): bool {
                 $paths = $nodes
                     ->map(fn (array $node) => implode('.', $node['control']['path'] ?? []))
                     ->all();
@@ -232,7 +232,7 @@ it('offers a Create a draft button on a canonical entry', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('editorActions.buttons', function (Collection $actions) {
+            ->where('editorActions.buttons', function (Collection $actions): bool {
                 $create = $actions->firstWhere('label', 'Create a draft');
 
                 return $create !== null
@@ -248,7 +248,7 @@ it('offers the alternate save actions beside Save', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('editorActions.menu', function (Collection $actions) {
+            ->where('editorActions.menu', function (Collection $actions): bool {
                 $labels = $actions->pluck('label');
 
                 return $labels->contains('Save and continue editing')
@@ -340,7 +340,7 @@ it('lists drafts and revisions in the context menu', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('contextMenu.items', function (Collection $items) {
+            ->where('contextMenu.items', function (Collection $items): bool {
                 $labels = $items->pluck('label');
 
                 return $labels->contains('Current')
@@ -358,7 +358,7 @@ it('ends the breadcrumbs with a revision switcher instead of naming the draft in
     get(cp_url(sprintf('entries/news/%d-%s?draftId=%d', $this->entry->id, $this->entry->slug, $draft->draftId)))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('crumbs', function (Collection $crumbs) {
+            ->where('crumbs', function (Collection $crumbs): bool {
                 $chip = $crumbs->get($crumbs->count() - 2);
                 $revisionCrumb = $crumbs->last();
                 $drafts = collect($revisionCrumb['items'])->firstWhere('heading', 'Drafts');
@@ -422,7 +422,7 @@ it('caps the context menu at ten revisions, listing every draft', function (): v
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('contextMenu.items', function (Collection $items) {
+            ->where('contextMenu.items', function (Collection $items): bool {
                 // The flat list is grouped by headings, so count the links
                 // between each heading and whatever follows it.
                 $group = function (string $heading) use ($items): Collection {
@@ -628,7 +628,7 @@ it('creates a workflow entry as a draft before offering review', function (): vo
             ->where('editorActions.primary.params.dropProvisional', 1)
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', false)
-            ->where('editorActions.menu', function (Collection $actions) {
+            ->where('editorActions.menu', function (Collection $actions): bool {
                 $save = $actions->firstWhere('label', 'Save draft');
                 $duplicate = $actions->firstWhere('label', 'Save as a new entry');
 
@@ -706,7 +706,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
             ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', true)
-            ->where('editorActions.menu', function (Collection $actions) {
+            ->where('editorActions.menu', function (Collection $actions): bool {
                 $save = $actions->firstWhere('label', 'Save draft');
                 $duplicate = $actions->firstWhere('label', 'Save as a new entry');
 
@@ -718,7 +718,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
                     && str_contains($duplicate['actionUrl'], 'elements/duplicate')
                     && $duplicate['params']['asUnpublishedDraft'] === 1;
             })
-            ->where('editorActions.buttons', function (Collection $actions) {
+            ->where('editorActions.buttons', function (Collection $actions): bool {
                 $apply = $actions->firstWhere('label', 'Apply draft');
 
                 return $apply !== null
@@ -738,7 +738,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
             ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', false)
-            ->where('editorActions.buttons', function (Collection $actions) {
+            ->where('editorActions.buttons', function (Collection $actions): bool {
                 $apply = $actions->firstWhere('label', 'Apply draft');
 
                 return $apply !== null && $apply['disabled'] === false;
@@ -813,14 +813,14 @@ it('keeps draft actions visible and disables applying until workflow approval', 
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('editorActions.primary.label', 'Save draft')
             ->where('workflow.convertedToDraft', false)
-            ->where('editorActions.menu', function (Collection $actions) {
+            ->where('editorActions.menu', function (Collection $actions): bool {
                 $save = $actions->firstWhere('label', 'Save and continue editing');
 
                 return $save !== null
                     && str_contains($save['actionUrl'], 'elements/save-draft')
                     && $save['params']['workflowSave'] === 1;
             })
-            ->where('editorActions.buttons', function (Collection $actions) {
+            ->where('editorActions.buttons', function (Collection $actions): bool {
                 $apply = $actions->firstWhere('label', 'Apply draft');
 
                 return $apply !== null
@@ -900,7 +900,7 @@ it('exposes the action menu as behavior descriptors', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('actionMenu', function (Collection $items) {
+            ->where('actionMenu', function (Collection $items): bool {
                 $labels = $items->pluck('label');
                 $behaviors = $items->pluck('behavior.type');
 
@@ -920,7 +920,7 @@ it('routes deletion through the deletion-blockers flow', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('actionMenu', function (Collection $items) {
+            ->where('actionMenu', function (Collection $items): bool {
                 $delete = $items->first(fn (array $item) => ($item['behavior']['type'] ?? null) === 'delete');
 
                 return $delete !== null

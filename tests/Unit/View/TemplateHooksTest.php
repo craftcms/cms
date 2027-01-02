@@ -40,7 +40,7 @@ describe('hook invocation', function (): void {
     });
 
     it('short-circuits when handler sets handled to true', function (): void {
-        $this->hooks->register('test', function (array &$context, bool &$handled) {
+        $this->hooks->register('test', function (array &$context, bool &$handled): string {
             $handled = true;
 
             return 'only-this';
@@ -52,7 +52,7 @@ describe('hook invocation', function (): void {
     });
 
     it('passes context by reference to handlers', function (): void {
-        $this->hooks->register('test', function (array &$context) {
+        $this->hooks->register('test', function (array &$context): string {
             $context['injected'] = true;
 
             return '';
@@ -64,7 +64,7 @@ describe('hook invocation', function (): void {
     });
 
     it('allows handlers to read context set by previous handlers', function (): void {
-        $this->hooks->register('test', function (array &$context) {
+        $this->hooks->register('test', function (array &$context): string {
             $context['value'] = 'from-first';
 
             return '';

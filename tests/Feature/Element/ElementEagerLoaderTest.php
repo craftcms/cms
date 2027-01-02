@@ -122,7 +122,7 @@ it('eager loads nested elements per site and collects cache expiry data', functi
     $sourceB = new TestElementEagerLoaderSourceElement(['id' => 2, 'siteId' => 1]);
     $sourceC = new TestElementEagerLoaderSourceElement(['id' => 3, 'siteId' => 2]);
 
-    TestElementEagerLoaderSourceElement::setTestEagerLoadingMap('related', function (array $sourceElements) {
+    TestElementEagerLoaderSourceElement::setTestEagerLoadingMap('related', function (array $sourceElements): array {
         $map = [];
 
         foreach ($sourceElements as $sourceElement) {
@@ -144,7 +144,7 @@ it('eager loads nested elements per site and collects cache expiry data', functi
         ];
     });
 
-    TestElementEagerLoaderExpirableTargetElement::setTestEagerLoadingMap('child', function (array $sourceElements) {
+    TestElementEagerLoaderExpirableTargetElement::setTestEagerLoadingMap('child', function (array $sourceElements): array {
         $map = [];
 
         foreach ($sourceElements as $sourceElement) {

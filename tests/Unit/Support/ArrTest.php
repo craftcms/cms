@@ -6,7 +6,7 @@ use CraftCms\Cms\Support\Arr;
 
 test('toArray', function (array $expected, mixed $object): void {
     expect(Arr::toArray($object))->toBe($expected);
-})->with(function () {
+})->with(function (): array {
     $stdClass2 = new stdClass;
     $stdClass2->subProp = 'value';
 
@@ -84,7 +84,7 @@ test('whereNotEmpty', function (): void {
 
 test('first', function (mixed $expected, array $array): void {
     expect(Arr::first($array))->toBe($expected);
-})->with(function () {
+})->with(function (): array {
     $std = new stdClass;
     $std->a = '22';
 

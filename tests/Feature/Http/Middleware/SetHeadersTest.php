@@ -266,7 +266,7 @@ it('applies default cache directives only when nothing else sets a cache policy'
     ],
     'no-cache headers set by inner middleware' => [
         fn () => null,
-        function () {
+        function (): Response {
             $response = new Response;
             $response->setCache(['private' => true, 'no_store' => true]);
 
@@ -333,7 +333,7 @@ it('applies request-scoped no-cache settings', function (): void {
 });
 
 it('applies request-scoped headers and cache settings to JSON responses', function (): void {
-    Route::get('/test-json-response-headers', function () {
+    Route::get('/test-json-response-headers', function (): JsonResponse {
         ResponseHeaders::set('Access-Control-Allow-Origin', '*');
         ResponseHeaders::cacheControl()->setPublic()->setMaxAge(60);
 

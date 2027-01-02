@@ -162,7 +162,7 @@ it('adds an unlinked source crumb whose switcher links the source’s own slug U
             ->where('crumbs.0.label', 'Users')
             ->where('crumbs.1.label', 'Admins')
             ->where('crumbs.1.href', null)
-            ->where('crumbs.1.items', function ($actions) {
+            ->where('crumbs.1.items', function ($actions): bool {
                 $selected = collect($actions)->where('selected', true);
 
                 return $selected->pluck('label')->all() === ['Admins']

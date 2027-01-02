@@ -52,7 +52,7 @@ it('saves plugin license keys the refresh receives after a request', function ()
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []], 200, [
         'X-Craft-Plugin-Licenses' => 'refresh-probe:ABCDEFGHIJKLMNOPQRSTUVWX',
     ])]);
-    Route::get('queue-license-refresh', function () {
+    Route::get('queue-license-refresh', function (): string {
         app(LicenseInfoRefresh::class)->queue();
 
         return 'ok';

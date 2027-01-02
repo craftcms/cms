@@ -28,7 +28,7 @@ beforeEach(function (): void {
 });
 
 it('reads from the write connection before and after a write in an unsafe request', function (): void {
-    $values = ($this->send)(Request::create('/entries', 'POST'), function () {
+    $values = ($this->send)(Request::create('/entries', 'POST'), function (): array {
         $before = $this->db->table('markers')->value('value');
         $this->db->table('markers')->insert(['value' => 'new']);
         $after = $this->db->table('markers')->value('value');

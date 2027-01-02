@@ -79,7 +79,7 @@ it('saves alongside custom widgets with long file names', function (): void {
 });
 
 it('saves only what changed, and users’ dashboards get it', function (): void {
-    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(function (array $widgets) {
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(function (array $widgets): array {
         $widgets['craft-news']['settings']['limit'] = 2;
         $widgets['recent-entries']['hidden'] = true;
         $widgets['w-abc123'] = ['key' => 'w-abc123', 'type' => MyDrafts::class, 'settings' => [], 'colspan' => 2, 'color' => 'teal', 'hidden' => false];
@@ -103,7 +103,7 @@ it('saves only what changed, and users’ dashboards get it', function (): void 
 
 it('saves tabs and widgets moved onto them, and shows them in the builder', function (): void {
     putJson(route('craft.cp.settings.dashboard.update-default'), [
-        'widgets' => builderWidgets(function (array $widgets) {
+        'widgets' => builderWidgets(function (array $widgets): array {
             $widgets['craft-news']['tab'] = 't-news1';
 
             return $widgets;
@@ -150,7 +150,7 @@ it('renders and validates a widget from the builder’s unsaved settings', funct
 it('lets admins set Recent Entries’ authors to environment variables, which only they can do', function (): void {
     $authorRule = ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '$AUTHOR_ID'];
 
-    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(function (array $widgets) use ($authorRule) {
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(function (array $widgets) use ($authorRule): array {
         $widgets['recent-entries']['settings']['condition']['conditionRules']['rules'][] = $authorRule;
 
         return $widgets;
@@ -292,7 +292,7 @@ it('offers users the Markdown widgets of each of their groups, and those they de
     $dashboards->saveGroupDashboard(UserGroups::getGroupByUid($outsiders->uid), ['widgets' => ['w-out1' => $markdown('For outsiders')]]);
     actingAs($user);
 
-    $page = function () {
+    $page = function (): array {
         Once::flush();
         $page = get(action([DashboardController::class, 'index']));
 

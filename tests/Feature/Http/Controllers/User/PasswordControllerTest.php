@@ -58,7 +58,7 @@ it('requires login for removeResetRequirement', function (): void {
 });
 
 it('requires administrateUsers permission for requireReset and removeResetRequirement', function (): void {
-    Gate::before(function ($user, $ability) {
+    Gate::before(function ($user, $ability): ?false {
         if ($ability === 'administrateUsers') {
             return false;
         }
@@ -133,7 +133,7 @@ it('requires login for passwordResetUrl', function (): void {
 });
 
 it('requires administrateUsers permission for passwordResetUrl', function (): void {
-    Gate::before(function ($user, $ability) {
+    Gate::before(function ($user, $ability): ?false {
         if ($ability === 'administrateUsers') {
             return false;
         }

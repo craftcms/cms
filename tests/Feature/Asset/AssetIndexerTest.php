@@ -970,7 +970,7 @@ describe('remote images', function (): void {
         File::cleanDirectory($root);
 
         // Anything but Laravel's local adapter counts as remote to the indexer.
-        Storage::extend('remote-test', function ($app, array $config) {
+        Storage::extend('remote-test', function ($app, array $config): FilesystemAdapter {
             $adapter = new LocalFlysystemAdapter($config['root']);
 
             return new FilesystemAdapter(new Flysystem($adapter, $config), $adapter, $config);

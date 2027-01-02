@@ -71,7 +71,7 @@ beforeEach(function (): void {
     Fields::refreshFields();
 
     $this->entryType = EntryType::factory()
-        ->withFieldLayout(FieldLayout::factory()->state(function (array $attributes) use ($summaryField, $taglineField, $venueField, $programmeField) {
+        ->withFieldLayout(FieldLayout::factory()->state(function (array $attributes) use ($summaryField, $taglineField, $venueField, $programmeField): array {
             $layout = FieldLayoutConfig::make($attributes['type']);
             $layout->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
                 new CustomField(config: ['fieldUid' => $summaryField->uid]),
@@ -737,7 +737,7 @@ it('links an asset’s other sites to a comparison from its edit screen', functi
 
     get(Url::urlWithParams($asset->getCpEditUrl(), ['siteId' => $asset->siteId]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('sidebarUi.nodes', function (Collection $nodes) use ($asset) {
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('sidebarUi.nodes', function (Collection $nodes) use ($asset): bool {
             $sites = collect($nodes->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'])
                 ->pluck('compareUrl', 'id');
 
@@ -981,7 +981,7 @@ it('pairs the fields two entry types share, by their own layouts’ UIDs, for a 
     $a = comparedEntry(['summary' => 'Opens in March']);
     $summaryField = $this->summaryField;
     $otherType = EntryType::factory()
-        ->withFieldLayout(FieldLayout::factory()->state(function (array $attributes) use ($summaryField) {
+        ->withFieldLayout(FieldLayout::factory()->state(function (array $attributes) use ($summaryField): array {
             $layout = FieldLayoutConfig::make($attributes['type']);
             $layout->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(new CustomField(config: ['fieldUid' => $summaryField->uid])));
 

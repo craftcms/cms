@@ -280,7 +280,7 @@ describe('images staged on a remote filesystem', function (): void {
         File::cleanDirectory($root);
 
         // Anything but Laravel's local adapter counts as remote, as an S3 bucket a file was uploaded straight to does
-        Storage::extend('asset-ingest-remote', function ($app, array $config) {
+        Storage::extend('asset-ingest-remote', function ($app, array $config): FilesystemAdapter {
             $adapter = new LocalFlysystemAdapter($config['root']);
 
             return new FilesystemAdapter(new Flysystem($adapter, $config), $adapter, $config);

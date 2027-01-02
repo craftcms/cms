@@ -154,7 +154,7 @@ test('it can preview elements', function (): void {
     ])->json('token');
 
     $entryId = $this->entry->id;
-    Route::get('/', function () use ($entryId) {
+    Route::get('/', function () use ($entryId): string {
         $entry = Elements::getElementById($entryId, CraftCms\Cms\Entry\Elements\Entry::class);
 
         return $entry?->previewing ? 'previewing' : 'not previewing';

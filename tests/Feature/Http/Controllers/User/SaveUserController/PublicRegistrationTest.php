@@ -792,7 +792,7 @@ it('activates, notifies, and logs in public registrants based on user settings',
         Notification::assertSentTo(
             $user,
             ActivationNotification::class,
-            function (ActivationNotification $notification) use ($user, $expectedLink) {
+            function (ActivationNotification $notification) use ($user, $expectedLink): bool {
                 $mailable = $notification->toMail($user);
 
                 return $mailable->to[0]['address'] === 'registrant@example.com'

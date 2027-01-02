@@ -96,7 +96,7 @@ it('respects offset and limit criteria across batches', function (): void {
 
     expect($job->processedElementIds)->toBe(array_slice($entryIds, 1, 2));
 
-    Queue::assertPushed(TestBatchedElementJob::class, function (TestBatchedElementJob $nextJob) use ($entryIds) {
+    Queue::assertPushed(TestBatchedElementJob::class, function (TestBatchedElementJob $nextJob) use ($entryIds): true {
         $nextJob->handle();
 
         expect($nextJob->processedElementIds)->toBe(array_slice($entryIds, 1, 3));

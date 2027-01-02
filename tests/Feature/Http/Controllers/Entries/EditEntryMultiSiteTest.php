@@ -63,7 +63,7 @@ it('leads the breadcrumbs with a site switcher', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('crumbs', function (Collection $crumbs) {
+            ->where('crumbs', function (Collection $crumbs): bool {
                 $siteCrumb = $crumbs->first();
 
                 // Already canonical: the client fetches `<name>.svg` with none
@@ -85,7 +85,7 @@ it('points each site switcher link at the same element on that site', function (
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('crumbs', function (Collection $crumbs) {
+            ->where('crumbs', function (Collection $crumbs): bool {
                 $actions = collect($crumbs->first()['items'] ?? []);
 
                 return $actions->every(fn (array $action) => str_contains(
@@ -122,7 +122,7 @@ it('renders a Sites pane with a status switch for each site', function (): void 
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sidebarUi', function (Collection $sidebarUi) {
+            ->where('sidebarUi', function (Collection $sidebarUi): bool {
                 $control = collect($sidebarUi['nodes'])
                     ->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control'] ?? null;
 
@@ -142,7 +142,7 @@ it('links each other site in the Sites pane to the Compare screen against it', f
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sidebarUi', function (Collection $sidebarUi) {
+            ->where('sidebarUi', function (Collection $sidebarUi): bool {
                 $sites = collect($sidebarUi['nodes'])
                     ->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'];
                 $url = parse_url((string) $sites[1]['compareUrl']);
@@ -214,7 +214,7 @@ it('doesn’t link a site only the draft has to the Compare screen', function ()
     get($draft->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sidebarUi', function (Collection $sidebarUi) {
+            ->where('sidebarUi', function (Collection $sidebarUi): bool {
                 $sites = collect(collect($sidebarUi['nodes'])
                     ->first(fn (array $node) => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'])
                     ->keyBy('id');

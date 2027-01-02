@@ -656,7 +656,7 @@ it('renames subfolders whose paths differ in case from the renamed folder', func
 
 it('moves transforms of assets in a renamed folder and its subfolders on remote storage, whichever site it’s renamed from', function (): void {
     // Only Laravel’s local adapter gets its transforms’ `fileExists` checked against the disk
-    Storage::extend('folders-test-remote', function ($app, array $config) {
+    Storage::extend('folders-test-remote', function ($app, array $config): FilesystemAdapter {
         $adapter = new LocalFlysystemAdapter($config['root']);
 
         return new FilesystemAdapter(new Flysystem($adapter), $adapter, $config);

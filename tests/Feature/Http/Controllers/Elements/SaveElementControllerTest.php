@@ -923,7 +923,7 @@ describe('storeForDerivative', function (): void {
             ->where('id', $fixture['draftBlock']->id)
             ->update(['primaryOwnerId' => $fixture['owner']->id]);
 
-        Gate::before(function ($user, string $ability, array $arguments) use ($fixture) {
+        Gate::before(function ($user, string $ability, array $arguments) use ($fixture): ?false {
             if ($ability === 'save' && ($arguments[0]->id ?? null) === $fixture['ownerDraft']->id) {
                 return false;
             }

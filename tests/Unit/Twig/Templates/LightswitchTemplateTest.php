@@ -28,7 +28,7 @@ it('logs a deprecation for the unsupported descriptionId param', function (): vo
     $mock = Mockery::mock(Deprecator::class);
     $mock->shouldReceive('log')
         ->once()
-        ->withArgs(function (string $key, string $message) use (&$logged) {
+        ->withArgs(function (string $key, string $message) use (&$logged): bool {
             $logged = true;
 
             return str_contains($message, 'descriptionId');

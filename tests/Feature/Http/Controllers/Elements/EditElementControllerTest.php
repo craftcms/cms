@@ -384,7 +384,7 @@ it('uses the editor’s own site crumb rather than the shared one', function ():
 
     get(cp_url(sprintf('entries/%s/%d-%s', $section->handle, $entry->id, $entry->slug)))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): true {
             $props = $page->toArray()['props'];
 
             // The editor lists only the sites the element propagates to, so it
@@ -407,7 +407,7 @@ it('points the return URL at the site being switched to', function (): void {
         'returnUrl' => Crypt::encrypt($indexUrl),
     ]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($other, $indexUrl) {
+        ->assertInertia(function (AssertableInertia $page) use ($other, $indexUrl): true {
             $item = collect($page->toArray()['props']['crumbs'][0]['items'])->firstWhere('label', $other->name);
             parse_str((string) parse_url($item['href'], PHP_URL_QUERY), $query);
             parse_str((string) parse_url(Crypt::decrypt($query['returnUrl']), PHP_URL_QUERY), $returnQuery);

@@ -37,7 +37,7 @@ test('decode rejects invalid values', function (mixed $value): void {
 
 test('decodeIfJson', function (mixed $expected, string $str): void {
     expect(Json::decodeIfJson($str))->toBe($expected);
-})->with(function () {
+})->with(function (): array {
     $basicArray = [
         'WHAT DO WE WANT' => 'JSON',
         'WHEN DO WE WANT IT' => 'NOW',

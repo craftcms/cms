@@ -198,7 +198,7 @@ it('forbids duplicating a matrix entry when authorization fails', function (): v
     $this->fixture = MatrixControllerFixture::refresh($this->fixture);
     $source = MatrixControllerFixture::entries($this->fixture)->sole();
 
-    Gate::before(function ($user, string $ability) {
+    Gate::before(function ($user, string $ability): ?false {
         if ($ability === 'duplicateAsDraft') {
             return false;
         }
@@ -220,7 +220,7 @@ it('forbids duplicating a matrix entry when viewing the source is not authorized
     $this->fixture = MatrixControllerFixture::refresh($this->fixture);
     $source = MatrixControllerFixture::entries($this->fixture)->sole();
 
-    Gate::before(function ($user, string $ability) {
+    Gate::before(function ($user, string $ability): ?false {
         if ($ability === 'view') {
             return false;
         }
@@ -314,7 +314,7 @@ it('forbids rendering matrix blocks when authorization fails', function (): void
     $this->fixture = MatrixControllerFixture::refresh($this->fixture);
     $entry = MatrixControllerFixture::entries($this->fixture)->sole();
 
-    Gate::before(function ($user, string $ability) {
+    Gate::before(function ($user, string $ability): ?false {
         if ($ability === 'view') {
             return false;
         }

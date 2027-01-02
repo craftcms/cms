@@ -251,7 +251,7 @@ describe('normalization and formatting helpers', function (): void {
 
     test('formats iso8601 values', function (string|false $expected, mixed $date): void {
         expect(DateTimeHelper::toIso8601($date))->toBe($expected);
-    })->with((function () {
+    })->with((function (): array {
         $amsterdamTime = new DateTime('2018-08-08 20:00:00', new DateTimeZone('Europe/Amsterdam'));
         $tokyoTime = new DateTime('2018-08-08 20:00:00', new DateTimeZone('Asia/Tokyo'));
 
@@ -322,7 +322,7 @@ describe('interval helpers', function (): void {
 describe('timestamps and times', function (): void {
     test('validates timestamps', function (bool $expected, mixed $timestamp): void {
         expect(DateTimeHelper::isValidTimeStamp($timestamp))->toBe($expected);
-    })->with((function () {
+    })->with((function (): array {
         $amsterdamTime = new DateTime('2018-12-30 20:00:00', new DateTimeZone('Europe/Amsterdam'));
         $tokyoTime = new DateTime('2018-12-30 20:00:00', new DateTimeZone('Asia/Tokyo'));
 

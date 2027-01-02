@@ -84,7 +84,7 @@ it('renders the inertia user settings screen', function (): void {
             ->where('submit.method', 'post')
             ->where('submit.url', action([UserSettingsController::class, 'store']))
             ->where('refreshUrl', action([UserSettingsController::class, 'renderUi']))
-            ->where('ui.nodes', function ($nodes) {
+            ->where('ui.nodes', function ($nodes): bool {
                 $paths = collect($nodes)->pluck('control.path');
 
                 return $paths->contains(['require2fa'])
@@ -100,7 +100,7 @@ it('only shows settings supported by the current edition', function (): void {
     get(action([UserSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('refreshUrl', null)
-            ->where('ui.nodes', function ($nodes) {
+            ->where('ui.nodes', function ($nodes): bool {
                 $paths = collect($nodes)->pluck('control.path');
 
                 return $paths->doesntContain(['require2fa'])
@@ -135,7 +135,7 @@ it('exposes all user photo volumes', function (): void {
 
     get(action([UserSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('ui.nodes', function ($nodes) use ($publicVolume, $privateVolume) {
+            ->where('ui.nodes', function ($nodes) use ($publicVolume, $privateVolume): bool {
                 $control = collect($nodes)
                     ->pluck('control')
                     ->firstWhere('path', ['photoVolumeUid']);

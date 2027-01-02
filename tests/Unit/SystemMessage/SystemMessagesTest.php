@@ -16,7 +16,7 @@ it('resolves registered factories in message-key order and omits removed message
     $registry = app(SystemMessages::class);
 
     $registry->register('custom', fn () => systemMessage('custom', 'First'));
-    $registry->register('after_custom', function (Application $application) {
+    $registry->register('after_custom', function (Application $application): SystemMessage {
         expect($application)->toBe(app());
 
         return systemMessage('after_custom', 'After');
@@ -40,7 +40,7 @@ it('does not invoke factories during registration', function (): void {
     $registry = app(SystemMessages::class);
 
     $registry->register('lazy', fn () => systemMessage('lazy'));
-    $registry->register('lazy', function () use (&$resolved) {
+    $registry->register('lazy', function () use (&$resolved): SystemMessage {
         $resolved = true;
 
         return systemMessage('lazy');

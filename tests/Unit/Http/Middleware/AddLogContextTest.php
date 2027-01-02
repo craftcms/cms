@@ -19,7 +19,7 @@ beforeEach(function (): void {
         ]);
         app()->instance('request', $request);
 
-        app(AddLogContext::class)->handle($request, function () {
+        app(AddLogContext::class)->handle($request, function (): string {
             Log::warning('Something failed.');
             Log::error('Something else failed.');
 

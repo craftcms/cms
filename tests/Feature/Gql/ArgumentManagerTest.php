@@ -31,7 +31,7 @@ it('supports class and factory handlers registered by argument name', function (
     ]);
 
     $factoryManager = null;
-    $factory = function (ArgumentManager $argumentManager) use (&$factoryManager) {
+    $factory = function (ArgumentManager $argumentManager) use (&$factoryManager): ReplaceArgumentHandler {
         $factoryManager = $argumentManager;
 
         return new ReplaceArgumentHandler;
@@ -78,7 +78,7 @@ it('binds manager-local handlers when they are set', function (): void {
     $argumentManager->setHandler('object', new ManagerLocalArgumentHandler);
     $argumentManager->setHandler('class', ManagerLocalArgumentHandler::class);
     $factoryReceivedManager = false;
-    $argumentManager->setHandler('factory', function (ArgumentManager $manager) use (&$factoryReceivedManager, $argumentManager) {
+    $argumentManager->setHandler('factory', function (ArgumentManager $manager) use (&$factoryReceivedManager, $argumentManager): ManagerLocalArgumentHandler {
         $factoryReceivedManager = $manager === $argumentManager;
 
         return new ManagerLocalArgumentHandler;

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\File;
 
 test('EncodeParams', function (string $expected, string $html, array $variables): void {
     $this->assertSame($expected, Html::encodeParams($html, $variables));
-})->with(function () {
+})->with(function (): array {
     $htmlTagString = '<p>Im a paragraph. What am i, {whatIsThis}</p>';
     $pureVariableString = '{variable1}, {variable2}';
     $htmlDoubleCurlyString = '{{variable1}}, {{variable2}}';
@@ -473,7 +473,7 @@ test('Svg files', function (string $expected, string $filename, string $contents
     } finally {
         File::delete($path);
     }
-})->with(function () {
+})->with(function (): array {
     $svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle id="foo" r="1"/></svg>';
     $png = file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/google.png');
 

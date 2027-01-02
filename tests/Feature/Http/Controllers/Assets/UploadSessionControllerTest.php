@@ -782,7 +782,7 @@ it('delegates custom protocol requests to the uploader and persists its state', 
         transportType: 'custom',
         transportOptions: [],
     ));
-    $uploader->shouldReceive('handleRequest')->andReturnUsing(function (Request $request, UploadSession $session) {
+    $uploader->shouldReceive('handleRequest')->andReturnUsing(function (Request $request, UploadSession $session): JsonResponse {
         if ($request->isMethod('POST')) {
             $session->state = ['received' => strlen($request->input('bytes'))];
         }

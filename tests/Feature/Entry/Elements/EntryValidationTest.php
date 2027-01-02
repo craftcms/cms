@@ -278,7 +278,7 @@ describe('Author permission validation', function (): void {
         $initialAuthor = User::factory()->create(['admin' => true]);
         $user = User::factory()->create(['admin' => false]);
 
-        Gate::before(function ($authUser, string $ability) use ($user, $section) {
+        Gate::before(function ($authUser, string $ability) use ($user, $section): ?true {
             if ($authUser->id === $user->id && $ability === "viewEntries:{$section->uid}") {
                 return true;
             }

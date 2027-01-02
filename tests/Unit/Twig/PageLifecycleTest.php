@@ -54,7 +54,7 @@ describe('event dispatching', function (): void {
             $beginPageFired = true;
         });
 
-        $this->lifecycle->wrap(function () use (&$beginPageFired, &$beginPageFiredBeforeRender) {
+        $this->lifecycle->wrap(function () use (&$beginPageFired, &$beginPageFiredBeforeRender): string {
             $beginPageFiredBeforeRender = $beginPageFired;
 
             return 'content';
@@ -71,7 +71,7 @@ describe('event dispatching', function (): void {
             $renderExecutedBeforeEndPage = $renderExecuted;
         });
 
-        $this->lifecycle->wrap(function () use (&$renderExecuted) {
+        $this->lifecycle->wrap(function () use (&$renderExecuted): string {
             $renderExecuted = true;
 
             return 'content';
@@ -85,7 +85,7 @@ describe('placeholder replacement', function (): void {
     it('replaces head placeholder with HtmlStack output when PageEnded is not overridden', function (): void {
         $this->registry->css('body { color: red }');
 
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo PageLifecycle::HEAD_PLACEHOLDER;
 
             return '';
@@ -97,7 +97,7 @@ describe('placeholder replacement', function (): void {
     it('replaces body begin placeholder with HtmlStack output', function (): void {
         $this->registry->js('var x = 1', Position::BodyBegin);
 
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo PageLifecycle::BODY_BEGIN_PLACEHOLDER;
 
             return '';
@@ -109,7 +109,7 @@ describe('placeholder replacement', function (): void {
     it('replaces body end placeholder with HtmlStack output', function (): void {
         $this->registry->js('var y = 2');
 
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo PageLifecycle::BODY_END_PLACEHOLDER;
 
             return '';
@@ -123,7 +123,7 @@ describe('placeholder replacement', function (): void {
         $this->registry->script('beginScript()', Position::BodyBegin);
         $this->registry->js('var end = 1');
 
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo '<head>'.PageLifecycle::HEAD_PLACEHOLDER.'</head>';
             echo '<body>'.PageLifecycle::BODY_BEGIN_PLACEHOLDER;
 
@@ -144,7 +144,7 @@ describe('placeholder replacement', function (): void {
         $this->registry->js('window.Craft = {};', Position::Head);
         $this->registry->js('Craft.icons = {};', Position::BodyEnd);
 
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo '<head>'.PageLifecycle::HEAD_PLACEHOLDER.'</head>';
             echo '<body>'.PageLifecycle::BODY_END_PLACEHOLDER.'</body>';
 
@@ -160,7 +160,7 @@ describe('placeholder replacement', function (): void {
             $event->{$property} = $html;
         });
 
-        $output = $this->lifecycle->wrap(function () use ($placeholder) {
+        $output = $this->lifecycle->wrap(function () use ($placeholder): string {
             echo $placeholder;
 
             return '';
@@ -180,7 +180,7 @@ describe('placeholder replacement', function (): void {
             $event->headHtml = '<meta name="from-event">';
         });
 
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo PageLifecycle::HEAD_PLACEHOLDER;
 
             return '';
@@ -194,7 +194,7 @@ describe('placeholder replacement', function (): void {
     it('falls back to HtmlStack when PageEnded properties are null', function (): void {
         $this->registry->css('.fallback {}');
 
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo PageLifecycle::HEAD_PLACEHOLDER;
 
             return '';
@@ -230,7 +230,7 @@ describe('placeholder replacement', function (): void {
             $event->headHtml = '<link rel="stylesheet" href="cp.css">';
         });
 
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo PageLifecycle::HEAD_PLACEHOLDER;
 
             return '';
@@ -241,7 +241,7 @@ describe('placeholder replacement', function (): void {
     });
 
     it('produces empty strings when no assets registered and no PageEnded overrides', function (): void {
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo '<head>'.PageLifecycle::HEAD_PLACEHOLDER.'</head>';
             echo '<body>'.PageLifecycle::BODY_BEGIN_PLACEHOLDER;
             echo PageLifecycle::BODY_END_PLACEHOLDER.'</body>';
@@ -255,7 +255,7 @@ describe('placeholder replacement', function (): void {
 
 describe('output buffering', function (): void {
     it('captures echoed output from the render callback', function (): void {
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo 'echoed content';
 
             return '';
@@ -265,7 +265,7 @@ describe('output buffering', function (): void {
     });
 
     it('captures both echoed output and returned output', function (): void {
-        $output = $this->lifecycle->wrap(function () {
+        $output = $this->lifecycle->wrap(function (): string {
             echo 'before ';
 
             return 'returned';

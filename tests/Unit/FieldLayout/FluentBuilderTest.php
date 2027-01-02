@@ -38,7 +38,7 @@ it('creates a layout for an element type', function (): void {
 });
 
 it('uses the translated default tab name', function (): void {
-    app(NativeFields::class)->register('translated-default-tab-test', function (FieldLayout $fieldLayout, array $fields) {
+    app(NativeFields::class)->register('translated-default-tab-test', function (FieldLayout $fieldLayout, array $fields): array {
         $fields[] = new TextField([
             'attribute' => 'title',
             'mandatory' => true,
@@ -357,7 +357,7 @@ it('removes a field from every tab', function (): void {
 });
 
 it('removes tabs and rehomes mandatory fields', function (): void {
-    app(NativeFields::class)->register('rehome-mandatory-fields-test', function (FieldLayout $fieldLayout, array $fields) {
+    app(NativeFields::class)->register('rehome-mandatory-fields-test', function (FieldLayout $fieldLayout, array $fields): array {
         $fields[] = new TextField([
             'attribute' => 'title',
             'mandatory' => true,

@@ -15,7 +15,7 @@ it('logs a deprecation warning and continues rendering', function (): void {
     $mock = Mockery::mock(Deprecator::class);
     $mock->shouldReceive('log')
         ->once()
-        ->withArgs(function (string $key, string $message) use (&$logged) {
+        ->withArgs(function (string $key, string $message) use (&$logged): bool {
             $logged = true;
 
             return str_starts_with($key, 'template:') && $message === 'This feature is deprecated';

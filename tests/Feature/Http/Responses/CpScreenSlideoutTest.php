@@ -127,7 +127,7 @@ it('still returns the legacy flat payload when the client is not Inertia', funct
 
 it('renders the legacy slideout action menu as a craft-action-menu', function (): void {
     $screen = new CpScreenResponse;
-    $screen->actionMenuItems(function () {
+    $screen->actionMenuItems(function (): array {
         $id = InputNamespace::namespaceId('action-test');
         HtmlStack::js("document.getElementById('$id').onclick = () => {};");
 
@@ -163,7 +163,7 @@ it('resolves matching action menu props and HTML once per render', function (): 
         ->prepareScreen(function () use (&$prepared): void {
             $prepared = true;
         })
-        ->actionMenuItems(function () use (&$calls, &$prepared) {
+        ->actionMenuItems(function () use (&$calls, &$prepared): array {
             expect($prepared)->toBeTrue();
             $calls++;
             $id = 'action-'.Str::random(10);

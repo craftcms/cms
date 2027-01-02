@@ -392,7 +392,7 @@ it('can prevent deletion through an event', function (): void {
         'groupId' => SiteGroup::first()->id,
     ]));
 
-    Event::listen(SiteDeleting::class, function (SiteDeleting $event) {
+    Event::listen(SiteDeleting::class, function (SiteDeleting $event): bool {
         $event->isValid = false;
 
         return false;

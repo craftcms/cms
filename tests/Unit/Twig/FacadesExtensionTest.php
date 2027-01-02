@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Facade;
 function craftFacadeClasses(): array
 {
     return collect(glob(getcwd().'/src/Support/Facades/*.php') ?: [])
-        ->mapWithKeys(function (string $file) {
+        ->mapWithKeys(function (string $file): array {
             $name = pathinfo($file, PATHINFO_FILENAME);
 
             return [$name => "CraftCms\\Cms\\Support\\Facades\\$name"];

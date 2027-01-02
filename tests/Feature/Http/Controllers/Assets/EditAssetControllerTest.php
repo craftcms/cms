@@ -86,7 +86,7 @@ it('ends the breadcrumbs with an unlinked chip for the asset', function (): void
     get($this->asset->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('crumbs', function (Collection $crumbs) {
+            ->where('crumbs', function (Collection $crumbs): bool {
                 $chip = $crumbs->last()['html'] ?? '';
 
                 return str_contains($chip, 'data-id="'.$this->asset->id.'"')

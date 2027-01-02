@@ -88,7 +88,7 @@ test('asTime', function (int|string|DateTime $input, string $output, ?string $fo
     $this->formatter->timeZone = 'UTC';
 
     expect($this->formatter->asTime($input, $format))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -113,7 +113,7 @@ test('asTime with Locale', function (int|string|DateTime $input, string $output,
     $formatter = new Locale($locale ?? I18N::getLocale()->id)->getFormatter();
 
     expect($formatter->asTime($input))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -127,7 +127,7 @@ test('asDate', function (int|string|DateTime $input, string $output, ?string $fo
     $this->formatter->timeZone = 'UTC';
 
     expect($this->formatter->asDate($input, $format))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -161,7 +161,7 @@ test('asDate with Locale', function (int|string|DateTime $input, string $output,
     $formatter = new Locale($locale ?? I18N::getLocale()->id)->getFormatter();
 
     expect($formatter->asDate($input))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -175,7 +175,7 @@ test('asDateTime', function (int|string|DateTime $input, string $output, ?string
     $this->formatter->timeZone = 'UTC';
 
     expect($this->formatter->asDateTime($input, $format))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -200,7 +200,7 @@ test('asDateTime with Locale', function (int|string|DateTime $input, string $out
     $formatter = new Locale($locale ?? I18N::getLocale()->id)->getFormatter();
 
     expect($formatter->asDateTime($input))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -307,7 +307,7 @@ test('asRelativeTime', function (mixed $input, string $output, mixed $referenceT
     Date::setTestNow(new DateTimeImmutable('2021-01-01 12:00:00', new DateTimeZone('UTC')));
 
     expect($this->formatter->asRelativeTime($input, $referenceTime))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $referenceTime = new DateTimeImmutable('2021-01-01 12:00:00', new DateTimeZone('UTC'));
     $futureInterval = new DateInterval('PT2H');
     $futureInterval->invert = true;
@@ -337,7 +337,7 @@ test('asTimestamp', function (mixed $input, string $output, ?string $locale = nu
     Cms::config()->timezone('UTC');
 
     expect($this->formatter->asTimestamp($input))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime(timezone: new DateTimeZone('UTC'));
     $dateTime->setTime(12, 0);
 

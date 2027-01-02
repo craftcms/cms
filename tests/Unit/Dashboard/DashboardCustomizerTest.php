@@ -57,7 +57,7 @@ it('keeps a reordered dashboard’s order, with widgets added to the defaults la
 
 it('keeps a removed widget hidden when the defaults change it', function (): void {
     $resolved = $this->customizer->resolve($this->defaults);
-    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, function (array $widgets) {
+    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, function (array $widgets): array {
         $widgets[1]['hidden'] = true;
 
         return $widgets;
@@ -72,7 +72,7 @@ it('keeps a removed widget hidden when the defaults change it', function (): voi
 
 it('saves only the settings that changed, so the defaults’ other settings still come through', function (): void {
     $resolved = $this->customizer->resolve($this->defaults);
-    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, function (array $widgets) {
+    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, function (array $widgets): array {
         $widgets[2]['settings']['limit'] = 3;
         $widgets[0]['settings']['condition'] = ['rules' => ['c']];
 
@@ -98,7 +98,7 @@ it('ignores condition rules’ UIDs, but not other UIDs a setting holds', functi
     $this->defaults['craft-news']['settings']['site'] = ['uid' => 'site-1'];
     $resolved = $this->customizer->resolve($this->defaults);
 
-    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, function (array $widgets) use ($rule) {
+    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, function (array $widgets) use ($rule): array {
         // Recreating the widget gives its rule a new UID.
         $widgets[0]['settings']['condition']['conditionRules']['rules'][0] = $rule('rule-2');
         $widgets[2]['settings']['site'] = ['uid' => 'site-2'];
@@ -115,7 +115,7 @@ it('lets a user group’s dashboard undo what the default dashboard changes', fu
     $default = ['widgets' => ['craft-support' => ['hidden' => true], 'craft-news' => ['colspan' => 2]]];
     $inherited = $this->customizer->resolve($this->defaults, $default);
 
-    $group = $this->customizer->diff($inherited, editedWidgets($inherited, function (array $widgets) {
+    $group = $this->customizer->diff($inherited, editedWidgets($inherited, function (array $widgets): array {
         $widgets[1]['hidden'] = false;
 
         return $widgets;
@@ -174,7 +174,7 @@ it('layers tabs: one added by the default dashboard, renamed by a group’s, wit
     $resolved = $this->customizer->resolve($this->defaults);
     $default = $this->customizer->diff(
         $resolved,
-        editedWidgets($resolved, function (array $widgets) {
+        editedWidgets($resolved, function (array $widgets): array {
             $widgets[2]['tab'] = 't-news';
 
             return $widgets;
@@ -243,7 +243,7 @@ it('keeps a widget on its inherited tab when it’s moved to a tab that’s gone
     // The group adds a tab, moves Craft Support onto it, then removes the tab before saving.
     $group = $this->customizer->diff(
         $inherited,
-        editedWidgets($inherited, function (array $widgets) {
+        editedWidgets($inherited, function (array $widgets): array {
             $widgets[1]['tab'] = 't-gone';
 
             return $widgets;

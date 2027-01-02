@@ -218,7 +218,7 @@ it('deletes a node loaded before an earlier deletion shifted it', function (stri
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
-    [$a, $b, $c] = collect(range(1, 3))->map(function () use ($root) {
+    [$a, $b, $c] = collect(range(1, 3))->map(function () use ($root): StructureElement {
         $node = new StructureElement(['structureId' => $this->structure->id]);
         $node->appendTo($root);
 

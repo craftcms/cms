@@ -343,7 +343,7 @@ it('previews project config changes alongside pending YAML changes in read-only 
         $migrator->allows('getPendingMigrations')->andReturn(['2026_01_01_000000_custom']);
         $migrator->allows('setOutput')->andReturnSelf();
         $migrator->allows('getMigrationName')->andReturn('Custom migration');
-        $migrator->expects('run')->andReturnUsing(function () {
+        $migrator->expects('run')->andReturnUsing(function (): array {
             ProjectConfigFacade::set('pretendTest', true);
 
             return [];

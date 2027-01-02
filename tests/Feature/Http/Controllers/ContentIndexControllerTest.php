@@ -289,7 +289,7 @@ it('selects fit for index tiles and inline cards', function (string $viewMode, s
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data.0.id', $entry->id)
-            ->where("data.0.{$key}", function (string $html) use ($mode, $size) {
+            ->where("data.0.{$key}", function (string $html) use ($mode, $size): true {
                 expect($html)->toContainTag('craft-thumbnail', ['mode' => $mode, 'sizes' => "calc({$size}rem/16)"]);
 
                 return true;
@@ -916,7 +916,7 @@ it('sends the editor back to the source it was opened from', function (Closure $
         );
 })->with([
     'section' => fn (Section $section) => ["content/entries/{$section->handle}", ['viewMode' => 'table']],
-    'custom source' => function () {
+    'custom source' => function (): array {
         app(ElementSources::class)->saveSources(EntryElement::class, [
             ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
             [
@@ -1054,7 +1054,7 @@ it('renders title chips at the requested thumbnail size, in a chip size to suit'
     ])))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.0.title', function (string $html) use ($expectedThumbSize, $expectedSize) {
+            ->where('data.0.title', function (string $html) use ($expectedThumbSize, $expectedSize): true {
                 $chip = new Crawler($html)->filter('craft-chip');
                 expect([$chip->attr('thumb-size'), $chip->attr('size')])->toBe([$expectedThumbSize, $expectedSize]);
 
@@ -1084,7 +1084,7 @@ it('renders tile thumbnails at the requested size', function (?string $thumbSize
     ])))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.0.thumbHtml', function (string $html) use ($size) {
+            ->where('data.0.thumbHtml', function (string $html) use ($size): true {
                 expect($html)->toContainTag('craft-thumbnail', ['sizes' => "calc({$size}rem/16)"]);
 
                 return true;
@@ -1656,7 +1656,7 @@ it('serializes tableColumns as a list, unpolluted by the legacy context shape', 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tableColumns', function ($columns) {
+            ->where('tableColumns', function ($columns): bool {
                 $columns = collect($columns)->all();
 
                 return array_is_list($columns)
@@ -1676,7 +1676,7 @@ it('renders title cells as element chips carrying the CP element metadata', func
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data', function ($rows) {
+            ->where('data', function ($rows): bool {
                 $title = (string) (collect($rows)->first()['title'] ?? '');
 
                 return preg_match('/class="[^"]*\belement\b/', $title) === 1
@@ -1692,7 +1692,7 @@ it('links only the title chip’s label, not the whole chip', function (): void 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data', function ($rows) use ($entry) {
+            ->where('data', function ($rows) use ($entry): bool {
                 $title = trim((string) (collect($rows)->first()['title'] ?? ''));
 
                 return str_starts_with($title, '<craft-chip')
@@ -1784,7 +1784,7 @@ it('hangs a source switcher off the section crumb', function (): void {
     get("/{$this->cpTrigger}/content/entries/blog")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('crumbs.1.items', function ($actions) {
+            ->where('crumbs.1.items', function ($actions): bool {
                 $actions = collect($actions);
 
                 $choices = $actions->flatMap(
@@ -1973,7 +1973,7 @@ it('points each site switcher option at the page you are on', function (): void 
     get("/{$this->cpTrigger}/content/entries/{$section->handle}")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('craft.siteCrumb.items', function ($items) use ($other) {
+            ->where('craft.siteCrumb.items', function ($items) use ($other): true {
                 $hrefs = collect($items)->pluck('href');
 
                 // Switching sites stays put rather than dropping you back on
@@ -2023,7 +2023,7 @@ it('lists only the new site’s sources in the navigation after a switch', funct
 
     get("/{$this->cpTrigger}/content/entries?site={$other->handle}")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($primaryOnly, $bothSites) {
+        ->assertInertia(function (AssertableInertia $page) use ($primaryOnly, $bothSites): true {
             $entries = collect($page->toArray()['props']['craft']['nav'])
                 ->flatMap(fn (array $item): array => $item['group'] ? $item['subnav'] : [$item])
                 ->firstWhere('label', 'Entries');
@@ -2047,7 +2047,7 @@ it('keeps every source in the navigation on a single-site install', function ():
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($section) {
+        ->assertInertia(function (AssertableInertia $page) use ($section): true {
             $entries = collect($page->toArray()['props']['craft']['nav'])
                 ->flatMap(fn (array $item): array => $item['group'] ? $item['subnav'] : [$item])
                 ->firstWhere('label', 'Entries');
@@ -2087,7 +2087,7 @@ it('links a custom source limited to one section by its key, not the section’s
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($expected) {
+        ->assertInertia(function (AssertableInertia $page) use ($expected): true {
             $props = $page->toArray()['props'];
             $sidebar = collect($props['craft']['nav'])
                 ->flatMap(fn (array $item): array => $item['group'] ? $item['subnav'] : [$item])
@@ -2122,7 +2122,7 @@ it('carries a source’s status and badge count into its navigation entry', func
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): true {
             $items = collect($page->toArray()['props']['sourceNavItems'])
                 ->flatMap(fn (array $item): array => $item['group'] ? $item['subnav'] : [$item])
                 ->keyBy('label');

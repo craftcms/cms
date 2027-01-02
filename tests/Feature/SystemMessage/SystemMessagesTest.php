@@ -49,7 +49,7 @@ it('resolves registered messages in the site locale', function (): void {
     app()->setLocale($unsupportedLocale);
 
     $resolvedLocale = null;
-    app(SystemMessages::class)->register('modern', function () use (&$resolvedLocale) {
+    app(SystemMessages::class)->register('modern', function () use (&$resolvedLocale): SystemMessage {
         $resolvedLocale = app()->getLocale();
 
         return new SystemMessage([
@@ -72,7 +72,7 @@ it('resolves registered messages in the site locale', function (): void {
 it('renders defaults in each recipient’s language within a scope, resolving each language once', function (): void {
     Site::factory()->create(['handle' => 'french', 'language' => 'fr', 'baseUrl' => 'https://example.test/fr/']);
     $resolvedLocales = [];
-    $this->systemMessages->register('scoped', function () use (&$resolvedLocales) {
+    $this->systemMessages->register('scoped', function () use (&$resolvedLocales): SystemMessage {
         $resolvedLocales[] = app()->getLocale();
 
         return new SystemMessage([

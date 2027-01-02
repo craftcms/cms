@@ -204,7 +204,7 @@ it('merges and saves localized derivatives before the requested site', function 
     $writes->shouldReceive('afterPropagate')->andReturnUsing(app(ElementWrites::class)->afterPropagate(...));
     $writes->shouldReceive('save')
         ->twice()
-        ->andReturnUsing(function (Entry $element, bool $runValidation, bool $propagate, ?bool $updateSearchIndex = null, ?array $supportedSites = null) use (&$saveCalls) {
+        ->andReturnUsing(function (Entry $element, bool $runValidation, bool $propagate, ?bool $updateSearchIndex = null, ?array $supportedSites = null) use (&$saveCalls): true {
             $saveCalls[] = [
                 'id' => $element->id,
                 'siteId' => $element->siteId,

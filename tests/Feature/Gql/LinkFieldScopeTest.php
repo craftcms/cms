@@ -151,7 +151,7 @@ it('only returns and counts linked elements the schema can query', function (arr
         fn () => ["sections.{$this->secretSection->uid}:read"],
     ],
     'disabled entry' => [
-        function () {
+        function (): array {
             $this->secret->enabled = false;
             expect(Elements::saveElement($this->secret))->toBeTrue();
 
@@ -166,7 +166,7 @@ it('only returns and counts linked elements the schema can query', function (arr
         fn () => ["sections.{$this->secretSection->uid}:read", 'elements.drafts:read'],
     ],
     'entry in another site' => [
-        function () {
+        function (): array {
             $this->secret->setEnabledForSite([$this->secret->siteId => true, $this->otherSite->id => true]);
             expect(Elements::saveElement($this->secret))->toBeTrue();
 
@@ -176,7 +176,7 @@ it('only returns and counts linked elements the schema can query', function (arr
         fn () => ["sections.{$this->secretSection->uid}:read", "sites.{$this->otherSite->uid}:read"],
     ],
     'nested entry' => [
-        function () {
+        function (): array {
             $nested = EntryModel::factory()
                 ->forSection($this->news)
                 ->forEntryType($this->blockType)
@@ -190,7 +190,7 @@ it('only returns and counts linked elements the schema can query', function (arr
         fn () => ["nestedentryfields.{$this->matrixField->uid}:read"],
     ],
     'asset in another volume' => [
-        function () {
+        function (): array {
             $this->asset = AssetModel::factory()->createElement();
 
             return [['type' => 'asset', 'value' => $this->asset->id], $this->asset->title];

@@ -262,7 +262,7 @@ describe('destroy', function (): void {
         $blocked = EntryModel::factory()->createElement();
         $allowed = EntryModel::factory()->createElement();
 
-        Gate::before(function ($user, string $ability, array $arguments) use ($blocked, $blockedAbility) {
+        Gate::before(function ($user, string $ability, array $arguments) use ($blocked, $blockedAbility): ?false {
             if ($ability === $blockedAbility && ($arguments[0]->id ?? null) === $blocked->id) {
                 return false;
             }

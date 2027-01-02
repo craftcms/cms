@@ -372,7 +372,7 @@ it('only propagates assets in volumes that save assets to all sites to new sites
         'language' => 'en-US',
     ])))->toBeTrue();
 
-    Bus::assertDispatched(function (PropagateElements $job) use ($allVolume) {
+    Bus::assertDispatched(function (PropagateElements $job) use ($allVolume): bool {
         $criteria = new ReflectionProperty($job, 'criteria')->getValue($job);
 
         return ($criteria['volumeId'] ?? null) === [$allVolume->id];

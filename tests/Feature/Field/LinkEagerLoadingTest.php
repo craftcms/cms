@@ -368,7 +368,7 @@ it('resolves eager-loaded and lazily loaded links to the same site', function (a
 
     try {
         $owners = Entry::find()->id($ids)->siteId($primarySite->id)->fixedOrder()->with($with)->all();
-        $resolved = array_map(function (Entry $owner) {
+        $resolved = array_map(function (Entry $owner): array {
             $element = $owner->link->getElement();
 
             return [$element?->id, $element?->siteId];

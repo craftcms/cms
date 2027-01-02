@@ -131,7 +131,7 @@ it('uses the host app’s StartSession subclass', function (): void {
 });
 
 it('saves the session when an unsafe request changes database records', function (): void {
-    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->post('lazy-write', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->post('lazy-write', function (): string {
         DB::table('cache')->insert(['key' => 'lazy-write', 'value' => 'x', 'expiration' => 0]);
 
         return 'written';
@@ -158,7 +158,7 @@ it('checks the final response for the CSRF token', function (): void {
 
 it('saves the session when a response cookie contains the CSRF token', function (): void {
     Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('token-cookie', fn () => response('page')->cookie('csrf', csrf_token()));
-    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('queued-token-cookie', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('queued-token-cookie', function (): string {
         Cookie::queue('csrf', csrf_token());
 
         return 'page';
@@ -191,7 +191,7 @@ it('sets cache headers by whether the session is saved', function (string $path,
 ]);
 
 it('saves the session when a header set through ResponseHeaders contains the CSRF token', function (): void {
-    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('header-token', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('header-token', function (): string {
         ResponseHeaders::setCache(3600);
         ResponseHeaders::add('X-CSRF-Token', csrf_token());
 

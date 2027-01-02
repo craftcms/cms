@@ -10,7 +10,7 @@ beforeEach(fn () => app(PermissionGroupCatalog::class)->remove('mcp'));
 it('adds permission groups lazily in registration order', function (): void {
     $registry = app(PermissionGroupCatalog::class);
     $resolved = false;
-    $registry->register('plugin:first', function (PermissionGroupCatalog $registry) use (&$resolved) {
+    $registry->register('plugin:first', function (PermissionGroupCatalog $registry) use (&$resolved): PermissionGroup {
         $resolved = $registry === app(PermissionGroupCatalog::class);
 
         return new PermissionGroup('plugin:first', 'First');

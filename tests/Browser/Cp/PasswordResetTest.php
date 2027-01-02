@@ -22,7 +22,7 @@ it('resets a forgotten password', function (): void {
         ->assertSee('Check your email for instructions to reset your password.');
 
     $link = null;
-    Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user, &$link) {
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user, &$link): true {
         $link = (string) $notification->toMail($user)->variables['link'];
 
         return true;

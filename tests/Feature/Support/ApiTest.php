@@ -260,7 +260,7 @@ it('asks for security advisories along with updates', function (array $maxVersio
 
     $this->api->getUpdates($maxVersions);
 
-    Http::assertSent(function ($request) use ($expectedQuery) {
+    Http::assertSent(function ($request) use ($expectedQuery): bool {
         parse_str(parse_url($request->url(), PHP_URL_QUERY) ?? '', $query);
 
         return $query === $expectedQuery;

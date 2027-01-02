@@ -578,7 +578,7 @@ it('loads the release’s other drafts into each draft’s preview', function ()
         EntryElement::find()->sectionId($section->id)->orderBy('elements.id')->collect()->pluck('title'),
     ));
 
-    Route::get('/release-preview-uris', function () use ($other, $hidden) {
+    Route::get('/release-preview-uris', function () use ($other, $hidden): JsonResponse {
         $otherByUri = Elements::getElementByUri($other->getCanonical()->uri, $other->siteId, true);
 
         return new JsonResponse([

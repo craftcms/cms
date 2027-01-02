@@ -284,7 +284,7 @@ it('holds the structure lock until the enclosing transaction commits', function 
         'nested' => [$grandChild],
     ] = createStructureHierarchy();
 
-    $lockHeldInTransaction = DB::transaction(function () use ($grandChild, $structure) {
+    $lockHeldInTransaction = DB::transaction(function () use ($grandChild, $structure): bool {
         expect($this->deletions->deleteElement($grandChild))->toBeTrue();
 
         $lock = Cache::lock('structure:'.$structure->id, 30);

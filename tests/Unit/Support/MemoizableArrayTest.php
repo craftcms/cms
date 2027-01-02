@@ -332,7 +332,7 @@ describe('normalizer', function (): void {
 
         $array = new MemoizableArray(
             [['id' => 1], ['id' => 2], ['id' => 3]],
-            function (array $element, int $key) use (&$callCounts) {
+            function (array $element, int $key) use (&$callCounts): array {
                 $callCounts[$key] = ($callCounts[$key] ?? 0) + 1;
 
                 return $element;
@@ -372,7 +372,7 @@ describe('normalizer', function (): void {
                 ['id' => 2, 'role' => 'editor'],
                 ['id' => 3, 'role' => 'admin'],
             ],
-            function (array $element) use (&$normalizeCount) {
+            function (array $element) use (&$normalizeCount): array {
                 $normalizeCount++;
 
                 return array_merge($element, ['normalized' => true]);

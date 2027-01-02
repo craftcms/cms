@@ -30,7 +30,7 @@ it('requires authentication for the modal and store actions', function (string $
 ]);
 
 it('requires delete users permission for the modal and store actions', function (string $action): void {
-    Gate::before(function ($user, string $ability) {
+    Gate::before(function ($user, string $ability): ?false {
         if ($ability === 'deleteUsers') {
             return false;
         }

@@ -283,7 +283,7 @@ describe('config deprecations', function (): void {
         $mock = Mockery::mock(Deprecator::class);
         $mock->shouldReceive('log')
             ->once()
-            ->withArgs(function (string $key, string $message) use (&$logged, $needle) {
+            ->withArgs(function (string $key, string $message) use (&$logged, $needle): bool {
                 $logged = true;
 
                 return str_contains($message, $needle);

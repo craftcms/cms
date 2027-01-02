@@ -49,7 +49,7 @@ it('can check the current mode', function (): void {
 it('can temporarily switch mode with a callback', function (): void {
     TemplateMode::set(TemplateMode::Site);
 
-    $result = TemplateMode::with(TemplateMode::Cp, function () {
+    $result = TemplateMode::with(TemplateMode::Cp, function (): string {
         expect(TemplateMode::get())->toBe(TemplateMode::Cp);
 
         return 'from-cp';

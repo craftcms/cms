@@ -246,7 +246,7 @@ describe('namespaceInputs with callable', function (): void {
     it('sets the composed namespace before executing the callable', function (): void {
         $capturedNamespace = null;
 
-        $this->inputNamespace->namespaceInputs(function () use (&$capturedNamespace) {
+        $this->inputNamespace->namespaceInputs(function () use (&$capturedNamespace): string {
             $capturedNamespace = $this->inputNamespace->get();
 
             return '';
@@ -291,7 +291,7 @@ describe('namespaceInputs with callable', function (): void {
         $this->inputNamespace->set('outer');
         $capturedNamespace = null;
 
-        $this->inputNamespace->namespaceInputs(function () use (&$capturedNamespace) {
+        $this->inputNamespace->namespaceInputs(function () use (&$capturedNamespace): string {
             $capturedNamespace = $this->inputNamespace->get();
 
             return '';

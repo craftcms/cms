@@ -71,7 +71,7 @@ test('creator callbacks use Laravel manager binding and receive the container', 
     $callbackManager = null;
     $callbackContainer = null;
 
-    $manager->extend('custom', function (Container $container) use (&$callbackManager, &$callbackContainer) {
+    $manager->extend('custom', function (Container $container) use (&$callbackManager, &$callbackContainer): HtmlSanitizer {
         $callbackManager = $this;
         $callbackContainer = $container;
 
@@ -130,17 +130,17 @@ test('names, has, and all expose sanitizers in registration order', function ():
     $second = new HtmlSanitizer(new HtmlSanitizerConfig);
 
     $this->sanitizers
-        ->extend('first', function () use (&$resolved, $first) {
+        ->extend('first', function () use (&$resolved, $first): HtmlSanitizer {
             $resolved++;
 
             return $first;
         })
-        ->extend('second', function () use (&$resolved, $second) {
+        ->extend('second', function () use (&$resolved, $second): HtmlSanitizer {
             $resolved++;
 
             return $second;
         })
-        ->extend('first', function () use (&$resolved, $firstReplacement) {
+        ->extend('first', function () use (&$resolved, $firstReplacement): HtmlSanitizer {
             $resolved++;
 
             return $firstReplacement;

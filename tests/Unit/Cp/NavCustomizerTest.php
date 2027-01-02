@@ -65,7 +65,7 @@ function editedTree(NavCustomizer $customizer, array $diff, Closure $edit): arra
 it('saves only what the builder changed, and renders it back', function (): void {
     $customizer = new NavCustomizer;
 
-    $diff = $customizer->diff(customizerTree(), editedTree($customizer, [], function (array $tree) {
+    $diff = $customizer->diff(customizerTree(), editedTree($customizer, [], function (array $tree): array {
         [$dashboard, $content, $administration] = $tree;
         [$entries, $assets] = $content['children'];
 
@@ -134,7 +134,7 @@ it('adds sections and links, moves things out from beneath their item, and drops
 it('keeps sections out of sections, and what’s beneath an item out of other items', function (): void {
     $customizer = new NavCustomizer;
 
-    $diff = $customizer->diff(customizerTree(), editedTree($customizer, [], function (array $tree) {
+    $diff = $customizer->diff(customizerTree(), editedTree($customizer, [], function (array $tree): array {
         [$dashboard, $content, $administration] = $tree;
         $blog = array_shift($content['children'][0]['children']);
         $content['children'][1]['children'][] = $blog;

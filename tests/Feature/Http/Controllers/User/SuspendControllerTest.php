@@ -35,7 +35,7 @@ test('suspend & unsuspend', function (): void {
 });
 
 it('requires moderateUsers permission', function (): void {
-    Gate::before(function ($user, $ability) {
+    Gate::before(function ($user, $ability): ?false {
         if ($ability === 'moderateUsers') {
             return false;
         }

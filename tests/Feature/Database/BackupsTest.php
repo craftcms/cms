@@ -520,7 +520,7 @@ it('writes the connection’s SSL options to the mysql defaults file', function 
 it('carries over SSL/TLS options from the mysql option file chain', function (array $expected, string $output): void {
     expect(new ReflectionMethod(Backups::class, 'sslDirectivesFromPrintDefaults')->invoke(app(Backups::class), $output))
         ->toBe($expected);
-})->with(function () {
+})->with(function (): array {
     $header = 'mysqldump would have been started with the following arguments:'.PHP_EOL;
 
     return [

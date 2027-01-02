@@ -11,7 +11,7 @@ afterEach(function (): void {
 
 it('adds cache options lazily', function (): void {
     $resolved = false;
-    ClearCaches::add('plugin', function () use (&$resolved) {
+    ClearCaches::add('plugin', function () use (&$resolved): array {
         $resolved = true;
 
         return [

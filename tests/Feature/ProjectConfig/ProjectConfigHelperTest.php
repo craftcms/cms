@@ -341,7 +341,7 @@ test('touch', function (string $input, string $expected): void {
     if ($exists) {
         rename($backup, $path);
     }
-})->with(function () {
+})->with(function (): array {
     $input1 = <<<'EOL'
 dateModified: 1603054241
 system:
