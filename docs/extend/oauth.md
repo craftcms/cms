@@ -53,13 +53,12 @@ public function boot(OAuthResources $oauthResources): void
 | --- | --- |
 | `handle` | Your resource’s unique identifier. |
 | `levels` | Scopes, from narrowest to broadest. Users choose a single level on the consent screen, and narrower scopes are granted implicitly. |
-| `resourceUrl` | The canonical absolute URL of the API, or a closure that returns it. Each resource needs a distinct URL path. |
+| `resourceUrl` | The canonical absolute URL of the API. Each resource needs a distinct URL path. |
 | `authorizationRoute` | The base path for authorization routes. Craft appends `/oauth/register` and `/oauth/authorize` to this. |
 | `baseUrl` | Where your resource lives; determines how the discovery URLs are generated. |
 | `userLevels` | A closure (`function(User $user, array $scopes): array`) that returns which of the given scopes a user may grant. You can still check an authorized user’s permissions in middleware or a controller; this just narrows what a user is shown on the consent screen, and helps prevent pre-granting unnecessary scopes. |
 | `routeName` | An optional identifier for the bundle of discovery and authorization routes Craft registers. |
 | `permissions` | Permissions the user must have to authorize and use the resource. Use `userLevels` to set specific scope policies. |
-| `additionalResourceUrls` | Other absolute URLs that serve the same API, each with a distinct path. Craft publishes protected resource metadata for each one, and the `AddOAuthChallenge` middleware’s challenge names the URL the client requested, which [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728#section-3.3) requires. |
 
 ::: tip
 If your resource is only useful to users with control panel access, add `accessCp` to the `permissions` array, as a baseline.

@@ -35,7 +35,7 @@ readonly class OAuthResource
      * @param  (Closure(CraftUser): list<string>)|null  $userLevels  Returns the scopes a user may grant. All of them by default.
      * @param  string  $routeName  The prefix for the OAuth route names.
      * @param  list<string>  $permissions  The permissions users need to use the resource. Admins have them all.
-     * @param  list<string>  $additionalResourceUrls  Other URLs that serve the same API. Each gets its own protected resource metadata, which clients that connect to it can discover.
+     * @param  list<string>  $additionalResourceUrls  Other URLs that serve the same API. Each gets its own protected resource metadata, which clients that connect to it can discover. Internal for now, so it may change.
      */
     public function __construct(
         public string $handle,
@@ -46,6 +46,7 @@ readonly class OAuthResource
         public ?Closure $userLevels = null,
         public string $routeName = '',
         public array $permissions = [],
+        /** @internal */
         public array $additionalResourceUrls = [],
     ) {}
 
@@ -174,7 +175,7 @@ readonly class OAuthResource
      *
      * @return list<string>
      *
-     * @since 6.0.0
+     * @internal
      */
     public function resourceUrls(): array
     {
@@ -192,7 +193,7 @@ readonly class OAuthResource
      *
      * Clients require the resource in the metadata a challenge names to be the URL they requested.
      *
-     * @since 6.0.0
+     * @internal
      */
     public function resourceUrlFor(string $url): string
     {
@@ -210,7 +211,7 @@ readonly class OAuthResource
     /**
      * The URL of the protected resource metadata for one of the resource URLs.
      *
-     * @since 6.0.0
+     * @internal
      */
     public function resourceMetadataUrlFor(string $resourceUrl): string
     {
@@ -233,7 +234,7 @@ readonly class OAuthResource
     /**
      * The `WWW-Authenticate` header for requests to one of the resource URLs without a valid access token.
      *
-     * @since 6.0.0
+     * @internal
      */
     public function challengeFor(string $resourceUrl, ?string $error = null): string
     {
@@ -258,7 +259,7 @@ readonly class OAuthResource
      *
      * @return array<string, mixed>
      *
-     * @since 6.0.0
+     * @internal
      */
     public function protectedResourceMetadataFor(string $resourceUrl): array
     {
