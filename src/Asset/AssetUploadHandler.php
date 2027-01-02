@@ -186,7 +186,9 @@ readonly class AssetUploadHandler
                 // The staged asset is saved with the temporary volume’s field layout, so save field values after moving it
                 $fieldValues = ($dirtyFields = $asset->getDirtyFields()) ? $asset->getFieldValues($dirtyFields) : [];
                 $folder = $tempFolder;
-                $filename = uniqid('asset', true).'.'.pathinfo($filename, PATHINFO_EXTENSION);
+                // Drop the dot uniqid() adds, so a file without an extension doesn’t get one when it’s moved
+                $extension = pathinfo($filename, PATHINFO_EXTENSION);
+                $filename = str_replace('.', '', uniqid('asset', true)).($extension !== '' ? ".$extension" : '');
                 $moveAfterSelection = true;
             }
         }
