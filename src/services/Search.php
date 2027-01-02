@@ -196,7 +196,9 @@ class Search extends Component
                 ['not', ['fieldId' => $ignoreFieldIds]],
             ];
         }
-        Db::delete(Table::SEARCHINDEX, $deleteCondition);
+        // A delete that matches nothing, such as for a new element, can take a gap lock and deadlock against
+        // other transactions inserting keywords for their own new elements
+        Db::deleteIfExists(Table::SEARCHINDEX, $deleteCondition);
 
         $rows = [];
 

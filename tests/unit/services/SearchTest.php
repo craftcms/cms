@@ -119,6 +119,22 @@ class SearchTest extends TestCase
         self::assertSame(' wilkerson ', $this->_getSearchIndexValueByAttribute('lastname', $searchIndex));
     }
 
+    public function testIndexElementAttributesOnlyDeletesExistingKeywords(): void
+    {
+        $user = $this->_makeUser(3);
+        $isDelete = fn (string $sql): bool => (bool)preg_match('/^\s*DELETE\s+FROM\s+\S*searchindex\S*\s/i', $sql);
+
+        // A delete that matches nothing can take a gap lock on MySQL and deadlock against other transactions
+        // inserting keywords for their own new elements
+        $firstIndexStatements = $this->_recordStatements(fn (): bool => $this->search->indexElementAttributes($user));
+        self::assertSame([], array_values(array_filter($firstIndexStatements, $isDelete)));
+
+        $user->firstName = 'jane';
+        $reindexStatements = $this->_recordStatements(fn (): bool => $this->search->indexElementAttributes($user));
+        self::assertCount(1, array_filter($reindexStatements, $isDelete));
+        self::assertSame(' jane ', $this->_getSearchIndexValueByAttribute('firstname', $this->_searchIndexRows($user->id)));
+    }
+
     public static function deadlockDataProvider(): array
     {
         return [

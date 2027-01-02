@@ -168,23 +168,25 @@ class Drafts extends Component
                     $draft = $event->sender;
 
                     // Duplicate nested element ownership. Trashed nested elements keep their placements,
-                    // so restoring them can't add them to the draft
-                    Craft::$app->getDb()->createCommand(sprintf(
-                        <<<SQL
-INSERT INTO %s ([[elementId]], [[ownerId]], [[sortOrder]])
-SELECT [[o.elementId]], :draftId, [[o.sortOrder]]
-FROM %s AS [[o]]
-INNER JOIN %s AS [[e]] ON [[e.id]] = [[o.elementId]]
-WHERE [[o.ownerId]] = :canonicalId
-AND [[e.dateDeleted]] IS NULL
-SQL,
-                        Table::ELEMENTS_OWNERS,
-                        Table::ELEMENTS_OWNERS,
-                        Table::ELEMENTS,
-                    ), [
-                        ':draftId' => $draft->id,
-                        ':canonicalId' => $canonical->id,
-                    ])->execute();
+                    // so restoring them can't add them to the draft.
+                    // The placements are selected separately from the insert: on MySQL, an `INSERT … SELECT` locks
+                    // the rows and gaps it reads, and deadlocks against other drafts being created at the same time.
+                    $placements = (new Query())
+                        ->select(['o.elementId', 'o.sortOrder'])
+                        ->from(['o' => Table::ELEMENTS_OWNERS])
+                        ->innerJoin(['e' => Table::ELEMENTS], '[[e.id]] = [[o.elementId]]')
+                        ->where([
+                            'o.ownerId' => $canonical->id,
+                            'e.dateDeleted' => null,
+                        ])
+                        ->all();
+
+                    if (!empty($placements)) {
+                        Db::batchInsert(Table::ELEMENTS_OWNERS, ['elementId', 'ownerId', 'sortOrder'], array_map(
+                            fn (array $placement) => [$placement['elementId'], $draft->id, $placement['sortOrder']],
+                            $placements,
+                        ));
+                    }
                 },
             ], true);
 

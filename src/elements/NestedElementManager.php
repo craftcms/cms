@@ -1339,7 +1339,9 @@ JS, [
             $map[$element->id] = $elementRevisionId;
         }
 
-        Db::delete(Table::ELEMENTS_OWNERS, [
+        // A delete that matches nothing, such as for a new revision, can take a gap lock and deadlock against
+        // other transactions inserting ownership rows for their own new elements
+        Db::deleteIfExists(Table::ELEMENTS_OWNERS, [
             'ownerId' => $revision->id,
             'elementId' => $elementRevisionIds,
         ]);
