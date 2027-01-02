@@ -41,6 +41,18 @@ test.describe('Image Editor', () => {
     await page.close();
   });
 
+  // Opens the editor and waits for its image, so switching tabs doesn't race the load
+  const openEditor = async (page) => {
+    await page.goto(`./assets/edit/${assetId}`);
+    await page.locator('.preview-thumb-container').hover();
+    await page.click('.edit-btn');
+    await page.waitForFunction(
+      () =>
+        Garnish.Modal.visibleModal.image &&
+        !Garnish.Modal.visibleModal.animationInProgress
+    );
+  };
+
   // https://github.com/craftcms/cms/issues/22443
   test('The crop is kept when switching between the tabs', async ({page}) => {
     const errors = [];
@@ -81,9 +93,7 @@ test.describe('Image Editor', () => {
       expect(await isPainted('#image-canvas', 0, 0)).toBe(true);
     };
 
-    await page.goto(`./assets/edit/${assetId}`);
-    await page.locator('.preview-thumb-container').hover();
-    await page.click('.edit-btn');
+    await openEditor(page);
 
     // The area around the image is only shaded if there’s a cropper
     await click(cropTab);
@@ -103,5 +113,48 @@ test.describe('Image Editor', () => {
     await expectSquare(160, 0);
 
     expect(errors).toEqual([]);
+  });
+
+  test('The move icon is centered on what’s picked up', async ({page}) => {
+    const editor = page.locator('.imageeditor');
+    const editButton = (element) =>
+      editor.locator(`[data-fabric-element="${element}"]`);
+
+    // Where the move icon is, and the centers of the crop box and the handle indicator
+    const positions = () =>
+      page.evaluate(() => {
+        const {moveIcon, clipper, handleFocusIndicator} =
+          Garnish.Modal.visibleModal;
+        const center = (object) => {
+          const {x, y} = object.getCenterPoint();
+          return [Math.round(x), Math.round(y)];
+        };
+        return {
+          icon: moveIcon.group ? center(moveIcon) : null,
+          clipper: center(clipper),
+          handle: handleFocusIndicator ? center(handleFocusIndicator) : null,
+        };
+      });
+
+    await openEditor(page);
+    await editor.getByRole('tab', {name: 'Crop'}).click();
+    await page.waitForFunction(
+      () =>
+        Garnish.Modal.visibleModal.clipper &&
+        !Garnish.Modal.visibleModal.animationInProgress
+    );
+
+    // Pick up the crop box, then a handle, so the icon moves between groups
+    await editButton('rectangle').focus();
+    await page.keyboard.press('Space');
+    const rectangle = await positions();
+    expect(rectangle.icon).toEqual(rectangle.clipper);
+    await page.keyboard.press('Space');
+
+    await editButton('tl').focus();
+    await page.keyboard.press('Space');
+    const handle = await positions();
+    expect(handle.handle).not.toBeNull();
+    expect(handle.icon).toEqual(handle.handle);
   });
 });
