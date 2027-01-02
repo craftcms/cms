@@ -79,6 +79,17 @@ describe('inline svg', function (): void {
         expect($html)->toContain('<svg data-x></svg>');
     });
 
+    it('inlines names it can’t fetch, until the name changes', function (): void {
+        $path = dirname(__DIR__, 3).'/TestClasses/TestPlugin/src/icon.svg';
+        $icon = Icon::make()->name($path);
+
+        expect($icon->toHtml())->toContain('<rect')->not->toContain('name=')
+            ->and($icon->name('gear')->toHtml())->toContain('name="gear"')->not->toContain('<svg')
+            ->and(Icon::make()->name($path)->name(null)->toHtml())->toBe('<craft-icon></craft-icon>')
+            ->and(Icon::make()->svg('<svg data-x></svg>')->name('gear')->toHtml())->toContain('<svg data-x></svg>')
+            ->and(Icon::make()->svg('<svg data-x></svg>')->name($path)->toHtml())->toContain('<svg data-x></svg>')->not->toContain('<rect');
+    });
+
     it('clears the slot when set back to null', function (): void {
         expect(Icon::make()->svg('<svg></svg>')->svg(null)->toHtml())
             ->not->toContain('<svg');

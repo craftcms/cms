@@ -199,13 +199,7 @@ export function useCropper(
       stroke: state.settings.colors.white,
     });
 
-    const group = new Group([outerOutline, innerOutline, outline], {
-      originX: 'center',
-      originY: 'center',
-      left: clipper.left,
-      top: clipper.top,
-    });
-
+    const objects: FabricObject[] = [outerOutline, innerOutline, outline];
     const pickedUp = focus.rectanglePickedUp();
     const focused = focus.focusedHandle() === 'rectangle';
 
@@ -213,8 +207,10 @@ export function useCropper(
       outerOutline.set({stroke: state.settings.colors.white});
       innerOutline.set({stroke: state.settings.colors.accent});
 
-      if (pickedUp && state.moveIcon.value) {
-        group.add(
+      const moveIcon = pickedUp ? takeMoveIcon() : null;
+
+      if (moveIcon) {
+        objects.push(
           new Circle({
             fill: state.settings.colors.black,
             top: 0,
@@ -224,13 +220,34 @@ export function useCropper(
             strokeWidth: 2,
             originX: 'center',
             originY: 'center',
-          })
+          }),
+          moveIcon
         );
-        group.add(state.moveIcon.value);
       }
     }
 
-    return group;
+    return new Group(objects, {
+      originX: 'center',
+      originY: 'center',
+      left: clipper.left,
+      top: clipper.top,
+    });
+  }
+
+  /**
+   * The move icon, centered for a new group. Objects go in the group's
+   * constructor, since `Group.add()` expects canvas coordinates.
+   */
+  function takeMoveIcon(): FabricObject | null {
+    const icon = state.moveIcon.value;
+
+    if (icon) {
+      // Leaving its previous group gives it canvas coordinates.
+      icon.group?.remove(icon);
+      icon.set({left: 0, top: 0});
+    }
+
+    return icon;
   }
 
   /**
@@ -263,12 +280,14 @@ export function useCropper(
       originY: 'center',
     } as const;
 
-    const rings = [
-      new Circle({
-        ...shared,
-        radius: size + width * 2,
-        stroke: state.settings.colors.accent,
-      }),
+    const outerRing = new Circle({
+      ...shared,
+      radius: size + width * 2,
+      stroke: state.settings.colors.accent,
+    });
+
+    const rings: FabricObject[] = [
+      outerRing,
       new Circle({
         ...shared,
         radius: size + width,
@@ -281,19 +300,19 @@ export function useCropper(
       }),
     ];
 
-    const focusRing = new Group(rings, {
+    const moveIcon = picked ? takeMoveIcon() : null;
+
+    if (moveIcon) {
+      outerRing.set({fill: state.settings.colors.transparentBlack});
+      rings.push(moveIcon);
+    }
+
+    return new Group(rings, {
       originX: 'center',
       originY: 'center',
       left: position.x,
       top: position.y,
     });
-
-    if (picked && state.moveIcon.value) {
-      focusRing.add(state.moveIcon.value);
-      focusRing.item(0).set({fill: state.settings.colors.transparentBlack});
-    }
-
-    return focusRing;
   }
 
   /** Rebuilds everything drawn on top of the clipper. */
