@@ -209,6 +209,35 @@ it('autosaves and submits custom HTML inputs together with native field edits', 
   });
 });
 
+it('submits a legacy sidebar’s per-site statuses keyed by site ID', async () => {
+  mountEditor(
+    editorProps({
+      editorSidebarHtml:
+        '<input type="hidden" name="enabledForSite[1]" value="1"><input type="hidden" name="enabledForSite[2]" value="1">',
+    })
+  );
+  await vi.waitFor(() =>
+    expect(
+      container.querySelector('input[name="enabledForSite[2]"]')
+    ).not.toBeNull()
+  );
+  await nextTick();
+
+  const site2 = container.querySelector<HTMLInputElement>(
+    'input[name="enabledForSite[2]"]'
+  )!;
+  site2.value = '';
+  site2.dispatchEvent(new Event('change', {bubbles: true}));
+  await nextTick();
+
+  const submit = vi.spyOn(router, 'post').mockImplementation(() => {});
+  container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+  expect(submit).toHaveBeenCalledOnce();
+  expect(
+    JSON.parse(JSON.stringify(submit.mock.calls[0]![1])).enabledForSite
+  ).toEqual({1: '1', 2: ''});
+});
+
 it('doesn’t rule off the metadata when there’s no sidebar to show above it', async () => {
   mountEditor(
     editorProps({
