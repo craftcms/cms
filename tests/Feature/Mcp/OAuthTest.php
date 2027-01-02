@@ -11,6 +11,7 @@ use CraftCms\Cms\Cp\Settings as CpSettings;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Mcp\Events\CollectingAdminInstructions;
 use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Mcp\McpServiceProvider;
@@ -664,6 +665,18 @@ it('keeps resource scopes out of Passport’s own authorization route', function
     'an app scope that’s a parent of a turned-off resource’s handle' => ['app:read shop', null, false],
     'an app scope that’s a parent of a turned-off resource’s handle, without inherited scopes' => ['app:read shop', null, true, false],
 ]);
+
+it('refuses authorization requests on the routes of a resource that’s been turned off', function (): void {
+    enableGql();
+    $clientId = $this->postJson(route('craft.graphql.oauth.register'), mcpRegistration())->json('client_id');
+    // The routes stay registered, as they would in a long-lived worker
+    app(ProjectConfig::class)->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', false);
+    app()->forgetInstance(GqlSettings::class);
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $this->get(route('craft.graphql.oauth.authorize', mcpAuthorizationParameters($clientId, ['scope' => 'graphql:read'])))
+        ->assertNotFound();
+});
 
 it('only approves authorization requests through the route that started them', function (string $approveRoute): void {
     Edition::set(Edition::Pro);

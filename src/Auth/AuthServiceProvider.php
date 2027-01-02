@@ -200,14 +200,22 @@ class AuthServiceProvider extends ServiceProvider
                 throw new OAuthServerException(LeagueException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.'));
             }
 
+            $resources = $this->app->make(OAuthResources::class);
+            $handle = $event->route->defaults['oauthResource'] ?? null;
+
+            // A resource’s routes can outlive it, such as in a long-lived worker after it’s turned off. Passport could
+            // still reuse an earlier approval there, without the resource’s checks.
+            if (is_string($handle) && ! $resources->get($handle)) {
+                abort(404);
+            }
+
             // Passport’s own authorization route can’t grant an OAuth resource’s scopes. Only the resource’s route
             // checks its permissions and access levels, and keeps its tokens from carrying other resources’ scopes.
             // League grants the default scopes when the request’s scope is missing or blank.
-            if (! isset($event->route->defaults['oauthResource'])) {
+            if ($handle === null) {
                 $scope = $event->request->query('scope');
                 $scope = is_scalar($scope) ? trim((string) $scope) : '';
                 $scope = $scope !== '' ? $scope : trim(Passport::$defaultScope);
-                $resources = $this->app->make(OAuthResources::class);
 
                 foreach (explode(' ', $scope) as $identifier) {
                     if ($identifier !== '' && $resources->reserves($identifier)) {
