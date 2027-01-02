@@ -35,6 +35,7 @@ use yii\base\Exception;
 use yii\caching\TagDependency;
 use yii\db\Exception as DbException;
 use yii\db\Expression;
+use yii\db\IntegrityException;
 use yii\db\Schema;
 
 /**
@@ -196,7 +197,10 @@ class Search extends Component
                 ['not', ['fieldId' => $ignoreFieldIds]],
             ];
         }
-        Db::delete(Table::SEARCHINDEX, $deleteCondition);
+        // A delete that matches nothing, such as for a new element, can take a gap lock and deadlock against
+        // other transactions inserting keywords for their own new elements
+        // Check on the primary database, which receives the delete, in case a replica hasn't caught up
+        $deletedRows = Craft::$app->getDb()->usePrimary(fn (): int => Db::deleteIfExists(Table::SEARCHINDEX, $deleteCondition));
 
         $rows = [];
 
@@ -219,7 +223,20 @@ class Search extends Component
         }
 
         // Save 'em
-        $this->_insertKeywordsRows(array_filter($rows));
+        try {
+            $this->_insertKeywordsRows(array_filter($rows));
+        } catch (IntegrityException $e) {
+            // Postgres reads committed rows, so the check can't have missed any, and the failed insert aborted
+            // any active transaction
+            if ($deletedRows !== 0 || Craft::$app->getDb()->getIsPgsql()) {
+                throw $e;
+            }
+
+            // Within a MySQL transaction, the existence check reads the transaction’s snapshot, so it can miss
+            // keywords another process indexed since. The delete sees them, so replace them now.
+            Db::delete(Table::SEARCHINDEX, $deleteCondition);
+            $this->_insertKeywordsRows(array_filter($rows));
+        }
     }
 
     /**
