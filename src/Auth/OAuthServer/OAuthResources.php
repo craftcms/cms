@@ -23,6 +23,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use InvalidArgumentException;
 use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
+use Laravel\Passport\Passport;
 
 /**
  * The APIs that OAuth clients can register for and request access to.
@@ -85,9 +86,9 @@ class OAuthResources
 
     /**
      * Whether only a resource’s own authorization endpoint may grant a scope: it’s a registered resource’s handle or
-     * starts with it and a colon, which also covers resources that are turned off, or it’s one of a resource’s scopes
-     * or a parent of one. Parent scopes, such as `mcp` for `mcp:read`, satisfy their children when Passport’s
-     * inherited scopes are enabled.
+     * starts with it and a colon, which also covers resources that are turned off, or it’s one of a resource’s scopes.
+     * With Passport’s inherited scopes enabled, parents of a resource’s scopes are reserved too, since `mcp` satisfies
+     * `mcp:read` then.
      *
      * @since 6.0.0
      */
@@ -95,7 +96,8 @@ class OAuthResources
     {
         return array_any($this->factories, fn (Closure $factory, string $handle): bool => $scope === $handle
             || str_starts_with($scope, "$handle:")
-            || array_any($factory()?->scopes() ?? [], fn (string $owned): bool => $owned === $scope || str_starts_with($owned, "$scope:")));
+            || array_any($factory()?->scopes() ?? [], fn (string $owned): bool => $owned === $scope
+                || (Passport::$withInheritedScopes && str_starts_with($owned, "$scope:"))));
     }
 
     /** The resource whose OAuth routes are handling the request. */

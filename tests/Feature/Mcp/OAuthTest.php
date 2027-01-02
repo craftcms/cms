@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Models\Volume;
+use CraftCms\Cms\Auth\OAuthServer\OAuthResource;
+use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Settings as CpSettings;
@@ -618,13 +620,21 @@ it('rejects authorization requests for another resource', function (array $resou
     'another resource’s URL, indexed, before its own' => [['resource[0]' => 'GraphQL', 'MCP'], false],
 ]);
 
-it('keeps resource scopes out of Passport’s own authorization route', function (?string $scope, ?string $default, bool $accepted): void {
+it('keeps resource scopes out of Passport’s own authorization route', function (?string $scope, ?string $default, bool $accepted, bool $withInheritedScopes = true): void {
     // GraphQL’s resource is turned off, but its scopes stay registered with Passport
     enableGql(['authenticatedEnabled' => false]);
+    // A resource whose scope doesn’t start with its handle, so its parent `catalog` can be the app’s own scope
+    app(OAuthResources::class)->register('widgets', fn (): OAuthResource => new OAuthResource(
+        handle: 'widgets',
+        levels: ['catalog:widgets:read' => ['label' => 'Read', 'description' => 'Read widgets.']],
+        resourceUrl: url('widgets'),
+        authorizationRoute: 'widgets',
+        baseUrl: url('/'),
+    ));
     [$scopes, $defaultScope, $inherited] = [Passport::$scopes, Passport::$defaultScope, Passport::$withInheritedScopes];
     // With inherited scopes, parent scopes such as `mcp` satisfy every `mcp:*` scope
-    Passport::tokensCan(['app:read' => 'Read the app’s own API.', 'mcp' => 'All MCP access.', 'graphql' => 'All GraphQL access.', ...$scopes]);
-    Passport::$withInheritedScopes = true;
+    Passport::tokensCan(['app:read' => 'Read the app’s own API.', 'catalog' => 'All catalog access.', 'mcp' => 'All MCP access.', 'graphql' => 'All GraphQL access.', ...$scopes]);
+    Passport::$withInheritedScopes = $withInheritedScopes;
     Passport::defaultScopes($default);
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
 
@@ -647,6 +657,8 @@ it('keeps resource scopes out of Passport’s own authorization route', function
     'a resource’s default scope, for a blank scope' => ['  ', 'mcp:read', false],
     'a resource’s parent scope' => ['app:read mcp', null, false],
     'a turned-off resource’s parent scope' => ['app:read graphql', null, false],
+    'an app scope that’s a parent of a resource’s scope' => ['app:read catalog', null, false],
+    'an app scope that’s a parent of a resource’s scope, without inherited scopes' => ['app:read catalog', null, true, false],
 ]);
 
 it('only approves authorization requests through the route that started them', function (string $approveRoute): void {
