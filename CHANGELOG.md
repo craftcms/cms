@@ -35,7 +35,7 @@
 - Fixed a JavaScript error that occurred when clicking a link on the front-end login page. ([#22466](https://github.com/craftcms/cms/pull/22466))
 - Fixed a bug where asset conflict prompts showed an unlabeled checkbox when there were no remaining conflicts. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where icon-only `craft-button`s, and `craft-radio`s drawn as buttons or cards, were still shown when they had the `hidden` attribute. ([#21891](https://github.com/craftcms/cms/issues/21891))
-- Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition.
+- Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22496](https://github.com/craftcms/cms/pull/22496))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
