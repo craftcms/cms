@@ -70,7 +70,7 @@ export default class CraftCheckbox extends ChoiceInput(LitElement) {
   static override styles = [
     choiceInputStyles,
     css`
-      :host(:not([label-sr-only])) {
+      :host(:not([label-sr-only], [hidden])) {
         --_gap-x: var(--gap-x, var(--c-spacing-md));
         display: grid;
         align-items: center;
