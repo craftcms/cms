@@ -138,6 +138,7 @@ class Search
         $ignoreFieldIds = array_values(array_unique($ignoreFields));
 
         $staleKeywords = DB::table(Table::SEARCHINDEX)
+            ->useWritePdo()
             ->where('elementId', $element->id)
             ->where('siteId', $element->siteId)
             ->unless(

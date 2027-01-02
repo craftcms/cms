@@ -1446,6 +1446,7 @@ class NestedElementManager extends Component
         // revision, can take a gap lock and deadlock against other transactions inserting ownership rows for their
         // own new elements.
         $staleOwnership = DB::table(Table::ELEMENTS_OWNERS)
+            ->useWritePdo()
             ->where('ownerId', $revision->id)
             ->whereIn('elementId', $elementRevisionIds);
         if ($staleOwnership->exists()) {
