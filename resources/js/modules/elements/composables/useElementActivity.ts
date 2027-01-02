@@ -110,15 +110,26 @@ export function useElementActivity(options: Options) {
    *
    * Saving in place bumps the element's `dateUpdated` without navigating away,
    * which the next poll would otherwise report as someone else's change.
+   * Given only the element's stamp, as after a failed save that wrote the
+   * draft but loaded nothing newer, the canonical's baseline and any notice
+   * about it stay as they were.
    */
-  function rebase(timestamps: Options['updatedTimestamps']): void {
+  function rebase(
+    timestamps: Pick<Options['updatedTimestamps'], 'element'> &
+      Partial<Options['updatedTimestamps']>
+  ): void {
     baseline++;
 
     // Both stamps are comparable against what the poll reports: a save reports
     // the `dateUpdated` of the element it just wrote, and the server keeps that
     // the same instant as the one it reads back out of storage.
     elementStamp = timestamps.element;
-    canonicalStamp = timestamps.canonical;
+
+    if (timestamps.canonical !== undefined) {
+      canonicalStamp = timestamps.canonical;
+    } else if (staleType.value === 'canonical') {
+      return;
+    }
 
     isStale.value = false;
     staleType.value = null;

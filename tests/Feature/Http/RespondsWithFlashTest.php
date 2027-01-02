@@ -219,6 +219,14 @@ it('answers a failure in the body without flashing it when the client asks for t
         ->and(session()->get(Flash::SESSION_KEY))->toBeNull();
 });
 
+it('applies a signed fail message to a failure answered in the body', function () {
+    post('/test-flash/failure-without-data', [
+        'failMessage' => Crypt::encrypt('Something went wrong.'),
+    ], ['X-Inertia' => 'true', 'X-Craft-Json-Failure' => '1'])
+        ->assertBadRequest()
+        ->assertJson(['message' => 'Something went wrong.']);
+});
+
 it('answers a failed validation in the body when the client asks for that', function () {
     Route::middleware('web')->post('/test-flash/validate', fn () => request()->validate(['name' => ['required']]));
 

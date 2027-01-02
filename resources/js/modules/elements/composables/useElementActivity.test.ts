@@ -205,6 +205,54 @@ describe('useElementActivity', () => {
   });
 
   /**
+   * A failed save writes the draft but loads nothing newer, so only the
+   * draft's stamp moves. A change to the canonical, noticed before or after,
+   * still shows.
+   */
+  it('keeps a canonical notice when rebasing only the draft', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({
+      draftId: () => 99,
+      isProvisionalDraft: () => true,
+    });
+    activity.rebase({element: draftStamp, canonical: canonicalStamp});
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp,
+        canonicalUpdatedTimestamp: canonicalStamp + 120,
+      },
+    });
+    await activity.poll();
+    expect(activity.staleType.value).toBe('canonical');
+
+    activity.rebase({element: draftStamp + 10});
+    expect(activity.staleType.value).toBe('canonical');
+  });
+
+  it('compares the canonical against what was loaded after rebasing only the draft', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({
+      draftId: () => 99,
+      isProvisionalDraft: () => true,
+    });
+    activity.rebase({element: draftStamp, canonical: canonicalStamp});
+    activity.rebase({element: draftStamp + 10});
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 10,
+        canonicalUpdatedTimestamp: canonicalStamp + 120,
+      },
+    });
+    await activity.poll();
+
+    expect(activity.staleType.value).toBe('canonical');
+  });
+
+  /**
    * A poll that was already in flight when the screen saved describes the
    * state before that save, so its stamps would read as someone else's change.
    */

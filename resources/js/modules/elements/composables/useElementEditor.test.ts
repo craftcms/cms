@@ -2596,10 +2596,7 @@ describe('useElementEditor', () => {
 
     const save = interceptSave();
     mounted.editor.save();
-    await save.fail(
-      {title: 'Title cannot be blank.'},
-      {updatedTimestamp: 3, canonicalUpdatedTimestamp: 1}
-    );
+    await save.fail({title: 'Title cannot be blank.'}, {updatedTimestamp: 3});
     save.restore();
     vi.useRealTimers();
 

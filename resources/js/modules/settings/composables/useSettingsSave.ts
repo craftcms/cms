@@ -13,6 +13,7 @@ import type {
 } from '@/common/slideouts';
 import {topStackedPanel} from '@/common/slideouts/panel-stack';
 import {showMessagesFromResponse} from '@/modules/messages';
+import {showError} from '@/modules/messages/messages';
 import {broadcast, type BroadcastMessage} from '@/common/craft/broadcast';
 import {useShortcut} from '@/common/shortcuts';
 import {useUnsavedChangesGuard} from '@/common/composables/useUnsavedChangesGuard';
@@ -353,15 +354,27 @@ export function useSettingsSave<T extends object>(
 
       // The page shows the messages, as it would have shown them flashed, so
       // `onError` gets what a failure that arrived with the next page would.
-      // A bare `message` would show as a success.
       const {
-        message: _message,
+        message,
         messages,
         notificationSettings: _notificationSettings,
         ...failure
       } = data as Record<string, any>;
+      const hasMessages = Array.isArray(messages) && messages.length > 0;
+      const hasErrors =
+        !!failure.errors && Object.keys(failure.errors).length > 0;
 
-      showMessagesFromResponse({messages});
+      // Nothing to show here, so Inertia shows the response as it would.
+      if (!hasMessages && !message && !hasErrors) {
+        return false;
+      }
+
+      if (hasMessages) {
+        showMessagesFromResponse({messages});
+      } else if (typeof message === 'string' && message) {
+        // A bare `message` would show as a success.
+        showError(message);
+      }
 
       // What a failed save still wrote, such as a draft, would have reached
       // the other tabs with the page; Inertia doesn't relay this header.
@@ -376,8 +389,10 @@ export function useSettingsSave<T extends object>(
         }
       }
 
-      if (failure.errors) {
-        Object.assign(form.errors, firstMessages(failure.errors));
+      if (hasErrors) {
+        // One message per field, as Inertia gives them.
+        failure.errors = firstMessages(failure.errors);
+        Object.assign(form.errors, failure.errors);
         form.setError(form.errors);
       }
 

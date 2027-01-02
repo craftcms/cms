@@ -14,6 +14,11 @@ vi.mock('@/common/slideouts/panel-stack', () => ({
 }));
 const broadcast = vi.hoisted(() => vi.fn());
 vi.mock('@/common/craft/broadcast', () => ({broadcast}));
+const showError = vi.hoisted(() => vi.fn());
+vi.mock('@/modules/messages/messages', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  showError,
+}));
 
 const httpRequest = vi.fn();
 const routerReload = vi.fn();
@@ -400,8 +405,9 @@ describe('useSettingsSave on a full page', () => {
     expect(broadcast).toHaveBeenCalledWith({event: 'saveElement', id: 5});
     expect(form.errors).toEqual({name: 'Name is taken.'});
     expect(form.name).toBe('Unsaved');
+    // One message per field, as Inertia gives a failure on the next page.
     expect(onError).toHaveBeenCalledWith({
-      errors: {name: ['Name is taken.', 'Name is too long.']},
+      errors: {name: 'Name is taken.'},
       invalidNestedElementIds: [4],
     });
 
@@ -417,6 +423,20 @@ describe('useSettingsSave on a full page', () => {
     expect(form.errors).toEqual({name: 'Name is required.'});
     expect(
       options.onHttpException({status: 500, headers: {}, data: '<html>'})
+    ).toBeUndefined();
+
+    // A bare message is an error, and a body with nothing to show is left
+    // to Inertia.
+    expect(
+      options.onHttpException({
+        status: 400,
+        headers: {},
+        data: {message: 'Couldn’t delete.'},
+      })
+    ).toBe(false);
+    expect(showError).toHaveBeenCalledWith('Couldn’t delete.');
+    expect(
+      options.onHttpException({status: 400, headers: {}, data: {}})
     ).toBeUndefined();
   });
 

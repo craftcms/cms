@@ -1155,12 +1155,11 @@ export function useElementEditor({
           // A failed save still writes the draft, so the user's changes aren't
           // lost, which moves its `dateUpdated`; without this the next poll
           // would report our own write as someone else's change.
+          // Only the draft's: the live entry wasn't loaded, so a change to it
+          // must still be noticed.
           activity.rebase(
             data && 'updatedTimestamp' in data
-              ? {
-                  element: data.updatedTimestamp ?? null,
-                  canonical: data.canonicalUpdatedTimestamp ?? null,
-                }
+              ? {element: data.updatedTimestamp ?? null}
               : props.updatedTimestamps
           );
         }

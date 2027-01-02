@@ -27,6 +27,11 @@ trait RespondsWithFlash
     public function asFailure(?string $message = null, array $data = []): Response
     {
         if (request()->wantsJsonFailure()) {
+            // A form's signed `failMessage` applies as it would have flashed.
+            if (! request()->expectsJson()) {
+                $message = request()->getSigned('failMessage', $message);
+            }
+
             return $this->asJsonFailure($message, $data);
         }
 
