@@ -1,0 +1,1 @@
+export{t as default}from"./PaginationControls-D01guytC.js";

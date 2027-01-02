@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "08bf9baf1fbf3e7aaa7c262fa4cba1f5",
+    "content-hash": "a11baaec71b801a180df9404cd3dc5b2",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -417,23 +417,6 @@
             ],
             "time": "2026-12-15T21:34:37+00:00",
             "published-time": "2026-12-15T21:35:17+00:00"
-        },
-        {
-            "name": "craftcms/cms-assets",
-            "version": "6.x-dev",
-            "dist": {
-                "type": "path",
-                "url": "./cms-assets",
-                "reference": "6b7f21fe6abe9c9750de4682b6b318fbeb79a9b3"
-            },
-            "type": "library",
-            "license": [
-                "proprietary"
-            ],
-            "description": "Built assets for Craft CMS.",
-            "transport-options": {
-                "relative": true
-            }
         },
         {
             "name": "craftcms/laravel-aliases",
@@ -19700,9 +19683,7 @@
     ],
     "aliases": [],
     "minimum-stability": "dev",
-    "stability-flags": {
-        "craftcms/cms-assets": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

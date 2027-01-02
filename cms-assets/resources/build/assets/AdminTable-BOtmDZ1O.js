@@ -1,0 +1,1 @@
+export{t as default}from"./AdminTable-dEj7_k1-.js";

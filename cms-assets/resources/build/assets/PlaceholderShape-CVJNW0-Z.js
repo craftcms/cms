@@ -1,0 +1,1 @@
+export{t as default}from"./PlaceholderShape-DIU9G_TT.js";

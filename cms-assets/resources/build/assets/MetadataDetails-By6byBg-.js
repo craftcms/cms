@@ -1,0 +1,1 @@
+export{t as default}from"./MetadataDetails-CX8ewocu.js";
