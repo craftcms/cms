@@ -161,16 +161,17 @@ it('discovers and completes dynamic client registration and authorization', func
     'unspecified acceptance' => [['HTTP_ACCEPT' => null]],
 ]);
 
-it('names the requested endpoint as the resource in its challenge’s metadata', function (string $routeName, array $settings, array $headers): void {
+it('names the requested endpoint as the resource in its challenge’s metadata', function (string $routeName, array $settings, array $headers, ?Closure $variant = null): void {
     enableMcp($settings);
-    $endpoint = route($routeName);
-    $challenge = $this->postJson($endpoint, McpRequest::payload('initialize'), [...McpRequest::headers('initialize'), ...$headers])
+    // Laravel routes variants of the endpoint’s URL to it too
+    $endpoint = $variant ? $variant(route($routeName)) : route($routeName);
+    $challenge = jsonToExactUrl('POST', $endpoint, McpRequest::payload('initialize'), [...McpRequest::headers('initialize'), ...$headers])
         ->assertUnauthorized()
         ->headers->get('WWW-Authenticate');
     preg_match('/resource_metadata="([^"]+)"/', (string) $challenge, $match);
 
     // RFC 9728 requires clients to reject metadata whose resource isn’t the URL they requested
-    $this->getJson($match[1])
+    jsonToExactUrl('GET', $match[1])
         ->assertOk()
         ->assertJsonPath('resource', $endpoint)
         ->assertJsonPath('authorization_servers.0', route('craft.mcp.authorization'));
@@ -178,6 +179,9 @@ it('names the requested endpoint as the resource in its challenge’s metadata',
     'endpoint shared with the public server, with an invalid token' => ['craft.mcp.server', ['publicEnabled' => true, 'publicRoute' => '/mcp'], ['Authorization' => 'Bearer invalid.access.token']],
     'endpoint with a colon in its path' => ['craft.mcp.server', ['route' => '/tools/mcp:1'], []],
     'authorization endpoint' => ['craft.mcp.authorization', [], []],
+    'endpoint with a trailing slash' => ['craft.mcp.server', [], [], fn (string $url): string => "$url/"],
+    'endpoint with a percent-encoded path' => ['craft.mcp.server', ['route' => '/mcp'], [], fn (string $url): string => str_replace('/mcp', '/m%63p', $url)],
+    'authorization endpoint with a trailing slash' => ['craft.mcp.authorization', [], [], fn (string $url): string => "$url/"],
 ]);
 
 it('doesn’t publish the endpoint’s metadata when only one of the endpoints is in the control panel', function (string $route, string $authorizationRoute): void {

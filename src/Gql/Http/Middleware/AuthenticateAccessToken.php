@@ -81,7 +81,8 @@ readonly class AuthenticateAccessToken
             ! array_any($resource->scopes(), $user->tokenCan(...))
         ) {
             throw new HttpException(401, 'Invalid access token.', headers: [
-                'WWW-Authenticate' => $resource->challenge('invalid_token'),
+                // The path as requested, since url() trims a trailing slash
+                'WWW-Authenticate' => $resource->challengeFor($request->getUriForPath($request->getPathInfo()), 'invalid_token'),
             ]);
         }
 

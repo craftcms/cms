@@ -52,6 +52,7 @@
 - Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22496](https://github.com/craftcms/cms/pull/22496))
 - Fixed a bug where new entries could be published with temporary slugs and URIs in other sites. ([#22441](https://github.com/craftcms/cms/issues/22441))
 - Fixed a bug where MCP clients couldn’t sign in when connecting to the authenticated MCP server’s endpoint. ([#22440](https://github.com/craftcms/cms/pull/22440))
+- Fixed a bug where OAuth clients couldn’t sign in when connecting to the authenticated MCP server or GraphQL API with a trailing slash or percent-encoded characters in the URL. ([#22503](https://github.com/craftcms/cms/pull/22503))
 
 ## 6.0.0-beta.7 - 2026-12-30
 

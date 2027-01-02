@@ -189,18 +189,30 @@ readonly class OAuthResource
     }
 
     /**
-     * The resource URL with the same path as `$url`, such as the URL of a request, or `$resourceUrl` if none has it.
+     * The resource URL that `$url`, such as the URL of a request, refers to, or `$resourceUrl` if none matches.
      *
      * Clients require the resource in the metadata a challenge names to be the URL they requested.
+     * Laravel routes paths with a trailing slash or percent-encoded characters, such as `/mcp/` or `/m%63p`, to the
+     * same route, so those variants keep the requested path, on the resource URL’s origin.
      *
      * @internal
      */
     public function resourceUrlFor(string $url): string
     {
         $path = self::path($url);
+        $resourceUrl = array_find($this->resourceUrls(), fn (string $resourceUrl): bool => self::path($resourceUrl) === $path);
 
-        return array_find($this->resourceUrls(), fn (string $resourceUrl): bool => self::path($resourceUrl) === $path)
-            ?? $this->resourceUrl;
+        if ($resourceUrl === null) {
+            return $this->resourceUrl;
+        }
+
+        $requestedPath = (string) parse_url($url, PHP_URL_PATH);
+
+        if (ltrim($requestedPath, '/') === ltrim((string) parse_url($resourceUrl, PHP_URL_PATH), '/')) {
+            return $resourceUrl;
+        }
+
+        return self::origin($resourceUrl).$requestedPath;
     }
 
     public function resourceMetadataUrl(): string
@@ -232,12 +244,15 @@ readonly class OAuthResource
     }
 
     /**
-     * The `WWW-Authenticate` header for requests to one of the resource URLs without a valid access token.
+     * The `WWW-Authenticate` header for a request to `$url` without a valid access token, which names the metadata
+     * for the resource URL it refers to.
      *
      * @internal
      */
-    public function challengeFor(string $resourceUrl, ?string $error = null): string
+    public function challengeFor(string $url, ?string $error = null): string
     {
+        $resourceUrl = $this->resourceUrlFor($url);
+
         return $resourceUrl === $this->resourceUrl
             ? $this->challenge($error)
             : $this->bearerChallenge($this->resourceMetadataUrlFor($resourceUrl), $error);
@@ -300,16 +315,27 @@ readonly class OAuthResource
         );
     }
 
+    /** The URL’s path as Laravel matches it against routes. */
     private static function path(string $url): string
     {
-        return trim((string) parse_url($url, PHP_URL_PATH), '/');
+        return rawurldecode(trim((string) parse_url($url, PHP_URL_PATH), '/'));
     }
 
-    private function wellKnownUrl(string $suffix, string $url): string
+    private static function origin(string $url): string
     {
         $parts = parse_url($url);
-        $origin = ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '').(isset($parts['port']) ? ":{$parts['port']}" : '');
 
-        return "$origin/.well-known/$suffix".rtrim($parts['path'] ?? '', '/');
+        return ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '').(isset($parts['port']) ? ":{$parts['port']}" : '');
+    }
+
+    /**
+     * RFC 9728 and RFC 8414 insert the well-known path between the host and the path, keeping a trailing slash,
+     * except for a path that’s only a slash.
+     */
+    private function wellKnownUrl(string $suffix, string $url): string
+    {
+        $path = (string) parse_url($url, PHP_URL_PATH);
+
+        return self::origin($url)."/.well-known/$suffix".($path === '/' ? '' : $path);
     }
 }
