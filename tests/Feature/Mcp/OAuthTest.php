@@ -588,11 +588,12 @@ it('rejects authorization requests for another resource', function (array $resou
     enableGql();
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
     // `resource` can repeat, which `http_build_query()` can't express
-    $query = implode('', array_map(fn (string $resource): string => '&resource='.rawurlencode(match ($resource) {
+    // A string key names the parameter, such as `resource[0]`
+    $query = implode('', array_map(fn (string $resource, int|string $name): string => '&'.(is_string($name) ? $name : 'resource').'='.rawurlencode(match ($resource) {
         'MCP' => route('craft.mcp.authorization').'/',
         'GraphQL' => route('craft.graphql.api'),
         default => $resource,
-    }), $resources));
+    }), $resources, array_keys($resources)));
 
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
     $response = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)).$query);
@@ -611,6 +612,8 @@ it('rejects authorization requests for another resource', function (array $resou
     'another resource’s URL' => [['GraphQL'], false],
     'another site' => [['https://attacker.example/mcp/auth'], false],
     'another resource’s URL before its own' => [['GraphQL', 'MCP'], false],
+    'another resource’s URL, indexed' => [['resource[0]' => 'GraphQL'], false],
+    'another resource’s URL, indexed, before its own' => [['resource[0]' => 'GraphQL', 'MCP'], false],
 ]);
 
 it('keeps resource scopes out of Passport’s own authorization route', function (?string $scope, ?string $default, bool $accepted): void {

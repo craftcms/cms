@@ -105,7 +105,7 @@ class AuthorizationController extends PassportAuthorizationController
 
         $redirectUri = $authRequest->getRedirectUri() ?? Arr::wrap($authRequest->getClient()->getRedirectUri())[0];
 
-        if (! array_all($this->requestedResources($request), $resource->isResourceUrl(...))) {
+        if (! array_all($this->requestedResources($request), fn (mixed $url): bool => is_string($url) && $resource->isResourceUrl($url))) {
             throw $this->redirectError($authRequest, new LeagueException(
                 'The requested resource is not served by this authorization endpoint.',
                 0,
@@ -164,18 +164,19 @@ class AuthorizationController extends PassportAuthorizationController
     }
 
     /**
-     * The request’s `resource` parameters. Clients can send several, but PHP’s query parsing only keeps the last one.
+     * The request’s `resource` parameters, including indexed ones such as `resource[0]`. Clients can send several, but
+     * PHP’s query parsing only keeps the last one. The parsed value covers servers that don’t set `QUERY_STRING`.
      *
-     * @return list<string>
+     * @return list<mixed>
      */
     private function requestedResources(Request $request): array
     {
-        $resources = [];
+        $resources = Arr::flatten(Arr::wrap($request->query('resource')));
 
         foreach (explode('&', (string) $request->server('QUERY_STRING')) as $pair) {
             [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
 
-            if (in_array(urldecode($name), ['resource', 'resource[]'], true)) {
+            if (preg_match('/^resource(\[[^\]]*\])*$/', urldecode($name))) {
                 $resources[] = urldecode($value);
             }
         }
