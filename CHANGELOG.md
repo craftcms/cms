@@ -15,6 +15,8 @@
 - Fixed a bug where copying and pasting a draft created a published entry instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where replacing a file to resolve a filename conflict could delete an unindexed file with a similar name. ([#22436](https://github.com/craftcms/cms/pull/22436))
 - Fixed a bug where assets’ alternative text wasn’t copied when they were added to another site, and could be lost for all sites the next time they were saved. ([#22427](https://github.com/craftcms/cms/issues/22427))
+- Fixed a bug where MCP clients weren’t told that Money field values are integers in the currency’s minor unit, so an amount such as `12.5` could be saved as `0.12`.
+- Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22497](https://github.com/craftcms/cms/pull/22497))
 - Fixed a bug where new entries could be published with temporary slugs and URIs in other sites. ([#22441](https://github.com/craftcms/cms/issues/22441))
 
 ## 5.12.10 - 2026-12-30

@@ -10,6 +10,7 @@ use craft\elements\Entry;
 use craft\fieldlayoutelements\entries\EntryTitleField;
 use craft\fields\Link;
 use craft\fields\Matrix;
+use craft\fields\Money;
 use craft\fields\PlainText;
 use craft\fields\Time;
 
@@ -61,6 +62,13 @@ return [
                         'name' => 'NEM Time',
                         'handle' => 'nemTime',
                         'type' => Time::class,
+                        'required' => false,
+                    ],
+                    [
+                        'uid' => 'nem-field-price------------------uid',
+                        'name' => 'NEM Price',
+                        'handle' => 'nemPrice',
+                        'type' => Money::class,
                         'required' => false,
                     ],
                     [
