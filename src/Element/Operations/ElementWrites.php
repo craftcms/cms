@@ -1250,7 +1250,8 @@ readonly class ElementWrites
         $elementModel->canonicalId = $canonicalId !== $element->id ? $canonicalId : null;
         $elementModel->draftId = (int) $element->draftId ?: null;
         $elementModel->revisionId = (int) $element->revisionId ?: null;
-        $elementModel->fieldLayoutId = $element->fieldLayoutId = $element->fieldLayoutId ?? $fieldLayout->id ?? 0 ?: null;
+        $element->fieldLayoutId = $element->fieldLayoutId ?? $fieldLayout->id ?? 0 ?: null;
+        $elementModel->fieldLayoutId = $element->fieldLayoutId;
         $elementModel->enabled = (bool) $element->enabled;
         $elementModel->archived = (bool) $element->archived;
         $elementModel->dateLastMerged = Query::prepareDateForDb($element->dateLastMerged);

@@ -308,8 +308,10 @@ class Users extends Component
         // Make sure it’s not expired
         if ($user->verificationCodeIssuedDate < $minCodeIssueDate) {
             $userModel ??= UserModel::findOrFail($user->id);
-            $userModel->verificationCode = $user->verificationCode = null;
-            $userModel->verificationCodeIssuedDate = $user->verificationCodeIssuedDate = null;
+            $userModel->verificationCode = null;
+            $user->verificationCode = null;
+            $userModel->verificationCodeIssuedDate = null;
+            $user->verificationCodeIssuedDate = null;
             $userModel->save();
 
             Log::warning('The verification code (' . $code . ') given for userId: ' . $user->id . ' is expired.', [__METHOD__]);

@@ -628,7 +628,10 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 'group' => $type->group,
             ]])
             ->all();
-        $values = $uis = $sortOrder = $blocks = [];
+        $values = [];
+        $uis = [];
+        $sortOrder = [];
+        $blocks = [];
         $identities = ElementHelper::nestedElementIdentities($entries);
 
         foreach ($entries as $index => $entry) {

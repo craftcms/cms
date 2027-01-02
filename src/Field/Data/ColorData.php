@@ -261,7 +261,8 @@ class ColorData implements Serializable, Stringable
         $d = $maxRgb - $minRgb;
 
         if ($d == 0) {
-            $h = $s = 0; // achromatic
+            $h = 0;
+            $s = 0; // achromatic
         } else {
             $s = $d / (1 - abs(2 * $l - 1));
 

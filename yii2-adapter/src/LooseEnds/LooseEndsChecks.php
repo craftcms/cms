@@ -236,7 +236,8 @@ class LooseEndsChecks
             // common config into the web and console configs. The adapter's own `Cache` uses Laravel's store, and a
             // `FileCache` in the default runtime folder matches Laravel's `file` store, but one elsewhere, such as on a
             // shared mount, doesn't.
-            $yiiCache = $class = null;
+            $yiiCache = null;
+            $class = null;
 
             foreach (['web', 'console'] as $appType) {
                 $config = Arr::merge(Arr::except($appConfig, ['web', 'console']), $appConfig[$appType] ?? []);

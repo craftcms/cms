@@ -279,7 +279,9 @@ class ColorGrid
             $green = self::toSrgb($green / $alpha);
             $blue = self::toSrgb($blue / $alpha);
         } else {
-            $red = $green = $blue = 0;
+            $red = 0;
+            $green = 0;
+            $blue = 0;
         }
 
         $alphaByte = (int) round(max(0.0, min(1.0, $alpha)) * 255);
