@@ -210,6 +210,28 @@ describe('indexElementAttributes', function () {
         expect($keywords)->not->toContain('original title');
     });
 
+    test('doesn’t delete keywords when indexing an element that has none yet', function () {
+        $entry = createIndexedEntry('Hello World');
+        DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->delete();
+
+        $deletes = [];
+        DB::listen(function ($query) use (&$deletes) {
+            if (preg_match('/^\s*delete from [`"]?'.Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
+                $deletes[] = $query->sql;
+            }
+        });
+
+        Search::indexElementAttributes(Elements::getElementById($entry->id));
+
+        // A delete that matches nothing can take a gap lock on MySQL and deadlock against other transactions
+        // inserting keywords for their own new elements
+        expect($deletes)->toBe([])
+            ->and(DB::table(Table::SEARCHINDEX)
+                ->where('elementId', $entry->id)
+                ->where('attribute', 'title')
+                ->value('keywords'))->toContain('hello world');
+    });
+
     test('fires KeywordsIndexing event', function () {
         Event::fake([KeywordsIndexing::class]);
 

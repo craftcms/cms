@@ -137,7 +137,7 @@ class Search
 
         $ignoreFieldIds = array_values(array_unique($ignoreFields));
 
-        DB::table(Table::SEARCHINDEX)
+        $staleKeywords = DB::table(Table::SEARCHINDEX)
             ->where('elementId', $element->id)
             ->where('siteId', $element->siteId)
             ->unless(
@@ -149,8 +149,14 @@ class Search
                 fn (Builder $query) => $query->whereNot(fn (Builder $query) => $query
                     ->where('layoutElementUid', '0')
                     ->whereIn('fieldId', array_map(fn (int $fieldId): string => (string) $fieldId, $ignoreFieldIds))),
-            )
-            ->delete();
+            );
+
+        // Only issue the delete if there’s something to delete: a delete that matches nothing, such as for a
+        // new element, can take a gap lock on the primary index and deadlock against other transactions
+        // inserting keywords for their own new elements.
+        if ($staleKeywords->exists()) {
+            $staleKeywords->delete();
+        }
 
         $rows = [];
 
