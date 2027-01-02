@@ -10,18 +10,23 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\Support\Facades\Template;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Inertia\Testing\AssertableInertia;
 
+use function CraftCms\Cms\action_url;
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
 use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -406,4 +411,106 @@ it('disconnects the last provider when the user has a passkey', function () {
         ->assertCpMessage('success');
 
     expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeFalse();
+});
+
+it('connects a provider from the site and returns to the posted redirect', function () {
+    configureSignInProvider();
+    $user = signInProviderUser();
+
+    post(action_url('users/connect-sign-in-provider'), [
+        'provider' => 'test',
+        'redirect' => Crypt::encrypt('account/sign-in'),
+    ])->assertRedirect('https://provider.test/oauth/authorize');
+
+    FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+        'id' => 'provider-user-1',
+        'email' => 'provider-user-1@example.com',
+    ]);
+
+    get('oauth/test/callback')
+        ->assertRedirect(site_url('account/sign-in'))
+        ->assertSessionHas('success', 'Test Provider connected.');
+
+    expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeTrue();
+});
+
+it('returns site connection failures to the site', function () {
+    configureSignInProvider();
+    $user = signInProviderUser();
+    $otherUser = UserModel::factory()->active()->createElement([
+        'email' => 'other-provider-user@example.com',
+        'username' => 'other-provider-user',
+    ]);
+    app(OAuth::class)->linkIdentity($otherUser, signInProviderDefinition(), 'provider-user-1');
+
+    post(action_url('users/connect-sign-in-provider'), ['provider' => 'test'], ['referer' => site_url('account')]);
+
+    FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+        'id' => 'provider-user-1',
+        'email' => 'provider-user-1@example.com',
+    ]);
+
+    get('oauth/test/callback')
+        ->assertRedirect(site_url('account'))
+        ->assertSessionHas('error', 'Test Provider is already connected to another user.');
+
+    expect(signInProviderHasIdentity('provider-user-1', $otherUser->id))->toBeTrue()
+        ->and(signInProviderHasIdentity('provider-user-1', $user->id))->toBeFalse();
+});
+
+it('requires an elevated session to connect a provider from the site', function () {
+    configureSignInProvider();
+    Session::forget('auth.password_confirmed_at');
+
+    post(action_url('users/connect-sign-in-provider'), ['provider' => 'test'], ['referer' => site_url('account')])
+        ->assertRedirect(site_url('account'))
+        ->assertSessionHas('error');
+
+    expect(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
+});
+
+it('disconnects a provider from the site', function () {
+    configureSignInProvider();
+    $user = signInProviderUser();
+    app(OAuth::class)->linkIdentity($user, signInProviderDefinition(), 'provider-user-1');
+
+    post(action_url('users/disconnect-sign-in-provider'), ['provider' => 'test'], ['referer' => site_url('account')])
+        ->assertRedirect(site_url('account'))
+        ->assertSessionHas('success', 'Test Provider disconnected.');
+
+    expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeFalse();
+});
+
+it('lists the current user’s providers with form actions for templates', function () {
+    configureSignInProvider();
+
+    $html = Template::renderString('{% for provider in OAuth.signInProviders %}{{ provider.handle }}|{{ provider.connected ? "y" : "n" }}|{{ provider.connectUrl }}|{{ provider.disconnectUrl }}{% endfor %}');
+    [$handle, $connected, $connectUrl, $disconnectUrl] = explode('|', html_entity_decode($html));
+
+    expect($handle)->toBe('test')
+        ->and($connected)->toBe('n')
+        ->and($disconnectUrl)->toBe('');
+
+    post($connectUrl)->assertRedirect('https://provider.test/oauth/authorize');
+
+    expect(session(OAuth::CONNECT_SESSION_KEY.'.provider'))->toBe('test');
+});
+
+it('signs in on the control panel after an abandoned site connection', function () {
+    configureSignInProvider(['trustsEmail' => true]);
+    $otherUser = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+
+    post(action_url('users/connect-sign-in-provider'), ['provider' => 'test'], ['referer' => site_url('account')]);
+    expect(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeTrue();
+
+    get(cp_url('oauth/test/redirect'));
+
+    signInProviderCallback([
+        'id' => 'provider-user-1',
+        'email' => $otherUser->email,
+    ])->assertRedirect();
+
+    expect(Auth::id())->toBe($otherUser->id)
+        ->and(signInProviderHasIdentity('provider-user-1', $otherUser->id))->toBeTrue()
+        ->and(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
 });

@@ -72,13 +72,14 @@ readonly class OAuthController extends AuthenticationController
 
                     if ($user && ($authError = $this->auth->getMaintenanceAuthError($user, $isCpRequest))) {
                         return $this->connectFailedResponse(
+                            $connectRequest,
                             $this->auth->getLoginFailureInfo($authError, $user)[1],
                         );
                     }
 
                     return $this->connectResponse($request, $connectRequest, $definition, $identity, $oauthManager);
                 } catch (Throwable $e) {
-                    return $this->connectFailedResponse(t('Authentication failed.'), $e);
+                    return $this->connectFailedResponse($connectRequest, t('Authentication failed.'), $e);
                 }
             }
 
@@ -172,8 +173,8 @@ readonly class OAuthController extends AuthenticationController
                 previous: $e,
             );
         } catch (Throwable $e) {
-            if ($this->pullConnectRequest($request, $definition) !== null) {
-                return $this->connectFailedResponse(t('Authentication failed.'), $e);
+            if (($connectRequest = $this->pullConnectRequest($request, $definition)) !== null) {
+                return $this->connectFailedResponse($connectRequest, t('Authentication failed.'), $e);
             }
 
             return $this->failedResponse($isCpRequest, t('Authentication failed.'), previous: $e);
@@ -181,7 +182,7 @@ readonly class OAuthController extends AuthenticationController
     }
 
     /**
-     * @param  array{provider?: string, userId?: int}  $connectRequest
+     * @param  array{provider?: string, userId?: int, returnUrl?: string}  $connectRequest
      */
     private function connectResponse(
         Request $request,
@@ -191,25 +192,25 @@ readonly class OAuthController extends AuthenticationController
         OAuth $oauthManager,
     ): Response {
         if (($connectRequest['provider'] ?? null) !== $definition->handle) {
-            return $this->connectFailedResponse(t('Authentication failed.'));
+            return $this->connectFailedResponse($connectRequest, t('Authentication failed.'));
         }
 
         $user = $request->craftUser()?->asElement();
 
         if (! $user || $user->id !== (int) ($connectRequest['userId'] ?? 0)) {
-            return $this->connectFailedResponse(t('Authentication failed.'));
+            return $this->connectFailedResponse($connectRequest, t('Authentication failed.'));
         }
 
         $currentIdentity = $oauthManager->identityFor($user, $definition);
 
         if ($currentIdentity === $identity) {
-            return $this->connectSuccessResponse(t('{provider} is already connected.', [
+            return $this->connectSuccessResponse($connectRequest, t('{provider} is already connected.', [
                 'provider' => $definition->name,
             ]));
         }
 
         if ($currentIdentity !== null) {
-            return $this->connectFailedResponse(t('Disconnect {provider} before connecting a different account.', [
+            return $this->connectFailedResponse($connectRequest, t('Disconnect {provider} before connecting a different account.', [
                 'provider' => $definition->name,
             ]));
         }
@@ -217,14 +218,14 @@ readonly class OAuthController extends AuthenticationController
         $linkedUserId = $oauthManager->linkedUserId($definition, $identity);
 
         if ($linkedUserId !== null && $linkedUserId !== $user->id) {
-            return $this->connectFailedResponse(t('{provider} is already connected to another user.', [
+            return $this->connectFailedResponse($connectRequest, t('{provider} is already connected to another user.', [
                 'provider' => $definition->name,
             ]));
         }
 
         $oauthManager->linkIdentity($user, $definition, $identity);
 
-        return $this->connectSuccessResponse(t('{provider} connected.', [
+        return $this->connectSuccessResponse($connectRequest, t('{provider} connected.', [
             'provider' => $definition->name,
         ]));
     }
@@ -233,7 +234,7 @@ readonly class OAuthController extends AuthenticationController
      * Stateless providers can't be connected, and their provider-initiated sign-ins skip `redirect()`,
      * so their callbacks leave pending connections alone.
      *
-     * @return array{provider?: string, userId?: int}|null
+     * @return array{provider?: string, userId?: int, returnUrl?: string}|null
      */
     private function pullConnectRequest(Request $request, ProviderDefinition $definition): ?array
     {
@@ -246,14 +247,21 @@ readonly class OAuthController extends AuthenticationController
         return is_array($connectRequest) ? $connectRequest : null;
     }
 
-    private function connectSuccessResponse(string $message): Response
+    /**
+     * @param  array{returnUrl?: string}  $connectRequest
+     */
+    private function connectSuccessResponse(array $connectRequest, string $message): Response
     {
         Flash::success($message);
 
-        return to_action([SignInProvidersController::class, 'index']);
+        return $this->connectReturnResponse($connectRequest);
     }
 
+    /**
+     * @param  array{returnUrl?: string}  $connectRequest
+     */
     private function connectFailedResponse(
+        array $connectRequest,
         string $message,
         ?Throwable $previous = null,
     ): Response {
@@ -263,7 +271,22 @@ readonly class OAuthController extends AuthenticationController
 
         Flash::error($message);
 
-        return to_action([SignInProvidersController::class, 'index']);
+        return $this->connectReturnResponse($connectRequest);
+    }
+
+    /**
+     * Connections started from the site return to the URL they stored, and
+     * those started from the control panel return to My Account.
+     *
+     * @param  array{returnUrl?: string}  $connectRequest
+     */
+    private function connectReturnResponse(array $connectRequest): Response
+    {
+        $returnUrl = $connectRequest['returnUrl'] ?? null;
+
+        return is_string($returnUrl)
+            ? redirect($returnUrl)
+            : to_action([SignInProvidersController::class, 'index']);
     }
 
     private function failedResponse(

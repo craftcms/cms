@@ -6,6 +6,8 @@
 > Sites with OAuth providers must add each provider’s control panel callback URL, `https://example.com/{cpTrigger}/oauth/{provider}/callback`, to the provider’s allowed redirect URLs. Control panel sign-ins no longer use `oauth/{provider}/callback?context=cp`.
 
 - Control panel OAuth sign-ins and sign-in provider connections now return to `{cpTrigger}/oauth/{provider}/callback`, rather than the site’s `oauth/{provider}/callback?context=cp`. ([#22181](https://github.com/craftcms/cms/pull/22181))
+- Users can now connect and disconnect sign-in providers from the front end, with the `users/connect-sign-in-provider` and `users/disconnect-sign-in-provider` actions. ([#22462](https://github.com/craftcms/cms/pull/22462))
+- Added `CraftCms\Cms\Auth\OAuth\OAuth::getSignInProviders()`. ([#22462](https://github.com/craftcms/cms/pull/22462))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))

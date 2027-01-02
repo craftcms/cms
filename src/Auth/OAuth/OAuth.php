@@ -50,6 +50,8 @@ use Laravel\Socialite\Two\AbstractProvider;
 use RuntimeException;
 use Throwable;
 
+use function CraftCms\Cms\action_url;
+use function CraftCms\Cms\currentUserElement;
 use function CraftCms\Cms\t;
 
 /**
@@ -344,6 +346,62 @@ class OAuth
                 fn (ProviderDefinition $other): bool => $other->handle !== $provider->handle
                     && $this->identityFor($user, $other) !== null,
             );
+    }
+
+    /**
+     * Returns the configured providers, and whether the user has connected each one.
+     *
+     * The URLs are form actions for the site’s `users/connect-sign-in-provider`
+     * and `users/disconnect-sign-in-provider` actions, which need a `POST`
+     * request with a CSRF token. They’re `null` when the action isn’t possible.
+     *
+     * @param  User|null  $user  The user, or `null` for the signed-in user.
+     * @return list<array{
+     *     handle: string,
+     *     name: string,
+     *     icon: string|null,
+     *     connected: bool,
+     *     canConnect: bool,
+     *     canDisconnect: bool,
+     *     disabledReason: string|null,
+     *     connectUrl: string|null,
+     *     disconnectUrl: string|null,
+     * }>
+     */
+    public function getSignInProviders(?User $user = null): array
+    {
+        $user ??= currentUserElement();
+
+        if (! $user) {
+            return [];
+        }
+
+        return $this->getProviderDefinitions()
+            ->map(function (ProviderDefinition $provider) use ($user): array {
+                $connected = $this->identityFor($user, $provider) !== null;
+                $canConnect = ! $connected && ! $provider->stateless;
+                $canDisconnect = $connected && $this->canUnlinkIdentity($user, $provider);
+
+                return [
+                    'handle' => $provider->handle,
+                    'name' => $provider->name,
+                    'icon' => $provider->icon,
+                    'connected' => $connected,
+                    'canConnect' => $canConnect,
+                    'canDisconnect' => $canDisconnect,
+                    'disabledReason' => match (true) {
+                        $connected && ! $canDisconnect => t('You can’t disconnect {provider} because it’s the only way to sign in to your account.', [
+                            'provider' => $provider->name,
+                        ]),
+                        ! $connected && ! $canConnect => t('This provider can’t be connected because it is configured to use stateless OAuth.'),
+                        default => null,
+                    },
+                    'connectUrl' => $canConnect ? action_url('users/connect-sign-in-provider', ['provider' => $provider->handle]) : null,
+                    'disconnectUrl' => $canDisconnect ? action_url('users/disconnect-sign-in-provider', ['provider' => $provider->handle]) : null,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     public function unlinkIdentity(User $user, ProviderDefinition $provider): void

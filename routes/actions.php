@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Ai\Http\Controllers\AssistantController;
 use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Auth\LoginRateLimiter;
+use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Auth\TwoFactorRateLimiter;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\AddressesController;
@@ -92,6 +93,7 @@ use CraftCms\Cms\Http\Controllers\Users\PersonalAccessTokensController;
 use CraftCms\Cms\Http\Controllers\Users\PhotoController;
 use CraftCms\Cms\Http\Controllers\Users\RecoveryCodesController;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
+use CraftCms\Cms\Http\Controllers\Users\SignInProvidersController;
 use CraftCms\Cms\Http\Controllers\Users\SuspendController;
 use CraftCms\Cms\Http\Controllers\Users\UnlockController;
 use CraftCms\Cms\Http\Controllers\Utilities\AssetIndexesController;
@@ -216,6 +218,13 @@ Route::prefix($routes->actionTriggerRoutePrefix())->group(function (): void {
             Route::post('auth/generate-recovery-codes', [RecoveryCodesController::class, 'generate']);
             Route::post('auth/download-recovery-codes', [RecoveryCodesController::class, 'download']);
         });
+
+        if (OAuth::isAvailable()) {
+            Route::middleware([RequireEdition::class.':'.Edition::Pro->value])->group(function (): void {
+                Route::post('users/connect-sign-in-provider', [SignInProvidersController::class, 'connectFromSite']);
+                Route::post('users/disconnect-sign-in-provider', [SignInProvidersController::class, 'disconnectFromSite']);
+            });
+        }
     });
 
     Route::middleware([RequireToken::class])->group(function (): void {

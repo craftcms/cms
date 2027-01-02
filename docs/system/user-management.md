@@ -374,6 +374,48 @@ To configure a passkey, visit your user’s account screen via the menu in the u
 Some browsers and devices share passkeys via their own accounts or cloud services, so you may only need one passkey added to Craft to authenticate on multiple devices.
 :::
 
+### Sign-in Providers <Badge type="edition" text="Pro" />
+
+When the `users.oauthProviders` setting configures [Socialite](laravel:socialite) providers, users can connect them to their accounts from <Journey path="My Account, Sign-in Providers" />, then sign in with any of them.
+A provider account can only be connected to one user, and connecting or disconnecting a provider requires an [elevated session](#elevated-sessions).
+
+Users without control panel access can do the same from your own templates.
+`OAuth.signInProviders` lists each provider for the signed-in user, with a `connectUrl` or `disconnectUrl` to post a form to:
+
+```twig
+{% requireLogin %}
+
+{% if session('success') %}<p class="success">{{ session('success') }}</p>{% endif %}
+{% if session('error') %}<p class="error">{{ session('error') }}</p>{% endif %}
+
+{% for provider in OAuth.signInProviders %}
+  <form method="post" action="{{ provider.connectUrl ?? provider.disconnectUrl }}">
+    {{ csrfInput() }}
+    {{ redirectInput('account/sign-in') }}
+
+    {{ provider.name }}
+
+    {% if provider.connectUrl %}
+      <button>Connect</button>
+    {% elseif provider.disconnectUrl %}
+      <button>Disconnect</button>
+    {% else %}
+      {{ provider.disabledReason }}
+    {% endif %}
+  </form>
+{% endfor %}
+```
+
+Each provider also has a `handle`, an `icon`, and `connected`, `canConnect`, and `canDisconnect` flags.
+The URLs are `null` when the user can’t connect or disconnect that provider, and `disabledReason` explains why: it’s their only way to sign in, or it’s a stateless provider, which can’t be connected.
+
+Connecting sends the user to the provider, then back to the `redirect` param (or the page they submitted the form from), with a `success` or `error` [flash](../development/forms.md#flashes), such as “Discord connected.” or “Discord is already connected to another user.”
+Disconnecting returns the same way.
+To post from a form without these URLs, send the provider’s handle in a `provider` param to the `users/connect-sign-in-provider` or `users/disconnect-sign-in-provider` action.
+
+A session is elevated for a few minutes after the user signs in.
+Once it lapses, both actions return with an error, and the user must sign in again (with a password or a provider they’ve already connected) before trying again.
+
 ### Elevated Sessions
 
 The control panel may require users to reauthorize to perform some actions, like removing authentication methods, altering [permissions](#permissions), or modifying [GraphQL](../development/graphql.md) schemas.
