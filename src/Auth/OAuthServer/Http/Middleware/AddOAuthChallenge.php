@@ -12,8 +12,6 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Tells clients where to discover an OAuth resource’s authorization server when a request isn’t authenticated.
  *
- * The challenge names the metadata for the resource URL the request was made to, which clients require.
- *
  * Use it with the resource’s handle, such as `AddOAuthChallenge::class.':mcp'`.
  *
  * @since 6.0.0
