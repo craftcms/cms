@@ -43,6 +43,8 @@ export class CraftCodeEditor extends HTMLElement {
   private labelledBy = new Set<HTMLElement>();
   private describedBy = new Set<HTMLElement>();
   private observer: MutationObserver | null = null;
+  private label: HTMLLabelElement | null = null;
+  private form: HTMLFormElement | null = null;
 
   /** The CodeMirror `EditorView`, once the editor has started. */
   get view() {
@@ -216,7 +218,17 @@ export class CraftCodeEditor extends HTMLElement {
   private async start(): Promise<void> {
     const textarea = this.textarea;
     const skeleton = this.showSkeleton(textarea);
-    const {createCodeEditorView} = await import('./code-editor-view');
+    let createCodeEditorView: typeof import('./code-editor-view').createCodeEditorView;
+    try {
+      ({createCodeEditorView} = await import('./code-editor-view'));
+    } catch (error) {
+      // Fall back to the textarea, and try again the next time it connects
+      skeleton.remove();
+      textarea.hidden = false;
+      textarea.style.display = '';
+      this.starting = null;
+      throw error;
+    }
     if (!this.isConnected || this.handle) {
       skeleton.remove();
       return;
@@ -235,6 +247,7 @@ export class CraftCodeEditor extends HTMLElement {
       schema: this.schema,
       readOnly: this.readOnly,
       maxHeight: this.getAttribute('max-height'),
+      tabSize: Number(this.getAttribute('tab-size')) || undefined,
       rows: textarea.rows,
       contentAttributes: this.contentAttributes(textarea),
       onChange: (value) => {
@@ -269,6 +282,18 @@ export class CraftCodeEditor extends HTMLElement {
         'aria-required',
       ],
     });
+
+    // The label points at the hidden textarea, so focus the editor instead
+    this.label = textarea.id
+      ? document.querySelector<HTMLLabelElement>(
+          `label[for="${CSS.escape(textarea.id)}"]`
+        )
+      : null;
+    this.label?.addEventListener('click', this.focusFromLabel);
+
+    // A form reset changes the textarea's value without any events
+    this.form = textarea.form;
+    this.form?.addEventListener('reset', this.syncAfterReset);
   }
 
   /**
@@ -321,9 +346,27 @@ export class CraftCodeEditor extends HTMLElement {
     return skeleton;
   }
 
+  private focusFromLabel = (event: MouseEvent): void => {
+    event.preventDefault();
+    this.focus();
+  };
+
+  private syncAfterReset = (event: Event): void => {
+    // The form resets its fields after the event, unless it's canceled
+    setTimeout(() => {
+      if (!event.defaultPrevented && this.view) {
+        this.value = this.textarea.value;
+      }
+    });
+  };
+
   private stop(): void {
     this.observer?.disconnect();
     this.observer = null;
+    this.label?.removeEventListener('click', this.focusFromLabel);
+    this.label = null;
+    this.form?.removeEventListener('reset', this.syncAfterReset);
+    this.form = null;
     this.handle?.view.destroy();
     this.handle = null;
     this.starting = null;

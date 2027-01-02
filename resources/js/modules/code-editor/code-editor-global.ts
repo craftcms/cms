@@ -9,13 +9,14 @@ export interface CodeEditorSettings {
   readOnly?: boolean;
   label?: string | null;
   maxHeight?: string | null;
+  tabSize?: number;
 }
 
 type Handler = (event: CodeEditorPasteDetail | Record<string, never>) => void;
 
 /**
- * Turns a textarea into a `<craft-code-editor>`, with the same API as Craft
- * 5’s `Craft.CodeEditor`:
+ * Turns a textarea, or a container for one, into a `<craft-code-editor>`,
+ * with the same API as Craft 5’s `Craft.CodeEditor`:
  *
  * ```js
  * const editor = new Craft.CodeEditor(textarea, {language: 'json'});
@@ -26,19 +27,26 @@ export class CodeEditor {
   readonly element: CraftCodeEditor;
   readonly textarea: HTMLTextAreaElement;
 
+  /** Whether the editor was given a textarea, rather than a container for one. */
+  private readonly wrapsTextarea: boolean;
+
   constructor(
-    container: string | HTMLTextAreaElement | ArrayLike<HTMLTextAreaElement>,
+    container: string | HTMLElement | ArrayLike<HTMLElement>,
     settings: CodeEditorSettings = {}
   ) {
-    const textarea =
+    const target =
       typeof container === 'string'
-        ? document.querySelector<HTMLTextAreaElement>(container)
+        ? document.querySelector<HTMLElement>(container)
         : container instanceof HTMLElement
           ? container
           : container[0];
-    if (!textarea) {
-      throw new Error('Code editor textarea not found.');
+    if (!target) {
+      throw new Error('Code editor container not found.');
     }
+    this.wrapsTextarea = target instanceof HTMLTextAreaElement;
+    const textarea = this.wrapsTextarea
+      ? (target as HTMLTextAreaElement)
+      : document.createElement('textarea');
     this.textarea = textarea;
 
     const element = document.createElement('craft-code-editor');
@@ -54,17 +62,25 @@ export class CodeEditor {
     if (settings.maxHeight) {
       element.setAttribute('max-height', settings.maxHeight);
     }
+    if (settings.tabSize) {
+      element.setAttribute('tab-size', String(settings.tabSize));
+    }
     if (settings.schema) {
       element.schema = settings.schema;
     }
     if (settings.value != null) {
       textarea.value = settings.value;
     }
-    // Move the textarea in before the element connects, so it starts with it
-    const parent = textarea.parentNode;
-    const next = textarea.nextSibling;
-    element.append(textarea);
-    parent?.insertBefore(element, next);
+    if (this.wrapsTextarea) {
+      // Move the textarea in before the element connects, so it starts with it
+      const parent = textarea.parentNode;
+      const next = textarea.nextSibling;
+      element.append(textarea);
+      parent?.insertBefore(element, next);
+    } else {
+      element.append(textarea);
+      target.append(element);
+    }
     this.element = element;
   }
 
@@ -128,7 +144,9 @@ export class CodeEditor {
   }
 
   destroy(): void {
-    this.element.before(this.textarea);
+    if (this.wrapsTextarea) {
+      this.element.before(this.textarea);
+    }
     this.element.remove();
   }
 }
