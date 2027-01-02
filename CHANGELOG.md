@@ -14,6 +14,8 @@
 - Fixed a bug where unsaved changes could be lost when saves in several browser tabs failed validation at the same time. ([#22454](https://github.com/craftcms/cms/issues/22454), [#22488](https://github.com/craftcms/cms/pull/22488))
 - Fixed a bug where Content Block fields lost their nested fields, and field layouts lost their Template elements, after the Yii 2 adapter was removed. ([#22477](https://github.com/craftcms/cms/issues/22477))
 - Fixed an error that occurred when encoding an element as JSON. ([#22457](https://github.com/craftcms/cms/issues/22457))
+- OAuth resources’ authorization endpoints now only grant the resource’s own scopes, and reject requests whose `resource` parameter names another URL. ([#22444](https://github.com/craftcms/cms/pull/22444))
+- Passport’s `oauth/authorize` route no longer grants OAuth resources’ scopes. ([#22444](https://github.com/craftcms/cms/pull/22444))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))

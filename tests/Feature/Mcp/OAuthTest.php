@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Models\Volume;
+use CraftCms\Cms\Auth\OAuthServer\OAuthResource;
+use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Settings as CpSettings;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Mcp\Events\CollectingAdminInstructions;
 use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Mcp\McpServiceProvider;
@@ -22,6 +25,8 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\Tests\TestCase;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
@@ -200,7 +205,7 @@ it('keeps the Passport consent page out of frames', function (): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
 
     $this->actingAs(User::query()->firstOrFail(), config('passport.guard'));
-    $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId)))
+    $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId, ['scope' => ''])))
         ->assertOk()
         ->assertHeader('X-Frame-Options', 'DENY')
         ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'");
@@ -559,6 +564,148 @@ it('denies authorization to users without the MCP permission', function (): void
         ->toMatchArray(['error' => 'access_denied', 'state' => 'client-state'])
         ->and(Passport::token()->newQuery()->exists())->toBeFalse();
 });
+
+it('only grants the scopes of the resource whose endpoint authorized the client', function (): void {
+    enableGql();
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId, ['scope' => 'mcp:read graphql:write'])))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('scopes', []));
+    $location = $this->post(route('craft.mcp.oauth.approve'), ['auth_token' => session('authToken')])->headers->get('Location');
+    $token = mcpExchangeAuthorizationCode($this, $clientId, $location)->json('access_token');
+
+    Auth::forgetGuards();
+    Route::getRoutes()->getByName('craft.mcp.server')->flushController();
+    $this->postJson(route('craft.mcp.server'), McpRequest::payload('server/discover'), [
+        ...McpRequest::headers('server/discover'),
+        'Authorization' => "Bearer $token",
+    ])->assertOk();
+
+    Auth::forgetGuards();
+    graphQL('{ ping }', ['Authorization' => "Bearer $token"])->assertUnauthorized();
+});
+
+it('rejects authorization requests for another resource', function (array $resources, bool $accepted): void {
+    enableGql();
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+    // `resource` can repeat, which `http_build_query()` can't express
+    // A string key names the parameter, such as `resource[0]`
+    $query = implode('', array_map(fn (string $resource, int|string $name): string => '&'.(is_string($name) ? $name : 'resource').'='.rawurlencode(match ($resource) {
+        'MCP' => route('craft.mcp.authorization').'/',
+        // Laravel routes percent-encoded paths to the same route
+        'MCP, percent-encoded' => str_replace('/mcp', '/m%63p', route('craft.mcp.authorization')),
+        'Endpoint' => route('craft.mcp.server'),
+        'GraphQL' => route('craft.graphql.api'),
+        default => $resource,
+    }), $resources, array_keys($resources)));
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $response = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)).$query);
+
+    if ($accepted) {
+        $response->assertOk();
+
+        return;
+    }
+
+    parse_str(parse_url($response->assertRedirect()->headers->get('Location'), PHP_URL_QUERY), $callback);
+    expect($callback)->toMatchArray(['error' => 'invalid_target', 'state' => 'client-state']);
+})->with([
+    'its own URL' => [['MCP'], true],
+    'the Endpoint’s URL' => [['Endpoint'], true],
+    'its own URL, percent-encoded' => [['MCP, percent-encoded'], true],
+    'no resource' => [[], true],
+    'another resource’s URL' => [['GraphQL'], false],
+    'another site' => [['https://attacker.example/mcp/auth'], false],
+    'another resource’s URL before its own' => [['GraphQL', 'MCP'], false],
+    'another resource’s URL, indexed' => [['resource[0]' => 'GraphQL'], false],
+    'another resource’s URL, indexed, before its own' => [['resource[0]' => 'GraphQL', 'MCP'], false],
+]);
+
+it('keeps resource scopes out of Passport’s own authorization route', function (?string $scope, ?string $default, bool $accepted, bool $withInheritedScopes = true): void {
+    // GraphQL’s resource is turned off, but its scopes stay registered with Passport
+    enableGql(['authenticatedEnabled' => false]);
+    // A resource whose scope doesn’t start with its handle, so its parent `catalog` can be the app’s own scope
+    app(OAuthResources::class)->register('widgets', fn (): OAuthResource => new OAuthResource(
+        handle: 'widgets',
+        levels: ['catalog:widgets:read' => ['label' => 'Read', 'description' => 'Read widgets.']],
+        resourceUrl: url('widgets'),
+        authorizationRoute: 'widgets',
+        baseUrl: url('/'),
+    ));
+    // A turned-off resource whose handle has a parent, `shop`
+    app(OAuthResources::class)->register('shop:gadgets', fn (): ?OAuthResource => null);
+    [$scopes, $defaultScope, $inherited] = [Passport::$scopes, Passport::$defaultScope, Passport::$withInheritedScopes];
+    // With inherited scopes, parent scopes such as `mcp` satisfy every `mcp:*` scope
+    Passport::tokensCan(['app:read' => 'Read the app’s own API.', 'catalog' => 'All catalog access.', 'shop' => 'All shop access.', 'mcp' => 'All MCP access.', 'graphql' => 'All GraphQL access.', ...$scopes]);
+    Passport::$withInheritedScopes = $withInheritedScopes;
+    Passport::defaultScopes($default);
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    // Apps without these middleware keep blank scopes, which League replaces with the default scopes
+    $this->withoutMiddleware([TrimStrings::class, ConvertEmptyStringsToNull::class]);
+
+    try {
+        $response = $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId, ['scope' => $scope])));
+    } finally {
+        [Passport::$scopes, Passport::$defaultScope, Passport::$withInheritedScopes] = [$scopes, $defaultScope, $inherited];
+    }
+
+    $accepted ? $response->assertOk() : $response->assertStatus(400)->assertJsonPath('error', 'invalid_scope');
+})->with([
+    'the app’s own scope' => ['app:read', null, true],
+    'a resource’s scope' => ['app:read mcp:read', null, false],
+    'a turned-off resource’s scope' => ['app:read graphql:read', null, false],
+    'a resource’s default scope' => [null, 'mcp:read', false],
+    'a resource’s default scope, for a blank scope' => ['  ', 'mcp:read', false],
+    'a resource’s parent scope' => ['app:read mcp', null, false],
+    'a turned-off resource’s parent scope' => ['app:read graphql', null, false],
+    'an app scope that’s a parent of a resource’s scope' => ['app:read catalog', null, false],
+    'an app scope that’s a parent of a resource’s scope, without inherited scopes' => ['app:read catalog', null, true, false],
+    'an app scope that’s a parent of a turned-off resource’s handle' => ['app:read shop', null, false],
+    'an app scope that’s a parent of a turned-off resource’s handle, without inherited scopes' => ['app:read shop', null, true, false],
+]);
+
+it('refuses authorization requests on the routes of a resource that’s been turned off', function (): void {
+    enableGql();
+    $clientId = $this->postJson(route('craft.graphql.oauth.register'), mcpRegistration())->json('client_id');
+    $parameters = mcpAuthorizationParameters($clientId, ['scope' => 'graphql:read']);
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $this->get(route('craft.graphql.oauth.authorize', $parameters))->assertOk();
+    // The routes stay registered, as they would in a long-lived worker
+    app(ProjectConfig::class)->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', false);
+    app()->forgetInstance(GqlSettings::class);
+
+    $this->post(route('craft.graphql.oauth.approve'), ['auth_token' => session('authToken')])->assertNotFound();
+    $this->get(route('craft.graphql.oauth.authorize', $parameters))->assertNotFound();
+    expect(Passport::authCode()->newQuery()->exists())->toBeFalse();
+});
+
+it('only approves authorization requests through the route that started them', function (string $approveRoute): void {
+    Edition::set(Edition::Pro);
+    enableGql();
+    $user = User::query()->firstOrFail();
+    $user->admin = false;
+    $user->save();
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp', 'accessGraphql']);
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs($user, Cms::config()->security->getAuthGuard());
+    $this->actingAs($user, config('passport.guard'));
+    $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId, ['scope' => 'mcp:read mcp:admin'])))->assertOk();
+    $location = $this->post(route($approveRoute), ['auth_token' => session('authToken')])->assertRedirect()->headers->get('Location');
+    parse_str(parse_url($location, PHP_URL_QUERY), $callback);
+
+    expect($callback)->toMatchArray(['error' => 'access_denied', 'state' => 'client-state'])
+        ->and(Passport::token()->newQuery()->exists())->toBeFalse();
+})->with([
+    'Passport’s route' => 'passport.authorizations.approve',
+    'another resource’s route' => 'craft.graphql.oauth.approve',
+]);
 
 it('stops accepting tokens when their user loses the MCP permission, unless the user is an admin', function (bool $admin): void {
     Edition::set(Edition::Pro);

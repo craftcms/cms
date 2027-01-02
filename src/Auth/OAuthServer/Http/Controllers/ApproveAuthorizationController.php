@@ -14,7 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Approves an OAuth authorization request with the access level the user chose, or denies it if the user doesn’t
- * have the resource’s permissions.
+ * have the resource’s permissions or the request started on another route.
+ *
+ * It also handles Passport’s own approval route, where it denies requests for any resource’s scopes.
  *
  * @since 6.0.0
  */
@@ -25,16 +27,19 @@ class ApproveAuthorizationController extends PassportApproveAuthorizationControl
     {
         $authRequest = $this->getAuthRequestFromSession($request);
         $scopes = $authRequest->getScopes();
+        $identifiers = array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes);
 
-        $resource = app(OAuthResources::class)->forRequest($request);
-        // The user could have lost the resource’s permissions since they saw the consent screen
-        $approved = ! $resource || $resource->allows($request->craftUser());
+        $resources = app(OAuthResources::class);
+        $resource = $resources->forRequest($request);
+        // The request must have started on this route, which only keeps its own resource’s scopes. On Passport’s own
+        // route, it can’t include any resource’s scopes. The user could also have lost the resource’s permissions
+        // since they saw the consent screen.
+        $approved = $resource
+            ? array_all($identifiers, $resource->owns(...)) && $resource->allows($request->craftUser())
+            : ! array_any($identifiers, $resources->reserves(...));
 
         if ($resource && $approved) {
-            $choices = $resource->choices(
-                array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes),
-                $request->craftUser(),
-            );
+            $choices = $resource->choices($identifiers, $request->craftUser());
             $chosen = $request->string('access')->value();
 
             $authRequest->setScopes($resource->narrow($scopes, in_array($chosen, $choices, true) ? $chosen : ($choices[0] ?? null)));

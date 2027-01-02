@@ -157,6 +157,22 @@ readonly class OAuthResource
         return $requestedLevels === [] || ($level !== null && array_intersect($requestedLevels, $this->grantedBy($level)) !== []);
     }
 
+    /**
+     * Whether a client’s `resource` parameter ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)) names this resource:
+     * `$resourceUrl` or one of the additional URLs.
+     *
+     * Like Laravel’s routing, it ignores a trailing slash and percent-encoding, such as `/mcp/` or `/m%63p` for `/mcp`.
+     *
+     * @internal
+     */
+    public function isResourceUrl(string $url): bool
+    {
+        return array_any(
+            [$this->resourceUrl, ...$this->additionalResourceUrls],
+            fn (string $resourceUrl): bool => rawurldecode(rtrim($url, '/')) === rawurldecode(rtrim($resourceUrl, '/')),
+        );
+    }
+
     public function issuer(): string
     {
         return $this->url($this->authorizationRoute);

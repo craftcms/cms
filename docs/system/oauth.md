@@ -68,13 +68,16 @@ Here’s what happens behind the scenes:
 
 1. The client fetches the [resource](#endpoints)’s [discovery](#discovery) metadata.
 1. The client registers itself and receives a `client_id`. Registering doesn’t grant any access.
-1. The client sends the user to Craft’s authorization endpoint with the scopes it wants and an `S256` [PKCE code challenge](https://oauth.net/2/pkce/).
+1. The client sends the user to Craft’s authorization endpoint with the scopes it wants, an `S256` [PKCE code challenge](https://oauth.net/2/pkce/), and optionally the resource’s URL as a `resource` parameter ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)).
 1. The user signs in to Craft (if they aren’t already) and approves or denies the request on a [consent](#consent) screen.
 1. The user is redirected to the client application with a temporary _authorization code_.
 1. The client exchanges that authorization code for an _access token_ and a _refresh token_.
 1. The client sends the access token in an `Authorization: Bearer …` header with each API request, and uses the refresh token to get a new one when it expires.
 
 Redirect URIs must exactly match those the client registered.
+
+Each resource’s authorization endpoint only grants that resource’s scopes, so its tokens only work with its API.
+It rejects requests whose `resource` parameter names another URL with an `invalid_target` error.
 
 ### Endpoints
 

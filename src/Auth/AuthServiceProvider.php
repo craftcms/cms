@@ -10,6 +10,8 @@ use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Policies\AssetPolicy;
 use CraftCms\Cms\Asset\Policies\VolumeFolderPolicy;
+use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\ApproveAuthorizationController;
+use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Auth\PersonalAccessTokens\PersonalAccessTokens;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Enums\Theme;
@@ -54,6 +56,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Events\AccessTokenCreated;
 use Laravel\Passport\Exceptions\OAuthServerException;
+use Laravel\Passport\Http\Controllers\ApproveAuthorizationController as PassportApproveAuthorizationController;
 use Laravel\Passport\Http\Controllers\AuthorizationController as PassportAuthorizationController;
 use Laravel\Passport\Passport;
 use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
@@ -94,6 +97,10 @@ class AuthServiceProvider extends ServiceProvider
         ], $config->get('auth.guards.'.Gql::AUTH_GUARD, [])));
 
         $this->app->bind(SendQueuedNotifications::class, SendQueuedUserNotifications::class);
+
+        // Passport’s own approval route can complete any authorization request in the session, including one started
+        // on an OAuth resource’s route, so Craft’s controller checks it doesn’t grant resources’ scopes
+        $this->app->bindIf(PassportApproveAuthorizationController::class, ApproveAuthorizationController::class);
 
         // Passport enables the device authorization grant by default, but Craft has no views for it. Apps that want it
         // can set this back to `true` from a service provider's `register()` method, and register the device views.
@@ -183,7 +190,24 @@ class AuthServiceProvider extends ServiceProvider
         // an S256 challenge. Checking matched routes covers Passport’s own authorization route as well as Craft’s, which
         // extend its controller. League trims the challenge and treats a blank one as missing.
         Event::listen(function (RouteMatched $event): void {
-            if (! is_a((string) $event->route->getControllerClass(), PassportAuthorizationController::class, true)) {
+            $controller = (string) $event->route->getControllerClass();
+            $authorizes = is_a($controller, PassportAuthorizationController::class, true);
+
+            if (! $authorizes && ! is_a($controller, PassportApproveAuthorizationController::class, true)) {
+                return;
+            }
+
+            $resources = $this->app->make(OAuthResources::class);
+            $handle = $event->route->defaults['oauthResource'] ?? null;
+
+            // A resource’s routes can outlive it, such as in a long-lived worker after it’s turned off. Passport could
+            // still reuse an earlier approval there, or approve a consent screen shown before, without the resource’s
+            // checks.
+            if (is_string($handle) && ! $resources->get($handle)) {
+                abort(404);
+            }
+
+            if (! $authorizes) {
                 return;
             }
 
@@ -191,6 +215,21 @@ class AuthServiceProvider extends ServiceProvider
 
             if ($event->request->query('code_challenge_method') !== 'S256' || ! is_string($challenge) || trim($challenge) === '') {
                 throw new OAuthServerException(LeagueException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.'));
+            }
+
+            // Passport’s own authorization route can’t grant an OAuth resource’s scopes. Only the resource’s route
+            // checks its permissions and access levels, and keeps its tokens from carrying other resources’ scopes.
+            // League grants the default scopes when the request’s scope is missing or blank.
+            if ($handle === null) {
+                $scope = $event->request->query('scope');
+                $scope = is_scalar($scope) ? trim((string) $scope) : '';
+                $scope = $scope !== '' ? $scope : trim(Passport::$defaultScope);
+
+                foreach (explode(' ', $scope) as $identifier) {
+                    if ($identifier !== '' && $resources->reserves($identifier)) {
+                        throw new OAuthServerException(LeagueException::invalidScope($identifier));
+                    }
+                }
             }
         });
 
