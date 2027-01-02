@@ -69,15 +69,15 @@ class Gmail extends BaseTransportAdapter
 
     public function getSettingsHtml(): ?string
     {
-        return $this->settingsHtml(false);
+        return $this->settingsHtml();
     }
 
     public function getReadOnlySettingsHtml(): ?string
     {
-        return $this->settingsHtml(true);
+        return $this->settingsHtml();
     }
 
-    private function settingsHtml(bool $readOnly): string
+    private function settingsHtml(): string
     {
         return t('Legacy mail transport adapter settings are ignored. Configure Laravel mail drivers instead.');
     }
