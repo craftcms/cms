@@ -86,7 +86,8 @@ describe('inline svg', function () {
         expect($icon->toHtml())->toContain('<rect')->not->toContain('name=')
             ->and($icon->name('gear')->toHtml())->toContain('name="gear"')->not->toContain('<svg')
             ->and(Icon::make()->name($path)->name(null)->toHtml())->toBe('<craft-icon></craft-icon>')
-            ->and(Icon::make()->svg('<svg data-x></svg>')->name('gear')->toHtml())->toContain('<svg data-x></svg>');
+            ->and(Icon::make()->svg('<svg data-x></svg>')->name('gear')->toHtml())->toContain('<svg data-x></svg>')
+            ->and(Icon::make()->svg('<svg data-x></svg>')->name($path)->toHtml())->toContain('<svg data-x></svg>')->not->toContain('<rect');
     });
 
     it('clears the slot when set back to null', function () {

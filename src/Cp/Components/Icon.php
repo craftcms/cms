@@ -65,8 +65,12 @@ class Icon extends ViewComponent
 
         if ($name !== null && ! Icons::isSystemIcon($name)) {
             $this->name = null;
-            $this->svg(Icons::svg($name));
-            $this->inlinedName = true;
+
+            // An SVG passed to svg() wins over the name, as it does for system icons.
+            if (($this->slots[static::DEFAULT_SLOT] ?? null) === null) {
+                $this->svg(Icons::svg($name));
+                $this->inlinedName = true;
+            }
 
             return $this;
         }
