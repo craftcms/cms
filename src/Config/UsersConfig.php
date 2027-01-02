@@ -66,8 +66,8 @@ class UsersConfig extends BaseConfig
      *
      * Register these callback URLs with each provider:
      *
-     * - `{baseCpUrl}/{cpTrigger}/oauth/{handle}/callback` for control panel sign-ins
-     * - `{siteUrl}/oauth/{handle}/callback` for front-end sign-ins
+     * - `{baseCpUrl}/{cpTrigger}/oauth/{handle}/callback` for control panel sign-ins and Sign-in Providers connections
+     * - `{siteUrl}/oauth/{handle}/callback` for front-end sign-ins, with a trailing slash if `addTrailingSlashesToUrls` is enabled
      */
     public array $oauthProviders = [];
 
