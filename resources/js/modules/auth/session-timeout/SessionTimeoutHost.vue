@@ -78,9 +78,12 @@
             loginMethods: string[];
             alternativeLoginMethods: CraftCms.Cms.View.HtmlFragment | null;
           }>('users/login-methods', {params: {loginName}})
-          .then(({data}) => {
+          .then(async ({data}) => {
             loginMethods.value = data.loginMethods;
             alternativeLoginMethods.value = data.alternativeLoginMethods;
+            await nextTick();
+            await loginForm.value?.updateComplete;
+            restoreFocus();
           })
           .catch(() => {});
         await nextTick();
@@ -88,6 +91,18 @@
       }
     }
   );
+
+  // The login methods can remove the focused password field, or add the only controls after the form opened
+  function restoreFocus(): void {
+    const form = loginForm.value;
+    const active = document.activeElement;
+    const lostFocus = !active || active === document.body;
+    const onFormItself = active === form && !form?.shadowRoot?.activeElement;
+
+    if (form && (lostFocus || onFormItself)) {
+      form.focus();
+    }
+  }
 
   async function keepSignedIn(): Promise<void> {
     if (renewing.value) {
@@ -176,6 +191,7 @@
             class="grid gap-1 pt-1"
             slot="alternative-methods"
             :fragment="alternativeLoginMethods"
+            @ready="restoreFocus"
           />
         </craft-login-form>
       </craft-pane>

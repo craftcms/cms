@@ -21,6 +21,7 @@ use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Tests\TestClasses\OAuth\EmptyButtonRenderer;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FailingButtonRenderer;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
@@ -801,6 +802,7 @@ test('login pages offer only the allowed login methods', function (?array $setti
     'other context left out' => [['site' => ['oauth']], true, ['password', 'passkey', 'oauth']],
     'passkeys only' => [['passkey'], false, ['passkey']],
     'no provider button renders' => [['oauth'], false, ['password'], ['buttonRenderer' => FailingButtonRenderer::class]],
+    'provider button is empty' => [['oauth'], false, ['password'], ['buttonRenderer' => EmptyButtonRenderer::class]],
 ]);
 
 test('disallowed login methods are refused', function (bool $cp) {

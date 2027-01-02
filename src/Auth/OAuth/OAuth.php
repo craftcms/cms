@@ -167,7 +167,8 @@ class OAuth
                     return null;
                 }
             })
-            ->filter()
+            // A renderer can return empty HTML to leave its button out
+            ->filter(fn (?HtmlString $button): bool => $button !== null && trim($button->toHtml()) !== '')
             ->values()
             ->all();
     }

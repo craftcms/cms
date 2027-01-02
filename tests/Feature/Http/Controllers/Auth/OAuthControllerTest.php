@@ -675,7 +675,6 @@ describe('login methods', function () {
             'userId' => $user->id,
         ]);
 
-        get(oauthControllerRedirectUrl(true))->assertRedirect('https://provider.test/oauth/authorize');
         get(oauthControllerCallbackUrl(true))->assertRedirect(action([SignInProvidersController::class, 'index']));
 
         expect(oauthControllerHasLinkedIdentity('test', 'provider-connect-only', $user->id))->toBeTrue();

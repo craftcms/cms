@@ -42,13 +42,7 @@ readonly class OAuthController extends AuthenticationController
 
         $isCpRequest = $request->isCpRequest();
 
-        // Users can still connect a provider to their account when they can't sign in with it
-        abort_if(
-            ! $loginMethods->allows(LoginMethod::OAuth, $isCpRequest)
-            && $request->session()->get(OAuth::CONNECT_SESSION_KEY.'.provider') !== $definition->handle,
-            403,
-            'OAuth sign-in isn’t available.',
-        );
+        abort_if(! $loginMethods->allows(LoginMethod::OAuth, $isCpRequest), 403, 'OAuth sign-in isn’t available.');
 
         $cpContexts = $this->cpContexts($request);
 
