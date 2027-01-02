@@ -10,6 +10,7 @@
 - Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
 - Craft no longer adds a trigram index to the search index on PostgreSQL, or includes the `pg_trgm` extension in database backups, as it broke restoring backups into databases without the extension. Updating removes the index that earlier betas added, but leaves the extension installed. ([#22502](https://github.com/craftcms/cms/pull/22502))
 - Fixed a bug where field type icons set to an SVG file path or SVG markup weren’t shown on the Fields index page or field settings pages. ([#22458](https://github.com/craftcms/cms/issues/22458))
+- Fixed a bug where icons given as an SVG file path or SVG markup were black instead of matching the surrounding text color, unless they set their own fill.
 - Fixed a bug where Content Block fields lost their nested fields, and field layouts lost their Template elements, after the Yii 2 adapter was removed. ([#22477](https://github.com/craftcms/cms/issues/22477))
 - Fixed an error that occurred when encoding an element as JSON. ([#22457](https://github.com/craftcms/cms/issues/22457))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
