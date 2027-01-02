@@ -101,13 +101,9 @@ class FileHelper extends \yii\helpers\FileHelper
 
     public static function copyDirectory($src, $dst, $options = []): void
     {
-        if (!isset($options['fileMode'])) {
-            $options['fileMode'] = GeneralConfig::current()->defaultFileMode;
-        }
+        $options['fileMode'] ??= GeneralConfig::current()->defaultFileMode;
 
-        if (!isset($options['dirMode'])) {
-            $options['dirMode'] = Cms::config()->defaultDirMode;
-        }
+        $options['dirMode'] ??= Cms::config()->defaultDirMode;
 
         parent::copyDirectory($src, $dst, $options);
     }

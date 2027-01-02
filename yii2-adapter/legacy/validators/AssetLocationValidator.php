@@ -71,9 +71,7 @@ class AssetLocationValidator extends Validator
     {
         parent::init();
 
-        if (!isset($this->allowedExtensions)) {
-            $this->allowedExtensions = Cms::config()->assets->allowedFileExtensions;
-        }
+        $this->allowedExtensions ??= Cms::config()->assets->allowedFileExtensions;
 
         $this->disallowedExtension ??= t('“{extension}” is not an allowed file extension.');
 
