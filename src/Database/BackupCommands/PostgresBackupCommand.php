@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Database\BackupCommands;
 
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Database\TrigramExtension;
 use Generator;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -44,12 +43,6 @@ class PostgresBackupCommand extends BackupCommand
             '--file='.escapeshellarg($this->filePath),
             '--schema='.escapeshellarg((string) $config['schema']),
         ];
-
-        // Schema-only dumps leave out extensions, so include pg_trgm for the search index’s trigram index.
-        // (`--extension` requires pg_dump 14+, which is guaranteed for PostgreSQL 14+ servers.)
-        if ((int) $this->connection->getServerVersion() >= 14 && TrigramExtension::schema($this->connection) !== null) {
-            $parts[] = '--extension='.escapeshellarg('pg_trgm');
-        }
 
         foreach ($this->ignoreTables as $table) {
             $table = $this->tableName($table);
@@ -108,7 +101,7 @@ class PostgresBackupCommand extends BackupCommand
      * The backup is passed on without the statements that drop, create, or comment on its schema and extensions,
      * since the restore goes into the connection’s existing schema. They fail when the schema holds objects that
      * aren’t in the backup, such as tables added by a migration that’s being rolled back, or when the user doesn’t
-     * own the schema or extension. Backups::restore() installs pg_trgm first.
+     * own the schema or extension.
      *
      * @return Generator<int, string>|null
      */

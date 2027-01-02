@@ -8,6 +8,7 @@
 - Added support for `iconSvg` option data to the `craft-combobox` component. ([#22458](https://github.com/craftcms/cms/issues/22458))
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))
 - Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
+- Craft no longer adds a trigram index to the search index on PostgreSQL, or includes the `pg_trgm` extension in database backups, as it broke restoring backups into databases without the extension. Updating removes the index that earlier betas added, but leaves the extension installed. ([#22502](https://github.com/craftcms/cms/pull/22502))
 - Fixed a bug where field type icons set to an SVG file path or SVG markup weren’t shown on the Fields index page or field settings pages. ([#22458](https://github.com/craftcms/cms/issues/22458))
 - Fixed a bug where Content Block fields lost their nested fields, and field layouts lost their Template elements, after the Yii 2 adapter was removed. ([#22477](https://github.com/craftcms/cms/issues/22477))
 - Fixed an error that occurred when encoding an element as JSON. ([#22457](https://github.com/craftcms/cms/issues/22457))
