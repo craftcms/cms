@@ -23,6 +23,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
+use function CraftCms\Cms\currentUserElement;
+
 /**
  * @since 6.0.0
  */
@@ -237,6 +239,24 @@ class EmbeddedNestedElementScope implements EmbeddedIndexScope
             $selectedElements = $elements->filter(
                 fn (ElementInterface $element): bool => in_array($element->id, $ids, true),
             )->values();
+
+            // Collections hold canonical elements, but a row with the current user's provisional draft posts the draft's ID
+            $missingIds = array_values(array_diff($ids, $selectedElements->pluck('id')->all()));
+            $first = $elements->first();
+            $user = currentUserElement();
+
+            if ($missingIds !== [] && $first instanceof ElementInterface && $user) {
+                $canonicalIds = $elements->pluck('id')->all();
+                $first::find()
+                    ->id($missingIds)
+                    ->provisionalDrafts()
+                    ->draftCreator($user)
+                    ->siteId($first->siteId)
+                    ->status(null)
+                    ->get()
+                    ->filter(fn (ElementInterface $draft): bool => in_array($draft->getCanonicalId(), $canonicalIds, true))
+                    ->each(fn (ElementInterface $draft) => $selectedElements->push($draft));
+            }
         }
 
         abort_if($selectedElements->count() !== count($ids), 400, 'One or more elements do not belong to this owner and attribute');

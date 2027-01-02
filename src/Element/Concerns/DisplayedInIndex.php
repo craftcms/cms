@@ -8,6 +8,7 @@ use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementAttributeRenderer;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\ElementIndexes;
 use CraftCms\Cms\Element\Enums\ElementIndexViewMode;
 use CraftCms\Cms\Element\Events\ElementCardAttributesResolving;
@@ -23,6 +24,7 @@ use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Drafts;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Structures;
@@ -266,8 +268,20 @@ trait DisplayedInIndex
 
         $elements = static::indexElements($elementQuery, $sourceKey);
 
-        // See if there are any provisional changes we should show
-        Drafts::loadProvisionalChanges($elements);
+        if ($variables['inlineEditing']) {
+            // Edits should be saved to the provisional drafts, so show those instead of their canonical elements,
+            // with any recent canonical changes merged in
+            $elements = Drafts::withProvisionalDrafts($elements);
+
+            foreach ($elements as $element) {
+                if ($element->isProvisionalDraft && $element::trackChanges() && ElementHelper::isOutdated($element)) {
+                    Elements::mergeCanonicalChanges($element);
+                }
+            }
+        } else {
+            // See if there are any provisional changes we should show
+            Drafts::loadProvisionalChanges($elements);
+        }
 
         if ($viewState['prevalidate'] ?? request()->boolean('prevalidate')) {
             foreach ($elements as $element) {

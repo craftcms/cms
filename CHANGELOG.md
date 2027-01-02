@@ -51,6 +51,7 @@
 - Fixed a bug where the `replace` filter didn’t replace anything in captured text, macro output, or numbers. ([#22450](https://github.com/craftcms/cms/issues/22450))
 - Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22496](https://github.com/craftcms/cms/pull/22496))
 - Fixed a bug where new entries could be published with temporary slugs and URIs in other sites. ([#22441](https://github.com/craftcms/cms/issues/22441))
+- Fixed a bug where inline editing in an element index could publish the element’s unsaved changes. ([#22442](https://github.com/craftcms/cms/issues/22442))
 
 ## 6.0.0-beta.7 - 2026-12-30
 

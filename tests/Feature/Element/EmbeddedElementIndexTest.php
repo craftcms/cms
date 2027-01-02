@@ -666,3 +666,50 @@ function embeddedIndexEntryInTwoSites(): array
 
     return [Entry::find()->id($entry->id)->one(), $otherSite];
 }
+
+it('saves inline edits of a row with provisional changes to the provisional draft', function () {
+    $entry = EntryModel::factory()->createElement(['title' => 'Live title']);
+    $draft = app(Drafts::class)->createDraft($entry, auth()->id(), provisional: true);
+    $draft->title = 'Unfinished';
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id]);
+
+    $row = ($this->postEmbedded)([
+        'embeddedIndexToken' => $index->token(),
+        'editable' => true,
+        'columns' => ['slug'],
+    ])->assertOk()->json('data.0');
+
+    expect($row['id'])->toBe($entry->id)
+        ->and($row['inlineInputId'])->toBe($draft->id);
+
+    ($this->postToIndex)(SaveElementIndexElementsController::class, $index, [
+        'siteId' => $entry->siteId,
+        'namespace' => 'inline',
+        'inline' => ["element-$draft->id" => ['slug' => str_repeat('a', 256)]],
+    ])->assertOk()->assertJsonPath("errors.$entry->id.slug.0", fn (string $message) => $message !== '');
+
+    ($this->postToIndex)(SaveElementIndexElementsController::class, $index, [
+        'siteId' => $entry->siteId,
+        'namespace' => 'inline',
+        'inline' => ["element-$draft->id" => ['slug' => 'new-slug']],
+    ])->assertOk()->assertJsonMissingPath('errors');
+
+    expect(Entry::find()->id($entry->id)->one()->slug)->toBe($entry->slug)
+        ->and(Entry::find()->draftOf($entry)->provisionalDrafts()->status(null)->one()->slug)->toBe('new-slug');
+})->issue(22442);
+
+it('saves inline edits to a provisional draft the index lists directly', function () {
+    $entry = EntryModel::factory()->createElement(['title' => 'Live title']);
+    $draft = app(Drafts::class)->createDraft($entry, auth()->id(), provisional: true);
+    $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $draft->id, 'provisionalDrafts' => true]);
+
+    ($this->postToIndex)(SaveElementIndexElementsController::class, $index, [
+        'siteId' => $entry->siteId,
+        'namespace' => 'inline',
+        'inline' => ["element-$draft->id" => ['slug' => 'new-slug']],
+    ])->assertOk()->assertJsonMissingPath('errors');
+
+    expect(Entry::find()->id($entry->id)->one()->slug)->toBe($entry->slug)
+        ->and(Entry::find()->draftOf($entry)->provisionalDrafts()->status(null)->one()->slug)->toBe('new-slug');
+})->issue(22442);

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Elements\ElementIndex;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\NestedElementManager;
@@ -25,6 +26,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+
+use function CraftCms\Cms\currentUserElement;
 
 /**
  * @since 6.0.0
@@ -81,14 +84,23 @@ class SaveElementIndexElementsController
                 $elements = collect($originalIds)->map(fn (int $id): NestedElementInterface => $preparedByOriginalId[$id]);
             } elseif ($embeddedScope !== null) {
                 // Clearing the status and drafts params only drops the listing's filters; the index's own criteria still apply
-                $elements = EmbeddedIndexViewModel::editableQuery($request)
-                    ->whereIn('elements.id', $originalIds)
+                $scopedElements = fn (array $ids): Collection => EmbeddedIndexViewModel::editableQuery($request)
+                    ->whereIn('elements.id', $ids)
                     ->status(null)
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->offset(0)
                     ->limit(null)
                     ->get();
+                $elements = $scopedElements($originalIds);
+
+                // A row with the current user's provisional draft posts the draft's ID, so a draft outside the scope
+                // is saved if its canonical element is within it
+                $draftIds = array_diff($this->provisionalDraftIds($elementType, $originalIds), $elements->pluck('id')->all());
+                if ($draftIds !== []) {
+                    $canonicalElements = $scopedElements(array_keys($draftIds))->all();
+                    $elements = $elements->concat(app(Drafts::class)->withProvisionalDrafts($canonicalElements))->values();
+                }
             } else {
                 $elements = $this->getElements(
                     elementType: $elementType,
@@ -169,6 +181,33 @@ class SaveElementIndexElementsController
             fn (string $key): int => (int) Str::chopStart($key, 'element-'),
             array_keys($data),
         );
+    }
+
+    /**
+     * Returns the IDs of the current user's provisional drafts among the given element IDs, indexed by their canonical IDs.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  list<int>  $elementIds
+     * @return array<int, int>
+     */
+    private function provisionalDraftIds(string $elementType, array $elementIds): array
+    {
+        $user = currentUserElement();
+
+        if (! $user) {
+            return [];
+        }
+
+        return $elementType::find()
+            ->id($elementIds)
+            ->provisionalDrafts()
+            ->draftCreator($user)
+            ->siteId('*')
+            ->unique()
+            ->status(null)
+            ->get()
+            ->mapWithKeys(fn (ElementInterface $draft): array => [$draft->getCanonicalId() => $draft->id])
+            ->all();
     }
 
     /**
@@ -258,6 +297,6 @@ class SaveElementIndexElementsController
      */
     private function errorKey(ElementInterface $element, int $index, ?array $originalIds): int
     {
-        return $originalIds[$index] ?? ($element->isProvisionalDraft ? $element->getCanonicalId() : $element->id);
+        return $element->isProvisionalDraft ? $element->getCanonicalId() : ($originalIds[$index] ?? $element->id);
     }
 }
