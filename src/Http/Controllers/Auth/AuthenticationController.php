@@ -10,7 +10,9 @@ use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\PadsEnumerationSensitiveResponses;
 use CraftCms\Cms\Auth\Enums\AuthError;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
+use CraftCms\Cms\Auth\Enums\LoginMethod;
 use CraftCms\Cms\Auth\Events\InvalidUserToken;
+use CraftCms\Cms\Auth\LoginMethods;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -212,7 +214,8 @@ abstract readonly class AuthenticationController
 
     protected function maybeLoginUserAfterAccountActivation(User $user): bool
     {
-        if (! Cms::config()->users->autoLoginAfterAccountActivation) {
+        // Activating an account doesn't count as signing in with a password when passwords aren't allowed
+        if (! Cms::config()->users->autoLoginAfterAccountActivation || ! app(LoginMethods::class)->allows(LoginMethod::Password)) {
             return false;
         }
 

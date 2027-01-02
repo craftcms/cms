@@ -6,7 +6,9 @@ namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use Closure;
 use CraftCms\Cms\Auth\AuthMethods;
+use CraftCms\Cms\Auth\Enums\LoginMethod;
 use CraftCms\Cms\Auth\Impersonation;
+use CraftCms\Cms\Auth\LoginMethods;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Auth\Models\WebAuthn;
 use CraftCms\Cms\Auth\Passkeys\Passkeys;
@@ -37,8 +39,10 @@ readonly class PasskeyController extends AuthenticationController
         ]);
     }
 
-    public function login(Request $request, Passkeys $passkeys, AuthMethods $auth, Impersonation $impersonation, LoginRateLimiter $loginRateLimiter): Response
+    public function login(Request $request, Passkeys $passkeys, AuthMethods $auth, Impersonation $impersonation, LoginRateLimiter $loginRateLimiter, LoginMethods $loginMethods): Response
     {
+        abort_unless($loginMethods->allows(LoginMethod::Passkey), 403, 'Passkey sign-in isn’t available.');
+
         $request->validate([
             'requestOptions' => ['bail', 'required', 'string', 'json'],
             'authResponse' => [

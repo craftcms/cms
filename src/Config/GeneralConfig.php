@@ -1045,6 +1045,7 @@ class GeneralConfig extends BaseConfig
      * - `extraLastNamePrefixes` – Any additional last name prefixes that should be supported by the name parser. (Default is `[]`.)
      * - `extraNameSalutations` – Any additional name salutations that should be supported by the name parser. (Default is `[]`.)
      * - `extraNameSuffixes` – Any additional name suffixes that should be supported by the name parser. (Default is `[]`.)
+     * - `loginMethods` – The ways users can sign in: `password`, `passkey`, and `oauth`, for both the control panel and the front end, or keyed by `cp` and `site`. (Default is `null`, which allows every method.)
      * - `oauthProviders` – The OAuth providers that should be available for login. (Default is `[]`.)
      * - `showFirstAndLastNameFields` – Whether “First Name” and “Last Name” fields should be shown in place of “Full Name” fields. (Default is `false`.)
      * - `useEmailAsUsername` – Whether Craft should set users’ usernames to their email addresses, rather than let them set their username separately. (Default is `false`.)

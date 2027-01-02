@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Twig\Variables;
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Auth\Enums\LoginMethod;
+use CraftCms\Cms\Auth\LoginMethods;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Element\Queries\AssetQuery;
@@ -75,6 +77,23 @@ class CraftVariable
     public function query(?string $table = null): Builder
     {
         return DB::query()->when($table, fn ($query) => $query->from($table));
+    }
+
+    // Auth
+    // -------------------------------------------------------------------------
+
+    /**
+     * Returns the ways users can sign in on the current request, per the `users.loginMethods` setting:
+     * `password`, `passkey`, and `oauth`.
+     *
+     * @return list<string>
+     */
+    public function loginMethods(): array
+    {
+        return array_map(
+            fn (LoginMethod $method): string => $method->value,
+            app(LoginMethods::class)->get(),
+        );
     }
 
     /** @param list<mixed> $parameters */

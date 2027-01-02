@@ -7,9 +7,11 @@ namespace CraftCms\Cms\Http\Controllers\Auth;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Enums\AuthError;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
+use CraftCms\Cms\Auth\Enums\LoginMethod;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
 use CraftCms\Cms\Auth\Impersonation;
+use CraftCms\Cms\Auth\LoginMethods;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -39,7 +41,7 @@ use function CraftCms\Cms\site_url;
  */
 readonly class LoginController extends AuthenticationController
 {
-    public function showLogin(Request $request, GeneralConfig $generalConfig, AuthMethods $authMethods, OAuth $oauth): Response|View|\Inertia\Response
+    public function showLogin(Request $request, GeneralConfig $generalConfig, AuthMethods $authMethods, OAuth $oauth, LoginMethods $loginMethods): Response|View|\Inertia\Response
     {
         // see if they're already logged in, unless this is a preview request
         // (see https://github.com/craftcms/cms/discussions/19360)
@@ -56,22 +58,27 @@ readonly class LoginController extends AuthenticationController
                 : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
         }
 
+        $methods = array_map(fn (LoginMethod $method): string => $method->value, $loginMethods->get());
+        $showOAuth = $loginMethods->allows(LoginMethod::OAuth);
+
         return $this->renderViewWithFallback(
             inertiaComponent: 'auth/Login',
             inertiaProps: [
                 'username' => $generalConfig->security->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
-                'oauthLoginButtons' => fn (): array => array_map(
+                'loginMethods' => $methods,
+                'oauthLoginButtons' => fn (): array => $showOAuth ? array_map(
                     static fn (HtmlString $button): string => (string) $button,
                     $oauth->getLoginButtons(),
-                ),
+                ) : [],
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
-                'showResetPasswordForm' => $request->boolean('resetPassword'),
+                'showResetPasswordForm' => $loginMethods->allows(LoginMethod::Password) && $request->boolean('resetPassword'),
             ],
             // Closures, so only the view that renders builds the buttons.
             // HtmlString buttons print in Twig without the `raw` filter.
             data: fn (): array => [
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
-                'oauthLoginButtons' => $oauth->getLoginButtons(),
+                'loginMethods' => $methods,
+                'oauthLoginButtons' => $showOAuth ? $oauth->getLoginButtons() : [],
             ],
         );
     }
@@ -84,8 +91,10 @@ readonly class LoginController extends AuthenticationController
         return redirect(URL::defaultReturnUrl());
     }
 
-    public function attemptLogin(Request $request, Impersonation $impersonation, LoginRateLimiter $loginRateLimiter): Response
+    public function attemptLogin(Request $request, Impersonation $impersonation, LoginRateLimiter $loginRateLimiter, LoginMethods $loginMethods): Response
     {
+        abort_unless($loginMethods->allows(LoginMethod::Password), 403, 'Password sign-in isn’t available.');
+
         $request->validate([
             'loginName' => [
                 'required',

@@ -640,3 +640,43 @@ describe('customization', function () {
             ->and(oauthControllerHasGroupAssignment($user->id, $groupByHandle->id))->toBeTrue();
     });
 });
+
+describe('login methods', function () {
+    test('OAuth sign-in is refused when oauth isn’t a login method', function () {
+        configureOAuthControllerProvider(['createsUsers' => true, 'controlsAccess' => true]);
+        app(GeneralConfig::class)->users->loginMethods(['password']);
+        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+            'id' => 'provider-user-refused',
+            'email' => 'refused@example.com',
+        ]);
+
+        get(oauthControllerRedirectUrl())->assertForbidden();
+        get(oauthControllerRedirectUrl(true))->assertForbidden();
+        get(oauthControllerCallbackUrl())->assertRedirect(oauthControllerLoginUrl(false));
+
+        expect(Auth::check())->toBeFalse()
+            ->and(User::find()->email('refused@example.com')->status(null)->exists())->toBeFalse();
+    });
+
+    test('users can connect a provider they can’t sign in with', function () {
+        $user = UserModel::factory()
+            ->active()
+            ->withPermissions(['accessCp'])
+            ->createElement();
+        actingAs($user);
+        configureOAuthControllerProvider();
+        app(GeneralConfig::class)->users->loginMethods(['password']);
+        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+            'id' => 'provider-connect-only',
+            'email' => $user->email,
+        ]);
+        session()->put(OAuth::CONNECT_SESSION_KEY, [
+            'provider' => 'test',
+            'userId' => $user->id,
+        ]);
+
+        get(oauthControllerCallbackUrl(true))->assertRedirect(action([SignInProvidersController::class, 'index']));
+
+        expect(oauthControllerHasLinkedIdentity('test', 'provider-connect-only', $user->id))->toBeTrue();
+    });
+});

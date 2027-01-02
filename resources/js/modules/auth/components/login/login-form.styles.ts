@@ -36,6 +36,10 @@ export default css`
     margin-block-start: var(--c-spacing-lg);
   }
 
+  .alternative-login-methods:first-child {
+    margin-block-start: 0;
+  }
+
   hr {
     margin-block: var(--c-spacing-lg);
     border: none;

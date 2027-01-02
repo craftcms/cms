@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Config;
 
+use CraftCms\Cms\Auth\Enums\LoginMethod;
+
 /**
  * Settings for user accounts.
  *
@@ -37,6 +39,36 @@ class UsersConfig extends BaseConfig
      * @var string[] Any additional name suffixes that should be supported by the name parser.
      */
     public array $extraNameSuffixes = [];
+
+    /**
+     * @var list<string|LoginMethod>|array{cp?: list<string|LoginMethod>|null, site?: list<string|LoginMethod>|null}|null The ways users can sign in.
+     *
+     * Each method is one of:
+     *
+     * - `password`: a username or email and password, including “Forgot password?”.
+     * - `passkey`: a passkey.
+     * - `oauth`: the providers in {@see $oauthProviders}. Disable a provider there to leave it out.
+     *
+     * A list applies to both the control panel and the front end. To set them separately, key the lists by `cp` and
+     * `site`. A `null` value, or a missing key, allows every method.
+     *
+     * ```php
+     * ->loginMethods([
+     *     'cp' => ['oauth'],
+     *     'site' => ['password', 'oauth'],
+     * ])
+     * ```
+     *
+     * Craft’s own login pages and sign-in prompts only offer the allowed methods, and Craft refuses sign-ins,
+     * password reset requests, and automatic sign-ins after account activation that use other methods. Templates can
+     * call `craft.loginMethods()` for the methods allowed on the current request.
+     *
+     * When none of the allowed methods is available, such as `oauth` without a provider that has its client ID and
+     * secret, Craft allows `password` instead and logs a warning, so users can still sign in.
+     *
+     * Users can only add passkeys in the control panel, so front-end users can’t sign in with `passkey` alone.
+     */
+    public ?array $loginMethods = null;
 
     /**
      * @var array<int|string, array<string, mixed>|string> The OAuth providers that should be available for login.
@@ -116,6 +148,14 @@ class UsersConfig extends BaseConfig
     public function extraNameSuffixes(array $value): self
     {
         $this->extraNameSuffixes = $value;
+
+        return $this;
+    }
+
+    /** @param  list<string|LoginMethod>|array{cp?: list<string|LoginMethod>|null, site?: list<string|LoginMethod>|null}|null  $value */
+    public function loginMethods(?array $value): self
+    {
+        $this->loginMethods = $value;
 
         return $this;
     }

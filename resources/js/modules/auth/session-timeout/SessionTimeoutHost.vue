@@ -22,6 +22,8 @@
   const renewing = shallowRef(false);
   const alternativeLoginMethods =
     shallowRef<CraftCms.Cms.View.HtmlFragment | null>(null);
+  // The ways the user can sign back in, per the `users.loginMethods` setting
+  const loginMethods = shallowRef<string[] | null>(null);
   // Pages served outside the control panel, such as the two-step verification
   // setup screen, don't get the control panel URL, so users sign back in on
   // the front end.
@@ -73,10 +75,15 @@
         alternativeLoginMethods.value = null;
         actionClient
           .get<{
+            loginMethods: string[];
             alternativeLoginMethods: CraftCms.Cms.View.HtmlFragment | null;
           }>('users/login-methods', {params: {loginName}})
-          .then(({data}) => {
+          .then(async ({data}) => {
+            loginMethods.value = data.loginMethods;
             alternativeLoginMethods.value = data.alternativeLoginMethods;
+            await nextTick();
+            await loginForm.value?.updateComplete;
+            restoreFocus();
           })
           .catch(() => {});
         await nextTick();
@@ -84,6 +91,18 @@
       }
     }
   );
+
+  // The login methods can remove the focused password field, or add the only controls after the form opened
+  function restoreFocus(): void {
+    const form = loginForm.value;
+    const active = document.activeElement;
+    const lostFocus = !active || active === document.body;
+    const onFormItself = active === form && !form?.shadowRoot?.activeElement;
+
+    if (form && (lostFocus || onFormItself)) {
+      form.focus();
+    }
+  }
 
   async function keepSignedIn(): Promise<void> {
     if (renewing.value) {
@@ -162,6 +181,8 @@
           tabindex="0"
           :action="loginAction"
           :static-email="loginName"
+          .showPasswordForm="loginMethods?.includes('password') ?? true"
+          .showPasskeyBtn="loginMethods?.includes('passkey') ?? true"
           .useEmailAsUsername="config.get('useEmailAsUsername', false)"
           @craft:login:success="onSignedIn"
         >
@@ -170,6 +191,7 @@
             class="grid gap-1 pt-1"
             slot="alternative-methods"
             :fragment="alternativeLoginMethods"
+            @ready="restoreFocus"
           />
         </craft-login-form>
       </craft-pane>

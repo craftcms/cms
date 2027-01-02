@@ -7,6 +7,8 @@ namespace CraftCms\Cms\Http\Controllers\Users;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Auth\Concerns\PadsEnumerationSensitiveResponses;
+use CraftCms\Cms\Auth\Enums\LoginMethod;
+use CraftCms\Cms\Auth\LoginMethods;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Elements;
@@ -172,7 +174,7 @@ readonly class PasswordController
         ]));
     }
 
-    public function sendPasswordResetEmail(Request $request, Users $users): Response
+    public function sendPasswordResetEmail(Request $request, Users $users, LoginMethods $loginMethods): Response
     {
         $errors = [];
         $generalConfig = Cms::config();
@@ -187,6 +189,8 @@ readonly class PasswordController
         }
 
         if (! isset($user)) {
+            abort_unless($loginMethods->allows(LoginMethod::Password), 403, 'Password resets aren’t available.');
+
             $validated = $request->validate([
                 'loginName' => [
                     'required',

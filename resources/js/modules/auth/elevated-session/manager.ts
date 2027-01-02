@@ -10,6 +10,8 @@ export interface ElevatedSessionResponse {
   confirmed: boolean;
   timeout: number | false;
   loginName?: string;
+  /** The ways the user can sign in, per the `users.loginMethods` setting */
+  loginMethods?: string[];
   alternativeLoginMethods?: CraftCms.Cms.View.HtmlFragment | null;
 }
 
@@ -17,6 +19,7 @@ export interface ElevatedSessionState {
   active: boolean;
   checking: boolean;
   loginName: string;
+  loginMethods: string[] | null;
   alternativeLoginMethods: CraftCms.Cms.View.HtmlFragment | null;
 }
 
@@ -44,6 +47,7 @@ export class ElevatedSessionManager {
     active: false,
     checking: false,
     loginName: '',
+    loginMethods: null,
     alternativeLoginMethods: null,
   });
   private pendingMinimum = DEFAULT_MINIMUM_REMAINING_SECONDS;
@@ -136,6 +140,7 @@ export class ElevatedSessionManager {
       }
 
       this.mutableState.loginName = response.loginName ?? '';
+      this.mutableState.loginMethods = response.loginMethods ?? null;
       this.mutableState.alternativeLoginMethods =
         response.alternativeLoginMethods ?? null;
 

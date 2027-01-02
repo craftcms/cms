@@ -149,6 +149,14 @@ The URL to your site’s login page, based on the <config5:loginPath> config set
 
 If `loginPath` is set to `null` (as it is, in the starter project), this variable will also be `null`.
 
+A custom login page can call `craft.loginMethods()` to find out how users can sign in on the current request. It returns the methods the `users.loginMethods` config setting allows, out of `password`, `passkey`, and `oauth`:
+
+```twig
+{% if 'password' in craft.loginMethods() %}
+  {# username and password fields, and a “Forgot password?” link #}
+{% endif %}
+```
+
 ### `logoutUrl`
 
 The URL Craft uses to log users out, based on the <config5:logoutPath> config setting. Note that Craft will automatically redirect users to your homepage after going here; there’s no such thing as a “logout _page_”.

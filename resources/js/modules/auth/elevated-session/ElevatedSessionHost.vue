@@ -75,6 +75,8 @@
         tabindex="0"
         :action="loginAction"
         :static-email="state.loginName"
+        .showPasswordForm="state.loginMethods?.includes('password') ?? true"
+        .showPasskeyBtn="state.loginMethods?.includes('passkey') ?? true"
         .useEmailAsUsername="config.get('useEmailAsUsername', false)"
         @craft:login:success="handleSuccess"
       >
