@@ -51,7 +51,7 @@
 - Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22496](https://github.com/craftcms/cms/pull/22496))
 - Fixed a bug where new entries could be published with temporary slugs and URIs in other sites. ([#22441](https://github.com/craftcms/cms/issues/22441))
 - Fixed a bug where sign-in providers configured with `stateless` could sign a browser in to another user’s account. ([#22484](https://github.com/craftcms/cms/pull/22484))
-- Fixed a bug where deprecation warnings for OAuth provider settings could store the provider’s client secret. ([#22484](https://github.com/craftcms/cms/pull/22484))
+- Fixed a bug where deprecation warnings for OAuth provider settings could store the provider’s client secret. Craft now deletes those stored warnings, and sites that set `activatesUsers` on 6.0.0-beta.7 should rotate their providers’ client secrets. ([#22484](https://github.com/craftcms/cms/pull/22484))
 - Sign-in providers configured with `stateless` can now be connected to users’ accounts. ([#22484](https://github.com/craftcms/cms/pull/22484))
 - Deprecated the `stateless` setting for OAuth providers. Craft now always verifies the OAuth state, so sign-in providers need a session cookie that isn’t `SameSite=Strict`. ([#22484](https://github.com/craftcms/cms/pull/22484))
 - Deprecated `CraftCms\Cms\Auth\OAuth\Data\ProviderDefinition::$stateless`. ([#22484](https://github.com/craftcms/cms/pull/22484))
