@@ -74,11 +74,16 @@ readonly class OAuthController extends AuthenticationController
 
         $isCpRequest = $this->isCpRequest($request, $definition);
 
+        /**
+         * Connections start in the control panel, and stateless providers can't be connected.
+         */
+        $canConnect = $isCpRequest && ! $definition->stateless;
+
         try {
             $socialiteUser = $oauthManager->buildProvider($definition, $isCpRequest)->user();
             $identity = $oauthManager->resolveIdentity($definition, $socialiteUser);
 
-            if ($isCpRequest && $connectRequest = $this->pullConnectRequest($request, $definition)) {
+            if ($canConnect && $connectRequest = $this->pullConnectRequest($request)) {
                 try {
                     $user = $request->craftUser()?->asElement();
 
@@ -184,7 +189,7 @@ readonly class OAuthController extends AuthenticationController
                 previous: $e,
             );
         } catch (Throwable $e) {
-            if ($isCpRequest && $this->pullConnectRequest($request, $definition) !== null) {
+            if ($canConnect && $this->pullConnectRequest($request) !== null) {
                 return $this->connectFailedResponse(t('Authentication failed.'), $e);
             }
 
@@ -242,16 +247,10 @@ readonly class OAuthController extends AuthenticationController
     }
 
     /**
-     * Stateless providers can't be connected, so their callbacks leave pending connections alone.
-     *
      * @return array{provider?: string, userId?: int}|null
      */
-    private function pullConnectRequest(Request $request, ProviderDefinition $definition): ?array
+    private function pullConnectRequest(Request $request): ?array
     {
-        if ($definition->stateless) {
-            return null;
-        }
-
         $connectRequest = $request->session()->pull(OAuth::CONNECT_SESSION_KEY);
 
         return is_array($connectRequest) ? $connectRequest : null;
