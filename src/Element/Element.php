@@ -31,6 +31,7 @@ use DateTimeInterface;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator as LaravelValidator;
+use JsonSerializable;
 use Override;
 use Throwable;
 use Traversable;
@@ -46,7 +47,7 @@ use function CraftCms\Cms\t;
  * @since 6.0.0
  */
 #[Ruleset(ElementRules::class)]
-abstract class Element extends Component implements AllowableInSandbox, ElementInterface
+abstract class Element extends Component implements AllowableInSandbox, ElementInterface, JsonSerializable
 {
     use ArrayableTrait {
         toArray as traitToArray;
@@ -625,6 +626,17 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
         }
 
         return $arr;
+    }
+
+    /**
+     * Encodes the element with [[fields()]], so `json_encode()` and Twig’s `json_encode` filter
+     * output its attributes and custom field values.
+     *
+     * @return array<string, mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 
     #[Override]

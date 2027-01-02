@@ -4,10 +4,14 @@
 
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
+- Added `CraftCms\Cms\Cp\Icons::isSystemIcon()`. ([#22458](https://github.com/craftcms/cms/issues/22458))
+- Added support for `iconSvg` option data to the `craft-combobox` component. ([#22458](https://github.com/craftcms/cms/issues/22458))
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))
 - Changed GraphQL and MCP queries for nested entries to check their primary owners. ([#22419](https://github.com/craftcms/cms/pull/22419))
 - Craft no longer adds a trigram index to the search index on PostgreSQL, or includes the `pg_trgm` extension in database backups, as it broke restoring backups into databases without the extension. Updating removes the index that earlier betas added, but leaves the extension installed. ([#22502](https://github.com/craftcms/cms/pull/22502))
+- Fixed a bug where field type icons set to an SVG file path or SVG markup weren’t shown on the Fields index page or field settings pages. ([#22458](https://github.com/craftcms/cms/issues/22458))
 - Fixed a bug where Content Block fields lost their nested fields, and field layouts lost their Template elements, after the Yii 2 adapter was removed. ([#22477](https://github.com/craftcms/cms/issues/22477))
+- Fixed an error that occurred when encoding an element as JSON. ([#22457](https://github.com/craftcms/cms/issues/22457))
 - Fixed a bug where GraphQL queries for CKEditor fields’ `entries` returned no nested entries. ([#22407](https://github.com/craftcms/cms/pull/22407))
 - Fixed a bug where “Hide” checkboxes in field layout elements’ settings weren’t right-aligned. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Fixed a bug where field layout elements’ icons weren’t vertically centered with their labels. ([#22397](https://github.com/craftcms/cms/pull/22397))
@@ -39,6 +43,10 @@
 - Fixed a bug where asset conflict prompts showed an unlabeled checkbox when there were no remaining conflicts. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where icon-only `craft-button`s, and `craft-radio`s drawn as buttons or cards, were still shown when they had the `hidden` attribute. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where MCP clients weren’t told that Money field values are integers in the currency’s minor unit, so an amount such as `12.5` could be saved as `0.12`. ([#22460](https://github.com/craftcms/cms/pull/22460))
+- Fixed a bug where the Image Editor’s move icon wasn’t centered on the crop box or handle being moved with the keyboard. ([#22443](https://github.com/craftcms/cms/issues/22443))
+- Fixed a bug where the `replace` filter didn’t replace anything in captured text, macro output, or numbers. ([#22450](https://github.com/craftcms/cms/issues/22450))
+- Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22496](https://github.com/craftcms/cms/pull/22496))
+- Fixed a bug where new entries could be published with temporary slugs and URIs in other sites. ([#22441](https://github.com/craftcms/cms/issues/22441))
 
 ## 6.0.0-beta.7 - 2026-12-30
 

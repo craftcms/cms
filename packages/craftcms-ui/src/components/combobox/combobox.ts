@@ -1,6 +1,7 @@
 import {html, LitElement, nothing, render, type PropertyValues} from 'lit';
 import {property, state} from 'lit/decorators.js';
 import {repeat} from 'lit/directives/repeat.js';
+import {unsafeSVG} from 'lit/directives/unsafe-svg.js';
 import styles from './combobox.styles.js';
 import type CraftOption from '../option/option.js';
 import {emitChange, emitInput} from '@src/utilities/form-events';
@@ -43,6 +44,11 @@ export interface ComboboxOptionData {
    * selected, in the textbox or on its `multiple` token.
    */
   icon?: string;
+  /**
+   * SVG markup to show in place of a named `icon`, for icons `craft-icon`
+   * can't fetch by name, such as a plugin's own SVG file.
+   */
+  iconSvg?: string;
   /** The icon's color: a status variant, a palette swatch, or any color. */
   color?: string;
   [key: string]: unknown;
@@ -417,6 +423,7 @@ export default class CraftCombobox extends FormAssociated(
     this.toggleAttribute(
       'has-prefix-icon',
       this.#selectedOption()?.data?.icon != null ||
+        this.#selectedOption()?.data?.iconSvg != null ||
         this.#selectedOption()?.data?.indicator != null
     );
 
@@ -1036,11 +1043,12 @@ export default class CraftCombobox extends FormAssociated(
           ></craft-indicator>`
         : nothing
     }${
-      data.icon
+      data.icon || data.iconSvg
         ? html`<craft-icon
-            name="${data.icon}"
+            name=${data.icon || nothing}
             style=${data.color ? `color: ${markColor(data.color)}` : nothing}
-          ></craft-icon>`
+            >${data.iconSvg ? unsafeSVG(data.iconSvg) : nothing}</craft-icon
+          >`
         : nothing
     }`;
   }
@@ -1146,6 +1154,7 @@ export default class CraftCombobox extends FormAssociated(
   protected override _inputGroupInputTemplate() {
     const selectedData = this.#selectedOption()?.data;
     const icon = selectedData?.icon;
+    const iconSvg = selectedData?.iconSvg;
     const color = selectedData?.color;
     const indicator = selectedData?.indicator;
 
@@ -1154,12 +1163,13 @@ export default class CraftCombobox extends FormAssociated(
         <slot name="selection"></slot>
         <div class="combobox__textbox">
           ${
-            icon
+            icon || iconSvg
               ? html`<craft-icon
                   class="prefix"
-                  name=${icon}
+                  name=${icon || nothing}
                   style=${color ? `color: ${markColor(color)}` : nothing}
-                ></craft-icon>`
+                  >${iconSvg ? unsafeSVG(iconSvg) : nothing}</craft-icon
+                >`
               : indicator
                 ? html`<span class="prefix prefix--indicator">
                     <craft-indicator
