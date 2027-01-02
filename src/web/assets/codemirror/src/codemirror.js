@@ -19,7 +19,8 @@ const theme = EditorView.theme({
     fontSize: '13px',
   },
   '&.cm-focused': {
-    outline: 'none',
+    // Forced colors drop the focus ring’s box shadow but draw this outline
+    outline: '2px solid transparent',
     boxShadow: 'var(--focus-ring)',
   },
   '.cm-scroller': {
@@ -49,6 +50,26 @@ const readOnlyTheme = EditorView.theme({
     background: 'var(--gray-050)',
   },
 });
+
+/**
+ * Returns the range that a paste inserted, in the updated document. With
+ * several cursors, it’s the insertion at the main cursor.
+ * @param {ViewUpdate} update
+ * @returns {{from: number, to: number, text: string}|null}
+ */
+function pastedRange(update) {
+  if (!update.transactions.some((tr) => tr.isUserEvent('input.paste'))) {
+    return null;
+  }
+  const head = update.state.selection.main.head;
+  let range = null;
+  update.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
+    if (!range || toB === head) {
+      range = {from: fromB, to: toB};
+    }
+  });
+  return range && {...range, text: update.state.sliceDoc(range.from, range.to)};
+}
 
 /**
  * Renders the Markdown that the JSON language service returns for docs,
@@ -355,24 +376,11 @@ Craft.CodeEditor = Garnish.Base.extend(
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
               this._handleChange();
+              const paste = pastedRange(update);
+              if (paste) {
+                this.trigger('paste', paste);
+              }
             }
-          }),
-          EditorView.domEventHandlers({
-            paste: (event, view) => {
-              // Let the paste happen, then report the inserted range
-              const from = view.state.selection.main.from;
-              const before = view.state.doc.length;
-              const to = view.state.selection.main.to;
-              setTimeout(() => {
-                const end = to + (view.state.doc.length - before);
-                this.trigger('paste', {
-                  from,
-                  to: end,
-                  text: view.state.sliceDoc(from, end),
-                });
-              });
-              return false;
-            },
           }),
         ],
       });
