@@ -14,6 +14,7 @@ use craft\fields\Date;
 use craft\fields\Dropdown;
 use craft\fields\Email;
 use craft\fields\Link;
+use craft\fields\Money;
 use craft\fields\MultiSelect;
 use craft\fields\Number;
 use craft\fields\PlainText;
@@ -117,6 +118,38 @@ class CustomFieldSchemaTest extends TestCase
         $this->expectExceptionMessage('published: The value couldn’t be parsed.');
 
         $schema->prepareValues($element, ['published' => 'next Tuesday-ish']);
+    }
+
+    public function testMoneyValuesMustBeIntegers(): void
+    {
+        $element = $this->element([$this->layoutField(new Money(['name' => 'Price', 'handle' => 'price']))]);
+        $schema = new CustomFieldSchema();
+
+        foreach ([1250, -1250, 0, null] as $value) {
+            self::assertSame(['price' => $value], $schema->prepareValues($element, ['price' => $value]));
+        }
+
+        $this->expectException(ToolCallException::class);
+        $this->expectExceptionMessage('Invalid fields: /price: ');
+
+        $schema->prepareValues($element, ['price' => 12.5]);
+    }
+
+    public function testMoneySchemasDescribeTheMinorUnit(): void
+    {
+        $descriptions = [
+            'USD' => 'An integer amount in the minor unit of USD. For example, 1234 is 12.34 USD.',
+            'JPY' => 'An integer amount in the minor unit of JPY. For example, 1234 is 1234 JPY.',
+            // Currencies can be withdrawn from ISO 4217 after a field is set to them
+            'XXQ' => 'An integer amount in the minor unit of XXQ.',
+        ];
+
+        foreach ($descriptions as $currency => $description) {
+            $field = new Money(['name' => 'Price', 'handle' => 'price', 'currency' => $currency]);
+            $schema = (new CustomFieldSchema())->forElement($this->element([$this->layoutField($field)]));
+
+            self::assertSame(['type' => ['integer', 'null'], 'description' => $description, 'title' => 'Price'], $schema['properties']['price']);
+        }
     }
 
     public function testLinkValuesSetEnabledAdvancedAttributesAndKeepTheOnesLeftOut(): void
