@@ -52,7 +52,7 @@ class FieldsControllerTest extends TestCase
     public function testFieldTypeIconsAreInlined(string $icon, string $viewBox): void
     {
         SvgIconField::$icon = $icon;
-        $handler = function (RegisterComponentTypesEvent $event) {
+        $handler = function (RegisterComponentTypesEvent $event): void {
             $event->types[] = SvgIconField::class;
         };
         Event::on(Fields::class, Fields::EVENT_REGISTER_FIELD_TYPES, $handler);
