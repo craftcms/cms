@@ -29,15 +29,15 @@ arch('All actions extend GarbageCollectionAction')
     ->expect('CraftCms\Cms\GarbageCollection\Actions')
     ->toExtend(GarbageCollectionAction::class);
 
-it('is not a singleton', function () {
+it('is not a singleton', function (): void {
     expect(app(GarbageCollection::class))->not()->toBe(app(GarbageCollection::class));
 });
 
-it('runs on a lottery', function () {
+it('runs on a lottery', function (): void {
     Lottery::fix([false, true]);
 
     $runActionsCalls = 0;
-    $garbageCollection = garbageCollectionForTest(function () use (&$runActionsCalls) {
+    $garbageCollection = garbageCollectionForTest(function () use (&$runActionsCalls): void {
         $runActionsCalls++;
     });
 
@@ -47,7 +47,7 @@ it('runs on a lottery', function () {
     expect($runActionsCalls)->toBe(1);
 });
 
-it('queues garbage collection on a lottery', function () {
+it('queues garbage collection on a lottery', function (): void {
     Queue::fake();
     Lottery::fix([false, true]);
 
@@ -58,7 +58,7 @@ it('queues garbage collection on a lottery', function () {
     Queue::assertPushed(RunGarbageCollection::class, 1);
 });
 
-it('skips the lottery while the scheduler is running', function () {
+it('skips the lottery while the scheduler is running', function (): void {
     Queue::fake();
     Lottery::fix([true]);
 
@@ -68,7 +68,7 @@ it('skips the lottery while the scheduler is running', function () {
     Queue::assertNothingPushed();
 });
 
-it('queues garbage collection daily on the scheduler', function (string $time, int $probability, int $expected) {
+it('queues garbage collection daily on the scheduler', function (string $time, int $probability, int $expected): void {
     Queue::fake();
     app()->resolving(GarbageCollection::class, fn (GarbageCollection $gc) => $gc->probability = $probability);
 
@@ -82,13 +82,13 @@ it('queues garbage collection daily on the scheduler', function (string $time, i
     'when disabled' => ['2026-10-01 00:00:00 UTC', 0, 0],
 ])->after(fn () => Date::setTestNow());
 
-it('uses every action at least once', function () {
+it('uses every action at least once', function (): void {
     $actions = collect(File::allFiles(__DIR__.'/../../../src/GarbageCollection/Actions'))
         ->map(fn ($file) => 'CraftCms\\Cms\\GarbageCollection\\Actions\\'.Str::replaceLast('.php', '',
             $file->getFilename()))
         ->filter(fn ($action) => $action !== GarbageCollectionAction::class);
 
-    runGarbageCollectionForTest(function (array $input) use ($actions) {
+    runGarbageCollectionForTest(function (array $input) use ($actions): void {
         foreach ($actions as $action) {
             $found = findActionCall($input, $action)->count();
 
@@ -97,8 +97,8 @@ it('uses every action at least once', function () {
     });
 });
 
-test('it deletes partial elements', function (string $elementType, string $table) {
-    runGarbageCollectionForTest(function (array $input) use ($table, $elementType) {
+test('it deletes partial elements', function (string $elementType, string $table): void {
+    runGarbageCollectionForTest(function (array $input) use ($table, $elementType): void {
         $found = findActionCall($input, DeletePartialElements::class)->first(fn ($call) => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
 
         expect($found)->not()->toBeNull("Action DeletePartialElements was not run for {$elementType} on {$table}");
@@ -111,8 +111,8 @@ test('it deletes partial elements', function (string $elementType, string $table
     [User::class, Table::USERS],
 ]);
 
-test('it deletes orphaned field layouts', function (string $elementType, string $table) {
-    runGarbageCollectionForTest(function (array $input) use ($table, $elementType) {
+test('it deletes orphaned field layouts', function (string $elementType, string $table): void {
+    runGarbageCollectionForTest(function (array $input) use ($table, $elementType): void {
         $found = findActionCall($input, DeleteOrphanedFieldLayouts::class)->first(fn ($call) => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
 
         expect($found)->not()->toBeNull("Action DeleteOrphanedFieldLayouts was not run for {$elementType} on {$table}");
@@ -122,8 +122,8 @@ test('it deletes orphaned field layouts', function (string $elementType, string 
     [Entry::class, Table::ENTRYTYPES],
 ]);
 
-test('it deletes orphaned nested elements', function (string $elementType, string $table) {
-    runGarbageCollectionForTest(function (array $input) use ($table, $elementType) {
+test('it deletes orphaned nested elements', function (string $elementType, string $table): void {
+    runGarbageCollectionForTest(function (array $input) use ($table, $elementType): void {
         $found = findActionCall($input, DeleteOrphanedNestedElements::class)->first(fn ($call) => is_array($call) && $elementType === $call[1]['elementType'] && $table === $call[1]['table']);
 
         expect($found)->not()->toBeNull("Action DeleteOrphanedNestedElements was not run for {$elementType} on {$table}");
@@ -134,8 +134,8 @@ test('it deletes orphaned nested elements', function (string $elementType, strin
     [Entry::class, Table::ENTRIES],
 ]);
 
-it('calls hard delete', function (string|array $tables) {
-    runGarbageCollectionForTest(function (array $input) use ($tables) {
+it('calls hard delete', function (string|array $tables): void {
+    runGarbageCollectionForTest(function (array $input) use ($tables): void {
         $found = findActionCall($input, HardDelete::class)->first(fn ($call) => is_array($call) && $tables === $call[1]['tables']);
 
         expect($found)->not()->toBeNull('Action HardDelete was not run with parameter: '.json_encode($tables));
@@ -152,7 +152,7 @@ it('calls hard delete', function (string|array $tables) {
     ]],
 ]);
 
-it('prunes job progress records', function () {
+it('prunes job progress records', function (): void {
     $jobProgress = JobProgress::create([
         'uid' => 'stale-job-progress',
         'description' => 'Stale job progress',
@@ -184,7 +184,7 @@ function findActionCall(array $actions, string $action): Collection
 function runGarbageCollectionForTest(callable $assertActions): void
 {
     $runActionsWasCalled = false;
-    $garbageCollection = garbageCollectionForTest(function (array $actions) use ($assertActions, &$runActionsWasCalled) {
+    $garbageCollection = garbageCollectionForTest(function (array $actions) use ($assertActions, &$runActionsWasCalled): void {
         $runActionsWasCalled = true;
         $assertActions($actions);
     });

@@ -13,26 +13,26 @@ use CraftCms\Cms\User\Elements\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     gqlDisablePublicToken();
     gqlActivateFullAccessSchema('Active '.bin2hex(random_bytes(4)));
 });
 
-it('returns the missing-query error payload', function () {
+it('returns the missing-query error payload', function (): void {
     get(route('craft.graphql.api'))
         ->assertOk()
         ->assertHeader('content-type', 'application/graphql-response+json')
         ->assertJsonPath('errors.0.message', 'No GraphQL query was supplied');
 });
 
-it('returns graphql syntax errors for malformed queries', function () {
+it('returns graphql syntax errors for malformed queries', function (): void {
     get(route('craft.graphql.api').'?query=bogus}')
         ->assertOk()
         ->assertHeader('content-type', 'application/graphql-response+json')
         ->assertSee('Syntax Error');
 });
 
-it('supports application graphql requests', function () {
+it('supports application graphql requests', function (): void {
     $this->call('POST', route('craft.graphql.api'), [], [], [], [
         'CONTENT_TYPE' => 'application/graphql',
         'HTTP_ACCEPT' => 'application/graphql-response+json',
@@ -42,7 +42,7 @@ it('supports application graphql requests', function () {
         ->assertJsonPath('data.__typename', 'Query');
 });
 
-it('lets get params override the request body', function () {
+it('lets get params override the request body', function (): void {
     $this->call('POST', route('craft.graphql.api').'?query=%7B__typename%7D', [], [], [], [
         'CONTENT_TYPE' => 'application/json',
         'HTTP_ACCEPT' => 'application/graphql-response+json',
@@ -53,7 +53,7 @@ it('lets get params override the request body', function () {
         ->assertJsonPath('data.__typename', 'Query');
 });
 
-it('supports batch execution', function () {
+it('supports batch execution', function (): void {
     $this->call('POST', route('craft.graphql.api'), [], [], [], [
         'CONTENT_TYPE' => 'application/json',
         'HTTP_ACCEPT' => 'application/graphql-response+json',
@@ -67,7 +67,7 @@ it('supports batch execution', function () {
         ->assertJsonPath('1.data.__typename', 'Query');
 });
 
-it('enforces the graphql batch size limit', function () {
+it('enforces the graphql batch size limit', function (): void {
     app(GeneralConfig::class)->gql->maxBatchSize = 1;
 
     $this->call('POST', route('craft.graphql.api'), [], [], [], [
@@ -80,12 +80,12 @@ it('enforces the graphql batch size limit', function () {
         ->assertBadRequest();
 });
 
-it('rejects invalid variables json in query params', function () {
+it('rejects invalid variables json in query params', function (): void {
     get(route('craft.graphql.api').'?query=%7B__typename%7D&variables=%7B')
         ->assertBadRequest();
 });
 
-it('rejects introspection with a GraphQL token when disabled', function () {
+it('rejects introspection with a GraphQL token when disabled', function (): void {
     $token = createApiToken();
     $url = route('craft.graphql.api', ['query' => '{ __schema { queryType { name } } }']);
     $headers = ['Authorization' => 'Bearer '.$token->accessToken];
@@ -100,7 +100,7 @@ it('rejects introspection with a GraphQL token when disabled', function () {
         ->assertSee('GraphQL introspection is not allowed');
 });
 
-it('rejects invalid authorization headers for disabled tokens', function () {
+it('rejects invalid authorization headers for disabled tokens', function (): void {
     $schema = createApiSchema();
     $token = createApiToken($schema, ['enabled' => false]);
 
@@ -109,7 +109,7 @@ it('rejects invalid authorization headers for disabled tokens', function () {
     ])->assertBadRequest();
 });
 
-it('falls back to the public token when available', function () {
+it('falls back to the public token when available', function (): void {
     setActiveSchema(new GqlSchema([
         'name' => 'No Sites',
         'scope' => [],
@@ -126,7 +126,7 @@ it('falls back to the public token when available', function () {
         ->assertJsonPath('data.__typename', 'Query');
 });
 
-it('lets admins use the x-craft-gql-schema header', function () {
+it('lets admins use the x-craft-gql-schema header', function (): void {
     actingAs(User::findOne());
 
     get(route('craft.graphql.api').'?query=%7B__typename%7D', [
@@ -135,7 +135,7 @@ it('lets admins use the x-craft-gql-schema header', function () {
         ->assertJsonPath('data.__typename', 'Query');
 });
 
-it('denies access when the schema has no site permissions', function () {
+it('denies access when the schema has no site permissions', function (): void {
     setActiveSchema(new GqlSchema([
         'name' => 'No Sites',
         'scope' => [],
@@ -146,7 +146,7 @@ it('denies access when the schema has no site permissions', function () {
         ->assertSee('Schema doesn’t have access');
 });
 
-it('always adds no-cache headers for mutations', function () {
+it('always adds no-cache headers for mutations', function (): void {
     $response = get(route('craft.graphql.api').'?query=mutation%20%7Bbogus%7D')
         ->assertOk();
 
@@ -159,7 +159,7 @@ it('always adds no-cache headers for mutations', function () {
     expect($response->headers->get('Cache-Control'))->toBe('no-store, private');
 });
 
-it('adds no-cache headers for the selected mutation operation', function () {
+it('adds no-cache headers for the selected mutation operation', function (): void {
     $url = route('craft.graphql.api').'?'.http_build_query([
         'query' => 'query Read { __typename } mutation Write { bogus }',
         'operationName' => 'Write',

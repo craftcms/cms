@@ -12,12 +12,12 @@ use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->actingAs(User::first());
     $this->entry = EntryElement::find()->id(Entry::factory()->create()->id)->one();
 });
 
-it('includes element-type buttons', function () {
+it('includes element-type buttons', function (): void {
     $entry = $this->entry;
     $element = new class(['id' => $entry->id, 'siteId' => $entry->siteId, 'sectionId' => $entry->sectionId, 'typeId' => $entry->typeId, 'title' => $entry->title]) extends EntryElement
     {
@@ -36,8 +36,8 @@ it('includes element-type buttons', function () {
     ]]);
 });
 
-it('sends buttons added by event listeners with the edit page, apart from the save actions', function () {
-    Event::listen(function (ElementAdditionalButtonDescriptorsResolving $event) {
+it('sends buttons added by event listeners with the edit page, apart from the save actions', function (): void {
+    Event::listen(function (ElementAdditionalButtonDescriptorsResolving $event): void {
         $event->items[] = [
             'label' => 'Export',
             'variant' => 'secondary',

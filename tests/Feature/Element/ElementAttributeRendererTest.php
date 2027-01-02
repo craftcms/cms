@@ -16,41 +16,41 @@ use Twig\Markup;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->renderer = app(ElementAttributeRenderer::class);
 
     actingAs(User::findOne());
 });
 
-it('can be resolved as a singleton', function () {
+it('can be resolved as a singleton', function (): void {
     $renderer1 = app(ElementAttributeRenderer::class);
     $renderer2 = app(ElementAttributeRenderer::class);
 
     expect($renderer1)->toBe($renderer2);
 });
 
-it('renders id attribute', function () {
+it('renders id attribute', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'id'))->toBe((string) $entry->id);
 });
 
-it('renders uid attribute', function () {
+it('renders uid attribute', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'uid'))->toBe($entry->uid);
 });
 
-it('renders slug attribute', function () {
+it('renders slug attribute', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'slug'))->toBe($entry->slug);
 });
 
-it('renders empty string for slug when draft has temp slug', function () {
+it('renders empty string for slug when draft has temp slug', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
     $entry->draftId = 1;
@@ -59,42 +59,42 @@ it('renders empty string for slug when draft has temp slug', function () {
     expect($this->renderer->render($entry, 'slug'))->toBe('');
 });
 
-it('renders empty string for parent when no parent exists', function () {
+it('renders empty string for parent when no parent exists', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'parent'))->toBe('');
 });
 
-it('renders empty string for ancestors when no ancestors exist', function () {
+it('renders empty string for ancestors when no ancestors exist', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'ancestors'))->toBe('');
 });
 
-it('renders empty string for revisionNotes when no revision exists', function () {
+it('renders empty string for revisionNotes when no revision exists', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'revisionNotes'))->toBe('');
 });
 
-it('renders empty string for revisionCreator when no revision exists', function () {
+it('renders empty string for revisionCreator when no revision exists', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'revisionCreator'))->toBe('');
 });
 
-it('renders empty string for drafts when no drafts are eager-loaded', function () {
+it('renders empty string for drafts when no drafts are eager-loaded', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'drafts'))->toBe('');
 });
 
-it('renders status attribute', function () {
+it('renders status attribute', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
@@ -103,14 +103,14 @@ it('renders status attribute', function () {
     expect((string) $result)->toContain('<craft-badge');
 });
 
-it('renders empty string for generatedField when not found', function () {
+it('renders empty string for generatedField when not found', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'generatedField:nonexistent-uid'))->toBe('');
 });
 
-it('renders numeric generatedField values as strings', function () {
+it('renders numeric generatedField values as strings', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
     $entry->setGeneratedFieldValues(['year-uid' => 2026, 'ratio-uid' => 1.5]);
@@ -119,35 +119,35 @@ it('renders numeric generatedField values as strings', function () {
         ->and($this->renderer->render($entry, 'generatedField:ratio-uid'))->toBe('1.5');
 });
 
-it('renders empty string for contentBlock when not found', function () {
+it('renders empty string for contentBlock when not found', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect((string) $this->renderer->render($entry, 'contentBlock:nonexistent-uid'))->toBe('');
 });
 
-it('renders empty string for field when not a previewable field', function () {
+it('renders empty string for field when not a previewable field', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'field:nonexistent-uid'))->toBe('');
 });
 
-it('renders empty string for fieldInstance when not found', function () {
+it('renders empty string for fieldInstance when not found', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->render($entry, 'fieldInstance:nonexistent-uid'))->toBe('');
 });
 
-it('renders inline input by falling back to regular render for unknown attributes', function () {
+it('renders inline input by falling back to regular render for unknown attributes', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
     expect($this->renderer->renderInlineInput($entry, 'id'))->toBe((string) $entry->id);
 });
 
-it('renders inline input empty for field when not found', function () {
+it('renders inline input empty for field when not found', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
@@ -156,7 +156,7 @@ it('renders inline input empty for field when not found', function () {
     expect($result)->toBe('');
 });
 
-it('returns null from getFieldFromAlternativeLayouts when no alternative layouts exist', function () {
+it('returns null from getFieldFromAlternativeLayouts when no alternative layouts exist', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::findOne();
 
@@ -165,23 +165,23 @@ it('returns null from getFieldFromAlternativeLayouts when no alternative layouts
     expect($result)->toBeNull();
 });
 
-it('renders plain values with attributeHtml', function () {
+it('renders plain values with attributeHtml', function (): void {
     expect($this->renderer->attributeHtml('<strong>Test</strong>'))->toBe('Test');
     expect($this->renderer->attributeHtml(new Markup('<em>Test</em>', 'UTF-8')))->toBe('<em>Test</em>');
 });
 
-it('renders dates in the current formatting locale even when the language stays the same', function () {
+it('renders dates in the current formatting locale even when the language stays the same', function (): void {
     $date = new DateTimeImmutable('2001-11-23 12:00:00');
     $render = fn () => strip_tags(app(ElementAttributeRenderer::class)->attributeHtml($date));
 
-    I18N::withLocale('en', 'en-US', function () use ($render) {
+    I18N::withLocale('en', 'en-US', function () use ($render): void {
         expect($render())->toBe('11/23/2001')
             ->and(I18N::withLocale('en', 'de-DE', $render))->toBe('23.11.2001')
             ->and($render())->toBe('11/23/2001');
     });
 });
 
-it('uses the new date format when a locale alias changes between requests', function () {
+it('uses the new date format when a locale alias changes between requests', function (): void {
     $render = function (string $aliasOf): string {
         Cms::config()->localeAliases(['custom' => ['aliasOf' => $aliasOf]]);
         app()->forgetInstance(I18NService::class);
@@ -197,11 +197,11 @@ it('uses the new date format when a locale alias changes between requests', func
     expect($render('de-DE'))->toBe('23.11.2001');
 });
 
-it('renders empty string for non stringable objects with attributeHtml', function () {
+it('renders empty string for non stringable objects with attributeHtml', function (): void {
     expect($this->renderer->attributeHtml(new stdClass))->toBe('');
 });
 
-it('renders direct link helpers', function () {
+it('renders direct link helpers', function (): void {
     $linkHtml = $this->renderer->linkAttributeHtml('https://example.test');
     $uriHtml = $this->renderer->uriAttributeHtml('path/to/page', 'https://example.test/path/to/page');
 
@@ -214,7 +214,7 @@ it('renders direct link helpers', function () {
         ->toContain('href="https://example.test/path/to/page"');
 });
 
-it('only links to entries the site routes to in the link column', function (bool $linked, Closure $modify) {
+it('only links to entries the site routes to in the link column', function (bool $linked, Closure $modify): void {
     Sites::getPrimarySite()->setBaseUrl('https://localhost/');
     Entry::factory()->create();
     $entry = EntryElement::findOne();
@@ -237,7 +237,7 @@ it('only links to entries the site routes to in the link column', function (bool
     'archived' => [false, fn (EntryElement $entry) => $entry->archived = true],
 ]);
 
-it('renders the homepage uri as a labelled home icon', function () {
+it('renders the homepage uri as a labelled home icon', function (): void {
     Sites::getPrimarySite()->setBaseUrl('https://localhost/');
     Entry::factory()->create();
     $entry = EntryElement::findOne();
@@ -250,7 +250,7 @@ it('renders the homepage uri as a labelled home icon', function () {
         ->toContain('href="https://localhost"');
 });
 
-it('renders non-homepage uris as breakable text', function () {
+it('renders non-homepage uris as breakable text', function (): void {
     Sites::getPrimarySite()->setBaseUrl('https://localhost/');
     Entry::factory()->create();
     $entry = EntryElement::findOne();
@@ -261,7 +261,7 @@ it('renders non-homepage uris as breakable text', function () {
         ->not->toContain('<svg');
 });
 
-it('announces that uri links open in a new window', function () {
+it('announces that uri links open in a new window', function (): void {
     $uriHtml = $this->renderer->uriAttributeHtml('path/to/page', 'https://example.test/path/to/page');
 
     expect($uriHtml)
@@ -269,7 +269,7 @@ it('announces that uri links open in a new window', function () {
         ->toContain('<span class="sr-only">Opens in a new window</span></a>');
 });
 
-it('announces that link attribute links open in a new window', function () {
+it('announces that link attribute links open in a new window', function (): void {
     $linkHtml = $this->renderer->linkAttributeHtml('https://example.test');
 
     expect($linkHtml)

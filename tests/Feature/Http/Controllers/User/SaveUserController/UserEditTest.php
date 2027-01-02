@@ -20,13 +20,13 @@ use function Pest\Laravel\actingAs;
 
 // Each test gets its own photo directory: one shared between parallel test
 // processes let two of them claim the same filename at once.
-afterEach(function () {
+afterEach(function (): void {
     if (isset($this->photoRoot)) {
         File::deleteDirectory($this->photoRoot);
     }
 });
 
-it('succeeds when admin edits another user', function () {
+it('succeeds when admin edits another user', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
 
@@ -44,7 +44,7 @@ it('succeeds when admin edits another user', function () {
     expect($updatedUser->lastName)->toBe('User');
 });
 
-it('clears existing user name fields', function () {
+it('clears existing user name fields', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement([
         'firstName' => 'Existing',
@@ -65,7 +65,7 @@ it('clears existing user name fields', function () {
     expect($updatedUser->lastName)->toBeNull();
 });
 
-it('fails when user without permission edits another user', function () {
+it('fails when user without permission edits another user', function (): void {
     $regularUser = UserFactory::new()->createElement();
     $targetUser = UserFactory::new()->createElement();
 
@@ -75,7 +75,7 @@ it('fails when user without permission edits another user', function () {
     ])->assertForbidden();
 });
 
-it('requires current password when admin changes another users email', function () {
+it('requires current password when admin changes another users email', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
 
@@ -92,7 +92,7 @@ it('requires current password when admin changes another users email', function 
     expect($updatedUser->email)->toBe('newemail@example.com');
 });
 
-it('does not require current password when admin changes another users password', function () {
+it('does not require current password when admin changes another users password', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
     $originalPassword = $targetUser->password;
@@ -109,7 +109,7 @@ it('does not require current password when admin changes another users password'
     expect($updatedUser->password)->not->toBe($originalPassword);
 });
 
-it('can edit another user with various fields', function () {
+it('can edit another user with various fields', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement([
         'passwordResetRequired' => false,
@@ -129,7 +129,7 @@ it('can edit another user with various fields', function () {
     expect($updatedUser->lastName)->toBe('User');
 });
 
-it('can change username of another user', function () {
+it('can change username of another user', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
 
@@ -145,7 +145,7 @@ it('can change username of another user', function () {
     expect($updatedUser->username)->toBe('newusername');
 });
 
-it('rejects duplicate email when editing another user', function () {
+it('rejects duplicate email when editing another user', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
     $existingUser = UserFactory::new()->active()->createElement([
@@ -158,7 +158,7 @@ it('rejects duplicate email when editing another user', function () {
     ])->assertSessionHasErrors(['email']);
 });
 
-it('properly handles email with leading/trailing spaces when editing another user', function () {
+it('properly handles email with leading/trailing spaces when editing another user', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
 
@@ -175,7 +175,7 @@ it('properly handles email with leading/trailing spaces when editing another use
     expect($updatedUser->email)->toBe('trimmed@example.com');
 });
 
-it('can upload a photo for another user', function () {
+it('can upload a photo for another user', function (): void {
     // @TODO: Bulk ops cause issues
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
@@ -209,7 +209,7 @@ it('can upload a photo for another user', function () {
     expect($updatedUser->getPhoto())->not->toBeNull();
 });
 
-it('returns proper error message on validation failure when editing another user', function () {
+it('returns proper error message on validation failure when editing another user', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
 
@@ -225,7 +225,7 @@ it('returns proper error message on validation failure when editing another user
     expect($content['errors'])->toHaveKey('email');
 });
 
-it('returns proper response on success when editing another user', function () {
+it('returns proper response on success when editing another user', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
 
@@ -242,7 +242,7 @@ it('returns proper response on success when editing another user', function () {
     expect($content['message'])->toBe('User saved.');
 });
 
-it('does not set affiliated site when editing another user', function () {
+it('does not set affiliated site when editing another user', function (): void {
     $admin = UserFactory::new()->admin()->createElement();
     $targetUser = UserFactory::new()->createElement();
 
@@ -258,7 +258,7 @@ it('does not set affiliated site when editing another user', function () {
     expect($updatedUser->affiliatedSiteId)->toBeNull();
 });
 
-it('saves the posted affiliated site on a multi-site install', function () {
+it('saves the posted affiliated site on a multi-site install', function (): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
     $primarySiteId = Sites::getPrimarySite()->id;
@@ -277,7 +277,7 @@ it('saves the posted affiliated site on a multi-site install', function () {
     expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBe($primarySiteId);
 });
 
-it('saves and clears a user affiliated with a deleted site', function () {
+it('saves and clears a user affiliated with a deleted site', function (): void {
     $deletedSite = Site::factory()->create();
     DB::table(Table::SITES)->where('id', $deletedSite->id)->update(['dateDeleted' => now()]);
     Sites::refreshSites();
@@ -306,7 +306,7 @@ it('saves and clears a user affiliated with a deleted site', function () {
     expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBeNull();
 });
 
-it('rejects an invalid affiliated site', function (Closure $affiliatedSiteId) {
+it('rejects an invalid affiliated site', function (Closure $affiliatedSiteId): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
 
@@ -329,7 +329,7 @@ it('rejects an invalid affiliated site', function (Closure $affiliatedSiteId) {
     'numeric prefix' => fn () => Sites::getPrimarySite()->id.'invalid',
 ]);
 
-it('only lets admins change another admin’s email and password reset requirement', function (bool $editorIsAdmin, bool $targetIsAdmin, bool $expectChanged) {
+it('only lets admins change another admin’s email and password reset requirement', function (bool $editorIsAdmin, bool $targetIsAdmin, bool $expectChanged): void {
     $editor = UserFactory::new()
         ->admin($editorIsAdmin)
         ->withPermissions(['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'])
@@ -353,7 +353,7 @@ it('only lets admins change another admin’s email and password reset requireme
     'admin editing an admin' => [true, true, true],
 ]);
 
-it('does not let a non-admin change an admin’s email through request attributes', function () {
+it('does not let a non-admin change an admin’s email through request attributes', function (): void {
     $editor = UserFactory::new()
         ->withPermissions(['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'])
         ->createElement();

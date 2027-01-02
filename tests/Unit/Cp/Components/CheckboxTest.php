@@ -6,8 +6,8 @@ use CraftCms\Cms\Cp\Components\Checkbox;
 use Illuminate\Support\HtmlString;
 use Twig\Markup;
 
-describe('input', function () {
-    it('renders the slotted native input inside the web component', function () {
+describe('input', function (): void {
+    it('renders the slotted native input inside the web component', function (): void {
         $html = Checkbox::make()
             ->id('cb')
             ->name('remember')
@@ -25,7 +25,7 @@ describe('input', function () {
             ->and($html)->toContain('class="checkbox"');
     });
 
-    it('lets inputAttributes override computed defaults like type', function () {
+    it('lets inputAttributes override computed defaults like type', function (): void {
         $html = Checkbox::make()
             ->id('cb')
             ->name('n')
@@ -41,13 +41,13 @@ describe('input', function () {
             ->and($html)->toContain('slot="input"');
     });
 
-    it('stringifies numeric values', function () {
+    it('stringifies numeric values', function (): void {
         $html = Checkbox::make()->id('cb')->value(1.78)->toHtml();
 
         expect($html)->toContain('value="1.78"');
     });
 
-    it('nests the always-post hidden input in the host, ahead of the checkbox', function () {
+    it('nests the always-post hidden input in the host, ahead of the checkbox', function (): void {
         $html = Checkbox::make()->id('cb')->name('remember')->toHtml();
 
         // The control has to be a single root element, or it can't be slotted
@@ -58,19 +58,19 @@ describe('input', function () {
             ->and(strpos($html, 'type="hidden"'))->toBeLessThan(strpos($html, 'type="checkbox"'));
     });
 
-    it('skips the always-post hidden input for array names', function () {
+    it('skips the always-post hidden input for array names', function (): void {
         expect(Checkbox::make()->name('options[]')->toHtml())
             ->not->toContain('type="hidden"');
     });
 
-    it('wires toggle targets with the fieldtoggle class', function () {
+    it('wires toggle targets with the fieldtoggle class', function (): void {
         $html = Checkbox::make()->id('cb')->toggle('#settings')->toHtml();
 
         expect($html)->toContain('fieldtoggle')
             ->and($html)->toContain('data-target="#settings"');
     });
 
-    it('merges extra input attributes', function () {
+    it('merges extra input attributes', function (): void {
         $html = Checkbox::make()
             ->id('cb')
             ->inputAttributes(['class' => 'extra', 'data-foo' => '1'])
@@ -81,26 +81,26 @@ describe('input', function () {
     });
 });
 
-describe('label', function () {
-    it('renders the associated label with encoded text', function () {
+describe('label', function (): void {
+    it('renders the associated label with encoded text', function (): void {
         $html = Checkbox::make()->id('cb')->label('Tom & Jerry')->toHtml();
 
         expect($html)->toContainTag('label', ['slot' => 'label', 'for' => 'cb', 'id' => 'cb-label'])
             ->and($html)->toContain('Tom &amp; Jerry');
     });
 
-    it('renders a Twig Markup label unencoded', function () {
+    it('renders a Twig Markup label unencoded', function (): void {
         $html = Checkbox::make()->id('cb')->label(new Markup('<b>All</b>', 'UTF-8'))->toHtml();
 
         expect($html)->toContainTag('label', ['slot' => 'label', 'for' => 'cb', 'id' => 'cb-label'])
             ->and($html)->toContain('<b>All</b>');
     });
 
-    it('renders no label element without label content', function () {
+    it('renders no label element without label content', function (): void {
         expect(Checkbox::make()->id('cb')->toHtml())->not->toContain('<label');
     });
 
-    it('renders an icon chip with a color tint', function () {
+    it('renders an icon chip with a color tint', function (): void {
         $html = Checkbox::make()->id('cb')->label('Red')->icon('circle')->color('red')->toHtml();
 
         expect($html)->toContain('cp-icon puny')
@@ -108,13 +108,13 @@ describe('label', function () {
             ->and($html)->toContain('<span>Red</span>');
     });
 
-    it('renders a color swatch without an icon', function () {
+    it('renders a color swatch without an icon', function (): void {
         $html = Checkbox::make()->id('cb')->label('Red')->color('red')->toHtml();
 
         expect($html)->toContainTag('craft-indicator', ['fill' => 'red']);
     });
 
-    it('renders markdown info beside the label', function () {
+    it('renders markdown info beside the label', function (): void {
         $html = Checkbox::make()->id('cb')->label('Opt')->info('Some *info*')->toHtml();
 
         expect($html)->toContain('<craft-info-icon>')
@@ -122,8 +122,8 @@ describe('label', function () {
     });
 });
 
-describe('custom-option mode', function () {
-    it('renders the Custom label and the custom input wrapper', function () {
+describe('custom-option mode', function (): void {
+    it('renders the Custom label and the custom input wrapper', function (): void {
         $html = Checkbox::make()
             ->id('cb')
             ->label('Ignored')

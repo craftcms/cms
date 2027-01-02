@@ -16,10 +16,10 @@ function dropAssetImageTypeColumn(): void
         return;
     }
 
-    Schema::table(Table::ASSETS, function (Blueprint $table) {
+    Schema::table(Table::ASSETS, function (Blueprint $table): void {
         $table->dropIndex(Schema::indexName(Table::ASSETS, ['imageType']));
     });
-    Schema::table(Table::ASSETS, function (Blueprint $table) {
+    Schema::table(Table::ASSETS, function (Blueprint $table): void {
         $table->dropColumn('imageType');
     });
 }

@@ -25,11 +25,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->progressService = app(JobProgress::class);
 });
 
-it('provides a description', function () {
+it('provides a description', function (): void {
     $job = new ResaveElements(
         elementType: EntryElement::class,
     );
@@ -39,7 +39,7 @@ it('provides a description', function () {
     expect($description)->toContain('entries');
 });
 
-it('resaves elements when executed', function () {
+it('resaves elements when executed', function (): void {
     Entry::factory()->count(3)->create();
 
     $originalDates = EntryElement::find()
@@ -67,7 +67,7 @@ it('resaves elements when executed', function () {
     }
 });
 
-it('respects criteria when resaving', function () {
+it('respects criteria when resaving', function (): void {
     Entry::factory()->count(3)->create();
 
     $entries = EntryElement::find()->collect();
@@ -90,7 +90,7 @@ it('respects criteria when resaving', function () {
         ->and($otherEntry->dateUpdated)->toEqual($entries->skip(1)->first()->dateUpdated);
 });
 
-it('can set an attribute value', function () {
+it('can set an attribute value', function (): void {
     Entry::factory()->create();
 
     $entry = EntryElement::findOne();
@@ -109,7 +109,7 @@ it('can set an attribute value', function () {
     expect($updatedEntry->title)->toBe('Updated Title');
 });
 
-it('respects ifEmpty when setting attribute', function () {
+it('respects ifEmpty when setting attribute', function (): void {
     Entry::factory()->create();
 
     $entry = EntryElement::findOne();
@@ -130,7 +130,7 @@ it('respects ifEmpty when setting attribute', function () {
     expect($updatedEntry->title)->toBe($originalTitle);
 });
 
-it('spawns next batch when there are more items', function () {
+it('spawns next batch when there are more items', function (): void {
     Entry::factory()->count(3)->create();
     Queue::fake();
 
@@ -152,7 +152,7 @@ it('spawns next batch when there are more items', function () {
     }
 });
 
-it('keeps selected entries when their titles stop matching between batches', function () {
+it('keeps selected entries when their titles stop matching between batches', function (): void {
     $section = Section::factory()->create();
     $entries = Entry::factory()->forSection($section)->title('Selected')->count(2)->create();
     Queue::fake();
@@ -170,7 +170,7 @@ it('keeps selected entries when their titles stop matching between batches', fun
     expect(EntryElement::find()->ids())->toBeEmpty();
 });
 
-it('resaves an address selected by field and draft owner', function (string $criterion) {
+it('resaves an address selected by field and draft owner', function (string $criterion): void {
     $field = Field::factory()->create(['type' => Addresses::class]);
     Fields::refreshFields();
     $owner = app(Drafts::class)->createDraft(Entry::factory()->createElement(), auth()->id());
@@ -190,7 +190,7 @@ it('resaves an address selected by field and draft owner', function (string $cri
     expect($address->refresh()->organization)->toBe('Craft');
 })->with(['ownerId', 'primaryOwnerId']);
 
-it('captures each site copy once when a second delivery starts during selection', function () {
+it('captures each site copy once when a second delivery starts during selection', function (): void {
     $entries = Entry::factory()->forSection(Section::factory()->create())->count(3)->create();
     $job = new ResaveElements(
         elementType: EntryElement::class,
@@ -201,7 +201,7 @@ it('captures each site copy once when a second delivery starts during selection'
     $job->setJob(new SyncJob(app(), '{"uuid":"029b6429-964b-4a43-b85d-606cb4fa4893"}', 'sync', 'default'));
     $duplicate = clone $job;
     $overlapped = false;
-    Event::listen(ElementQueryPreparing::class, function (ElementQueryPreparing $event) use ($duplicate, &$overlapped) {
+    Event::listen(ElementQueryPreparing::class, function (ElementQueryPreparing $event) use ($duplicate, &$overlapped): void {
         if (! $overlapped && $event->query instanceof EntryQuery) {
             $overlapped = true;
             $duplicate->handle();
@@ -215,7 +215,7 @@ it('captures each site copy once when a second delivery starts during selection'
         ->and(EntryElement::find()->ids())->toBe([$entries->last()->id]);
 });
 
-it('retries the original selection when interrupted before acknowledgement', function (bool $initiallyEmpty) {
+it('retries the original selection when interrupted before acknowledgement', function (bool $initiallyEmpty): void {
     $section = Section::factory()->create();
     if (! $initiallyEmpty) {
         Entry::factory()->forSection($section)->create();
@@ -238,7 +238,7 @@ it('retries the original selection when interrupted before acknowledgement', fun
     expect(EntryElement::find()->ids())->toBe([$lateEntry->id]);
 })->with(['empty selection' => true, 'one match' => false]);
 
-it('resumes status changes in the requested direction', function (array $criteria, int $remainingIndex, string $jobType = ResaveElements::class) {
+it('resumes status changes in the requested direction', function (array $criteria, int $remainingIndex, string $jobType = ResaveElements::class): void {
     $section = Section::factory()->withSites(Site::factory()->create())->create();
     $entries = Entry::factory()->forSection($section)->count(3)->create();
     Queue::fake();
@@ -261,7 +261,7 @@ it('resumes status changes in the requested direction', function (array $criteri
     'selected alias' => [['inReverse' => false, 'orders' => [['column' => 'entry_key', 'direction' => 'desc']]], 0, PluginResaveElements::class],
 ]);
 
-it('keeps custom-order queue payloads bounded as the selection grows', function () {
+it('keeps custom-order queue payloads bounded as the selection grows', function (): void {
     $section = Section::factory()->create();
     $payloadSize = function () use ($section): int {
         Entry::factory()->forSection($section)->count(30)->create();
@@ -281,7 +281,7 @@ it('keeps custom-order queue payloads bounded as the selection grows', function 
     expect($payloadSize())->toBeLessThan($first + 100);
 });
 
-it('resumes a custom title order across entry IDs', function () {
+it('resumes a custom title order across entry IDs', function (): void {
     $section = Section::factory()->create();
     foreach (['Bravo', 'Zulu', 'Alpha'] as $title) {
         Entry::factory()->forSection($section)->title($title)->createElement();
@@ -301,7 +301,7 @@ it('resumes a custom title order across entry IDs', function () {
     expect(EntryElement::find()->pluck('title')->all())->toBe(['Zulu']);
 });
 
-it('disables localized copies in title order across batches', function (array $criteria, array $remainingTitles, string $type = EntryElement::class) {
+it('disables localized copies in title order across batches', function (array $criteria, array $remainingTitles, string $type = EntryElement::class): void {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entry = Entry::factory()->forSection($section)->title('Zulu')->enabledForSites($site)->createElement();
@@ -328,7 +328,7 @@ it('disables localized copies in title order across batches', function (array $c
     'skip first copy' => [['offset' => 1], ['Alpha']],
 ]);
 
-it('propagates both original matches when site IDs are supplied as a :dataset', function (Closure $format) {
+it('propagates both original matches when site IDs are supplied as a :dataset', function (Closure $format): void {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entries = Entry::factory()->forSection($section)->count(2)->create();
@@ -352,7 +352,7 @@ it('propagates both original matches when site IDs are supplied as a :dataset', 
     'collection' => [collect(...)],
 ]);
 
-it('disables one preferred copy per unique entry across batches', function () {
+it('disables one preferred copy per unique entry across batches', function (): void {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entries = Entry::factory()->forSection($section)->count(2)->create();
@@ -376,7 +376,7 @@ it('disables one preferred copy per unique entry across batches', function () {
         ->and(EntryElement::find()->siteId($site->id)->ids())->toEqualCanonicalizing($entries->modelKeys());
 });
 
-it('includes batch info in description for multi-batch jobs', function () {
+it('includes batch info in description for multi-batch jobs', function (): void {
     Entry::factory()->count(10)->create();
 
     $job = new ResaveElements(

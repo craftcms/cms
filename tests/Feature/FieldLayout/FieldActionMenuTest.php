@@ -36,12 +36,12 @@ function customTextField(): CustomField
     return new CustomField(new PlainText(['id' => 1, 'handle' => 'body', 'name' => 'Body']));
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = User::findOne();
     actingAs($this->admin);
 });
 
-it('gives a native field a copy-attribute action menu', function () {
+it('gives a native field a copy-attribute action menu', function (): void {
     $nodes = fieldActionNodes(new TitleField);
 
     expect($nodes)->toHaveCount(1)
@@ -57,7 +57,7 @@ it('gives a native field a copy-attribute action menu', function () {
     ]);
 });
 
-it('gives a custom field the Field settings item alongside Copy field handle', function () {
+it('gives a custom field the Field settings item alongside Copy field handle', function (): void {
     $items = fieldActionNodes(customTextField())[0]->props()['items'];
     $labels = array_column($items, 'label');
 
@@ -74,7 +74,7 @@ it('gives a custom field the Field settings item alongside Copy field handle', f
         ]);
 });
 
-it('shows a non-admin only the value actions', function () {
+it('shows a non-admin only the value actions', function (): void {
     $user = UserModel::factory()->createElement(['admin' => false]);
     actingAs($user);
 
@@ -84,7 +84,7 @@ it('shows a non-admin only the value actions', function () {
         ->and(array_column($nodes[0]->props()['items'], 'label'))->toBe(['Copy value', 'Paste value']);
 });
 
-it('offers to copy and paste the value of a field whose control can be read and written', function () {
+it('offers to copy and paste the value of a field whose control can be read and written', function (): void {
     $items = collect(fieldActionNodes(customTextField())[0]->props()['items'])->keyBy('label');
 
     expect($items['Copy value']['action'])->toBe([
@@ -100,7 +100,7 @@ it('offers to copy and paste the value of a field whose control can be read and 
         ->and($items['Paste value']['hidden'])->toBeTrue();
 });
 
-it('only lets a relation field take values copied from itself', function () {
+it('only lets a relation field take values copied from itself', function (): void {
     $context = new FieldContext(['fields', 'related']);
     $related = new Entries(['uid' => 'related-uid', 'handle' => 'related', 'name' => 'Related']);
     $featured = new Entries(['uid' => 'featured-uid', 'handle' => 'featured', 'name' => 'Featured']);
@@ -110,14 +110,14 @@ it('only lets a relation field take values copied from itself', function () {
         ->and(new PlainText(['uid' => 'body-uid'])->uiControl($context)->getValueScope())->toBeNull();
 });
 
-it('only offers to paste a value into an editable field', function () {
+it('only offers to paste a value into an editable field', function (): void {
     $labels = array_column(fieldActionNodes(customTextField(), ControlMode::ReadOnly)[0]->props()['items'], 'label');
 
     expect($labels)->toContain('Copy value')
         ->not->toContain('Paste value');
 });
 
-it('offers no value actions for a field whose control can’t be read and written', function () {
+it('offers no value actions for a field whose control can’t be read and written', function (): void {
     $field = new CustomField(new MissingField(['id' => 1, 'handle' => 'gone', 'name' => 'Gone', 'expectedType' => 'Foo\\Bar']));
     $labels = array_column(fieldActionNodes($field)[0]->props()['items'], 'label');
 
@@ -126,7 +126,7 @@ it('offers no value actions for a field whose control can’t be read and writte
         ->not->toContain('Paste value');
 });
 
-it('swaps Copy field handle for the inline chip when the preference is on', function () {
+it('swaps Copy field handle for the inline chip when the preference is on', function (): void {
     expect(fieldActionNodes(customTextField()))
         ->each->not->toBeInstanceOf(CopyAttribute::class);
 
@@ -143,8 +143,8 @@ it('swaps Copy field handle for the inline chip when the preference is on', func
         ->and($labels)->not->toContain('Copy field handle');
 });
 
-it('lets a listener amend the items', function () {
-    Event::listen(function (FieldLayoutComponentActionMenuItemsResolving $event) {
+it('lets a listener amend the items', function (): void {
+    Event::listen(function (FieldLayoutComponentActionMenuItemsResolving $event): void {
         expect($event->element)->toBeNull()
             ->and($event->mode)->toBe(ControlMode::Editable)
             ->and($event->fieldLayoutComponent)->toBeInstanceOf(TitleField::class);
@@ -157,11 +157,11 @@ it('lets a listener amend the items', function () {
     expect($labels)->toContain('From a plugin');
 });
 
-it('keeps field and field layout component listeners separate', function () {
-    Event::listen(function (FieldActionMenuItemsResolving $event) {
+it('keeps field and field layout component listeners separate', function (): void {
+    Event::listen(function (FieldActionMenuItemsResolving $event): void {
         $event->items[] = ['label' => 'From a field listener'];
     });
-    Event::listen(function (FieldLayoutComponentActionMenuItemsResolving $event) {
+    Event::listen(function (FieldLayoutComponentActionMenuItemsResolving $event): void {
         $event->items[] = ['label' => 'From a field layout component listener'];
     });
 
@@ -177,7 +177,7 @@ it('keeps field and field layout component listeners separate', function () {
         ->not->toContain('From a field listener');
 });
 
-it('only contributes input actions in a field layout context', function () {
+it('only contributes input actions in a field layout context', function (): void {
     $field = new Matrix([
         'id' => 1,
         'handle' => 'content',
@@ -196,21 +196,21 @@ it('only contributes input actions in a field layout context', function () {
         ->toContain('Field settings', 'Expand all blocks');
 });
 
-it('reports the control mode to listeners', function () {
-    Event::listen(function (FieldLayoutComponentActionMenuItemsResolving $event) {
+it('reports the control mode to listeners', function (): void {
+    Event::listen(function (FieldLayoutComponentActionMenuItemsResolving $event): void {
         expect($event->mode)->toBe(ControlMode::ReadOnly);
     });
 
     fieldActionNodes(new TitleField, ControlMode::ReadOnly);
 });
 
-it('shows no action menu for a field without a visible label or instructions', function () {
+it('shows no action menu for a field without a visible label or instructions', function (): void {
     $field = customTextField()->label('__blank__');
 
     expect(collect(fieldActionNodes($field))->contains(fn ($node) => $node instanceof ActionMenu))->toBeFalse();
 });
 
-it('keeps the action menu for a field with a hidden label but instructions', function () {
+it('keeps the action menu for a field with a hidden label but instructions', function (): void {
     $field = customTextField()->label('__blank__');
     $field->instructions = 'Write something.';
 

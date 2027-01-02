@@ -15,17 +15,17 @@ use Illuminate\Routing\Route as IlluminateRoute;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Route::get('/test-2fa', fn () => 'ok')->middleware(Enforce2fa::class);
 });
 
-test('allows guest through', function () {
+test('allows guest through', function (): void {
     $this->get('/test-2fa')
         ->assertStatus(200)
         ->assertContent('ok');
 });
 
-test('allows user through when 2fa is disabled', function () {
+test('allows user through when 2fa is disabled', function (): void {
     $user = UserModel::factory()->createElement();
     app(GeneralConfig::class)->security->disable2fa = true;
 
@@ -35,7 +35,7 @@ test('allows user through when 2fa is disabled', function () {
         ->assertContent('ok');
 });
 
-test('allows user through when 2fa is not required', function () {
+test('allows user through when 2fa is not required', function (): void {
     $user = UserModel::factory()->createElement();
     // By default 2FA is not required for a standard user in Solo edition or if not configured
 
@@ -45,7 +45,7 @@ test('allows user through when 2fa is not required', function () {
         ->assertContent('ok');
 });
 
-test('sends an Inertia visit to a full page load of the 2fa setup screen', function () {
+test('sends an Inertia visit to a full page load of the 2fa setup screen', function (): void {
     $user = UserModel::factory()->createElement();
     ProjectConfig::set('users.require2fa', 'all');
 
@@ -56,7 +56,7 @@ test('sends an Inertia visit to a full page load of the 2fa setup screen', funct
         ->assertHeader('X-Inertia-Location', url('/test-2fa'));
 });
 
-test('redirects user to 2fa setup when required but not active', function () {
+test('redirects user to 2fa setup when required but not active', function (): void {
     $user = UserModel::factory()->createElement();
 
     // Force 2FA requirement for all users
@@ -72,7 +72,7 @@ test('redirects user to 2fa setup when required but not active', function () {
         ->assertSee('"asciiCharMap":', false);
 });
 
-test('doesn’t reveal the control panel URL on the 2fa setup screen outside the control panel', function () {
+test('doesn’t reveal the control panel URL on the 2fa setup screen outside the control panel', function (): void {
     Cms::config()->routing->cpTrigger('secret-cp-trigger');
     ProjectConfig::set('users.require2fa', 'all');
 
@@ -84,7 +84,7 @@ test('doesn’t reveal the control panel URL on the 2fa setup screen outside the
         ->assertDontSee('secret-cp-trigger');
 });
 
-test('lets action requests through so the user can set up a method', function () {
+test('lets action requests through so the user can set up a method', function (): void {
     $user = UserModel::factory()->createElement(['admin' => true]);
     ProjectConfig::set('users.require2fa', 'all');
 
@@ -94,7 +94,7 @@ test('lets action requests through so the user can set up a method', function ()
         ->assertJsonStructure(['html', 'headHtml', 'bodyHtml']);
 });
 
-test('allows user through when 2fa is required and active', function () {
+test('allows user through when 2fa is required and active', function (): void {
     $user = UserModel::factory()->createElement();
 
     // Force 2FA requirement for all users
@@ -111,7 +111,7 @@ test('allows user through when 2fa is required and active', function () {
         ->assertContent('ok');
 });
 
-test('returns a json error when 2fa is required but not active', function () {
+test('returns a json error when 2fa is required but not active', function (): void {
     $user = UserModel::factory()->createElement();
     ProjectConfig::set('users.require2fa', 'all');
 
@@ -121,7 +121,7 @@ test('returns a json error when 2fa is required but not active', function () {
         ->assertExactJson(['message' => 'Your account requires two-step verification. Set it up before proceeding.']);
 });
 
-test('gates actions until 2fa is set up', function (string $action) {
+test('gates actions until 2fa is set up', function (string $action): void {
     $this->withoutMiddleware(PreventRequestForgery::class);
     $user = UserModel::factory()->withPermissions(['accessCp', 'editUsers'])->createElement();
     $otherUser = UserModel::factory()->createElement();
@@ -133,7 +133,7 @@ test('gates actions until 2fa is set up', function (string $action) {
         ->assertExactJson(['message' => 'Your account requires two-step verification. Set it up before proceeding.']);
 })->with(['users/save-user', 'users/send-password-reset-email']);
 
-test('allows 2fa setup before 2fa is set up', function () {
+test('allows 2fa setup before 2fa is set up', function (): void {
     $this->withoutMiddleware(PreventRequestForgery::class);
     $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
     ProjectConfig::set('users.require2fa', 'all');
@@ -144,7 +144,7 @@ test('allows 2fa setup before 2fa is set up', function () {
         ->assertJsonStructure(['html']);
 });
 
-test('serves icons on the site before 2fa is set up', function () {
+test('serves icons on the site before 2fa is set up', function (): void {
     $this->withoutMiddleware(PreventRequestForgery::class);
     $user = UserModel::factory()->createElement();
     ProjectConfig::set('users.require2fa', 'all');
@@ -155,7 +155,7 @@ test('serves icons on the site before 2fa is set up', function () {
         ->assertJsonStructure(['iconSvg']);
 });
 
-test('allows confirming a password and logging out before 2fa is set up', function () {
+test('allows confirming a password and logging out before 2fa is set up', function (): void {
     $this->withoutMiddleware(PreventRequestForgery::class);
     $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
     ProjectConfig::set('users.require2fa', 'all');
@@ -171,7 +171,7 @@ test('allows confirming a password and logging out before 2fa is set up', functi
     $this->assertGuest();
 });
 
-test('only exempts the routes needed to sign in, set up 2fa, or log out', function () {
+test('only exempts the routes needed to sign in, set up 2fa, or log out', function (): void {
     $exempt = collect(app(Router::class)->getRoutes()->getRoutes())
         ->filter(fn (IlluminateRoute $route) => $route->getMetadata(Enforce2fa::METADATA) === true);
 
@@ -233,7 +233,7 @@ test('only exempts the routes needed to sign in, set up 2fa, or log out', functi
         ])->sort()->values()->all());
 });
 
-test('refuses control panel requests from users who can’t access the control panel when 2fa is required but not active', function () {
+test('refuses control panel requests from users who can’t access the control panel when 2fa is required but not active', function (): void {
     $cpTrigger = Cms::config()->routing->cpTrigger;
     Route::get("$cpTrigger/test-2fa", fn () => 'ok')->middleware(Enforce2fa::class);
     ProjectConfig::set('users.require2fa', 'all');
@@ -248,7 +248,7 @@ test('refuses control panel requests from users who can’t access the control p
         ->assertViewIs('_special.setup-2fa');
 });
 
-test('sends the control panel’s security headers with the 2fa setup screen and its json error', function () {
+test('sends the control panel’s security headers with the 2fa setup screen and its json error', function (): void {
     $this->withoutMiddleware(PreventRequestForgery::class);
     $user = UserModel::factory()->withPermissions(['accessCp'])->createElement();
     ProjectConfig::set('users.require2fa', 'all');

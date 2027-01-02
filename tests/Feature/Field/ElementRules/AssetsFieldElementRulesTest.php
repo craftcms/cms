@@ -22,7 +22,7 @@ function allowedKindsSelectionCondition(array $kinds): array
     ];
 }
 
-test('assets field validates allowed file kinds', function () {
+test('assets field validates allowed file kinds', function (): void {
     $image = AssetModel::factory()->createElement([
         'filename' => 'photo.jpg',
         'kind' => 'image',
@@ -49,7 +49,7 @@ test('assets field validates allowed file kinds', function () {
     expect($invalidResult->element->errors()->has('blockedAssets'))->toBeTrue();
 });
 
-test('assets field validates allowed file kinds of eager-loaded assets', function (string $filename, string $kind, bool $hasErrors) {
+test('assets field validates allowed file kinds of eager-loaded assets', function (string $filename, string $kind, bool $hasErrors): void {
     $asset = AssetModel::factory()->createElement([
         'filename' => $filename,
         'kind' => $kind,

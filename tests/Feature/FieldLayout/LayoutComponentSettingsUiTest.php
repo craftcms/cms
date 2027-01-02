@@ -37,7 +37,7 @@ function attachedTo(FieldLayoutComponent $component): FieldLayoutComponent
     return $component;
 }
 
-it('resolves, encodes and renders settings for every layout component', function (FieldLayoutComponent $component) {
+it('resolves, encodes and renders settings for every layout component', function (FieldLayoutComponent $component): void {
     $context = settingsContext();
     $ui = $component->settingsUi($context);
 
@@ -58,7 +58,7 @@ it('resolves, encodes and renders settings for every layout component', function
     'line break' => fn () => attachedTo(new LineBreak(['uid' => 'br-uid'])),
 ]);
 
-it('edits settings that are rendered as Markdown with Markdown controls', function (FieldLayoutComponent $component, array $names) {
+it('edits settings that are rendered as Markdown with Markdown controls', function (FieldLayoutComponent $component, array $names): void {
     $context = settingsContext();
     $components = [];
     $collect = function (array $nodes) use (&$collect, &$components): void {
@@ -80,7 +80,7 @@ it('edits settings that are rendered as Markdown with Markdown controls', functi
     'tip' => fn () => [attachedTo(new Tip(['tip' => 'Careful.', 'uid' => 'tip-uid'])), ['tip']],
 ]);
 
-it('separates settings from conditions, and omits the separator when there are no settings', function () {
+it('separates settings from conditions, and omits the separator when there are no settings', function (): void {
     $withSettings = attachedTo(new Heading(['heading' => 'Hi', 'uid' => 'heading-uid']));
     $conditionsOnly = attachedTo(new HorizontalRule(['uid' => 'hr-uid']));
 
@@ -101,7 +101,7 @@ it('separates settings from conditions, and omits the separator when there are n
         ->and($conditionsOnlyNodes[0]->uid)->toBe('visibility-conditions');
 });
 
-it('treats a classless condition config as no condition', function () {
+it('treats a classless condition config as no condition', function (): void {
     // ConditionBuilder Controls post `[]` for an empty condition, and
     // getElementCondition() merges `fieldLayouts` into it before normalizing.
     $component = attachedTo(new Heading(['heading' => 'Hi', 'uid' => 'heading-uid']));
@@ -119,7 +119,7 @@ it('treats a classless condition config as no condition', function () {
     expect($payload->nodes)->not->toBeEmpty();
 });
 
-it('reopens a saved visibility condition after its last field was deleted', function () {
+it('reopens a saved visibility condition after its last field was deleted', function (): void {
     $uid = (string) Str::uuid();
     $component = attachedTo(new HorizontalRule(['uid' => 'hr-uid']));
     $component->setElementCondition([
@@ -142,7 +142,7 @@ it('reopens a saved visibility condition after its last field was deleted', func
     expect($component->showInForm($entry))->toBeTrue();
 });
 
-it('builds visibility condition controls at the expected paths', function () {
+it('builds visibility condition controls at the expected paths', function (): void {
     $component = attachedTo(new Heading(['heading' => 'Hi', 'uid' => 'heading-uid']));
     $payload = app(UiResolver::class)->resolve(
         $component->settingsUi(settingsContext()),
@@ -158,7 +158,7 @@ it('builds visibility condition controls at the expected paths', function () {
     ]);
 });
 
-it('marks the hide-label action as reactive independently of the label', function () {
+it('marks the hide-label action as reactive independently of the label', function (): void {
     $context = settingsContext();
     $component = attachedTo(new EntryTitleField(['uid' => 'title-field']));
     $payload = app(UiResolver::class)->resolve($component->settingsUi($context), $context);
@@ -168,7 +168,7 @@ it('marks the hide-label action as reactive independently of the label', functio
         ->and($label->children[0]->control->reactive)->toBeTrue();
 });
 
-it('offers every built-in UI element in the field layout designer', function () {
+it('offers every built-in UI element in the field layout designer', function (): void {
     $layout = new FieldLayout;
     $layout->type = Entry::class;
 

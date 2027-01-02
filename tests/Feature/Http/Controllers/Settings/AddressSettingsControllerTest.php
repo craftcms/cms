@@ -16,25 +16,25 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([AddressSettingsController::class, 'index']))->assertRedirect();
     post(action([AddressSettingsController::class, 'store']))->assertRedirect();
 });
 
-it('requires admin changes', function () {
+it('requires admin changes', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([AddressSettingsController::class, 'index']))->assertForbidden();
     post(action([AddressSettingsController::class, 'store']))->assertForbidden();
 });
 
-it('renders the inertia address fields screen', function () {
+it('renders the inertia address fields screen', function (): void {
     get(action([AddressSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/addresses/Fields')
@@ -43,7 +43,7 @@ it('renders the inertia address fields screen', function () {
         ->assertOk();
 });
 
-it('can save the address field layout', function () {
+it('can save the address field layout', function (): void {
     $layoutUid = Str::uuid()->toString();
 
     post(action([AddressSettingsController::class, 'store']), [

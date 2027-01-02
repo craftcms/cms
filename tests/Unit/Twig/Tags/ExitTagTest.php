@@ -7,11 +7,11 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Twig\Error\RuntimeError;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->manager = app(TemplateManager::class);
 });
 
-it('throws a NotFoundHttpException for 404', function () {
+it('throws a NotFoundHttpException for 404', function (): void {
     try {
         $this->manager->renderString('{% exit 404 %}');
         $this->fail('Expected exception was not thrown');
@@ -20,7 +20,7 @@ it('throws a NotFoundHttpException for 404', function () {
     }
 });
 
-it('throws an HttpException with the correct status code', function (int $statusCode) {
+it('throws an HttpException with the correct status code', function (int $statusCode): void {
     try {
         $this->manager->renderString("{% exit $statusCode %}");
         $this->fail('Expected exception was not thrown');
@@ -35,7 +35,7 @@ it('throws an HttpException with the correct status code', function (int $status
     '418 Teapot' => [418],
 ]);
 
-it('includes the message in the exception', function () {
+it('includes the message in the exception', function (): void {
     try {
         $this->manager->renderString("{% exit 404 'Page not found' %}");
         $this->fail('Expected exception was not thrown');
@@ -45,7 +45,7 @@ it('includes the message in the exception', function () {
     }
 });
 
-it('includes the message for non-404 status codes', function () {
+it('includes the message for non-404 status codes', function (): void {
     try {
         $this->manager->renderString("{% exit 500 'Server error' %}");
         $this->fail('Expected exception was not thrown');

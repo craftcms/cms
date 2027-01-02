@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 
-test('eager-loaded addresses match getAddresses() for every user', function () {
+test('eager-loaded addresses match getAddresses() for every user', function (): void {
     $field = Field::factory()->create(['type' => Addresses::class]);
     Fields::refreshFields();
 

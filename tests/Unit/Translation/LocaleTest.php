@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Translation\I18N;
 use CraftCms\Cms\Translation\Locale;
 
-test('language id', function (string $expected, string $locale) {
+test('language id', function (string $expected, string $locale): void {
     expect(Locale::languageId($locale))->toBe($expected);
     expect(new Locale($locale)->getLanguageID())->toBe($expected);
 })->with([
@@ -19,7 +19,7 @@ test('language id', function (string $expected, string $locale) {
     ['pt', 'pt-BR'],
 ]);
 
-it('resolves ICU patterns after locale alias and timezone changes', function () {
+it('resolves ICU patterns after locale alias and timezone changes', function (): void {
     $locale = new Locale('en-US');
     $originalTimezone = date_default_timezone_get();
 
@@ -46,7 +46,7 @@ it('resolves ICU patterns after locale alias and timezone changes', function () 
     }
 });
 
-it('keeps formatter customization local to each locale instance', function () {
+it('keeps formatter customization local to each locale instance', function (): void {
     $first = app(I18N::class)->getLocaleById('en-US')->getFormatter();
     $originalFormats = $first->dateTimeFormats;
     $first->dateTimeFormats['short']['date'] = 'yyyy';
@@ -59,7 +59,7 @@ it('keeps formatter customization local to each locale instance', function () {
         ->and($second->timeZone)->not->toBe('Asia/Tokyo');
 });
 
-test('language tag', function (string $expected, string $locale) {
+test('language tag', function (string $expected, string $locale): void {
     expect(new Locale($locale)->getLanguageTag())->toBe($expected);
 })->with([
     ['en-US', 'en-US'],

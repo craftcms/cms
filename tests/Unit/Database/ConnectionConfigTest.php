@@ -9,7 +9,7 @@ use CraftCms\Cms\Support\File;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 
-it('normalizes file-backed sqlite connection config for production use', function () {
+it('normalizes file-backed sqlite connection config for production use', function (): void {
     $config = ConnectionConfig::normalize([
         'driver' => 'sqlite',
         'database' => 'database/craft.sqlite',
@@ -41,7 +41,7 @@ it('normalizes file-backed sqlite connection config for production use', functio
         ->and(array_key_exists('schema', $config))->toBeFalse();
 });
 
-it('preserves custom sqlite runtime pragmas', function () {
+it('preserves custom sqlite runtime pragmas', function (): void {
     $config = ConnectionConfig::normalize([
         'driver' => 'sqlite',
         'database' => 'database/craft.sqlite',
@@ -65,7 +65,7 @@ it('preserves custom sqlite runtime pragmas', function () {
         ]);
 });
 
-it('leaves in-memory sqlite connections without file-backed pragmas', function () {
+it('leaves in-memory sqlite connections without file-backed pragmas', function (): void {
     expect(ConnectionConfig::normalize([
         'driver' => 'sqlite',
         'database' => ':memory:',
@@ -85,12 +85,12 @@ it('leaves in-memory sqlite connections without file-backed pragmas', function (
     ])->not->toHaveKeys(['busy_timeout', 'journal_mode', 'pragmas', 'synchronous']);
 });
 
-it('normalizes relative sqlite database paths from the project base path', function () {
+it('normalizes relative sqlite database paths from the project base path', function (): void {
     expect(ConnectionConfig::normalizeSqliteDatabasePath('database.sqlite'))
         ->toBe(base_path('database.sqlite'));
 });
 
-it('preserves absolute sqlite database paths', function (string $path) {
+it('preserves absolute sqlite database paths', function (string $path): void {
     expect(ConnectionConfig::normalizeSqliteDatabasePath($path))->toBe(File::normalizePath($path));
 })->with([
     'unix path' => ['/foo/database.sqlite'],
@@ -99,7 +99,7 @@ it('preserves absolute sqlite database paths', function (string $path) {
     'windows unc path' => ['\\\\server\\share\\database.sqlite'],
 ]);
 
-it('builds sqlite requirement checker dsn values from the connection config', function () {
+it('builds sqlite requirement checker dsn values from the connection config', function (): void {
     config()->set('database.connections.sqlite_dsn_test', [
         'driver' => 'sqlite',
         'database' => base_path('database/craft.sqlite'),
@@ -112,7 +112,7 @@ it('builds sqlite requirement checker dsn values from the connection config', fu
     DB::purge('sqlite_dsn_test');
 });
 
-it('builds requirement checker dsn values from read/write connection config', function () {
+it('builds requirement checker dsn values from read/write connection config', function (): void {
     config()->set('database.connections.pgsql_dsn_test', [
         'driver' => 'pgsql',
         'read' => ['host' => ['10.0.0.2', '10.0.0.3'], 'port' => 5434],
@@ -129,7 +129,7 @@ it('builds requirement checker dsn values from read/write connection config', fu
     DB::purge('pgsql_dsn_test');
 });
 
-it('builds requirement checker dsn values with the PDO MySQL driver for MariaDB connections', function () {
+it('builds requirement checker dsn values with the PDO MySQL driver for MariaDB connections', function (): void {
     config()->set('database.connections.mariadb_dsn_test', [
         'driver' => 'mariadb',
         'host' => '10.0.0.1',
@@ -146,7 +146,7 @@ it('builds requirement checker dsn values with the PDO MySQL driver for MariaDB 
     DB::purge('mariadb_dsn_test');
 });
 
-it('uses the current sqlite connection for bulk operations after boot', function (bool $explicitConnection) {
+it('uses the current sqlite connection for bulk operations after boot', function (bool $explicitConnection): void {
     $original = DB::getDefaultConnection();
     config()->set('database.connections.bulk_ops_after_boot', ['driver' => 'sqlite', 'database' => ':memory:']);
     $connection = DB::connection('bulk_ops_after_boot');

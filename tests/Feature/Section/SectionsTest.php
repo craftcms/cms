@@ -44,16 +44,16 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->sections = app(Sections::class);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect(SectionsFacade::getFacadeRoot())->toBe(app(Sections::class));
     expect($this->sections)->toBe(app(Sections::class));
 });
 
-it('can get all sections', function () {
+it('can get all sections', function (): void {
     expect($this->sections->getAllSections())->toBeEmpty();
     expect($this->sections->getAllSectionIds())->toBeEmpty();
     expect($this->sections->getTotalSections())->toBe(0);
@@ -66,7 +66,7 @@ it('can get all sections', function () {
     expect($this->sections->getTotalSections())->toBe(1);
 });
 
-it('can get editable sections', function () {
+it('can get editable sections', function (): void {
     expect($this->sections->getEditableSections())->toBeEmpty();
     expect($this->sections->getEditableSectionIds())->toBeEmpty();
     expect($this->sections->getTotalEditableSections())->toBe(0);
@@ -79,7 +79,7 @@ it('can get editable sections', function () {
     expect($this->sections->getTotalEditableSections())->toBe(1);
 });
 
-it('can get available entry move target sections', function () {
+it('can get available entry move target sections', function (): void {
     Edition::set(Edition::Pro);
 
     $entryType = EntryType::factory()->create();
@@ -154,7 +154,7 @@ it('can get available entry move target sections', function () {
     ]);
 });
 
-it('only returns entry move target sections that support every entry type', function () {
+it('only returns entry move target sections that support every entry type', function (): void {
     Edition::set(Edition::Pro);
 
     $entryTypeA = EntryType::factory()->create();
@@ -185,7 +185,7 @@ it('only returns entry move target sections that support every entry type', func
         ->toBe([$compatibleSection->uid]);
 });
 
-it('can get sections by type', function () {
+it('can get sections by type', function (): void {
     expect($this->sections->getSectionsByType(SectionType::Single))->toBeEmpty();
 
     $section = Section::factory()->create([
@@ -197,7 +197,7 @@ it('can get sections by type', function () {
     expect($this->sections->getSectionsByType(SectionType::Channel))->toBeEmpty();
 });
 
-it('can get a section by id', function () {
+it('can get a section by id', function (): void {
     $section = Section::factory()->create();
     $this->sections->refreshSections();
 
@@ -205,7 +205,7 @@ it('can get a section by id', function () {
     expect($this->sections->getSectionById(999))->toBeNull();
 });
 
-it('can get a section by uid', function () {
+it('can get a section by uid', function (): void {
     $section = Section::factory()->create();
     $this->sections->refreshSections();
 
@@ -213,7 +213,7 @@ it('can get a section by uid', function () {
     expect($this->sections->getSectionByUid(Str::uuid()->toString()))->toBeNull();
 });
 
-it('can get a section by handle', function () {
+it('can get a section by handle', function (): void {
     $section = Section::factory()->create();
     $this->sections->refreshSections();
 
@@ -221,7 +221,7 @@ it('can get a section by handle', function () {
     expect($this->sections->getSectionByHandle('some-other-handle'))->toBeNull();
 });
 
-it('can get a section\'s site settings', function () {
+it('can get a section\'s site settings', function (): void {
     $siteSettings = SectionSiteSettings::factory()->create();
     $this->sections->refreshSections();
 
@@ -233,7 +233,7 @@ it('can get a section\'s site settings', function () {
     expect(Arr::last($sectionSiteSettings)->hasUrls)->toBe($siteSettings->hasUrls);
 });
 
-it('preserves pending project config when saving a Single fails', function () {
+it('preserves pending project config when saving a Single fails', function (): void {
     $section = new SectionData([
         'name' => 'Team',
         'handle' => 'team',
@@ -256,7 +256,7 @@ it('preserves pending project config when saving a Single fails', function () {
         ->and($this->sections->getSectionByHandle('team'))->toBeNull();
 });
 
-it('reloads the original entry types when a Single edit rolls back', function () {
+it('reloads the original entry types when a Single edit rolls back', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $type = EntryType::factory()->create();
     $replacement = EntryType::factory()->create();
@@ -270,7 +270,7 @@ it('reloads the original entry types when a Single edit rolls back', function ()
     expect($this->sections->getSectionById($section->id)->getEntryTypes()[0]->id)->toBe($type->id);
 });
 
-it('keeps the saved section config when an after-commit callback fails', function () {
+it('keeps the saved section config when an after-commit callback fails', function (): void {
     $section = createSectionWithUriFormats(SectionType::Channel, EntryType::factory()->create(), [Sites::getPrimarySite()->id => '{slug}']);
     ProjectConfig::rebuild();
     $section->handle = 'team';
@@ -282,7 +282,7 @@ it('keeps the saved section config when an after-commit callback fails', functio
         ->and(Section::find($section->id)->name)->toBe('Renamed');
 });
 
-it('can save a section', function () {
+it('can save a section', function (): void {
     Event::fake([
         SectionSaving::class,
         SectionSaved::class,
@@ -311,7 +311,7 @@ it('can save a section', function () {
     Event::assertDispatchedOnce(SectionSaved::class);
 });
 
-it('queues section jobs after committing section changes', function (string $configKey, string $value, string $jobClass) {
+it('queues section jobs after committing section changes', function (string $configKey, string $value, string $jobClass): void {
     $sectionModel = Section::factory()->create([
         'propagationMethod' => PropagationMethod::All,
     ]);
@@ -331,7 +331,7 @@ it('queues section jobs after committing section changes', function (string $con
     'section resaves' => ['handle', 'updatedSection', ResaveElements::class],
 ]);
 
-it('queues section jobs even when a SectionSaved listener fails', function () {
+it('queues section jobs even when a SectionSaved listener fails', function (): void {
     $sectionModel = Section::factory()->create();
     $this->sections->refreshSections();
 
@@ -348,7 +348,7 @@ it('queues section jobs even when a SectionSaved listener fails', function () {
     Queue::assertPushed(ResaveElements::class);
 });
 
-it('queues section jobs even when restoring a section’s entries fails', function () {
+it('queues section jobs even when restoring a section’s entries fails', function (): void {
     $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create();
     Entry::factory()->forSection($section)->createElement();
     $this->sections->refreshSections();
@@ -365,7 +365,7 @@ it('queues section jobs even when restoring a section’s entries fails', functi
     Queue::assertPushed(ResaveElements::class);
 });
 
-it('creates a Single’s entry when project config adds the section', function () {
+it('creates a Single’s entry when project config adds the section', function (): void {
     $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create([
         'type' => SectionType::Single,
     ]);
@@ -381,7 +381,7 @@ it('creates a Single’s entry when project config adds the section', function (
     expect(EntryElement::find()->section('newSingle')->status(null)->one())->not->toBeNull();
 });
 
-it('includes a section saved after entry sources were read', function () {
+it('includes a section saved after entry sources were read', function (): void {
     ElementSourcesFacade::getSources(EntryElement::class);
 
     $this->sections->saveSection(new SectionData([
@@ -399,7 +399,7 @@ it('includes a section saved after entry sources were read', function () {
     expect(ElementSourcesFacade::getSources(EntryElement::class)->pluck('label'))->toContain('Later section');
 });
 
-it('propagates restored entries to a site added through project config', function () {
+it('propagates restored entries to a site added through project config', function (): void {
     $newSite = Site::factory()->create();
     Sites::refreshSites();
     SiteGroups::refreshGroups();
@@ -424,7 +424,7 @@ it('propagates restored entries to a site added through project config', functio
         ->toBe([Sites::getPrimarySite()->id, $newSite->id]);
 });
 
-it('propagates existing entries to a site added through project config', function () {
+it('propagates existing entries to a site added through project config', function (): void {
     $newSite = Site::factory()->create();
     Sites::refreshSites();
     SiteGroups::refreshGroups();
@@ -448,7 +448,7 @@ it('propagates existing entries to a site added through project config', functio
         ->toBe([Sites::getPrimarySite()->id, $newSite->id]);
 });
 
-it('keeps each site’s content when project config stops propagating a section’s entries', function () {
+it('keeps each site’s content when project config stops propagating a section’s entries', function (): void {
     $primarySite = Sites::getPrimarySite();
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
@@ -482,7 +482,7 @@ it('keeps each site’s content when project config stops propagating a section�
         ->and($titles($otherSite->id))->toHaveCount(1)->toContain('Other title')->not->toHaveKey($entry->id);
 });
 
-it('stops propagating a section’s entries while removing one of its sites through project config', function () {
+it('stops propagating a section’s entries while removing one of its sites through project config', function (): void {
     $primarySite = Sites::getPrimarySite();
     $removedSite = Site::factory()->create();
     Sites::refreshSites();
@@ -514,7 +514,7 @@ it('stops propagating a section’s entries while removing one of its sites thro
     Exceptions::assertNothingReported();
 });
 
-it('keeps a site’s content when splitting its entry fails while project config stops propagating a section’s entries', function () {
+it('keeps a site’s content when splitting its entry fails while project config stops propagating a section’s entries', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     SiteGroups::refreshGroups();
@@ -539,7 +539,7 @@ it('keeps a site’s content when splitting its entry fails while project config
     $config = ProjectConfig::get("sections.$section->uid");
     $config['propagationMethod'] = PropagationMethod::None->value;
 
-    Event::listen(ElementSaving::class, function (ElementSaving $event) use ($otherSite) {
+    Event::listen(ElementSaving::class, function (ElementSaving $event) use ($otherSite): void {
         if ($event->element->duplicateOf) {
             throw new UnsupportedSiteException(new EntryElement, $otherSite->id);
         }
@@ -549,7 +549,7 @@ it('keeps a site’s content when splitting its entry fails while project config
     expect(EntryElement::find()->id($entry->id)->siteId($otherSite->id)->status(null)->one()?->title)->toBe('Other title');
 });
 
-it('can delete and restore a section by id', function () {
+it('can delete and restore a section by id', function (): void {
     Event::fake([
         SectionDeleting::class,
         SectionDeletionApplying::class,
@@ -589,7 +589,7 @@ it('can delete and restore a section by id', function () {
     Event::assertDispatchedOnce(SectionDeleted::class);
 });
 
-it('keeps a structure’s nesting when restoring a deleted section', function (bool $parentEnabled) {
+it('keeps a structure’s nesting when restoring a deleted section', function (bool $parentEnabled): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
@@ -612,7 +612,7 @@ it('keeps a structure’s nesting when restoring a deleted section', function (b
     'disabled parent' => false,
 ]);
 
-it('deletes site sections belonging to a deleted site', function () {
+it('deletes site sections belonging to a deleted site', function (): void {
     $siteSettings = SectionSiteSettings::factory()->create();
     $this->sections->refreshSections();
     Sites::refreshSites();
@@ -630,7 +630,7 @@ it('deletes site sections belonging to a deleted site', function () {
     expect(ProjectConfig::get($projectConfigKey))->toBeNull();
 });
 
-it('returns laravel-style pagination metadata for table data', function () {
+it('returns laravel-style pagination metadata for table data', function (): void {
     Section::factory()->count(3)->create();
     $this->sections->refreshSections();
 

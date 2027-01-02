@@ -83,13 +83,13 @@ function persistedEntryLayout(): FieldLayoutModel
     ]);
 }
 
-it('compiles persisted entry layout intent into a UI payload', function () {
+it('compiles persisted entry layout intent into a UI payload', function (): void {
     $layoutModel = persistedEntryLayout();
     $entry = Entry::factory()
         ->withFieldLayout($layoutModel)
         ->createElement(['title' => 'Persisted title']);
 
-    Event::listen(FieldLayoutComponentShowInFormResolving::class, function (FieldLayoutComponentShowInFormResolving $event) {
+    Event::listen(FieldLayoutComponentShowInFormResolving::class, function (FieldLayoutComponentShowInFormResolving $event): void {
         if ($event->fieldLayoutComponent->uid === 'hidden-note') {
             $event->showInForm = false;
             $event->handled = true;
@@ -148,12 +148,12 @@ it('compiles persisted entry layout intent into a UI payload', function () {
         ->and($crawler->filter('[data-ui-node="content-note"] strong')->text())->toBe('Editorial note');
 });
 
-it('allows the UI-stage event to replace typed nodes without changing persisted intent', function () {
+it('allows the UI-stage event to replace typed nodes without changing persisted intent', function (): void {
     $layoutModel = persistedEntryLayout();
     $layout = app(Fields::class)->getLayoutById($layoutModel->id);
     $config = $layoutModel->config;
 
-    Event::listen(FieldLayoutUiResolving::class, function (FieldLayoutUiResolving $event) {
+    Event::listen(FieldLayoutUiResolving::class, function (FieldLayoutUiResolving $event): void {
         $nodes = $event->ui->nodes();
         $event->ui = Ui::make([
             $nodes[1],
@@ -167,7 +167,7 @@ it('allows the UI-stage event to replace typed nodes without changing persisted 
         ->and($layoutModel->fresh()->config)->toEqual($config);
 });
 
-it('compiles custom fields and shared semantic layout content', function () {
+it('compiles custom fields and shared semantic layout content', function (): void {
     $field = new PlainText([
         'name' => 'Body',
         'handle' => 'body',
@@ -217,7 +217,7 @@ it('compiles custom fields and shared semantic layout content', function () {
         ->and($crawler->filter('craft-callout[data-ui-node="warning"]')->text())->toContain('Careful');
 });
 
-it('puts what follows a collapsible heading into a group, up to the next heading or horizontal rule', function () {
+it('puts what follows a collapsible heading into a group, up to the next heading or horizontal rule', function (): void {
     $tip = fn (string $uid) => new Tip(['uid' => $uid, 'tip' => $uid]);
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
@@ -239,7 +239,7 @@ it('puts what follows a collapsible heading into a group, up to the next heading
         ));
     $layout->getTabs()[0]->uid = 'tab-content';
     // A section ends at a horizontal rule even when the rule is hidden.
-    Event::listen(FieldLayoutComponentShowInFormResolving::class, function (FieldLayoutComponentShowInFormResolving $event) {
+    Event::listen(FieldLayoutComponentShowInFormResolving::class, function (FieldLayoutComponentShowInFormResolving $event): void {
         if ($event->fieldLayoutComponent->uid === 'hidden-rule') {
             $event->showInForm = false;
             $event->handled = true;
@@ -262,7 +262,7 @@ it('puts what follows a collapsible heading into a group, up to the next heading
         ->and($crawler->filter('craft-disclosure[data-ui-node="open"][open]'))->toHaveCount(1);
 });
 
-it('renders a collapsible section open when a field in it has an error', function () {
+it('renders a collapsible section open when a field in it has an error', function (): void {
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
             new Heading(['uid' => 'section', 'heading' => 'Shipping', 'collapsible' => 'closed']),
@@ -275,11 +275,11 @@ it('renders a collapsible section open when a field in it has an error', functio
     expect($crawler->filter('craft-disclosure[data-ui-node="section"][open]'))->toHaveCount(1);
 });
 
-it('preserves missing persisted UI providers without submitting their values', function () {
+it('preserves missing persisted UI providers without submitting their values', function (): void {
     $missingNodeType = 'Acme\\Forms\\MissingLayoutElement';
     $missingControlType = 'Acme\\Forms\\MissingField';
     actingAs(User::find()->one());
-    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function ($plugins) use ($missingNodeType, $missingControlType) {
+    app()->instance(Plugins::class, Mockery::mock(Plugins::class, function ($plugins) use ($missingNodeType, $missingControlType): void {
         $plugins->shouldReceive('getPluginHandleByClass')->andReturn(null)->byDefault();
         $plugins->shouldReceive('getPluginHandleByClass')->with($missingNodeType)->andReturnUsing(
             fn () => class_exists($missingNodeType, false) ? null : 'missing-node-plugin',
@@ -380,7 +380,7 @@ it('preserves missing persisted UI providers without submitting their values', f
         ->and($recoveredCrawler->filter('input[name="fields[unavailable]"]'))->toHaveCount(1);
 });
 
-it('carries per-field change-tracking status into the payload when compiling a draft', function () {
+it('carries per-field change-tracking status into the payload when compiling a draft', function (): void {
     actingAs(User::findOne());
 
     $field = FieldModel::factory()->create([
@@ -444,7 +444,7 @@ it('carries per-field change-tracking status into the payload when compiling a d
         ->toBe('This field has been modified.');
 });
 
-it('reports outdated status for fields changed on the canonical element since the draft was created', function () {
+it('reports outdated status for fields changed on the canonical element since the draft was created', function (): void {
     actingAs(User::findOne());
 
     $field = FieldModel::factory()->create([
@@ -495,7 +495,7 @@ it('reports outdated status for fields changed on the canonical element since th
         ->and($props['fields.body']['status'])->toBe('outdated');
 });
 
-it('gives tabs their icons, in the designer and on edit forms', function () {
+it('gives tabs their icons, in the designer and on edit forms', function (): void {
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(new EntryTitleField))
         ->tab('Meta', fn (FieldLayoutTab $tab) => $tab->add(new Heading(['uid' => 'meta-heading', 'heading' => 'Meta'])));
@@ -515,7 +515,7 @@ it('gives tabs their icons, in the designer and on edit forms', function () {
         ->and(array_column($tabMenu, 'icon'))->toBe(['newspaper']);
 });
 
-it('flags sidebar tabs for edit forms', function () {
+it('flags sidebar tabs for edit forms', function (): void {
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(new EntryTitleField))
         ->tab('Meta', fn (FieldLayoutTab $tab) => $tab->add(new Heading(['uid' => 'meta-heading', 'heading' => 'Meta'])));

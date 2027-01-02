@@ -7,11 +7,11 @@ use CraftCms\Cms\Config\AnchorsConfig;
 use CraftCms\Cms\Twig\Twig;
 use CraftCms\Cms\View\Anchors;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->anchors = app(Anchors::class);
 });
 
-it('adds an anchor and a trailing anchor link to h1–h3 headings by default', function () {
+it('adds an anchor and a trailing anchor link to h1–h3 headings by default', function (): void {
     $html = '<h2 class="intro">Hello World</h2><p>Body</p><h4>Skipped</h4>';
 
     expect($this->anchors->parseHtml($html))->toBe(
@@ -19,7 +19,7 @@ it('adds an anchor and a trailing anchor link to h1–h3 headings by default', f
     );
 });
 
-it('only adds anchors to the given tags', function () {
+it('only adds anchors to the given tags', function (): void {
     $html = '<h1>One</h1><h4>Four</h4>';
 
     expect($this->anchors->parseHtml($html, 'h4'))
@@ -29,7 +29,7 @@ it('only adds anchors to the given tags', function () {
         ->toEndWith('<h4>Four</h4>');
 });
 
-it('puts the id on the heading itself, keeping an existing one, when the additional tag is disabled', function () {
+it('puts the id on the heading itself, keeping an existing one, when the additional tag is disabled', function (): void {
     Cms::config()->anchors(new AnchorsConfig()
         ->useAdditionalTagToAnchorTo(false)
         ->anchorLinkPosition(AnchorsConfig::POS_BEFORE)
@@ -42,7 +42,7 @@ it('puts the id on the heading itself, keeping an existing one, when the additio
     );
 });
 
-it('reads the heading’s actual id attribute', function (string $heading, string $expectedOpeningTag, string $expectedHref) {
+it('reads the heading’s actual id attribute', function (string $heading, string $expectedOpeningTag, string $expectedHref): void {
     Cms::config()->anchors(new AnchorsConfig()->useAdditionalTagToAnchorTo(false));
 
     expect($this->anchors->parseHtml($heading))
@@ -58,7 +58,7 @@ it('reads the heading’s actual id attribute', function (string $heading, strin
     'data-id is not the id' => ['<h2 data-id="metadata">Data</h2>', '<h2 data-id="metadata" id="data">', '#data'],
 ]);
 
-it('generates anchor names from heading text', function (string $heading, ?string $language, bool $lowercase, string $expected) {
+it('generates anchor names from heading text', function (string $heading, ?string $language, bool $lowercase, string $expected): void {
     expect($this->anchors->generateAnchorName($heading, $language, $lowercase))->toBe($expected);
 })->with([
     'punctuation, markup, and parentheses' => ['It’s <em>Not</em> (really) “Done” &amp; NASA-ready', null, false, 'its-not-done-nasa-ready'],
@@ -67,7 +67,7 @@ it('generates anchor names from heading text', function (string $heading, ?strin
     'default ASCII' => ['Größe', null, false, 'grosse'],
 ]);
 
-it('provides the |anchors Twig filter', function () {
+it('provides the |anchors Twig filter', function (): void {
     $html = app(Twig::class)->create()
         ->createTemplate('{{ html|anchors("h2", lowercase=true) }}')
         ->render(['html' => '<h1>Top</h1><h2>Hello NASA</h2>']);

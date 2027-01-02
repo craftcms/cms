@@ -11,12 +11,12 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Support\Facades\Context;
 
-beforeEach(function () {
+beforeEach(function (): void {
     swapUrlRequest('https://localhost/news');
 });
 
-describe('buildQuery', function () {
-    test('builds query strings', function (string $expected, array $params) {
+describe('buildQuery', function (): void {
+    test('builds query strings', function (string $expected, array $params): void {
         expect(Url::buildQuery($params))->toBe($expected);
     })->with([
         ['', []],
@@ -41,8 +41,8 @@ describe('buildQuery', function () {
     ]);
 });
 
-describe('URL detection', function () {
-    test('detects absolute URLs', function (bool $expected, string $url) {
+describe('URL detection', function (): void {
+    test('detects absolute URLs', function (bool $expected, string $url): void {
         expect(Url::isAbsoluteUrl($url))->toBe($expected);
     })->with([
         [true, 'http://craftcms.com/'],
@@ -57,7 +57,7 @@ describe('URL detection', function () {
         [false, 'C:\foo\bar.txt'],
     ]);
 
-    test('detects protocol-relative URLs', function (bool $expected, string $url) {
+    test('detects protocol-relative URLs', function (bool $expected, string $url): void {
         expect(Url::isProtocolRelativeUrl($url))->toBe($expected);
     })->with([
         'protocol-relative' => [true, '//cdn.craftcms.com/assets/app.css'],
@@ -66,7 +66,7 @@ describe('URL detection', function () {
         'relative' => [false, 'assets/app.css'],
     ]);
 
-    test('detects root-relative URLs', function (bool $expected, string $url) {
+    test('detects root-relative URLs', function (bool $expected, string $url): void {
         expect(Url::isRootRelativeUrl($url))->toBe($expected);
     })->with([
         [true, '/22'],
@@ -76,8 +76,8 @@ describe('URL detection', function () {
     ]);
 });
 
-describe('query and encoding helpers', function () {
-    test('adds query params to a URL', function (string $expected, string $url, array|string $params) {
+describe('query and encoding helpers', function (): void {
+    test('adds query params to a URL', function (string $expected, string $url, array|string $params): void {
         expect(Url::urlWithParams($url, $params))->toBe($expected);
     })->with([
         'with-fragment' => [
@@ -182,7 +182,7 @@ describe('query and encoding helpers', function () {
         ],
     ]);
 
-    test('removes query params from a URL', function (string $expected, string $url, string $param) {
+    test('removes query params from a URL', function (string $expected, string $url, string $param): void {
         expect(Url::removeParam($url, $param))->toBe($expected);
     })->with([
         'removes-middle-param' => [
@@ -202,7 +202,7 @@ describe('query and encoding helpers', function () {
         ],
     ]);
 
-    test('removes multiple query params from a URL', function (string $expected, string $url, array $params) {
+    test('removes multiple query params from a URL', function (string $expected, string $url, array $params): void {
         expect(Url::removeParam($url, $params))->toBe($expected);
     })->with([
         'removes-multiple' => [
@@ -227,7 +227,7 @@ describe('query and encoding helpers', function () {
         ],
     ]);
 
-    test('removes all query params from a URL', function (string $expected, string $url, array $except) {
+    test('removes all query params from a URL', function (string $expected, string $url, array $except): void {
         expect(Url::removeAllParams($url, $except))->toBe($expected);
     })->with([
         'removes-all' => [
@@ -257,7 +257,7 @@ describe('query and encoding helpers', function () {
         ],
     ]);
 
-    test('adds token params to a URL', function (string $expected, string $url, string $token) {
+    test('adds token params to a URL', function (string $expected, string $url, string $token): void {
         Cms::config()->routing->useSslOnTokenizedUrls = true;
 
         expect(Url::urlWithToken($url, $token))->toBe($expected);
@@ -269,7 +269,7 @@ describe('query and encoding helpers', function () {
         'non-url-string' => ['craft?token=value', 'craft', 'value'],
     ]);
 
-    test('replaces URL schemes', function (string $expected, string $url, string $scheme) {
+    test('replaces URL schemes', function (string $expected, string $url, string $scheme): void {
         expect(Url::urlWithScheme($url, $scheme))->toBe($expected);
     })->with([
         'no-scheme' => ['imaurl', 'imaurl', ''],
@@ -283,7 +283,7 @@ describe('query and encoding helpers', function () {
         'sftp' => ['sftp://www.craftcms.com/', 'https://www.craftcms.com/', 'sftp'],
     ]);
 
-    test('makes URLs absolute', function (string $expected, string $url, ?string $baseUrl) {
+    test('makes URLs absolute', function (string $expected, string $url, ?string $baseUrl): void {
         expect(Url::absoluteUrl($url, $baseUrl))->toBe($expected);
     })->with([
         'root-relative, current site' => ['https://localhost/uploads/a.png', '/uploads/a.png', null],
@@ -296,7 +296,7 @@ describe('query and encoding helpers', function () {
         'relative base' => ['/a.png', '/a.png', '/fr/'],
     ]);
 
-    test('strips query strings', function (string $expected, string $url) {
+    test('strips query strings', function (string $expected, string $url): void {
         expect(Url::stripQueryString($url))->toBe($expected);
     })->with([
         'invalid-query-string' => ['https://www.craftcms.com/', 'https://www.craftcms.com/&query=string'],
@@ -305,7 +305,7 @@ describe('query and encoding helpers', function () {
         'multiple-question-marks' => ['https://www.craftcms.com/', 'https://www.craftcms.com/?param1=entry1?param2=entry2'],
     ]);
 
-    test('encodes URLs', function (string $expected, string $url) {
+    test('encodes URLs', function (string $expected, string $url): void {
         expect(Url::encodeUrl($url))->toBe($expected);
     })->with([
         ['https://domain/fr/offices/gen%C3%AAve', rawurldecode('https://domain/fr/offices/gen%C3%AAve')],
@@ -315,8 +315,8 @@ describe('query and encoding helpers', function () {
     ]);
 });
 
-describe('path helpers', function () {
-    test('extracts host info', function (string $expected, string $url) {
+describe('path helpers', function (): void {
+    test('extracts host info', function (string $expected, string $url): void {
         expect(Url::hostInfo($url))->toBe($expected);
     })->with([
         ['https://google.com', 'https://google.com'],
@@ -327,7 +327,7 @@ describe('path helpers', function () {
         ['sftp://volkswagen', 'sftp://volkswagen////222////222'],
     ]);
 
-    it('uses the configured tokenized URL scheme', function () {
+    it('uses the configured tokenized URL scheme', function (): void {
         Cms::config()->routing->useSslOnTokenizedUrls = true;
         expect(Url::getSchemeForTokenizedUrl())->toBe('https');
 
@@ -343,8 +343,8 @@ describe('path helpers', function () {
     });
 });
 
-describe('base and control panel helpers', function () {
-    it('returns base URLs and hosts', function () {
+describe('base and control panel helpers', function (): void {
+    it('returns base URLs and hosts', function (): void {
         swapUrlRequest('https://localhost/news');
 
         expect(Url::baseSiteUrl())->toBe('https://localhost/')
@@ -357,7 +357,7 @@ describe('base and control panel helpers', function () {
         expect(Url::baseCpUrl())->toBe('https://cms.example.test/');
     });
 
-    test('prepends the control panel trigger', function (string $expected, ?string $cpTrigger, string $path) {
+    test('prepends the control panel trigger', function (string $expected, ?string $cpTrigger, string $path): void {
         Cms::config()->routing->cpTrigger = $cpTrigger;
 
         expect(Url::prependCpTrigger($path))->toBe($expected);
@@ -369,7 +369,7 @@ describe('base and control panel helpers', function () {
         'similar-prefix' => ['admin/administrator/settings', 'admin', 'administrator/settings'],
     ]);
 
-    test('strips the control panel trigger', function (string $expected, ?string $cpTrigger, string $path) {
+    test('strips the control panel trigger', function (string $expected, ?string $cpTrigger, string $path): void {
         Cms::config()->routing->cpTrigger = $cpTrigger;
 
         expect(Url::stripCpTrigger($path))->toBe($expected);
@@ -382,8 +382,8 @@ describe('base and control panel helpers', function () {
     ]);
 });
 
-describe('generated URLs', function () {
-    test('creates control panel URLs', function (string $expected, string $path, array $params, string $scheme) {
+describe('generated URLs', function (): void {
+    test('creates control panel URLs', function (string $expected, string $path, array $params, string $scheme): void {
         swapUrlRequest('https://localhost/admin/dashboard');
 
         expect(Url::cpUrl($path, $params, $scheme))->toBe(buildExpectedUrl($expected, $scheme))
@@ -398,7 +398,7 @@ describe('generated URLs', function () {
         'absolute-site-url' => ['{siteUrl}?param1=entry1&param2=entry2', 'https://localhost/', ['param1' => 'entry1', 'param2' => 'entry2'], 'https'],
     ]);
 
-    test('creates site and absolute URLs', function (string $expected, string $path, ?array $params, ?string $scheme) {
+    test('creates site and absolute URLs', function (string $expected, string $path, ?array $params, ?string $scheme): void {
         swapUrlRequest('https://localhost/news');
 
         expect(Url::url($path, $params, $scheme))
@@ -413,7 +413,7 @@ describe('generated URLs', function () {
         'return-url-param-add' => ['http://craftcms.com/?returnUrl=https%3A%2F%2Fexample.test%2Fadmin%2Fentries%3Fsite%3D{handle}', 'http://craftcms.com/', ['returnUrl' => 'https://example.test/admin/entries?site={handle}'], null],
     ]);
 
-    test('creates site URLs', function (string $expected, string $path, array|string|null $params, string $scheme, ?int $siteId) {
+    test('creates site URLs', function (string $expected, string $path, array|string|null $params, string $scheme, ?int $siteId): void {
         expect(Url::siteUrl($path, $params, $scheme, $siteId))
             ->toBe(buildExpectedUrl($expected, $scheme));
     })->with([
@@ -423,28 +423,28 @@ describe('generated URLs', function () {
         ['{siteUrl}endpoint?returnUrl=https%3A%2F%2Fexample.test%2Fadmin%2Fentries%3Fsite%3D{handle}', 'endpoint', ['returnUrl' => 'https://example.test/admin/entries?site={handle}'], 'https', null],
     ]);
 
-    it('removes all params from a full URL when params is false', function () {
+    it('removes all params from a full URL when params is false', function (): void {
         swapUrlRequest('https://localhost/news');
 
         expect(Url::url('https://craftcms.com/?x-craft-preview=foo&test=bar', false))
             ->toBe('https://craftcms.com/');
     });
 
-    it('creates action URLs', function () {
+    it('creates action URLs', function (): void {
         swapUrlRequest('https://localhost/news');
 
         expect(Url::actionUrl('endpoint'))
             ->toBe('https://localhost/actions/endpoint');
     });
 
-    it('creates control panel action URLs', function () {
+    it('creates control panel action URLs', function (): void {
         swapUrlRequest('https://localhost/admin/dashboard');
 
         expect(Url::actionUrl('endpoint'))
             ->toBe(buildExpectedUrl('{cpUrl}/actions/endpoint', 'https'));
     });
 
-    it('builds target-site URLs without changing the current site', function (?string $baseUrl, string $expected) {
+    it('builds target-site URLs without changing the current site', function (?string $baseUrl, string $expected): void {
         Aliases::set('@urlTestSite', 'https://other.test/');
         $target = Site::factory()->create(['baseUrl' => $baseUrl, 'enabled' => false]);
         Sites::refreshSites();
@@ -462,7 +462,7 @@ describe('generated URLs', function () {
         'alias base' => ['@urlTestSite', 'https://other.test/news'],
     ]);
 
-    it('applies addTrailingSlashesToUrls to base site URLs', function (string $baseUrl, bool $addTrailingSlashes, string $expected) {
+    it('applies addTrailingSlashesToUrls to base site URLs', function (string $baseUrl, bool $addTrailingSlashes, string $expected): void {
         Cms::config()->routing->addTrailingSlashesToUrls = $addTrailingSlashes;
         $target = Site::factory()->create(['baseUrl' => $baseUrl]);
         Sites::refreshSites();
@@ -478,13 +478,13 @@ describe('generated URLs', function () {
         'root-relative without trailing slashes' => ['/', false, '/'],
     ]);
 
-    it('throws for invalid site IDs', function () {
+    it('throws for invalid site IDs', function (): void {
         expect(fn () => Url::siteUrl('', null, null, 12892))
             ->toThrow(Exception::class, 'Invalid site ID: 12892');
     });
 });
 
-it('appends active site tokens to site URLs', function () {
+it('appends active site tokens to site URLs', function (): void {
     $siteToken = 'site-token';
     $siteTokenParam = Cms::config()->routing->siteToken;
 
@@ -494,7 +494,7 @@ it('appends active site tokens to site URLs', function () {
         ->and(Url::siteUrl('endpoint'))->toBe("https://localhost/endpoint?$siteTokenParam=$siteToken");
 });
 
-it('appends active route tokens to site URLs', function () {
+it('appends active route tokens to site URLs', function (): void {
     $token = str_repeat('a', 32);
 
     app(RouteTokens::class)->createToken('token/route', 2, token: $token);
@@ -504,7 +504,7 @@ it('appends active route tokens to site URLs', function () {
         ->and(Url::siteUrl('endpoint'))->toBe("https://localhost/endpoint?token=$token");
 });
 
-it('carries the token and Live Preview param over to site URLs during previews, but not to action URLs', function () {
+it('carries the token and Live Preview param over to site URLs during previews, but not to action URLs', function (): void {
     $token = str_repeat('a', 32);
 
     app(RouteTokens::class)->createToken('token/route', token: $token);

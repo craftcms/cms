@@ -8,7 +8,7 @@ use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-it('creates a user and sets their permissions', function () {
+it('creates a user and sets their permissions', function (): void {
     actingAs(User::first());
 
     $page = visitCp('users/new')
@@ -32,7 +32,7 @@ it('creates a user and sets their permissions', function () {
         ->and(UserPermissions::getPermissionsByUserId($user->id)->sort()->values()->all())->toBe(['accessCp', 'viewUsers']);
 });
 
-it('keeps a user without admin rights out of the settings', function () {
+it('keeps a user without admin rights out of the settings', function (): void {
     $user = User::factory()->withPermissions(['accessCp'])->create(['username' => 'editor']);
 
     visitCp('dashboard')
@@ -47,13 +47,13 @@ it('keeps a user without admin rights out of the settings', function () {
     visit('/'.Cms::config()->routing->cpTrigger.'/settings')->assertSee('User is not permitted to perform this action.');
 });
 
-describe('with the workbench content', function () {
-    beforeEach(function () {
+describe('with the workbench content', function (): void {
+    beforeEach(function (): void {
         seedWorkbenchContent();
         actingAs(User::first());
     });
 
-    it('renders the user pages', function (string $path, string $heading) {
+    it('renders the user pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'users' => ['users', 'Users'],

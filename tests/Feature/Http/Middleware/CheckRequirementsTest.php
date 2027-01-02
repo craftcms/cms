@@ -10,7 +10,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-it('checks the requirements again when the install has moved', function (int $cacheDuration) {
+it('checks the requirements again when the install has moved', function (int $cacheDuration): void {
     Cms::config()->cacheDuration = $cacheDuration;
     Cache::put('basePath', '/old/install/path');
     actingAs(User::find()->admin()->one());

@@ -8,7 +8,7 @@ use CraftCms\Cms\User\Models\User;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Str;
 
-it('deletes control panel notifications read over a week ago', function () {
+it('deletes control panel notifications read over a week ago', function (): void {
     $user = User::query()->firstOrFail();
     $notification = fn (string $type, ?DateTimeInterface $readAt) => DatabaseNotification::create([
         'id' => Str::uuid()->toString(),

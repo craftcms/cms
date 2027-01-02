@@ -25,7 +25,7 @@ use PhpOffice\PhpSpreadsheet\Reader\Xlsx as XlsxReader;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->export = fn (array $payload = []) => post(
@@ -38,13 +38,13 @@ beforeEach(function () {
     );
 });
 
-it('returns 400 for unsupported exporters', function () {
+it('returns 400 for unsupported exporters', function (): void {
     ($this->export)([
         'type' => 'App\\MissingExporter',
     ])->assertStatus(400);
 });
 
-it('exports only the selected ids when criteria include an id filter', function (string $context) {
+it('exports only the selected ids when criteria include an id filter', function (string $context): void {
     $included = EntryModel::factory()->createElement(['title' => 'Included']);
     EntryModel::factory()->createElement(['title' => 'Excluded']);
 
@@ -70,7 +70,7 @@ it('exports only the selected ids when criteria include an id filter', function 
     'legacy embedded index' => ['embedded-index'],
 ]);
 
-it('exports the full query with an explicit limit when no ids are selected', function () {
+it('exports the full query with an explicit limit when no ids are selected', function (): void {
     EntryModel::factory()->createElement(['title' => 'Zulu']);
     EntryModel::factory()->createElement(['title' => 'Alpha']);
 
@@ -93,7 +93,7 @@ it('exports the full query with an explicit limit when no ids are selected', fun
         ->and($payload[0]['title'])->toBe('Alpha');
 });
 
-it('keeps embedded exports scoped to the requested owner field', function () {
+it('keeps embedded exports scoped to the requested owner field', function (): void {
     $nestedType = EntryType::factory()->withFieldLayout()->create(['hasTitleField' => true]);
     $settings = ['entryTypes' => [$nestedType->id], 'viewMode' => Matrix::VIEW_MODE_INDEX];
     $fixture = EntryModel::factory()
@@ -148,7 +148,7 @@ it('keeps embedded exports scoped to the requested owner field', function () {
     expect($titles)->toBe(['First included', 'Second included']);
 });
 
-it('exports the trashed nested entries an embedded index lists', function () {
+it('exports the trashed nested entries an embedded index lists', function (): void {
     $nestedType = EntryType::factory()->withFieldLayout()->create(['hasTitleField' => true]);
     $fixture = EntryModel::factory()
         ->withField('matrixField', Matrix::class, ['entryTypes' => [$nestedType->id], 'viewMode' => Matrix::VIEW_MODE_INDEX])
@@ -182,7 +182,7 @@ it('exports the trashed nested entries an embedded index lists', function () {
     expect(array_column($rows, 'title'))->toBe(['Trashed']);
 });
 
-it('leaves users’ remember tokens out of raw exports', function () {
+it('leaves users’ remember tokens out of raw exports', function (): void {
     $admin = UserModel::findOrFail(User::findOne()->id);
     $admin->setRememberToken($token = Str::random(60));
     $admin->save();
@@ -199,7 +199,7 @@ it('leaves users’ remember tokens out of raw exports', function () {
         ->and($response->getContent())->not->toContain($token);
 });
 
-it('keeps the status of a users source when the status menu shows all', function (string $source, array $listedAttributes, array $unlistedAttributes) {
+it('keeps the status of a users source when the status menu shows all', function (string $source, array $listedAttributes, array $unlistedAttributes): void {
     $listed = UserModel::factory()->create($listedAttributes);
     $unlisted = UserModel::factory()->create($unlistedAttributes);
 
@@ -220,7 +220,7 @@ it('keeps the status of a users source when the status menu shows all', function
     'credentialed' => ['credentialed', ['active' => false, 'pending' => true], ['active' => false]],
 ]);
 
-it('returns download responses for each supported formattable format', function (string $format, string $contentType, string $exporterClass) {
+it('returns download responses for each supported formattable format', function (string $format, string $contentType, string $exporterClass): void {
     EntryModel::factory()->createElement(['title' => 'Export me']);
 
     $response = ($this->export)([
@@ -241,7 +241,7 @@ it('returns download responses for each supported formattable format', function 
     'yaml' => ['yaml', 'application/x-yaml', Raw::class],
 ]);
 
-it('exports no elements as a valid xlsx workbook and an empty csv file', function () {
+it('exports no elements as a valid xlsx workbook and an empty csv file', function (): void {
     $payload = [
         'type' => Raw::class,
         'criteria' => ['id' => [999999], 'status' => null],
@@ -263,7 +263,7 @@ it('exports no elements as a valid xlsx workbook and an empty csv file', functio
         ->and(($this->export)([...$payload, 'format' => 'csv'])->assertOk()->getContent())->toBe('');
 });
 
-it('uses the entry root tag for xml exports', function () {
+it('uses the entry root tag for xml exports', function (): void {
     EntryModel::factory()->createElement(['title' => 'Export me']);
 
     $response = ($this->export)([
@@ -276,7 +276,7 @@ it('uses the entry root tag for xml exports', function () {
     expect($response->getContent())->toContain('<entries>');
 });
 
-it('returns raw string responses for non formattable exporters', function () {
+it('returns raw string responses for non formattable exporters', function (): void {
     $exporter = new class extends ElementExporter
     {
         public static function isFormattable(): bool
@@ -295,7 +295,7 @@ it('returns raw string responses for non formattable exporters', function () {
         }
     };
 
-    Event::listen(function (ElementExportersResolving $event) use ($exporter) {
+    Event::listen(function (ElementExportersResolving $event) use ($exporter): void {
         if ($event->elementType === Entry::class) {
             $event->exporters[] = clone $exporter;
         }
@@ -311,7 +311,7 @@ it('returns raw string responses for non formattable exporters', function () {
         ->and($response->getContent())->toBe('plain export');
 });
 
-it('returns streamed responses for non formattable stream exporters', function () {
+it('returns streamed responses for non formattable stream exporters', function (): void {
     $exporter = new class extends ElementExporter
     {
         public static function isFormattable(): bool
@@ -332,7 +332,7 @@ it('returns streamed responses for non formattable stream exporters', function (
         }
     };
 
-    Event::listen(function (ElementExportersResolving $event) use ($exporter) {
+    Event::listen(function (ElementExportersResolving $event) use ($exporter): void {
         if ($event->elementType === Entry::class) {
             $event->exporters[] = clone $exporter;
         }

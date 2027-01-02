@@ -17,18 +17,18 @@ use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Schema;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('defaults the GraphQL mode to full data for new fields only', function () {
+it('defaults the GraphQL mode to full data for new fields only', function (): void {
     expect(new Color()->fullGraphqlData)->toBeTrue()
         ->and(new Color(['id' => 1])->fullGraphqlData)->toBeFalse()
         ->and(new Color(['id' => 1, 'graphqlMode' => 'full'])->fullGraphqlData)->toBeTrue()
         ->and(Fields::createField(['type' => Color::class, 'graphqlMode' => 'hex'])->fullGraphqlData)->toBeFalse();
 });
 
-it('returns hex strings in hex-only GraphQL mode', function () {
+it('returns hex strings in hex-only GraphQL mode', function (): void {
     expect(new Color(['fullGraphqlData' => false])->getContentGqlType())->toBe(Type::string());
 });
 
-it('returns full color data in full GraphQL mode', function () {
+it('returns full color data in full GraphQL mode', function (): void {
     $schema = new Schema([
         'query' => new ObjectType([
             'name' => 'Query',
@@ -79,7 +79,7 @@ GQL)->toArray();
         ->and($result['data']['color']['contrastRatio'])->toEqualWithDelta(8.59, 0.005);
 });
 
-it('returns HSL data for achromatic colors in GraphQL', function (string $hex, int $lightness) {
+it('returns HSL data for achromatic colors in GraphQL', function (string $hex, int $lightness): void {
     $schema = new Schema([
         'query' => new ObjectType([
             'name' => 'Query',
@@ -108,7 +108,7 @@ it('returns HSL data for achromatic colors in GraphQL', function (string $hex, i
     'white' => ['#ffffff', 100],
 ]);
 
-it('offers opacity in the color picker only when custom alpha is allowed', function () {
+it('offers opacity in the color picker only when custom alpha is allowed', function (): void {
     $field = new Color(['allowCustomColors' => true, 'allowCustomAlpha' => true]);
     $control = $field->uiControl(new FieldContext('color', $field->normalizeValue('#ff000080', null)));
 
@@ -123,7 +123,7 @@ it('offers opacity in the color picker only when custom alpha is allowed', funct
         ->and($control->inputSchema()['pattern'])->toBe('^#[0-9a-fA-F]{6}$');
 });
 
-it('picks the color from the palette when custom colors aren’t allowed', function () {
+it('picks the color from the palette when custom colors aren’t allowed', function (): void {
     $field = new Color([
         'allowCustomColors' => false,
         'palette' => [['color' => '#E5422B', 'label' => 'Craft red'], ['color' => '#2563eb', 'label' => '']],
@@ -143,7 +143,7 @@ it('picks the color from the palette when custom colors aren’t allowed', funct
         ->and($crawler->filter('craft-input-color'))->toHaveCount(0);
 });
 
-it('offers a custom color beside the palette when custom colors are allowed', function (?string $value, string $selected) {
+it('offers a custom color beside the palette when custom colors are allowed', function (?string $value, string $selected): void {
     $field = new Color(['allowCustomColors' => true, 'palette' => [['color' => '#e5422b', 'label' => 'Craft red']]]);
     $control = $field->uiControl(new FieldContext('color', $value));
     $context = new UiContext(namespace: 'fields', values: ['fields' => ['color' => $value]]);
@@ -170,14 +170,14 @@ it('offers a custom color beside the palette when custom colors are allowed', fu
     'no color' => [null, '__blank__'],
 ]);
 
-it('normalizes translucent palette colors', function () {
+it('normalizes translucent palette colors', function (): void {
     $field = new Color(['palette' => [['color' => 'F008', 'label' => 'Red'], ['color' => '#00FF00FF', 'label' => 'Green']]]);
 
     expect(array_column($field->palette, 'color'))->toBe(['#ff000088', '#00ff00'])
         ->and($field->normalizeValue('#ff000088', null)->label)->toBe('Red');
 });
 
-it('accepts palettes converted from presets', function () {
+it('accepts palettes converted from presets', function (): void {
     $field = new Color(['validateHandleUniqueness' => false, 'name' => 'Color', 'handle' => 'color', 'presets' => ['#ff0000', '#00ff00'], 'defaultColor' => '#00ff00']);
 
     expect($field->validate())->toBeTrue()
@@ -187,7 +187,7 @@ it('accepts palettes converted from presets', function () {
         ]);
 });
 
-it('shows the custom opacity setting only when custom colors are allowed', function (bool $allowCustomColors) {
+it('shows the custom opacity setting only when custom colors are allowed', function (bool $allowCustomColors): void {
     app()->instance(GqlSettings::class, new GqlSettings(['enabled' => true]));
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve(new Color(['allowCustomColors' => $allowCustomColors])->settingsUi($context), $context);
@@ -197,7 +197,7 @@ it('shows the custom opacity setting only when custom colors are allowed', funct
         ->and($crawler->filter('[name="settings[graphqlMode]"]')->count())->toBeGreaterThan(0);
 })->with([true, false]);
 
-it('names the palette color in its errors', function () {
+it('names the palette color in its errors', function (): void {
     $field = new Color(['validateHandleUniqueness' => false, 'name' => 'Brand', 'handle' => 'brand', 'palette' => [['color' => 'not-a-color', 'label' => 'Broken']]]);
 
     $field->validate();

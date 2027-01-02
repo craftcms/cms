@@ -14,7 +14,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->blockType = EntryType::factory()->create(['handle' => 'emptyParamBlock', 'hasTitleField' => true]);
     $this->addressesField = Field::factory()->create(['handle' => 'testAddresses', 'type' => Addresses::class]);
     $this->otherAddressesField = Field::factory()->create(['handle' => 'otherAddresses', 'type' => Addresses::class]);
@@ -38,7 +38,7 @@ function saveNestedEmptyParamElement(ElementInterface $element): void
 /**
  * GraphQL passes `[QueryArgument]` arguments as lists, so `:notempty:` arrives as `[':notempty:']`.
  */
-test('nested element fields match empty params as a string or a one-item list', function (string $handle) {
+test('nested element fields match empty params as a string or a one-item list', function (string $handle): void {
     $filled = entryQuery()->id(EntryModel::factory()->withFieldLayout($this->ownerLayout)->create()->id)->one();
     $empty = entryQuery()->id(EntryModel::factory()->withFieldLayout($this->ownerLayout)->create()->id)->one();
 
@@ -57,7 +57,7 @@ test('nested element fields match empty params as a string or a one-item list', 
         ->and($ids([$nested->id]))->toBe([$filled->id]);
 })->with(['testAddresses', 'testBlocks']);
 
-test('a one-item list empty param requires every field sharing the handle to be empty', function () {
+test('a one-item list empty param requires every field sharing the handle to be empty', function (): void {
     $otherLayout = FieldLayout::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $this->otherAddressesField->uid, 'handle' => 'testAddresses']),
     ])->create();

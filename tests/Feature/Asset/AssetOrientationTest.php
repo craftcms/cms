@@ -9,7 +9,7 @@ use CraftCms\Cms\Asset\Enums\ImageOrientation;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use Illuminate\Database\Query\Builder;
 
-it('tells landscape, portrait, and square images apart, counting images within 2% as square', function (int $width, int $height, ImageOrientation $expected) {
+it('tells landscape, portrait, and square images apart, counting images within 2% as square', function (int $width, int $height, ImageOrientation $expected): void {
     expect(ImageOrientation::fromDimensions($width, $height))->toBe($expected);
 })->with([
     'landscape' => [200, 100, ImageOrientation::Landscape],
@@ -21,8 +21,8 @@ it('tells landscape, portrait, and square images apart, counting images within 2
     'just too tall to be square' => [97, 100, ImageOrientation::Portrait],
 ]);
 
-describe('with images of each orientation', function () {
-    beforeEach(function () {
+describe('with images of each orientation', function (): void {
+    beforeEach(function (): void {
         $image = fn (?int $width, ?int $height): int => AssetModel::factory()->createElement([
             'kind' => 'image',
             'filename' => uniqid('image-').'.png',
@@ -37,7 +37,7 @@ describe('with images of each orientation', function () {
         $this->ids = [$this->landscape, $this->portrait, $this->square, $this->unknown];
     });
 
-    it('returns images’ orientations', function () {
+    it('returns images’ orientations', function (): void {
         $orientation = fn (int $id): ?ImageOrientation => Asset::find()->id($id)->one()->getOrientation();
 
         expect($orientation($this->landscape))->toBe(ImageOrientation::Landscape)
@@ -46,7 +46,7 @@ describe('with images of each orientation', function () {
             ->and($orientation($this->unknown))->toBeNull();
     });
 
-    it('queries images by orientation, the same way it tells them apart', function (mixed $value, array $expected) {
+    it('queries images by orientation, the same way it tells them apart', function (mixed $value, array $expected): void {
         $ids = Asset::find()->id($this->ids)->orientation($value)->orderBy('id')->ids();
 
         expect($ids)->toBe(array_map(fn (string $name): int => $this->{$name}, $expected));
@@ -59,7 +59,7 @@ describe('with images of each orientation', function () {
         'unknown' => ['diagonal', []],
     ]);
 
-    it('filters images by orientation in conditions', function (string $operator, array $expected) {
+    it('filters images by orientation in conditions', function (string $operator, array $expected): void {
         $rule = new AssetCondition(Asset::class)->createConditionRule(OrientationConditionRule::class);
         $rule->operator = $operator;
         $rule->values = ['landscape'];
@@ -73,7 +73,7 @@ describe('with images of each orientation', function () {
         'is not one of' => ['ni', ['portrait', 'square']],
     ]);
 
-    it('filters images by orientation in GraphQL, and says what it is', function () {
+    it('filters images by orientation in GraphQL, and says what it is', function (): void {
         enableGql();
         gqlActivateFullAccessSchema();
 

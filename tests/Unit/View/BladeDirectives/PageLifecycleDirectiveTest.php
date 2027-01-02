@@ -6,14 +6,14 @@ use CraftCms\Cms\Blade\BladeRenderer;
 use CraftCms\Cms\View\PageLifecycle;
 use CraftCms\Cms\View\TemplateMode;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TemplateMode::set(TemplateMode::Site);
     app()->forgetScopedInstances();
 
     $this->renderer = app(BladeRenderer::class);
 });
 
-it('renders page lifecycle placeholders', function () {
+it('renders page lifecycle placeholders', function (): void {
     $output = $this->renderer->renderString(<<<'BLADE'
 @craftHead
 @craftBeginBody

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     $this->user = User::query()->firstOrFail();

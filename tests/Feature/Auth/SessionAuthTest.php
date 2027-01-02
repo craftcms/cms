@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\SessionAuth;
 
-test('it can authorize actions', function () {
+test('it can authorize actions', function (): void {
     expect(SessionAuth::checkAuthorization('foo'))->toBeFalse();
 
     SessionAuth::authorize('foo');

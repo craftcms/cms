@@ -95,7 +95,7 @@ class TestAutomatedWorkflowStage extends BaseWorkflowStage
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 
     $this->author = UserModel::factory()->admin()->createElement(['fullName' => 'Draft Author']);
@@ -113,7 +113,7 @@ beforeEach(function () {
     $this->workflows = app(Workflows::class);
 });
 
-it('registers and hydrates workflow stage components', function () {
+it('registers and hydrates workflow stage components', function (): void {
     $types = app(WorkflowStageTypes::class);
     $types->register(TestAutomatedWorkflowStage::class);
     $stage = new WorkflowStageData(
@@ -128,7 +128,7 @@ it('registers and hydrates workflow stage components', function () {
         ->and($stage->component()->getSettings())->toBe(['outcome' => 'pending']);
 });
 
-it('preserves settings for unavailable stage types', function () {
+it('preserves settings for unavailable stage types', function (): void {
     $stage = new WorkflowStageData(
         uid: Str::uuid7()->toString(),
         name: 'Missing review',
@@ -140,7 +140,7 @@ it('preserves settings for unavailable stage types', function () {
         ->and($stage->component()->getSettings())->toBe(['endpoint' => 'https://example.test/review']);
 });
 
-it('renders registered stage types and inline settings forms', function () {
+it('renders registered stage types and inline settings forms', function (): void {
     $payload = app(WorkflowEditViewModel::class, [
         'workflow' => new Workflow,
         'readOnly' => false,
@@ -165,7 +165,7 @@ it('renders registered stage types and inline settings forms', function () {
         ]);
 });
 
-it('runs a workbench-provided stage type without core registration', function () {
+it('runs a workbench-provided stage type without core registration', function (): void {
     workflowFor($this->entry, [[
         'name' => 'External approval',
         'type' => AutomaticApprovalStage::class,
@@ -178,7 +178,7 @@ it('runs a workbench-provided stage type without core registration', function ()
         ->and($run->currentStageResult)->toBe('Automatically approved');
 });
 
-it('saves a settings-free workflow stage through project config', function () {
+it('saves a settings-free workflow stage through project config', function (): void {
     postJson(action([WorkflowsController::class, 'store']), [
         'name' => 'Automated workflow',
         'stages' => [[
@@ -193,7 +193,7 @@ it('saves a settings-free workflow stage through project config', function () {
         ->stages->sole()->settings)->toBe([]);
 });
 
-it('persists typed stages and assigns workflows from sections', function () {
+it('persists typed stages and assigns workflows from sections', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     $stageUid = Str::uuid7()->toString();
 
@@ -225,7 +225,7 @@ it('persists typed stages and assigns workflows from sections', function () {
         ])->and($this->draft->workflow()?->is($workflow))->toBeTrue();
 });
 
-it('validates settings with the registered stage type', function () {
+it('validates settings with the registered stage type', function (): void {
     app(WorkflowStageTypes::class)->register(TestAutomatedWorkflowStage::class);
 
     postJson(action([WorkflowsController::class, 'store']), [
@@ -240,7 +240,7 @@ it('validates settings with the registered stage type', function () {
         ->assertJsonValidationErrors('stages.0.settings.outcome');
 });
 
-it('cascades approved automated stages', function () {
+it('cascades approved automated stages', function (): void {
     app(WorkflowStageTypes::class)->register(TestAutomatedWorkflowStage::class);
     workflowFor($this->entry, [
         automatedStage('lint', 'approved'),
@@ -253,7 +253,7 @@ it('cascades approved automated stages', function () {
         ->and(workflowEvents($this->entry, WorkflowTransition::StageApproved))->toHaveCount(2);
 });
 
-it('keeps pending automated stages pending with their status message', function () {
+it('keeps pending automated stages pending with their status message', function (): void {
     app(WorkflowStageTypes::class)->register(TestAutomatedWorkflowStage::class);
     workflowFor($this->entry, [automatedStage('External check', 'pending')]);
 
@@ -264,7 +264,7 @@ it('keeps pending automated stages pending with their status message', function 
         ->and($this->workflows->reviewData($this->draft, $this->author)->actionComponent)->toBeNull();
 });
 
-it('completes a pending automated stage and advances the workflow', function () {
+it('completes a pending automated stage and advances the workflow', function (): void {
     app(WorkflowStageTypes::class)->register(TestAutomatedWorkflowStage::class);
     $workflow = workflowFor($this->entry, [automatedStage('External check', 'pending')]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
@@ -302,7 +302,7 @@ it('completes a pending automated stage and advances the workflow', function () 
         ->and($stageData->events[0]->noteHtml)->toContain('Automated check approved');
 });
 
-it('records a failed automatic stage with its result message', function () {
+it('records a failed automatic stage with its result message', function (): void {
     app(WorkflowStageTypes::class)->register(TestAutomatedWorkflowStage::class);
     workflowFor($this->entry, [automatedStage('Policy check', 'failed')]);
 
@@ -318,7 +318,7 @@ it('records a failed automatic stage with its result message', function () {
         ->and($stageData->events[0]->noteHtml)->toContain('Automated check failed');
 });
 
-it('allows a pending automated stage to complete after content changes', function () {
+it('allows a pending automated stage to complete after content changes', function (): void {
     app(WorkflowStageTypes::class)->register(TestAutomatedWorkflowStage::class);
     $workflow = workflowFor($this->entry, [automatedStage('External check', 'pending')]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
@@ -354,7 +354,7 @@ it('allows a pending automated stage to complete after content changes', functio
     ))->toBeNull();
 });
 
-it('requires live eligible reviewers and excludes the requester', function () {
+it('requires live eligible reviewers and excludes the requester', function (): void {
     $group = reviewerGroup([$this->author, $this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group, approvals: 1)]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
@@ -383,7 +383,7 @@ it('requires live eligible reviewers and excludes the requester', function () {
     expect($run->status)->toBe(WorkflowStatus::Approved);
 });
 
-it('fails on a change request and restores the current stage when review is requested again', function () {
+it('fails on a change request and restores the current stage when review is requested again', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
     $stage = $workflow->stages->sole();
@@ -462,7 +462,7 @@ it('fails on a change request and restores the current stage when review is requ
         ->and($secondReset->statusLabel)->toBe('Awaiting approval');
 });
 
-it('presents workflow activity as a grouped review and snapshots the workflow definition', function () {
+it('presents workflow activity as a grouped review and snapshots the workflow definition', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Editorial review', $group)]);
     $stage = $workflow->stages->sole();
@@ -500,7 +500,7 @@ it('presents workflow activity as a grouped review and snapshots the workflow de
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
 });
 
-it('lets any viewer comment but only the stage offers review actions', function () {
+it('lets any viewer comment but only the stage offers review actions', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
     $stage = $workflow->stages->sole();
@@ -515,7 +515,7 @@ it('lets any viewer comment but only the stage offers review actions', function 
     expect(workflowEvents($this->entry, WorkflowActivityType::Comment))->toHaveCount(1);
 });
 
-it('withdraws a draft from review as soon as someone outside its review starts editing it', function () {
+it('withdraws a draft from review as soon as someone outside its review starts editing it', function (): void {
     $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$this->reviewers[0]]))]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
     $reviewerNotifications = $this->reviewers[0]->notifications()->count();
@@ -539,7 +539,7 @@ it('withdraws a draft from review as soon as someone outside its review starts e
         ->toThrow(WorkflowException::class, 'This review is no longer current. Refresh and try again.');
 });
 
-it('marks where a withdrawn review stopped and the stages it never reached', function () {
+it('marks where a withdrawn review stopped and the stages it never reached', function (): void {
     workflowFor($this->entry, [
         userReviewStage('Review', reviewerGroup([$this->reviewers[0]])),
         userReviewStage('Sign-off', reviewerGroup([$this->reviewers[0]])),
@@ -555,7 +555,7 @@ it('marks where a withdrawn review stopped and the stages it never reached', fun
     ]);
 });
 
-it('starts a new review from the first stage when a withdrawn draft is resubmitted', function () {
+it('starts a new review from the first stage when a withdrawn draft is resubmitted', function (): void {
     $workflow = workflowFor($this->entry, [
         userReviewStage('Editorial review', reviewerGroup([$this->reviewers[0]])),
         userReviewStage('Final review', reviewerGroup([$this->reviewers[2]])),
@@ -575,7 +575,7 @@ it('starts a new review from the first stage when a withdrawn draft is resubmitt
         ->and($this->reviewers[0]->notifications()->count())->toBe($reviewerNotifications + 1);
 });
 
-it('leaves the review alone when one of its current stage’s reviewers starts editing', function () {
+it('leaves the review alone when one of its current stage’s reviewers starts editing', function (): void {
     $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$this->reviewers[0]]))]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
 
@@ -587,7 +587,7 @@ it('leaves the review alone when one of its current stage’s reviewers starts e
         ->and(workflowEvents($this->entry, WorkflowActivityType::SendBack))->toHaveCount(0);
 });
 
-it('withdraws a current-stage reviewer’s approval as soon as they start editing', function () {
+it('withdraws a current-stage reviewer’s approval as soon as they start editing', function (): void {
     $workflow = workflowFor($this->entry, [
         userReviewStage('Review', reviewerGroup([$this->reviewers[0], $this->reviewers[1]]), approvals: 2),
     ]);
@@ -606,7 +606,7 @@ it('withdraws a current-stage reviewer’s approval as soon as they start editin
         ->and(stageTimeline($this->workflows, $this->draft, $this->reviewers[0], 0))->toContain('started editing the draft');
 });
 
-it('reopens an approved draft as soon as its final-stage reviewer starts editing it', function () {
+it('reopens an approved draft as soon as its final-stage reviewer starts editing it', function (): void {
     $workflow = workflowFor($this->entry, [
         userReviewStage('Review', reviewerGroup([$this->reviewers[0], $this->reviewers[1]]), approvals: 2),
     ]);
@@ -624,7 +624,7 @@ it('reopens an approved draft as soon as its final-stage reviewer starts editing
         ->and($this->workflows->reviewData($this->draft, $this->author)->canApply)->toBeFalse();
 });
 
-it('lets a reviewer save a draft after its creator is trashed', function () {
+it('lets a reviewer save a draft after its creator is trashed', function (): void {
     $reviewer = $this->reviewers[0];
     $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$reviewer]))]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
@@ -649,7 +649,7 @@ it('lets a reviewer save a draft after its creator is trashed', function () {
         ->and($draft->getDraftCreator())->toBeNull();
 });
 
-it('holds the current stage for a reviewer who edits it without having approved it', function () {
+it('holds the current stage for a reviewer who edits it without having approved it', function (): void {
     $workflow = workflowFor($this->entry, [
         userReviewStage('Copy review', reviewerGroup([$this->reviewers[0], $this->reviewers[1]])),
         userReviewStage('Final review', reviewerGroup([$this->reviewers[2]])),
@@ -668,7 +668,7 @@ it('holds the current stage for a reviewer who edits it without having approved 
     expect($run->currentStage)->toBe(1);
 });
 
-it('lets a listener cancel a withdrawal caused by a save', function () {
+it('lets a listener cancel a withdrawal caused by a save', function (): void {
     workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$this->reviewers[0]]))]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
     Event::listen(WorkflowTransitioning::class, function (WorkflowTransitioning $event): void {
@@ -683,7 +683,7 @@ it('lets a listener cancel a withdrawal caused by a save', function () {
         ->and(Entry::find()->draftId($this->draft->draftId)->status(null)->one()->title)->toBe('Reviewed title');
 });
 
-it('sends a review back to the earlier stage its editor reviews, keeping the approvals before theirs', function () {
+it('sends a review back to the earlier stage its editor reviews, keeping the approvals before theirs', function (): void {
     $workflow = workflowFor($this->entry, [
         userReviewStage('Editorial review', reviewerGroup([$this->reviewers[1]])),
         userReviewStage('Copy review', reviewerGroup($this->reviewers->all())),
@@ -726,7 +726,7 @@ it('sends a review back to the earlier stage its editor reviews, keeping the app
         ->and($this->reviewers[2]->notifications()->latest()->firstOrFail()->data['title'])->toBe('Review requested');
 });
 
-it('stops holding a sent-back stage for an editor who no longer reviews it', function () {
+it('stops holding a sent-back stage for an editor who no longer reviews it', function (): void {
     $copyGroup = reviewerGroup([$this->reviewers[0], $this->reviewers[1]]);
     $workflow = workflowFor($this->entry, [
         userReviewStage('Copy review', $copyGroup),
@@ -745,7 +745,7 @@ it('stops holding a sent-back stage for an editor who no longer reviews it', fun
     expect($run->currentStage)->toBe(1);
 });
 
-it('withdraws a draft from review when someone outside it saves an edit', function () {
+it('withdraws a draft from review when someone outside it saves an edit', function (): void {
     $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$this->reviewers[0]]))]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
 
@@ -760,7 +760,7 @@ it('withdraws a draft from review when someone outside it saves an edit', functi
         ->and($this->author->notifications()->count())->toBe(0);
 });
 
-it('keeps other reviewers’ approvals when a current-stage reviewer edits the draft', function () {
+it('keeps other reviewers’ approvals when a current-stage reviewer edits the draft', function (): void {
     $workflow = workflowFor($this->entry, [
         userReviewStage('Editorial review', reviewerGroup([$this->reviewers[0]])),
         userReviewStage('Final review', reviewerGroup([$this->reviewers[1], $this->reviewers[2]]), approvals: 2),
@@ -800,7 +800,7 @@ it('keeps other reviewers’ approvals when a current-stage reviewer edits the d
         ->and(workflowEvents($this->entry, WorkflowActivityType::Edit))->toHaveCount(2);
 });
 
-it('names who requested changes or commented in their notifications', function () {
+it('names who requested changes or commented in their notifications', function (): void {
     $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$this->reviewers[0]]))]);
     $stage = $workflow->stages->sole();
     $run = submitAs($this->workflows, $this->draft, $this->author);
@@ -814,7 +814,7 @@ it('names who requested changes or commented in their notifications', function (
     ]);
 });
 
-it('resets an approved run when its workflow assignment changes', function () {
+it('resets an approved run when its workflow assignment changes', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
@@ -836,7 +836,7 @@ it('resets an approved run when its workflow assignment changes', function () {
         ->toContain('The review for “Reviewed title” was reset because its workflow changed.');
 });
 
-it('invalidates runs only when the project config changes their workflow', function () {
+it('invalidates runs only when the project config changes their workflow', function (): void {
     $groups = [reviewerGroup([$this->reviewers[0]]), reviewerGroup([$this->reviewers[1]])];
     $stage = [...userReviewStageForGroups('Review', $groups), 'uid' => Str::uuid7()->toString()];
     $workflow = new Workflow(['name' => 'Editorial workflow', 'stages' => [$stage]]);
@@ -864,7 +864,7 @@ it('invalidates runs only when the project config changes their workflow', funct
     expect($run->fresh()->status)->toBe(WorkflowStatus::Invalidated);
 });
 
-it('only allows a new entry to be submitted for review after its first save', function () {
+it('only allows a new entry to be submitted for review after its first save', function (): void {
     workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     $draft = app(Entry::class);
     $draft->sectionId = $this->entry->sectionId;
@@ -883,7 +883,7 @@ it('only allows a new entry to be submitted for review after its first save', fu
         ->and($this->workflows->submitForReview($draft)->status)->toBe(WorkflowStatus::Pending);
 });
 
-it('reloads the draft after locking it for review submission', function () {
+it('reloads the draft after locking it for review submission', function (): void {
     workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     DB::table(Table::DRAFTS)->where('id', $this->draft->draftId)->update(['provisional' => true]);
 
@@ -891,7 +891,7 @@ it('reloads the draft after locking it for review submission', function () {
         ->toThrow(WorkflowException::class, 'Only saved named drafts');
 });
 
-it('takes the canonical element’s lock before reading the workflow to apply a draft', function () {
+it('takes the canonical element’s lock before reading the workflow to apply a draft', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     workflowFor($this->entry, [userReviewStage('Review', $group)]);
     expect(Cache::lock("element:{$this->entry->id}", 15, 'other-process')->get())->toBeTrue();
@@ -903,7 +903,7 @@ it('takes the canonical element’s lock before reading the workflow to apply a 
         ->and($called)->toBeFalse();
 });
 
-it('does not submit disabled drafts for review', function () {
+it('does not submit disabled drafts for review', function (): void {
     workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     $this->draft->enabled = false;
     expect(Elements::saveElement($this->draft, updateSearchIndex: false))->toBeTrue();
@@ -912,7 +912,7 @@ it('does not submit disabled drafts for review', function () {
         ->toThrow(WorkflowException::class, 'Only enabled drafts');
 });
 
-it('gates only draft application and permits an admin override without a reason', function () {
+it('gates only draft application and permits an admin override without a reason', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     workflowFor($this->entry, [userReviewStage('Review', $group)]);
     $applied = false;
@@ -965,7 +965,7 @@ it('gates only draft application and permits an admin override without a reason'
         ->toContain('overrode the approval', 'published the draft');
 });
 
-it('does not apply an approved draft that became outdated', function () {
+it('does not apply an approved draft that became outdated', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     workflowFor($this->entry, [userReviewStage('Review', $group)]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
@@ -989,7 +989,7 @@ it('does not apply an approved draft that became outdated', function () {
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Approved);
 });
 
-it('rejects approval when the review belongs to another draft of the same entry', function () {
+it('rejects approval when the review belongs to another draft of the same entry', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
     $otherDraft = app(Drafts::class)->createDraft($this->entry, $this->author->id, name: 'Other draft');
@@ -1005,7 +1005,7 @@ it('rejects approval when the review belongs to another draft of the same entry'
     $response->assertUnprocessable()->assertJsonValidationErrors('workflow');
 });
 
-it('rejects an admin override of a superseded review', function () {
+it('rejects an admin override of a superseded review', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
     $firstRun = submitAs($this->workflows, $this->draft, $this->author);
@@ -1022,7 +1022,7 @@ it('rejects an admin override of a superseded review', function () {
     $response->assertUnprocessable()->assertJsonValidationErrors('workflow');
 });
 
-it('rejects an override if the workflow changes after the latest review is read', function () {
+it('rejects an override if the workflow changes after the latest review is read', function (): void {
     $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$this->reviewers[0]]))]);
     $run = submitAs($this->workflows, $this->draft, $this->author);
 
@@ -1040,7 +1040,7 @@ it('rejects an override if the workflow changes after the latest review is read'
         ->and(workflowEvents($this->entry, WorkflowTransition::Override))->toBeEmpty();
 });
 
-it('exposes stage components and safely handles user review decisions', function () {
+it('exposes stage components and safely handles user review decisions', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [userReviewStage('Review', $group)]);
     $stage = $workflow->stages->sole();
@@ -1082,7 +1082,7 @@ it('exposes stage components and safely handles user review decisions', function
         ->and($this->author->notifications()->latest()->firstOrFail()->data['title'])->toBe('Draft approved');
 });
 
-it('returns a deletion refusal as JSON and permits deletion once the workflow is unassigned', function () {
+it('returns a deletion refusal as JSON and permits deletion once the workflow is unassigned', function (): void {
     $workflow = workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     $this->workflows->saveWorkflow($workflow);
 
@@ -1101,7 +1101,7 @@ it('returns a deletion refusal as JSON and permits deletion once the workflow is
     expect($workflow->fresh())->toBeNull();
 });
 
-it('links review notifications to the workflow panel', function () {
+it('links review notifications to the workflow panel', function (): void {
     $group = reviewerGroup([$this->reviewers[0]]);
     workflowFor($this->entry, [userReviewStage('Review', $group)]);
     submitAs($this->workflows, $this->draft, $this->author);
@@ -1111,7 +1111,7 @@ it('links review notifications to the workflow panel', function () {
         ->and($notification->data['url'])->toEndWith('#workflow');
 });
 
-it('names untitled drafts in review notifications', function () {
+it('names untitled drafts in review notifications', function (): void {
     $this->draft->title = null;
     expect(Elements::saveElement($this->draft, runValidation: false, updateSearchIndex: false))->toBeTrue();
     $group = reviewerGroup([$this->reviewers[0]]);
@@ -1122,7 +1122,7 @@ it('names untitled drafts in review notifications', function () {
         ->toBe('“Untitled entry” is awaiting your approval in Review.');
 });
 
-it('requests user review after an asynchronous stage advances', function () {
+it('requests user review after an asynchronous stage advances', function (): void {
     app(WorkflowStageTypes::class)->register(TestAutomatedWorkflowStage::class);
     $group = reviewerGroup([$this->reviewers[0]]);
     $workflow = workflowFor($this->entry, [
@@ -1146,7 +1146,7 @@ it('requests user review after an asynchronous stage advances', function () {
     expect($this->reviewers[0]->notifications()->latest()->firstOrFail()->data['title'])->toBe('Review requested');
 });
 
-it('shows workflow settings routes with separate store and update targets', function () {
+it('shows workflow settings routes with separate store and update targets', function (): void {
     $workflow = workflowFor($this->entry, [automatedStage('Review', 'pending')]);
 
     get(action([WorkflowsController::class, 'create']))
@@ -1164,7 +1164,7 @@ it('shows workflow settings routes with separate store and update targets', func
             ->etc());
 });
 
-it('returns to the workflow index unless saving and continuing', function () {
+it('returns to the workflow index unless saving and continuing', function (): void {
     $workflow = workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     $editUrl = action([WorkflowsController::class, 'edit'], $workflow);
     $payload = [
@@ -1182,7 +1182,7 @@ it('returns to the workflow index unless saving and continuing', function () {
         ->assertRedirect($editUrl);
 });
 
-it('serves linked workflow rows and actions allowed by admin changes', function (bool $allowAdminChanges) {
+it('serves linked workflow rows and actions allowed by admin changes', function (bool $allowAdminChanges): void {
     $workflow = workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     $earlierWorkflow = Workflow::query()->create([
         'name' => 'Another workflow',
@@ -1223,7 +1223,7 @@ it('serves linked workflow rows and actions allowed by admin changes', function 
     }
 })->with(['writable' => true, 'read-only' => false]);
 
-it('restricts the workflow index to Pro administrators', function (string $restriction, int $status) {
+it('restricts the workflow index to Pro administrators', function (string $restriction, int $status): void {
     if ($restriction === 'guest') {
         Auth::logout();
     } elseif ($restriction === 'non-admin') {
@@ -1391,7 +1391,7 @@ function workflowEvents(Entry $entry, WorkflowActivityType|WorkflowTransition $t
         ->values();
 }
 
-it('accepts workflow comments as long as activity comments', function (int $length, bool $accepted) {
+it('accepts workflow comments as long as activity comments', function (int $length, bool $accepted): void {
     app(WorkflowStageTypes::class)->register(TestAutomatedWorkflowStage::class);
     $workflow = workflowFor($this->entry, [automatedStage('External check', 'pending')]);
     $run = submitAs($this->workflows, $this->draft, $this->author);

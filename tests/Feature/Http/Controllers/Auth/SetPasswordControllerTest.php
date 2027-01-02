@@ -21,19 +21,19 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
-test('show validates required uid and code parameters', function () {
+test('show validates required uid and code parameters', function (): void {
     getJson(action([SetPasswordController::class, 'show']))
         ->assertJsonValidationErrors(['uid', 'code']);
 });
 
-test('show returns invalid token response for invalid user uid', function () {
+test('show returns invalid token response for invalid user uid', function (): void {
     get(cp_url(CpAuthPath::SetPassword->value, [
         'uid' => 'invalid-uuid',
         'code' => 'some-code',
     ]))->assertRedirect();
 });
 
-test('show rejects array uid and code params', function (string $param) {
+test('show rejects array uid and code params', function (string $param): void {
     $user = User::findOne();
     $params = [
         'uid' => $user->uid,
@@ -45,7 +45,7 @@ test('show rejects array uid and code params', function (string $param) {
         ->assertJsonValidationErrors([$param]);
 })->with(['uid', 'code']);
 
-test('show returns invalid token response for invalid code', function () {
+test('show returns invalid token response for invalid code', function (): void {
     $user = User::findOne();
 
     get(cp_url(CpAuthPath::SetPassword->value, [
@@ -54,7 +54,7 @@ test('show returns invalid token response for invalid code', function () {
     ]))->assertRedirect();
 });
 
-test('show redirects invalid site password reset links to the homepage when no redirect paths are configured', function () {
+test('show redirects invalid site password reset links to the homepage when no redirect paths are configured', function (): void {
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
 
     $user = User::findOne();
@@ -63,7 +63,7 @@ test('show redirects invalid site password reset links to the homepage when no r
         ->assertRedirect('https://localhost');
 });
 
-test('show renders set-password view for valid token', function () {
+test('show renders set-password view for valid token', function (): void {
     $user = User::findOne();
     $code = Users::setVerificationCodeOnUser($user);
 
@@ -77,7 +77,7 @@ test('show renders set-password view for valid token', function () {
         ->where('newUser', false));
 });
 
-test('fallback template renders set-password web component', function () {
+test('fallback template renders set-password web component', function (): void {
     $html = TemplateMode::with(TemplateMode::Cp, fn () => view('craftcms::set-password', [
         'uid' => 'user-uid',
         'code' => 'token-code',
@@ -90,7 +90,7 @@ test('fallback template renders set-password web component', function () {
         ->and($html)->toContain('password-rules=');
 });
 
-test('store validates required fields', function () {
+test('store validates required fields', function (): void {
     postJson(action([SetPasswordController::class, 'store']), [])
         ->assertJsonValidationErrors(['uid', 'code', 'newPassword']);
 
@@ -101,7 +101,7 @@ test('store validates required fields', function () {
     ])->assertJsonValidationErrors(['uid', 'code']);
 });
 
-test('store validates password meets requirements', function () {
+test('store validates password meets requirements', function (): void {
     $user = User::findOne();
     $code = Users::setVerificationCodeOnUser($user);
 
@@ -112,7 +112,7 @@ test('store validates password meets requirements', function () {
     ])->assertJsonValidationErrors(['newPassword']);
 });
 
-test('store aborts for invalid user uid', function () {
+test('store aborts for invalid user uid', function (): void {
     postJson(action([SetPasswordController::class, 'store']), [
         'uid' => 'invalid-uuid',
         'code' => 'some-code',
@@ -120,7 +120,7 @@ test('store aborts for invalid user uid', function () {
     ])->assertBadRequest();
 });
 
-test('store returns invalid token response for invalid code', function () {
+test('store returns invalid token response for invalid code', function (): void {
     $user = User::findOne();
 
     postJson(action([SetPasswordController::class, 'store']), [
@@ -130,7 +130,7 @@ test('store returns invalid token response for invalid code', function () {
     ])->assertBadRequest();
 });
 
-test('store successfully sets password with valid token', function () {
+test('store successfully sets password with valid token', function (): void {
     $user = User::findOne();
     $code = Users::setVerificationCodeOnUser($user);
 
@@ -141,7 +141,7 @@ test('store successfully sets password with valid token', function () {
     ])->assertOk();
 });
 
-test('store returns user status on success', function () {
+test('store returns user status on success', function (): void {
     $user = User::findOne();
     $code = Users::setVerificationCodeOnUser($user);
 
@@ -154,7 +154,7 @@ test('store returns user status on success', function () {
         ->assertJsonStructure(['status']);
 });
 
-test('show validates code format', function () {
+test('show validates code format', function (): void {
     $user = User::findOne();
 
     getJson(action([SetPasswordController::class, 'show'], [
@@ -163,7 +163,7 @@ test('show validates code format', function () {
     ]))->assertJsonValidationErrors(['code']);
 });
 
-test('store handles very long passwords', function () {
+test('store handles very long passwords', function (): void {
     $user = User::findOne();
     $code = Users::setVerificationCodeOnUser($user);
 
@@ -176,7 +176,7 @@ test('store handles very long passwords', function () {
     ])->assertJsonValidationErrorFor('newPassword');
 });
 
-test('store refuses an email verification code', function () {
+test('store refuses an email verification code', function (): void {
     Notification::fake();
     $user = UserModel::factory()->createElement(['active' => true, 'pending' => false]);
     UserModel::whereKey($user->id)->update(['unverifiedEmail' => 'new@example.com']);
@@ -196,7 +196,7 @@ test('store refuses an email verification code', function () {
     expect(UserModel::whereKey($user->id)->value('password'))->toBe($password);
 });
 
-test('store unlocks a locked user, even when only an admin could unlock them', function () {
+test('store unlocks a locked user, even when only an admin could unlock them', function (): void {
     Cms::config()->security->cooldownDuration = 0;
     $user = User::findOne();
     UserModel::whereKey($user->id)->update(['locked' => true, 'lockoutDate' => now('UTC')]);
@@ -213,7 +213,7 @@ test('store unlocks a locked user, even when only an admin could unlock them', f
         ->lockoutDate->toBeNull();
 });
 
-test('store leaves a locked user locked when the code is invalid', function () {
+test('store leaves a locked user locked when the code is invalid', function (): void {
     $user = User::findOne();
     UserModel::whereKey($user->id)->update(['locked' => true, 'lockoutDate' => now('UTC')]);
 

@@ -7,7 +7,7 @@ use CraftCms\Cms\Image\ImageHelper;
 use CraftCms\Cms\Image\Images;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->service = app(Images::class);
     $this->fixturesPath = dirname(__DIR__, 2).'/_data/assets/files';
     $this->sandboxPath = storage_path('framework/testing/image-helper');
@@ -54,11 +54,11 @@ beforeEach(function () {
     $this->service->setSupportedImageFormats(['jpg', 'jpeg', 'gif', 'png']);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     $this->service->setSupportedImageFormats(['jpg', 'jpeg', 'gif', 'png']);
 });
 
-it('calculates missing dimensions', function (array $expected, float|int|null $targetWidth, float|int|null $targetHeight, float|int $sourceWidth, float|int $sourceHeight) {
+it('calculates missing dimensions', function (array $expected, float|int|null $targetWidth, float|int|null $targetHeight, float|int $sourceWidth, float|int $sourceHeight): void {
     expect(ImageHelper::calculateMissingDimension($targetWidth, $targetHeight, $sourceWidth, $sourceHeight))
         ->toBe($expected);
 })->with([
@@ -82,7 +82,7 @@ it('calculates target dimensions', function (
     ?int $transformHeight,
     string $mode,
     bool $upscale,
-) {
+): void {
     expect(ImageHelper::targetDimensions(
         $sourceWidth,
         $sourceHeight,
@@ -133,7 +133,7 @@ it('calculates target dimensions', function (
     [200, 400, 400, 800, 200, 400, 'crop', true],
 ]);
 
-it('determines manipulatable extensions', function (bool $expected, string $extension) {
+it('determines manipulatable extensions', function (bool $expected, string $extension): void {
     expect(ImageHelper::canManipulateAsImage($extension))->toBe($expected);
 })->with([
     [true, 'jpg'],
@@ -151,14 +151,14 @@ it('determines manipulatable extensions', function (bool $expected, string $exte
     [false, 'htm'],
 ]);
 
-it('returns expected web safe formats', function () {
+it('returns expected web safe formats', function (): void {
     expect(ImageHelper::webSafeFormats())->toBe(['jpg', 'jpeg', 'gif', 'png', 'svg', 'webp', 'avif'])
         ->and(ImageHelper::isWebSafe('svg'))->toBeTrue()
         ->and(ImageHelper::isWebSafe('SVG'))->toBeTrue()
         ->and(ImageHelper::isWebSafe('pdf'))->toBeFalse();
 });
 
-it('reads png image metadata', function (array|false $expected, string $file) {
+it('reads png image metadata', function (array|false $expected, string $file): void {
     $path = $file === '' ? '' : $this->sandboxPath.'/'.$file;
 
     expect(ImageHelper::pngImageInfo($path))->toBe($expected);
@@ -180,7 +180,7 @@ it('reads png image metadata', function (array|false $expected, string $file) {
     [false, 'ign.jpg'],
 ]);
 
-it('determines if files can contain exif data', function (bool $expected, string $path) {
+it('determines if files can contain exif data', function (bool $expected, string $path): void {
     expect(ImageHelper::canHaveExifData($this->sandboxPath.'/'.$path))->toBe($expected);
 })->with(fn () => [
     [true, 'background.jpg'],
@@ -191,7 +191,7 @@ it('determines if files can contain exif data', function (bool $expected, string
     [false, 'google.png'],
 ]);
 
-it('returns image sizes from file paths', function (array $expected, string $path, bool $skipIfGd) {
+it('returns image sizes from file paths', function (array $expected, string $path, bool $skipIfGd): void {
     if ($skipIfGd && $this->service->getIsGd()) {
         $this->markTestSkipped('Need Imagick to test this image format in this environment.');
     }
@@ -204,11 +204,11 @@ it('returns image sizes from file paths', function (array $expected, string $pat
     [[100, 100], 'gng.svg', false],
 ]);
 
-it('returns [0,0] for image size when file is invalid', function () {
+it('returns [0,0] for image size when file is invalid', function (): void {
     expect(ImageHelper::imageSize($this->sandboxPath.'/does-not-exist.jpg'))->toBe([0, 0]);
 });
 
-it('parses svg sizes from markup', function (array $expected, string $svg) {
+it('parses svg sizes from markup', function (array $expected, string $svg): void {
     expect(ImageHelper::parseSvgSize($svg))->toBe($expected);
 })->with(fn () => [
     [[140, 41], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/craft-logo.svg')],
@@ -222,7 +222,7 @@ it('parses svg sizes from markup', function (array $expected, string $svg) {
     [[100, 50], '<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"></svg>'],
 ]);
 
-it('returns image dimensions from supported stream signatures', function (array|false $expected, string $file) {
+it('returns image dimensions from supported stream signatures', function (array|false $expected, string $file): void {
     $stream = fopen($this->sandboxPath.'/'.$file, 'rb');
 
     try {
@@ -252,7 +252,7 @@ it('returns image dimensions from supported stream signatures', function (array|
     [false, 'craft-logo.svg'],
 ]);
 
-it('reads a TIFF’s dimensions from a stream that can’t seek', function () {
+it('reads a TIFF’s dimensions from a stream that can’t seek', function (): void {
     // The IFD is at the end of the file, so the stream is read forward to it
     $process = proc_open(
         [PHP_BINARY, '-r', 'readfile($argv[1]);', $this->sandboxPath.'/random.tif'],
@@ -269,7 +269,7 @@ it('reads a TIFF’s dimensions from a stream that can’t seek', function () {
     }
 });
 
-it('reads a TIFF’s dimensions from a stream that starts with other data', function () {
+it('reads a TIFF’s dimensions from a stream that starts with other data', function (): void {
     $stream = fopen('php://memory', 'r+b');
     fwrite($stream, 'prefix'.file_get_contents($this->sandboxPath.'/random.tif'));
     fseek($stream, 6);
@@ -277,7 +277,7 @@ it('reads a TIFF’s dimensions from a stream that starts with other data', func
     expect(ImageHelper::imageSizeByStream($stream))->toBe([1728, 2376]);
 });
 
-it('returns TIFF dimensions stored as LONG values', function () {
+it('returns TIFF dimensions stored as LONG values', function (): void {
     $stream = fopen('php://memory', 'r+b');
     fwrite($stream, "MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 4, 1, 70000).pack('nnNN', 257, 4, 1, 3));
     rewind($stream);
@@ -285,7 +285,7 @@ it('returns TIFF dimensions stored as LONG values', function () {
     expect(ImageHelper::imageSizeByStream($stream))->toBe([70000, 3]);
 });
 
-it('doesn’t read TIFF dimensions it can’t trust from a stream', function (string $data) {
+it('doesn’t read TIFF dimensions it can’t trust from a stream', function (string $data): void {
     $stream = fopen('php://memory', 'r+b');
     fwrite($stream, $data);
     rewind($stream);
@@ -297,11 +297,11 @@ it('doesn’t read TIFF dimensions it can’t trust from a stream', function (st
     'BigTIFF, with a directory that would otherwise be readable' => ["II\x2B\x00".pack('Vv', 8, 2).pack('vvVV', 256, 4, 1, 640).pack('vvVV', 257, 4, 1, 480)],
 ]);
 
-it('throws for non-resource stream input', function () {
+it('throws for non-resource stream input', function (): void {
     expect(fn () => ImageHelper::imageSizeByStream(1))->toThrow(TypeError::class);
 });
 
-it('uses the primary item property for ISO BMFF images', function () {
+it('uses the primary item property for ISO BMFF images', function (): void {
     $stream = isoBmffTestStream([[10, 10], [640, 480]], [2]);
 
     try {
@@ -311,7 +311,7 @@ it('uses the primary item property for ISO BMFF images', function () {
     }
 });
 
-it('rejects ambiguous ISO BMFF properties', function () {
+it('rejects ambiguous ISO BMFF properties', function (): void {
     $stream = isoBmffTestStream([[10, 10], [640, 480]]);
 
     try {
@@ -321,7 +321,7 @@ it('rejects ambiguous ISO BMFF properties', function () {
     }
 });
 
-it('returns empty dimensions for malformed stream structures', function (string $file) {
+it('returns empty dimensions for malformed stream structures', function (string $file): void {
     $stream = fopen($this->sandboxPath.'/'.$file, 'rb');
 
     try {
@@ -336,7 +336,7 @@ it('returns empty dimensions for malformed stream structures', function (string 
     'invalid-ihdr.png',
 ]);
 
-it('cleans images by path when image is manipulatable', function () {
+it('cleans images by path when image is manipulatable', function (): void {
     $path = $this->sandboxPath.'/dirty-svg.svg';
     $original = Cms::config()->assets->sanitizeSvgUploads;
     Cms::config()->assets->sanitizeSvgUploads = true;
@@ -353,7 +353,7 @@ it('cleans images by path when image is manipulatable', function () {
     }
 });
 
-it('cleans exif data from imagick images under both config modes', function () {
+it('cleans exif data from imagick images under both config modes', function (): void {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Need ext-imagick to test EXIF cleanup helper.');
     }

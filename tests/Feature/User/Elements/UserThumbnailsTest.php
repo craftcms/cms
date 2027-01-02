@@ -21,7 +21,7 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ThumbnailField::$requests = [];
     config()->set('filesystems.disks.test-disk', [
         'driver' => 'local',
@@ -35,7 +35,7 @@ beforeEach(function () {
     $this->user->setPhoto(Asset::factory()->createElement(['volumeId' => $volume->id, 'width' => 800, 'height' => 400]));
 });
 
-it('preserves native square photo crops at both resolutions with a non-crop mode', function () {
+it('preserves native square photo crops at both resolutions with a non-crop mode', function (): void {
     expect($this->user->getThumbHtml(120, ImageTransformMode::Letterbox))->toContainTag('craft-thumbnail', ['rounded' => true, 'mode' => 'letterbox'])
         ->and(array_column($this->driver->requests, 'parameters'))->toBe([
             ['height' => 120, 'mode' => 'crop', 'width' => 120],
@@ -43,12 +43,12 @@ it('preserves native square photo crops at both resolutions with a non-crop mode
         ]);
 });
 
-it('defaults user thumbnails to fit while retaining native photo crops', function () {
+it('defaults user thumbnails to fit while retaining native photo crops', function (): void {
     expect($this->user->getThumbHtml(120))->toContainTag('craft-thumbnail', ['mode' => 'fit'])
         ->and($this->driver->requests[0]->parameters)->toBe(['height' => 120, 'mode' => 'crop', 'width' => 120]);
 });
 
-it('forwards the requested mode to configured fields before falling back to native photos', function (?string $value) {
+it('forwards the requested mode to configured fields before falling back to native photos', function (?string $value): void {
     $field = Field::factory()->create(['handle' => 'thumbnail', 'type' => ThumbnailField::class]);
     Fields::refreshFields();
     $customField = new CustomField(config: ['fieldUid' => $field->uid, 'uid' => Str::uuid()->toString()]);
@@ -77,7 +77,7 @@ it('forwards the requested mode to configured fields before falling back to nati
     'null fallback' => [null],
 ]);
 
-it('shares square crops of the user photo for the account menu avatar', function (bool $hasPhoto) {
+it('shares square crops of the user photo for the account menu avatar', function (bool $hasPhoto): void {
     $user = User::factory()->admin()->createElement();
     $user->setPhoto($hasPhoto ? $this->user->getPhoto() : null);
     actingAs($user);
@@ -98,7 +98,7 @@ it('shares square crops of the user photo for the account menu avatar', function
     'without a photo' => false,
 ]);
 
-it('shares the account menu avatar from the user field layout’s thumb source', function (string $type) {
+it('shares the account menu avatar from the user field layout’s thumb source', function (string $type): void {
     $field = Field::factory()->create(['handle' => 'thumbnail', 'type' => $type]);
     Fields::refreshFields();
     $customField = new CustomField(config: ['fieldUid' => $field->uid, 'uid' => Str::uuid()->toString()]);

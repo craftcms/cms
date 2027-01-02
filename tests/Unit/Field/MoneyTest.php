@@ -9,11 +9,11 @@ use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Support\Facades\I18N;
 use Money\Currency;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->field = new Money;
 });
 
-test('construct', function (array $config, array $expected) {
+test('construct', function (array $config, array $expected): void {
     $field = new Money($config);
 
     foreach ($expected as $attr => $value) {
@@ -50,7 +50,7 @@ test('construct', function (array $config, array $expected) {
     ],
 ]);
 
-test('construct rejects minor units it can’t store', function (string $min) {
+test('construct rejects minor units it can’t store', function (string $min): void {
     $field = new Money(['min' => $min, 'max' => '-5']);
 
     expect($field->validate(['min', 'max']))->toBeFalse()
@@ -73,7 +73,7 @@ test('construct rejects minor units it can’t store', function (string $min) {
     'leading zeros' => ['007'],
 ]);
 
-test('normalizeValue', function (mixed $money, string $value, ?string $defaultValue) {
+test('normalizeValue', function (mixed $money, string $value, ?string $defaultValue): void {
     $this->field->defaultValue = $defaultValue !== null ? (float) $defaultValue : null;
     $normalized = $this->field->normalizeValue($money, null);
 
@@ -90,7 +90,7 @@ test('normalizeValue', function (mixed $money, string $value, ?string $defaultVa
     ],
 ]);
 
-test('getTableAttributeHtml', function (mixed $value, string $expected, ?string $locale = null) {
+test('getTableAttributeHtml', function (mixed $value, string $expected, ?string $locale = null): void {
     $html = $locale
         ? I18N::withLocale('en-US', $locale, fn () => $this->field->getPreviewHtml($value, new Entry))
         : $this->field->getPreviewHtml($value, new Entry);
@@ -103,7 +103,7 @@ test('getTableAttributeHtml', function (mixed $value, string $expected, ?string 
     [new \Money\Money('100', new Currency('USD')), "US$\xc2\xa01,00", 'nl'],
 ]);
 
-test('serialize', function (?\Money\Money $value, ?string $expected) {
+test('serialize', function (?\Money\Money $value, ?string $expected): void {
     $serialized = $this->field->serializeValue($value);
 
     if ($value instanceof \Money\Money) {
@@ -118,7 +118,7 @@ test('serialize', function (?\Money\Money $value, ?string $expected) {
     [new \Money\Money('100', new Currency('USD')), '100'],
 ]);
 
-test('conditions compare exact amounts in the currency units', function (?string $amount, string $operator, string $value, string $maxValue, bool $expected, string $currency) {
+test('conditions compare exact amounts in the currency units', function (?string $amount, string $operator, string $value, string $maxValue, bool $expected, string $currency): void {
     $rule = Mockery::mock(MoneyFieldConditionRule::class)->makePartial()->shouldAllowMockingProtectedMethods();
     $rule->shouldReceive('field')->andReturn(new Money(['currency' => $currency]));
     $rule->operator = $operator;
@@ -152,7 +152,7 @@ test('conditions compare exact amounts in the currency units', function (?string
     ['1001', '=', '1.001', '', true, 'KWD'],
 ]);
 
-test('the UI control takes its bounds in major units', function () {
+test('the UI control takes its bounds in major units', function (): void {
     $field = new Money([
         'currency' => 'USD',
         'min' => ['locale' => 'en', 'value' => '10'],

@@ -11,7 +11,7 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->cpTrigger = Cms::config()->routing->cpTrigger;
@@ -19,7 +19,7 @@ beforeEach(function () {
     Edition::set(Edition::Pro);
 });
 
-it('renders pages', function (string $url, string $title, array $extraContent = []) {
+it('renders pages', function (string $url, string $title, array $extraContent = []): void {
     $response = get("/{$this->cpTrigger}{$url}");
 
     $response->assertOk()
@@ -45,7 +45,7 @@ it('renders pages', function (string $url, string $title, array $extraContent = 
     ['url' => '/settings/sites', 'title' => 'Sites'],
 ]);
 
-it('renders inertia pages', function (string $url, string $component, string $title) {
+it('renders inertia pages', function (string $url, string $component, string $title): void {
     $response = get("/{$this->cpTrigger}{$url}");
 
     $response->assertInertia(fn (AssertableInertia $page) => $page
@@ -89,10 +89,10 @@ it('renders inertia pages', function (string $url, string $component, string $ti
     ],
 ]);
 
-it('renders utility pages', function (string $url, string $title, array $extraContent = [], bool $ui = false) {
+it('renders utility pages', function (string $url, string $title, array $extraContent = [], bool $ui = false): void {
     $response = get("/{$this->cpTrigger}{$url}");
 
-    $response->assertInertia(function (AssertableInertia $page) use ($title, $extraContent, $ui) {
+    $response->assertInertia(function (AssertableInertia $page) use ($title, $extraContent, $ui): void {
         $page->where('title', $title);
         if ($ui) {
             $page->has('ui.nodes');

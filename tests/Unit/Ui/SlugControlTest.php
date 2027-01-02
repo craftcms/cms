@@ -14,7 +14,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('resolves and renders an editable slug with its source settings', function () {
+it('resolves and renders an editable slug with its source settings', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
             Field::make('Title', Text::make('title')),
@@ -38,7 +38,7 @@ it('resolves and renders an editable slug with its source settings', function ()
         ->toContain('ui-slug-input');
 });
 
-it('derives the character map from its language unless one is set', function () {
+it('derives the character map from its language unless one is set', function (): void {
     $requestedSite = Mockery::mock(RequestedSite::class);
     $requestedSite->shouldReceive('get')->twice()->andReturn(new Site(['language' => 'de']));
     app()->instance(RequestedSite::class, $requestedSite);
@@ -61,7 +61,7 @@ it('derives the character map from its language unless one is set', function () 
         ->and($custom['charMap'])->toBe(['ä' => 'a']);
 });
 
-it('can expose its source without automatically generating', function () {
+it('can expose its source without automatically generating', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
             Field::make('Title', Text::make('title')),
@@ -81,7 +81,7 @@ it('can expose its source without automatically generating', function () {
         ->and(HtmlStack::bodyHtml())->not->toContain('new Craft.SlugGenerator');
 });
 
-it('rejects invalid slug source paths', function (string|array $source) {
+it('rejects invalid slug source paths', function (string|array $source): void {
     Slug::make('slug')->source($source);
 })->throws(InvalidArgumentException::class)
     ->with([

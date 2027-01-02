@@ -21,7 +21,7 @@ use Laravel\Socialite\Contracts\Factory;
 use function CraftCms\Cms\site_url;
 use function Pest\Laravel\startSession;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.allowPublicRegistration', true);
 
@@ -42,8 +42,8 @@ function configureOAuthManagerProvider(array $config = []): void
     ]);
 }
 
-describe('provider configuration', function () {
-    test('provider groups accept ids uids and handles', function () {
+describe('provider configuration', function (): void {
+    test('provider groups accept ids uids and handles', function (): void {
         UserGroups::saveGroup($groupById = new UserGroup([
             'name' => 'ID Group',
             'handle' => 'idGroup',
@@ -75,7 +75,7 @@ describe('provider configuration', function () {
             ]);
     });
 
-    test('provider groups accept a single configured value', function () {
+    test('provider groups accept a single configured value', function (): void {
         UserGroups::saveGroup($group = new UserGroup([
             'name' => 'Single Group',
             'handle' => 'singleGroup',
@@ -91,7 +91,7 @@ describe('provider configuration', function () {
             ->and($provider->groupIds)->toBe([$group->id]);
     });
 
-    test('invalid configured groups make the provider unavailable', function () {
+    test('invalid configured groups make the provider unavailable', function (): void {
         config()->set('app.debug', false);
 
         configureOAuthManagerProvider([
@@ -102,7 +102,7 @@ describe('provider configuration', function () {
             ->and(app(OAuth::class)->getLoginButtons())->toBe([]);
     });
 
-    test('providers without credentials are left out with a warning, even in debug mode', function (array $config, string $missing, ?array $services = null) {
+    test('providers without credentials are left out with a warning, even in debug mode', function (array $config, string $missing, ?array $services = null): void {
         config()->set('app.debug', true);
         Config::set('services.google', $services);
         Log::spy();
@@ -132,7 +132,7 @@ describe('provider configuration', function () {
         'provider class with whitespace credentials' => [['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id', 'clientSecret' => ' '], 'clientSecret'],
     ]);
 
-    test('other configuration errors still throw in debug mode', function (array $config, string $message) {
+    test('other configuration errors still throw in debug mode', function (array $config, string $message): void {
         config()->set('app.debug', true);
 
         app(GeneralConfig::class)->users->oauthProviders(['broken' => $config]);
@@ -145,13 +145,13 @@ describe('provider configuration', function () {
         'invalid groups' => [['driver' => FakeOAuthProvider::class, 'clientId' => 'client-id', 'clientSecret' => 'client-secret', 'groups' => ['missing-group']], 'OAuth provider [broken] references an unknown user group.'],
     ]);
 
-    test('providers do not trust email fallback by default', function () {
+    test('providers do not trust email fallback by default', function (): void {
         configureOAuthManagerProvider();
 
         expect(app(OAuth::class)->getProviderDefinition('test')->trustsEmail)->toBeFalse();
     });
 
-    test('providers can trust email fallback when configured', function () {
+    test('providers can trust email fallback when configured', function (): void {
         configureOAuthManagerProvider([
             'trustsEmail' => true,
         ]);
@@ -159,7 +159,7 @@ describe('provider configuration', function () {
         expect(app(OAuth::class)->getProviderDefinition('test')->trustsEmail)->toBeTrue();
     });
 
-    test('the deprecated activatesUsers setting still enables controlsAccess', function () {
+    test('the deprecated activatesUsers setting still enables controlsAccess', function (): void {
         configureOAuthManagerProvider([
             'activatesUsers' => true,
         ]);
@@ -167,7 +167,7 @@ describe('provider configuration', function () {
         expect(app(OAuth::class)->getProviderDefinition('test')->controlsAccess)->toBeTrue();
     });
 
-    test('provider credentials are parsed for environment variables', function () {
+    test('provider credentials are parsed for environment variables', function (): void {
         $_SERVER['OAUTH_TEST_CLIENT_ID'] = 'env-client-id';
         $_SERVER['OAUTH_TEST_CLIENT_SECRET'] = 'env-client-secret';
 
@@ -185,7 +185,7 @@ describe('provider configuration', function () {
             ->and(new ReflectionProperty($driver, 'clientSecret')->getValue($driver))->toBe('env-client-secret');
     });
 
-    test('named driver shorthands can inherit credentials from services config', function (array $providers) {
+    test('named driver shorthands can inherit credentials from services config', function (array $providers): void {
         Config::set('services.github', [
             'client_id' => 'services-github-client',
             'client_secret' => 'services-github-secret',
@@ -214,7 +214,7 @@ describe('provider configuration', function () {
     ]);
 });
 
-test('named aliases keep credentials scopes and cached drivers isolated', function (bool $reverse) {
+test('named aliases keep credentials scopes and cached drivers isolated', function (bool $reverse): void {
     $baseline = ['client_id' => 'base-id', 'client_secret' => 'base-secret', 'redirect' => 'https://example.test/callback'];
     Config::set('services.github', $baseline);
     $socialite = app(Factory::class);
@@ -247,8 +247,8 @@ test('named aliases keep credentials scopes and cached drivers isolated', functi
     expect(Config::get('services.github'))->toBe($baseline);
 })->with([false, true]);
 
-describe('button rendering', function () {
-    test('default login button uses a single cp trigger', function () {
+describe('button rendering', function (): void {
+    test('default login button uses a single cp trigger', function (): void {
         configureOAuthManagerProvider();
 
         $manager = app(OAuth::class);
@@ -265,7 +265,7 @@ describe('button rendering', function () {
             ->toContain('/admin/oauth/test/redirect');
     });
 
-    test('site templates render login buttons that link to site URLs', function () {
+    test('site templates render login buttons that link to site URLs', function (): void {
         configureOAuthManagerProvider();
 
         // A visitor-supplied `context=cp` must not reveal the control panel URL
@@ -276,7 +276,7 @@ describe('button rendering', function () {
         expect($html)->toBe('<craft-button href="'.site_url('oauth/test/redirect').'" variant="outline" class="w-full" data-provider="test">Continue with Test OAuth</craft-button>');
     });
 
-    test('custom button renderer is used', function () {
+    test('custom button renderer is used', function (): void {
         configureOAuthManagerProvider([
             'buttonRenderer' => CustomButtonRenderer::class,
         ]);
@@ -287,7 +287,7 @@ describe('button rendering', function () {
             ->and($buttons[0]->toHtml())->toContain('oauth-custom');
     });
 
-    test('custom group resolvers may return ids uids and handles', function () {
+    test('custom group resolvers may return ids uids and handles', function (): void {
         UserGroups::saveGroup($groupById = new UserGroup([
             'name' => 'ID Group',
             'handle' => 'idGroupRuntime',

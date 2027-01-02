@@ -5,12 +5,12 @@ declare(strict_types=1);
 use CraftCms\Cms\Console\SchedulerHeartbeat;
 use Illuminate\Support\Facades\Date;
 
-afterEach(function () {
+afterEach(function (): void {
     Date::setTestNow();
     app()->maintenanceMode()->deactivate();
 });
 
-it('reports the scheduler as running until three minutes after its last run, and when it last ran', function () {
+it('reports the scheduler as running until three minutes after its last run, and when it last ran', function (): void {
     expect(app(SchedulerHeartbeat::class)->isRunning())->toBeFalse()
         ->and(app(SchedulerHeartbeat::class)->lastRanAt())->toBeNull();
 
@@ -28,7 +28,7 @@ it('reports the scheduler as running until three minutes after its last run, and
         ->and(app(SchedulerHeartbeat::class)->lastRanAt()?->toDateTimeString())->toBe('2026-10-01 12:00:00');
 });
 
-it('keeps reporting the scheduler as running after the cache is cleared', function () {
+it('keeps reporting the scheduler as running after the cache is cleared', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
     $this->artisan('schedule:run')->assertSuccessful();
 
@@ -39,7 +39,7 @@ it('keeps reporting the scheduler as running after the cache is cleared', functi
         ->and(app(SchedulerHeartbeat::class)->lastRanAt()?->toDateTimeString())->toBe('2026-10-01 12:00:00');
 });
 
-it('keeps reporting the scheduler as running while the system is offline or the scheduler is paused', function () {
+it('keeps reporting the scheduler as running while the system is offline or the scheduler is paused', function (): void {
     app()->maintenanceMode()->activate([]);
     $this->artisan('schedule:pause')->assertSuccessful();
 

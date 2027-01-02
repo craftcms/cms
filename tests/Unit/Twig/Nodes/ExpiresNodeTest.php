@@ -8,7 +8,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\Variable\ContextVariable;
 
-it('compiles with static duration', function () {
+it('compiles with static duration', function (): void {
     $node = new ExpiresNode(
         [],
         ['durationNum' => 1, 'durationUnit' => 'hours'],
@@ -19,7 +19,7 @@ it('compiles with static duration', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with dynamic expiration', function () {
+it('compiles with dynamic expiration', function (): void {
     $node = new ExpiresNode(
         ['expiration' => new ContextVariable('expiresAt', 1)],
         [],

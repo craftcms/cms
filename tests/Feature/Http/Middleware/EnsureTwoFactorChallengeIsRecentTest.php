@@ -9,7 +9,7 @@ use CraftCms\Cms\Support\Url;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // Site route (no admin prefix)
     Route::get('/test-2fa-recent', fn () => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
     Route::post('/test-2fa-recent', fn () => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
@@ -19,29 +19,29 @@ beforeEach(function () {
     Route::post('/admin/test-2fa-recent', fn () => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Date::setTestNow();
 });
 
-test('allows request through when pending session is fresh', function () {
+test('allows request through when pending session is fresh', function (): void {
     $this->withSession(['user.pending_2fa_at' => now()->timestamp])
         ->get('/admin/test-2fa-recent')
         ->assertOk()
         ->assertSee('ok');
 });
 
-test('CP request redirects to CP login when pending_2fa_at is missing', function () {
+test('CP request redirects to CP login when pending_2fa_at is missing', function (): void {
     $this->get('/admin/test-2fa-recent')
         ->assertRedirect(Url::cpUrl(CpAuthPath::Login->value));
 });
 
-test('CP request redirects to CP login when pending_2fa_at is older than 5 minutes', function () {
+test('CP request redirects to CP login when pending_2fa_at is older than 5 minutes', function (): void {
     $this->withSession(['user.pending_2fa_at' => now()->subSeconds(301)->timestamp])
         ->get('/admin/test-2fa-recent')
         ->assertRedirect(Url::cpUrl(CpAuthPath::Login->value));
 });
 
-test('allows request through when pending session is exactly at the boundary', function () {
+test('allows request through when pending session is exactly at the boundary', function (): void {
     Date::setTestNow(now());
 
     $this->withSession(['user.pending_2fa_at' => now()->subSeconds(300)->timestamp])
@@ -49,7 +49,7 @@ test('allows request through when pending session is exactly at the boundary', f
         ->assertOk();
 });
 
-test('clears user session keys when challenge has expired', function () {
+test('clears user session keys when challenge has expired', function (): void {
     $this->withSession([
         'user.id' => 1,
         'user.login_id' => 2,
@@ -63,19 +63,19 @@ test('clears user session keys when challenge has expired', function () {
         ->and(session()->has('user.pending_2fa_at'))->toBeFalse();
 });
 
-test('returns 419 json when session is expired and request wants json', function () {
+test('returns 419 json when session is expired and request wants json', function (): void {
     $this->withSession(['user.pending_2fa_at' => now()->subSeconds(301)->timestamp])
         ->postJson('/admin/test-2fa-recent')
         ->assertStatus(419)
         ->assertJsonPath('message', fn (string $m) => str_contains($m, 'expired'));
 });
 
-test('returns 419 json when pending_2fa_at is missing and request wants json', function () {
+test('returns 419 json when pending_2fa_at is missing and request wants json', function (): void {
     $this->postJson('/admin/test-2fa-recent')
         ->assertStatus(419);
 });
 
-test('site request redirects to configured loginPath when session expired', function () {
+test('site request redirects to configured loginPath when session expired', function (): void {
     Cms::config()->routing->loginPath = 'member/login';
 
     $this->withSession(['user.pending_2fa_at' => now()->subSeconds(301)->timestamp])
@@ -83,7 +83,7 @@ test('site request redirects to configured loginPath when session expired', func
         ->assertRedirect('member/login');
 });
 
-test('site request returns 419 when loginPath is not configured', function () {
+test('site request returns 419 when loginPath is not configured', function (): void {
     Cms::config()->routing->loginPath = false;
 
     $this->withSession(['user.pending_2fa_at' => now()->subSeconds(301)->timestamp])
@@ -92,7 +92,7 @@ test('site request returns 419 when loginPath is not configured', function () {
         ->assertHeaderMissing('Location');
 });
 
-test('CP request always redirects to CP login regardless of loginPath config', function () {
+test('CP request always redirects to CP login regardless of loginPath config', function (): void {
     Cms::config()->routing->loginPath = 'member/login';
 
     $this->withSession(['user.pending_2fa_at' => now()->subSeconds(301)->timestamp])

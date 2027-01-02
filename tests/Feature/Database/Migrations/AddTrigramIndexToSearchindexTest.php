@@ -32,7 +32,7 @@ function searchindexTrigramIndexes(): array
     ))->pluck('relname')->all();
 }
 
-it('installs pg_trgm and adds a trigram index to the search index on PostgreSQL', function () {
+it('installs pg_trgm and adds a trigram index to the search index on PostgreSQL', function (): void {
     // Dropping the extension drops the index the install migration added. The test transaction rolls this back.
     DB::statement('DROP EXTENSION IF EXISTS pg_trgm CASCADE');
     expect(TrigramExtension::schema(DB::connection()))->toBeNull()
@@ -54,7 +54,7 @@ it('installs pg_trgm and adds a trigram index to the search index on PostgreSQL'
     expect($plan)->toContain(searchindexTrigramIndexes()[0]);
 })->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
 
-it('doesn’t add another trigram index when one already exists', function () {
+it('doesn’t add another trigram index when one already exists', function (): void {
     // Craft 5.13 adds the index under a random name
     DB::statement('DROP EXTENSION IF EXISTS pg_trgm CASCADE');
     DB::statement('CREATE EXTENSION pg_trgm');
@@ -70,7 +70,7 @@ it('doesn’t add another trigram index when one already exists', function () {
     expect(searchindexTrigramIndexes())->toBe(['idx_craft5trigram']);
 })->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
 
-it('skips the trigram index without breaking the transaction when pg_trgm can’t be installed', function () {
+it('skips the trigram index without breaking the transaction when pg_trgm can’t be installed', function (): void {
     DB::statement('DROP EXTENSION IF EXISTS pg_trgm CASCADE');
 
     // A role without the CREATE privilege on the database can’t install extensions.
@@ -91,7 +91,7 @@ it('skips the trigram index without breaking the transaction when pg_trgm can’
     expect(searchindexTrigramIndexes())->toBe([]);
 })->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
 
-it('leaves other databases alone', function () {
+it('leaves other databases alone', function (): void {
     $indexes = Schema::getIndexes(Table::SEARCHINDEX);
 
     runAddTrigramIndexToSearchindexMigration();

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cp\Components\InputMoney;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders a localized money web component with canonical inputs', function () {
+it('renders a localized money web component with canonical inputs', function (): void {
     $crawler = new Crawler(InputMoney::make()
         ->id('price')
         ->name('price')

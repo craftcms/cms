@@ -17,7 +17,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Validation\Events\ValidationRulesResolving;
 use Illuminate\Support\Facades\Event;
 
-it('keeps the values of fields shared by the old and new entry types', function () {
+it('keeps the values of fields shared by the old and new entry types', function (): void {
     $field = Field::factory()->create(['handle' => 'summary', 'type' => PlainText::class]);
     $oldType = EntryType::factory()->withField($field)->create();
     $newType = EntryType::factory()->withField($field)->create();
@@ -40,7 +40,7 @@ it('keeps the values of fields shared by the old and new entry types', function 
 });
 
 // https://github.com/craftcms/cms/issues/21985
-it('keeps the translated values of shared fields in other sites', function () {
+it('keeps the translated values of shared fields in other sites', function (): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
     $field = Field::factory()->create([
@@ -75,7 +75,7 @@ it('keeps the translated values of shared fields in other sites', function () {
 });
 
 // Like elements/apply-draft, which saves the same entry again without validation when the first save fails
-it('keeps the translated values of shared fields in other sites when a failed save is retried', function () {
+it('keeps the translated values of shared fields in other sites when a failed save is retried', function (): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
     $field = Field::factory()->create([
@@ -100,7 +100,7 @@ it('keeps the translated values of shared fields in other sites when a failed sa
 
     // Fail cross-site validation for the second site’s title, so the first save is rolled back
     $failSecondSite = true;
-    Event::listen(function (ValidationRulesResolving $event) use (&$failSecondSite, $secondSite) {
+    Event::listen(function (ValidationRulesResolving $event) use (&$failSecondSite, $secondSite): void {
         if ($failSecondSite && $event->subject instanceof EntryElement && $event->subject->propagating && $event->subject->siteId === $secondSite->id) {
             $event->addRule('title', fn (string $attribute, mixed $value, Closure $fail) => $fail('Invalid'));
         }
@@ -120,7 +120,7 @@ it('keeps the translated values of shared fields in other sites when a failed sa
         ->and($secondSiteEntry->getFieldValue('summary'))->toBe('Bonjour');
 });
 
-it('keeps the translated values of shared fields in other sites through successive type changes', function () {
+it('keeps the translated values of shared fields in other sites through successive type changes', function (): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
     $field = Field::factory()->create([

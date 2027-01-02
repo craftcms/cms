@@ -10,7 +10,7 @@ use Illuminate\Support\MessageBag;
 use function CraftCms\Cms\template;
 use function Pest\Laravel\actingAs;
 
-it('renders the override fields with ui() and wires them to their errors', function () {
+it('renders the override fields with ui() and wires them to their errors', function (): void {
     actingAs(User::findOne());
 
     $model = EntryTypeModel::factory()->create();

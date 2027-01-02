@@ -12,11 +12,11 @@ use Illuminate\Session\SessionManager;
 use Illuminate\Session\Store as SessionStore;
 use Illuminate\Support\Facades\Session;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::config()->routing->cpTrigger = 'admin';
 });
 
-it('registers flash accessors as closures that can be rebound by Laravel macros', function () {
+it('registers flash accessors as closures that can be rebound by Laravel macros', function (): void {
     session()->flash('error', 'Could not sign in.');
     session()->flash('notice', 'Check your email.');
     session()->flash('success', 'Signed in.');
@@ -26,7 +26,7 @@ it('registers flash accessors as closures that can be rebound by Laravel macros'
         ->and(Session::getSuccess())->toBe(Flash::getSuccess());
 });
 
-it('registers session macros without resolving the configured session driver', function () {
+it('registers session macros without resolving the configured session driver', function (): void {
     $originalSession = app(SessionManager::class);
 
     app()->instance('session', new class
@@ -49,7 +49,7 @@ it('registers session macros without resolving the configured session driver', f
     }
 });
 
-it('does not queue broadcast messages outside the control panel', function () {
+it('does not queue broadcast messages outside the control panel', function (): void {
     app()->instance('request', Request::create('/news'));
 
     session()->broadcastToJs([
@@ -60,7 +60,7 @@ it('does not queue broadcast messages outside the control panel', function () {
     expect(session()->getJs(false))->toBe([]);
 });
 
-it('flashes broadcast messages as scripts for pages that render flashed JS', function () {
+it('flashes broadcast messages as scripts for pages that render flashed JS', function (): void {
     app()->instance('request', Request::create('/admin/dashboard'));
 
     session()->broadcastToJs(['event' => 'saveElement', 'id' => 42]);
@@ -73,7 +73,7 @@ it('flashes broadcast messages as scripts for pages that render flashed JS', fun
         ->and(session()->getBroadcasts())->toBe([]);
 });
 
-it('keeps queued broadcast messages when JS is flashed', function () {
+it('keeps queued broadcast messages when JS is flashed', function (): void {
     app()->instance('request', Request::create('/admin/dashboard'));
 
     session()->broadcastToJs(['event' => 'saveElement', 'id' => 42]);
@@ -82,7 +82,7 @@ it('keeps queued broadcast messages when JS is flashed', function () {
     expect(session()->getBroadcasts())->toBe([['event' => 'saveElement', 'id' => 42]]);
 });
 
-it('says when it leaves broadcast messages out', function () {
+it('says when it leaves broadcast messages out', function (): void {
     app()->instance('request', Request::create('/admin/dashboard'));
 
     foreach (range(1, SessionMixin::MAX_BROADCASTS + 5) as $id) {

@@ -7,7 +7,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Cookie;
 
-test('remembered username', function () {
+test('remembered username', function (): void {
     $this->freezeSecond();
 
     expect(app(AuthMethods::class)->getRememberedUsername())->toBeNull();

@@ -32,12 +32,12 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     app()->maintenanceMode()->activate([]);
 });
 
-test('control panel actions remain accessible during maintenance mode', function () {
+test('control panel actions remain accessible during maintenance mode', function (): void {
     actingAs(UserModel::factory()
         ->withPermissions(['accessCp', 'accessCpWhenSystemIsOff'])
         ->createElement(['admin' => false]));
@@ -48,14 +48,14 @@ test('control panel actions remain accessible during maintenance mode', function
         ->assertOk();
 });
 
-test('control panel login remains accessible during maintenance mode', function () {
+test('control panel login remains accessible during maintenance mode', function (): void {
     auth()->logout();
 
     get(cp_url(CpAuthPath::Login->value))
         ->assertOk();
 });
 
-test('users with maintenance mode access can log into the control panel', function () {
+test('users with maintenance mode access can log into the control panel', function (): void {
     $user = UserModel::factory()
         ->withPermissions(['accessCp', 'accessCpWhenSystemIsOff'])
         ->createElement(['admin' => false]);
@@ -72,7 +72,7 @@ test('users with maintenance mode access can log into the control panel', functi
         ->assertOk();
 });
 
-test('users with maintenance mode access can log into the site', function () {
+test('users with maintenance mode access can log into the site', function (): void {
     $user = UserModel::factory()
         ->withPermissions(['accessSiteWhenSystemIsOff'])
         ->createElement();
@@ -86,7 +86,7 @@ test('users with maintenance mode access can log into the site', function () {
     expect(Auth::id())->toBe($user->id);
 });
 
-test('control panel access requires the maintenance mode permission', function () {
+test('control panel access requires the maintenance mode permission', function (): void {
     actingAs(UserModel::factory()
         ->withPermissions(['accessCp'])
         ->createElement());
@@ -95,7 +95,7 @@ test('control panel access requires the maintenance mode permission', function (
         ->assertServiceUnavailable();
 });
 
-test('public GraphQL requests are blocked during maintenance mode', function () {
+test('public GraphQL requests are blocked during maintenance mode', function (): void {
     auth()->logout();
     enableGql();
 
@@ -103,14 +103,14 @@ test('public GraphQL requests are blocked during maintenance mode', function () 
         ->assertServiceUnavailable();
 });
 
-test('public-only actions are blocked during maintenance mode', function () {
+test('public-only actions are blocked during maintenance mode', function (): void {
     auth()->logout();
 
     get(action_url('users/impersonate-with-token'))
         ->assertServiceUnavailable();
 });
 
-test('route exceptions do not expose non-Craft routes using another method', function () {
+test('route exceptions do not expose non-Craft routes using another method', function (): void {
     auth()->logout();
     Route::get(Cms::config()->routing->actionTrigger.'/users/login', fn () => 'host route');
 
@@ -118,7 +118,7 @@ test('route exceptions do not expose non-Craft routes using another method', fun
         ->assertServiceUnavailable();
 });
 
-test('valid site tokens do not bypass maintenance mode on plain Laravel routes', function () {
+test('valid site tokens do not bypass maintenance mode on plain Laravel routes', function (): void {
     auth()->logout();
     Route::middleware('web')->get('maintenance-mode-token-test', fn () => 'ok');
 
@@ -128,7 +128,7 @@ test('valid site tokens do not bypass maintenance mode on plain Laravel routes',
         ->assertServiceUnavailable();
 });
 
-test('valid but unvalidated site tokens do not bypass maintenance mode on Craft web routes', function () {
+test('valid but unvalidated site tokens do not bypass maintenance mode on Craft web routes', function (): void {
     auth()->logout();
     Route::middleware(['web', 'craft.web'])
         ->get('maintenance-mode-unvalidated-site-token-test', fn () => 'ok');
@@ -139,7 +139,7 @@ test('valid but unvalidated site tokens do not bypass maintenance mode on Craft 
         ->assertServiceUnavailable();
 });
 
-test('users without maintenance access can log out of the control panel', function () {
+test('users without maintenance access can log out of the control panel', function (): void {
     actingAs(UserModel::factory()
         ->withPermissions(['accessCp'])
         ->createElement());
@@ -150,7 +150,7 @@ test('users without maintenance access can log out of the control panel', functi
     expect(Auth::guest())->toBeTrue();
 });
 
-test('account security actions require control panel maintenance access', function () {
+test('account security actions require control panel maintenance access', function (): void {
     actingAs(UserModel::factory()
         ->withPermissions(['accessCp'])
         ->createElement());
@@ -160,7 +160,7 @@ test('account security actions require control panel maintenance access', functi
     ])->assertServiceUnavailable();
 });
 
-test('General Settings remains restricted to administrators during maintenance mode', function () {
+test('General Settings remains restricted to administrators during maintenance mode', function (): void {
     app()->maintenanceMode()->activate([
         'template' => 'Scheduled maintenance',
     ]);
@@ -178,7 +178,7 @@ test('General Settings remains restricted to administrators during maintenance m
         ->assertOk();
 });
 
-test('annotated routes are registered as maintenance exceptions', function () {
+test('annotated routes are registered as maintenance exceptions', function (): void {
     $routes = app(CraftRoutes::class);
     $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
     $actionTrigger = trim(Cms::config()->routing->actionTrigger, '/');
@@ -196,7 +196,7 @@ test('annotated routes are registered as maintenance exceptions', function () {
         );
 });
 
-test('pending-update actions remain reachable during Laravel maintenance', function (string $method, string|array $controller, int $status, ?string $validationError = null, bool $guest = true) {
+test('pending-update actions remain reachable during Laravel maintenance', function (string $method, string|array $controller, int $status, ?string $validationError = null, bool $guest = true): void {
     $this->mock(Updates::class)
         ->shouldReceive('isCraftDatabaseCompatible')->andReturnTrue()->byDefault()
         ->shouldReceive('isCraftUpdatePending')->andReturnTrue()->byDefault()
@@ -221,7 +221,7 @@ test('pending-update actions remain reachable during Laravel maintenance', funct
     'Plugin Store migrate' => ['POST', [PluginStoreInstallController::class, 'migrate'], 422, 'data', false],
 ]);
 
-test('updater routes required by an active update remain reachable for workflow validation', function (string $action, string $query = '') {
+test('updater routes required by an active update remain reachable for workflow validation', function (string $action, string $query = ''): void {
     auth()->logout();
 
     postJson(action([UpdaterController::class, $action]).$query)
@@ -240,14 +240,14 @@ test('updater routes required by an active update remain reachable for workflow 
     'finish' => ['finish'],
 ]);
 
-test('updater index remains reachable during maintenance mode', function () {
+test('updater index remains reachable during maintenance mode', function (): void {
     auth()->logout();
 
     post(action([UpdaterController::class, 'index']))
         ->assertOk();
 });
 
-test('a failed backup can reach its emitted revert action during maintenance', function () {
+test('a failed backup can reach its emitted revert action during maintenance', function (): void {
     $data = post(action([UpdaterController::class, 'index']), [
         'install' => ['craft' => '100.0.0'],
         'packageNames' => ['craft' => 'craftcms/cms'],
@@ -276,7 +276,7 @@ test('a failed backup can reach its emitted revert action during maintenance', f
         ->assertJsonPath('nextUrl', action([UpdaterController::class, 'finish']));
 });
 
-test('config sync finish route is accessible during maintenance mode', function () {
+test('config sync finish route is accessible during maintenance mode', function (): void {
     postJson(action([ConfigSyncController::class, 'finish']), [
         'data' => Crypt::encrypt(Json::encode([])),
     ])->assertOk();

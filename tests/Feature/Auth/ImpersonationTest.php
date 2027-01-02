@@ -3,11 +3,11 @@
 use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\User\Elements\User;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->impersonation = app(Impersonation::class);
 });
 
-test('impersonation', function () {
+test('impersonation', function (): void {
     expect($this->impersonation->getImpersonator())->toBeNull();
     expect($this->impersonation->getImpersonatorId())->toBeNull();
     expect($this->impersonation->isImpersonating())->toBeFalse();

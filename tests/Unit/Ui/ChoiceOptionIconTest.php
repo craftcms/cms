@@ -27,7 +27,7 @@ function iconChoiceHtml(ChoicePresentation $presentation): Crawler
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('shows each option’s icon or color before its label', function (ChoicePresentation $presentation) {
+it('shows each option’s icon or color before its label', function (ChoicePresentation $presentation): void {
     $crawler = iconChoiceHtml($presentation);
 
     expect($crawler->filter('.cp-icon'))->toHaveCount(1)
@@ -39,7 +39,7 @@ it('shows each option’s icon or color before its label', function (ChoicePrese
     'radios' => ChoicePresentation::Radios,
 ]);
 
-it('shows a button’s icon beside its label unless options show only their icons', function (bool $multiple) {
+it('shows a button’s icon beside its label unless options show only their icons', function (bool $multiple): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Align', Choice::make('align')
             ->presentation(ChoicePresentation::Buttons)
@@ -61,7 +61,7 @@ it('shows a button’s icon beside its label unless options show only their icon
     'multiple' => true,
 ]);
 
-it('renders saved custom checkboxes and an “Add option” button when custom options are allowed', function () {
+it('renders saved custom checkboxes and an “Add option” button when custom options are allowed', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Options', Choice::make('options')
             ->presentation(ChoicePresentation::Checkboxes)
@@ -83,7 +83,7 @@ it('renders saved custom checkboxes and an “Add option” button when custom o
         ->and(trim($crawler->filter('craft-button.add')->text()))->toBe('Add option');
 });
 
-it('renders a “Custom:” radio with a text input when custom options are allowed', function (mixed $value, ?string $customValue) {
+it('renders a “Custom:” radio with a text input when custom options are allowed', function (mixed $value, ?string $customValue): void {
     $options = [['label' => 'A', 'value' => 'a']];
 
     if ($customValue !== null) {

@@ -8,8 +8,8 @@ use CraftCms\Cms\Image\ImageTransforms;
 
 use function Pest\Laravel\mock;
 
-describe('defaults', function () {
-    test('has sensible defaults', function () {
+describe('defaults', function (): void {
+    test('has sensible defaults', function (): void {
         $index = new ImageTransformIndex;
 
         expect($index->id)->toBeNull()
@@ -26,7 +26,7 @@ describe('defaults', function () {
             ->and($index->detectedFormat)->toBeNull();
     });
 
-    test('accepts config array', function () {
+    test('accepts config array', function (): void {
         $index = new ImageTransformIndex([
             'assetId' => 42,
             'filename' => 'photo.jpg',
@@ -43,8 +43,8 @@ describe('defaults', function () {
     });
 });
 
-describe('stale inProgress reset', function () {
-    test('resets inProgress when dateUpdated is more than 30 seconds ago', function () {
+describe('stale inProgress reset', function (): void {
+    test('resets inProgress when dateUpdated is more than 30 seconds ago', function (): void {
         $staleDate = now()->subSeconds(31);
 
         $index = new ImageTransformIndex([
@@ -55,7 +55,7 @@ describe('stale inProgress reset', function () {
         expect($index->inProgress)->toBeFalse();
     });
 
-    test('keeps inProgress when dateUpdated is within 30 seconds', function () {
+    test('keeps inProgress when dateUpdated is within 30 seconds', function (): void {
         $recentDate = now()->subSeconds(29);
 
         $index = new ImageTransformIndex([
@@ -66,7 +66,7 @@ describe('stale inProgress reset', function () {
         expect($index->inProgress)->toBeTrue();
     });
 
-    test('keeps inProgress false when already false', function () {
+    test('keeps inProgress false when already false', function (): void {
         $staleDate = now()->subSeconds(60);
 
         $index = new ImageTransformIndex([
@@ -77,7 +77,7 @@ describe('stale inProgress reset', function () {
         expect($index->inProgress)->toBeFalse();
     });
 
-    test('keeps inProgress when dateUpdated is null', function () {
+    test('keeps inProgress when dateUpdated is null', function (): void {
         $index = new ImageTransformIndex([
             'inProgress' => true,
             'dateUpdated' => null,
@@ -87,8 +87,8 @@ describe('stale inProgress reset', function () {
     });
 });
 
-describe('getTransform and setTransform', function () {
-    test('setTransform stores and getTransform retrieves', function () {
+describe('getTransform and setTransform', function (): void {
+    test('setTransform stores and getTransform retrieves', function (): void {
         $transform = new ImageTransform([
             'width' => 800,
             'height' => 600,
@@ -101,7 +101,7 @@ describe('getTransform and setTransform', function () {
         expect($index->getTransform())->toBe($transform);
     });
 
-    test('getTransform normalizes from transformString and format', function (?string $format) {
+    test('getTransform normalizes from transformString and format', function (?string $format): void {
         $index = new ImageTransformIndex([
             'transformString' => '_800x600_crop_center-center_none',
             'format' => $format,
@@ -116,7 +116,7 @@ describe('getTransform and setTransform', function () {
             ->and($transform->format)->toBe($format);
     })->with([null, 'webp']);
 
-    test('hydrating indexes does not change the shared named transform', function () {
+    test('hydrating indexes does not change the shared named transform', function (): void {
         $namedTransform = new ImageTransform(['handle' => 'thumb', 'width' => 100, 'format' => 'jpg']);
         mock(ImageTransforms::class)->shouldReceive('getTransformByHandle')->with('thumb')->andReturn($namedTransform);
 
@@ -131,7 +131,7 @@ describe('getTransform and setTransform', function () {
         expect($autoIndex->transform)->not->toBe($namedTransform);
     });
 
-    test('getTransform memoizes result', function () {
+    test('getTransform memoizes result', function (): void {
         $index = new ImageTransformIndex([
             'transformString' => '_800x600_crop_center-center_none',
         ]);
@@ -142,7 +142,7 @@ describe('getTransform and setTransform', function () {
         expect($first)->toBe($second);
     });
 
-    test('setTransform overrides memoized value', function () {
+    test('setTransform overrides memoized value', function (): void {
         $index = new ImageTransformIndex([
             'transformString' => '_800x600_crop_center-center_none',
         ]);

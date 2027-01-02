@@ -6,7 +6,7 @@ use CraftCms\Cms\Element\Jobs\PropagateElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 
-it('can be instantiated with site id as int', function () {
+it('can be instantiated with site id as int', function (): void {
     $job = new PropagateElements(
         elementType: EntryElement::class,
         siteId: 1,
@@ -15,7 +15,7 @@ it('can be instantiated with site id as int', function () {
     expect($job->siteId)->toBe([1]);
 });
 
-it('can be instantiated with null site id', function () {
+it('can be instantiated with null site id', function (): void {
     $job = new PropagateElements(
         elementType: EntryElement::class,
     );
@@ -23,7 +23,7 @@ it('can be instantiated with null site id', function () {
     expect($job->siteId)->toBeNull();
 });
 
-it('provides a description', function () {
+it('provides a description', function (): void {
     Entry::factory()->create();
 
     $job = new PropagateElements(
@@ -35,7 +35,7 @@ it('provides a description', function () {
     expect($description)->toContain('Propagating');
 });
 
-it('uses singular description when only one element', function () {
+it('uses singular description when only one element', function (): void {
     Entry::factory()->create();
 
     $job = new PropagateElements(
@@ -48,7 +48,7 @@ it('uses singular description when only one element', function () {
     expect($description)->toContain('entry');
 });
 
-it('uses plural description when multiple elements', function () {
+it('uses plural description when multiple elements', function (): void {
     Entry::factory()->count(3)->create();
 
     $job = new PropagateElements(

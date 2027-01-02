@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Address\Elements\Address;
 
-it('applies the address UI control’s nested fields', function () {
+it('applies the address UI control’s nested fields', function (): void {
     $address = new Address;
 
     $address->setAttributesFromRequest([
@@ -25,7 +25,7 @@ it('applies the address UI control’s nested fields', function () {
         ->and($address->postalCode)->toBe('97201');
 });
 
-it('prefers top-level attributes over the nested address fields', function () {
+it('prefers top-level attributes over the nested address fields', function (): void {
     $address = new Address;
 
     $address->setAttributesFromRequest([
@@ -36,7 +36,7 @@ it('prefers top-level attributes over the nested address fields', function () {
     expect($address->locality)->toBe('Salem');
 });
 
-it('drops a province from the previous country’s list when the country changes', function () {
+it('drops a province from the previous country’s list when the country changes', function (): void {
     $address = new Address(['countryCode' => 'US']);
 
     $address->setAttributesFromRequest([
@@ -48,7 +48,7 @@ it('drops a province from the previous country’s list when the country changes
         ->and($address->administrativeArea)->toBeNull();
 });
 
-it('drops a province with surrounding spaces from the previous country’s list', function () {
+it('drops a province with surrounding spaces from the previous country’s list', function (): void {
     $address = new Address(['countryCode' => 'US']);
 
     $address->setAttributesFromRequest([
@@ -59,7 +59,7 @@ it('drops a province with surrounding spaces from the previous country’s list'
     expect($address->administrativeArea)->toBeNull();
 });
 
-it('keeps a province that belongs to the new country', function () {
+it('keeps a province that belongs to the new country', function (): void {
     $address = new Address(['countryCode' => 'US']);
 
     $address->setAttributesFromRequest([
@@ -70,7 +70,7 @@ it('keeps a province that belongs to the new country', function () {
     expect($address->administrativeArea)->toBe('NS');
 });
 
-it('keeps a province with surrounding spaces that belongs to the new country', function () {
+it('keeps a province with surrounding spaces that belongs to the new country', function (): void {
     $address = new Address(['countryCode' => 'US']);
 
     $address->setAttributesFromRequest([
@@ -81,7 +81,7 @@ it('keeps a province with surrounding spaces that belongs to the new country', f
     expect($address->administrativeArea)->toBe(' NS ');
 });
 
-it('keeps an unrecognized province when the country is unchanged', function () {
+it('keeps an unrecognized province when the country is unchanged', function (): void {
     $address = new Address(['countryCode' => 'CA', 'administrativeArea' => 'XX']);
 
     $address->setAttributesFromRequest([
@@ -92,7 +92,7 @@ it('keeps an unrecognized province when the country is unchanged', function () {
     expect($address->administrativeArea)->toBe('XX');
 });
 
-it('drops a province from the previous country’s list when the new country has no list', function () {
+it('drops a province from the previous country’s list when the new country has no list', function (): void {
     $address = new Address(['countryCode' => 'US']);
 
     $address->setAttributesFromRequest([
@@ -103,7 +103,7 @@ it('drops a province from the previous country’s list when the new country has
     expect($address->administrativeArea)->toBeNull();
 });
 
-it('keeps a typed administrative area when neither country lists it', function () {
+it('keeps a typed administrative area when neither country lists it', function (): void {
     $address = new Address(['countryCode' => 'DE']);
 
     $address->setAttributesFromRequest([
@@ -114,7 +114,7 @@ it('keeps a typed administrative area when neither country lists it', function (
     expect($address->administrativeArea)->toBe('Bretagne');
 });
 
-it('keeps the administrative area when the country is cleared', function () {
+it('keeps the administrative area when the country is cleared', function (): void {
     $address = new Address(['countryCode' => 'US', 'administrativeArea' => 'OR']);
 
     $address->setAttributesFromRequest([

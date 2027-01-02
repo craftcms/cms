@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Filesystem\Data\FsListing;
 
-it('normalizes dirname and exposes listing metadata through methods and properties', function () {
+it('normalizes dirname and exposes listing metadata through methods and properties', function (): void {
     $listing = new FsListing([
         'dirname' => './foo/bar',
         'basename' => 'image.jpg',
@@ -29,7 +29,7 @@ it('normalizes dirname and exposes listing metadata through methods and properti
         ->and($listing->getIsDir())->toBeFalse();
 });
 
-it('adjusts listing uris when subtracting and adding prefixes', function () {
+it('adjusts listing uris when subtracting and adding prefixes', function (): void {
     $listing = new FsListing([
         'dirname' => 'foo/bar',
         'basename' => 'image.jpg',
@@ -41,7 +41,7 @@ it('adjusts listing uris when subtracting and adding prefixes', function () {
         ->and($listing->getAdjustedUri('', 'add'))->toBe('foo/bar/image.jpg');
 });
 
-it('reports null file size for directory listings', function () {
+it('reports null file size for directory listings', function (): void {
     $listing = new FsListing([
         'dirname' => 'foo',
         'basename' => 'bar',

@@ -6,7 +6,7 @@ use CraftCms\Cms\View\TemplateMode;
 
 use function CraftCms\Cms\renderString;
 
-it('renders checkboxes from the legacy checkboxGroup variables', function () {
+it('renders checkboxes from the legacy checkboxGroup variables', function (): void {
     $html = renderString(
         "{{ craft.cp.checkboxGroup({id: 'g', name: 'colors', options: {red: 'Red', blue: 'Blue'}, values: ['blue']})|raw }}",
         templateMode: TemplateMode::Cp,
@@ -21,7 +21,7 @@ it('renders checkboxes from the legacy checkboxGroup variables', function () {
         ->and(substr_count($html, ' checked'))->toBe(1); // input of the checked option
 });
 
-it('renders the add-option button for allowCustomOptions', function () {
+it('renders the add-option button for allowCustomOptions', function (): void {
     $html = renderString(
         "{{ craft.cp.checkboxGroup({id: 'g', name: 'opts', options: [], allowCustomOptions: true})|raw }}",
         templateMode: TemplateMode::Cp,

@@ -8,7 +8,7 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-test('next returns 1 on first call', function () {
+test('next returns 1 on first call', function (): void {
     $result = Sequence::next('test-seq');
 
     expect($result)->toBe(1);
@@ -16,7 +16,7 @@ test('next returns 1 on first call', function () {
         ->toBe(2);
 });
 
-test('next increments on subsequent calls', function () {
+test('next increments on subsequent calls', function (): void {
     expect(Sequence::next('test'))->toBe(1);
     expect(Sequence::next('test'))->toBe(2);
     expect(Sequence::next('test'))->toBe(3);
@@ -25,7 +25,7 @@ test('next increments on subsequent calls', function () {
         ->toBe(4);
 });
 
-test('current returns value without incrementing', function () {
+test('current returns value without incrementing', function (): void {
     Sequence::next('test');
     Sequence::next('test');
 
@@ -36,14 +36,14 @@ test('current returns value without incrementing', function () {
         ->toBe(3);
 });
 
-test('current returns 0 for non-existent sequence', function () {
+test('current returns 0 for non-existent sequence', function (): void {
     expect(Sequence::current('non-existent'))->toBe(0);
 
     expect(DB::table(Table::SEQUENCES)->where('name', 'non-existent')->exists())
         ->toBeFalse();
 });
 
-test('multiple sequences are independent', function () {
+test('multiple sequences are independent', function (): void {
     expect(Sequence::next('seq-a'))->toBe(1);
     expect(Sequence::next('seq-a'))->toBe(2);
 
@@ -58,7 +58,7 @@ test('multiple sequences are independent', function () {
     expect(DB::table(Table::SEQUENCES)->where('name', 'seq-c')->value('next'))->toBe(4);
 });
 
-test('interleaved next and current calls', function () {
+test('interleaved next and current calls', function (): void {
     expect(Sequence::next('test'))->toBe(1);
     expect(Sequence::current('test'))->toBe(1);
     expect(Sequence::next('test'))->toBe(2);
@@ -67,7 +67,7 @@ test('interleaved next and current calls', function () {
     expect(Sequence::current('test'))->toBe(3);
 });
 
-test('with length parameter returns zero-padded string', function (int $num, int $length, string $expected) {
+test('with length parameter returns zero-padded string', function (int $num, int $length, string $expected): void {
     // Seed sequence - current() returns next-1, so we need next = num + 1
     DB::table(Table::SEQUENCES)->insert(['name' => 'test', 'next' => $num + 1]);
 
@@ -82,7 +82,7 @@ test('with length parameter returns zero-padded string', function (int $num, int
     [999, 4, '0999'],
 ]);
 
-test('length shorter than number does not truncate', function () {
+test('length shorter than number does not truncate', function (): void {
     DB::table(Table::SEQUENCES)->insert(['name' => 'test', 'next' => 1001]);
 
     $result = Sequence::current('test', 2);
@@ -91,7 +91,7 @@ test('length shorter than number does not truncate', function () {
     expect($result)->toBeString();
 });
 
-test('sequence names with forward slashes', function () {
+test('sequence names with forward slashes', function (): void {
     $result = Sequence::next('path/to/seq');
 
     expect($result)->toBe(1);
@@ -99,7 +99,7 @@ test('sequence names with forward slashes', function () {
         ->toBeTrue();
 });
 
-test('sequence names with backslashes', function () {
+test('sequence names with backslashes', function (): void {
     $result = Sequence::next('namespace\\seq');
 
     expect($result)->toBe(1);
@@ -107,7 +107,7 @@ test('sequence names with backslashes', function () {
         ->toBeTrue();
 });
 
-test('sequence names with unicode characters', function (string $name) {
+test('sequence names with unicode characters', function (string $name): void {
     $result = Sequence::next($name);
 
     expect($result)->toBe(1);
@@ -120,7 +120,7 @@ test('sequence names with unicode characters', function (string $name) {
     'greek' => 'κόσμε',
 ]);
 
-test('first next call inserts row with next=2', function () {
+test('first next call inserts row with next=2', function (): void {
     expect(DB::table(Table::SEQUENCES)->where('name', 'test')->exists())
         ->toBeFalse();
 
@@ -133,7 +133,7 @@ test('first next call inserts row with next=2', function () {
     expect($row->next)->toBe(2);
 });
 
-test('subsequent next calls increment next column', function () {
+test('subsequent next calls increment next column', function (): void {
     Sequence::next('test');
 
     expect(DB::table(Table::SEQUENCES)->where('name', 'test')->value('next'))
@@ -145,7 +145,7 @@ test('subsequent next calls increment next column', function () {
         ->toBe(3);
 });
 
-test('current does not modify database', function () {
+test('current does not modify database', function (): void {
     Sequence::next('test');
 
     $before = DB::table(Table::SEQUENCES)->where('name', 'test')->first();
@@ -158,7 +158,7 @@ test('current does not modify database', function () {
     expect($after)->toEqual($before);
 });
 
-test('database state after complex sequence of operations', function () {
+test('database state after complex sequence of operations', function (): void {
     Sequence::next('a');
     Sequence::next('b');
     Sequence::next('a');
@@ -169,7 +169,7 @@ test('database state after complex sequence of operations', function () {
     expect(DB::table(Table::SEQUENCES)->where('name', 'b')->value('next'))->toBe(3);
 });
 
-test('next acquires cache lock with correct key', function (string $name, string $expectedLockKey) {
+test('next acquires cache lock with correct key', function (string $name, string $expectedLockKey): void {
     Cache::spy();
 
     Sequence::next($name);
@@ -182,7 +182,7 @@ test('next acquires cache lock with correct key', function (string $name, string
     ['a/b\\c', 'seq--a-b-c'],
 ]);
 
-test('handles large sequence numbers', function () {
+test('handles large sequence numbers', function (): void {
     DB::table(Table::SEQUENCES)->insert(['name' => 'test', 'next' => 999999]);
 
     $result = Sequence::next('test');
@@ -192,7 +192,7 @@ test('handles large sequence numbers', function () {
         ->toBe(1000000);
 });
 
-test('formatting works with large numbers', function () {
+test('formatting works with large numbers', function (): void {
     DB::table(Table::SEQUENCES)->insert(['name' => 'test', 'next' => 1000001]);
 
     expect(Sequence::current('test', 10))->toBe('0001000000');

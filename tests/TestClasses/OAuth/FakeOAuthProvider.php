@@ -39,7 +39,7 @@ class FakeOAuthProvider extends AbstractProvider
             'avatar' => null,
         ], $attributes);
 
-        return tap(new SocialiteUser, function (SocialiteUser $user) use ($attributes) {
+        return tap(new SocialiteUser, function (SocialiteUser $user) use ($attributes): void {
             $user
                 ->setRaw($attributes)
                 ->map($attributes);

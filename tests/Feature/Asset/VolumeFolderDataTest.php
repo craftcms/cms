@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 
-it('validates folder IDs', function () {
+it('validates folder IDs', function (): void {
     $invalidParentId = new VolumeFolder([
         'parentId' => 'not-an-int',
     ]);
@@ -24,14 +24,14 @@ it('validates folder IDs', function () {
         ->and($folder->errors()->isEmpty())->toBeTrue();
 });
 
-it('resolves the temporary volume when no volume ID is set', function () {
+it('resolves the temporary volume when no volume ID is set', function (): void {
     $folder = new VolumeFolder;
 
     expect($folder->getVolume())->toBeInstanceOf(Volume::class)
         ->and($folder->getSourcePathInfo())->toBeNull();
 });
 
-it('throws for invalid volume IDs', function () {
+it('throws for invalid volume IDs', function (): void {
     $folder = new VolumeFolder([
         'volumeId' => 999999,
     ]);
@@ -40,7 +40,7 @@ it('throws for invalid volume IDs', function () {
         ->toThrow(RuntimeException::class, 'Invalid volume ID: 999999');
 });
 
-it('treats manually assigned children as folder descendants', function () {
+it('treats manually assigned children as folder descendants', function (): void {
     $parent = new VolumeFolder(['name' => 'Parent']);
     $child = new VolumeFolder(['name' => 'Child']);
 

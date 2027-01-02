@@ -26,26 +26,26 @@ use Illuminate\Support\Str;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     $condition = new EntryCondition(Entry::class);
     $builder = app(ConditionBuilder::class)->resolve($condition);
     $this->payload = ['config' => $builder->config, 'value' => $builder->value];
 });
 
-it('requires a builder config and portable value', function () {
+it('requires a builder config and portable value', function (): void {
     postJson(action([ConditionsController::class, 'show']))
         ->assertJsonValidationErrors(['config', 'value']);
 });
 
-it('requires matching condition classes', function () {
+it('requires matching condition classes', function (): void {
     $this->payload['value']['class'] = TitleConditionRule::class;
 
     postJson(action([ConditionsController::class, 'show']), $this->payload)
         ->assertJsonValidationErrorFor('value.class');
 });
 
-it('resolves nested and repeated rules into scoped Forms', function () {
+it('resolves nested and repeated rules into scoped Forms', function (): void {
     $this->payload['value']['conditionRules'] = [
         'operator' => 'or',
         'rules' => [
@@ -71,7 +71,7 @@ it('resolves nested and repeated rules into scoped Forms', function () {
     }
 });
 
-it('keeps a single ID selected when reopening a membership rule', function (string $operator) {
+it('keeps a single ID selected when reopening a membership rule', function (string $operator): void {
     $uid = (string) Str::uuid();
     $this->payload['value']['conditionRules'] = [[
         'uid' => $uid,
@@ -86,7 +86,7 @@ it('keeps a single ID selected when reopening a membership rule', function (stri
         ->assertOk()->assertJsonPath("builder.rules.$uid.ui.values._conditionRules.$uid.value", ['123']);
 })->with(['in', 'ni']);
 
-it('renders administrative areas without a country', function () {
+it('renders administrative areas without a country', function (): void {
     $builder = app(ConditionBuilder::class)->resolve(new AddressCondition(Address::class));
     $uid = (string) Str::uuid();
     postJson(action([ConditionsController::class, 'show']), [
@@ -100,7 +100,7 @@ it('renders administrative areas without a country', function () {
     ])->assertOk()->assertJsonPath("builder.rules.$uid.ui.values._conditionRules.$uid.values", ['Custom region']);
 });
 
-it('keeps a deleted field rule removable without rendering its inputs', function (string $ruleClass, bool $lastField) {
+it('keeps a deleted field rule removable without rendering its inputs', function (string $ruleClass, bool $lastField): void {
     if ($lastField) {
         $this->payload['config']['fieldLayouts'] = [];
     } elseif ($ruleClass === GeneratedFieldConditionRule::class) {
@@ -133,7 +133,7 @@ it('keeps a deleted field rule removable without rendering its inputs', function
     'last generated field' => [GeneratedFieldConditionRule::class, true],
 ]);
 
-it('rejects a new rule when the last field of its type was deleted', function (string $ruleClass) {
+it('rejects a new rule when the last field of its type was deleted', function (string $ruleClass): void {
     $this->payload['config']['fieldLayouts'] = [];
     $rule = ['uid' => (string) Str::uuid(), 'class' => $ruleClass, 'fieldUid' => (string) Str::uuid()];
     $this->payload['value']['conditionRules'] = [$rule];
@@ -144,7 +144,7 @@ it('rejects a new rule when the last field of its type was deleted', function (s
     ])->assertUnprocessable()->assertJsonValidationErrorFor('rule');
 })->with([TextFieldConditionRule::class, GeneratedFieldConditionRule::class]);
 
-it('rejects an unavailable field rule without a field UID', function (string $ruleClass) {
+it('rejects an unavailable field rule without a field UID', function (string $ruleClass): void {
     $this->payload['config']['fieldLayouts'] = [];
     $this->payload['value']['conditionRules'] = [['class' => $ruleClass]];
 
@@ -152,7 +152,7 @@ it('rejects an unavailable field rule without a field UID', function (string $ru
         ->assertUnprocessable()->assertJsonValidationErrorFor('config');
 })->with([TextFieldConditionRule::class, GeneratedFieldConditionRule::class]);
 
-it('creates the selected rule with its UI and assets', function () {
+it('creates the selected rule with its UI and assets', function (): void {
     postJson(action([ConditionsController::class, 'rule']), [
         ...$this->payload,
         'rule' => ['type' => TitleConditionRule::class],
@@ -161,7 +161,7 @@ it('creates the selected rule with its UI and assets', function () {
         ->assertJsonStructure(['rule' => ['ui', 'config', 'label'], 'headHtml', 'bodyHtml']);
 });
 
-it('preserves compatible values when switching rule types', function () {
+it('preserves compatible values when switching rule types', function (): void {
     postJson(action([ConditionsController::class, 'rule']), [
         ...$this->payload,
         'rule' => ['class' => TitleConditionRule::class, 'type' => SlugConditionRule::class, 'operator' => 'bw', 'value' => 'keep-me'],
@@ -171,7 +171,7 @@ it('preserves compatible values when switching rule types', function () {
         ->assertJsonPath('rule.config.value', 'keep-me');
 });
 
-it('rejects invalid rule identity', function (array $rule, string $error) {
+it('rejects invalid rule identity', function (array $rule, string $error): void {
     postJson(action([ConditionsController::class, 'rule']), [...$this->payload, 'rule' => $rule])
         ->assertJsonValidationErrorFor($error);
 })->with([
@@ -180,7 +180,7 @@ it('rejects invalid rule identity', function (array $rule, string $error) {
     'invalid uid' => [['class' => TitleConditionRule::class, 'uid' => 'not-a-uuid'], 'rule.uid'],
 ]);
 
-it('rejects a rule for a field outside the available layouts', function () {
+it('rejects a rule for a field outside the available layouts', function (): void {
     EntryModel::factory()->withField('summary', PlainText::class)->createElementWithFields();
     postJson(action([ConditionsController::class, 'rule']), [
         ...$this->payload,
@@ -188,7 +188,7 @@ it('rejects a rule for a field outside the available layouts', function () {
     ])->assertJsonValidationErrorFor('rule');
 });
 
-it('rejects a new rule without an available generated field', function (array $config) {
+it('rejects a new rule without an available generated field', function (array $config): void {
     $this->payload['config']['fieldLayouts'] = [['generatedFields' => [
         ['uid' => (string) Str::uuid(), 'name' => 'Price', 'handle' => 'price'],
     ]]];
@@ -198,7 +198,7 @@ it('rejects a new rule without an available generated field', function (array $c
     ])->assertUnprocessable()->assertJsonValidationErrorFor('rule');
 })->with([fn () => ['fieldUid' => (string) Str::uuid()], fn () => []]);
 
-it('rejects a posted field rule without a field UID', function (string $class) {
+it('rejects a posted field rule without a field UID', function (string $class): void {
     if ($class === GeneratedFieldConditionRule::class) {
         $this->payload['config']['fieldLayouts'] = [['generatedFields' => [
             ['uid' => (string) Str::uuid(), 'name' => 'Price', 'handle' => 'price'],
@@ -211,7 +211,7 @@ it('rejects a posted field rule without a field UID', function (string $class) {
     postJson(action([ConditionsController::class, 'show']), $this->payload)->assertUnprocessable();
 })->with([GeneratedFieldConditionRule::class, TextFieldConditionRule::class]);
 
-it('rejects a money input for an unavailable field', function (string $action) {
+it('rejects a money input for an unavailable field', function (string $action): void {
     $rule = [
         'class' => MoneyFieldConditionRule::class,
         'fieldUid' => (string) Str::uuid(),
@@ -226,7 +226,7 @@ it('rejects a money input for an unavailable field', function (string $action) {
     postJson(action([ConditionsController::class, $action]), $this->payload)->assertUnprocessable();
 })->with(['rule', 'show']);
 
-it('can add a valid rule alongside a missing field rule', function () {
+it('can add a valid rule alongside a missing field rule', function (): void {
     EntryModel::factory()->withField('summary', PlainText::class)->createElementWithFields();
     $this->payload['value']['conditionRules'] = [
         ['class' => TextFieldConditionRule::class, 'fieldUid' => (string) Str::uuid()],
@@ -238,12 +238,12 @@ it('can add a valid rule alongside a missing field rule', function () {
     ])->assertOk()->assertJsonPath('rule.config.class', TitleConditionRule::class);
 });
 
-it('rejects malformed attributes in an existing rule', function () {
+it('rejects malformed attributes in an existing rule', function (): void {
     $this->payload['value']['conditionRules'] = [['class' => TitleConditionRule::class, 'operator' => ['=']]];
     postJson(action([ConditionsController::class, 'show']), $this->payload)->assertUnprocessable();
 });
 
-it('validates nested rule values on apply', function (array $config, ?string $attribute) {
+it('validates nested rule values on apply', function (array $config, ?string $attribute): void {
     $uid = (string) Str::uuid();
     $this->payload['value']['conditionRules'] = ['operator' => 'or', 'rules' => [
         ['operator' => 'and', 'rules' => [['uid' => $uid, ...$config]]],
@@ -265,7 +265,7 @@ it('validates nested rule values on apply', function (array $config, ?string $at
     'boolean without an operator' => [['class' => HasUrlConditionRule::class], null],
 ]);
 
-it('rejects posted element ID templates outside of project config conditions', function (string $action, array $extra) {
+it('rejects posted element ID templates outside of project config conditions', function (string $action, array $extra): void {
     $this->payload['value']['conditionRules'] = [
         ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
     ];
@@ -277,7 +277,7 @@ it('rejects posted element ID templates outside of project config conditions', f
     'rule' => ['rule', ['rule' => ['type' => TitleConditionRule::class]]],
 ]);
 
-it('allows element ID templates in project config conditions, which only show them as text', function () {
+it('allows element ID templates in project config conditions, which only show them as text', function (): void {
     $this->payload['config']['forProjectConfig'] = true;
     $this->payload['value']['conditionRules'] = [
         ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ object.authorId }}'],

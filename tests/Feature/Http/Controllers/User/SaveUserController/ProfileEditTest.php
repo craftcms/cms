@@ -35,11 +35,11 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Team);
 });
 
-it('succeeds when user edits their own profile without changing email or password', function () {
+it('succeeds when user edits their own profile without changing email or password', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -56,7 +56,7 @@ it('succeeds when user edits their own profile without changing email or passwor
     expect($updatedUser->lastName)->toBe('User');
 });
 
-it('returns names derived from the submitted names', function (array $params, string $name, string $friendlyName) {
+it('returns names derived from the submitted names', function (array $params, string $name, string $friendlyName): void {
     $user = UserFactory::new()->createElement([
         'username' => 'nameless',
         'fullName' => null,
@@ -77,10 +77,10 @@ it('returns names derived from the submitted names', function (array $params, st
     'first and last names' => [['firstName' => 'New', 'lastName' => 'Person'], 'New Person', 'New'],
 ]);
 
-it('returns names set explicitly while saving', function (string $friendlyName, ?string $expectedFriendlyName) {
+it('returns names set explicitly while saving', function (string $friendlyName, ?string $expectedFriendlyName): void {
     $user = UserFactory::new()->createElement();
 
-    Event::listen(function (ElementSaving $event) use ($friendlyName) {
+    Event::listen(function (ElementSaving $event) use ($friendlyName): void {
         if ($event->element instanceof User) {
             $event->element->setName('Custom Name');
             $event->element->setFriendlyName($friendlyName);
@@ -100,8 +100,8 @@ it('returns names set explicitly while saving', function (string $friendlyName, 
     'empty friendly name' => ['', null],
 ]);
 
-describe('photo selection', function () {
-    beforeEach(function () {
+describe('photo selection', function (): void {
+    beforeEach(function (): void {
         $this->user = User::findOne();
         config()->set('filesystems.disks.profile-photos', [
             'driver' => 'local',
@@ -122,7 +122,7 @@ describe('photo selection', function () {
         actingAs($this->user);
     });
 
-    it('allows profile edits and photo removal after the photo volume is unset', function () {
+    it('allows profile edits and photo removal after the photo volume is unset', function (): void {
         $this->user->setPhoto($this->photo);
         Elements::saveElement($this->user);
         ProjectConfig::set('users.photoVolumeUid', null);
@@ -144,7 +144,7 @@ describe('photo selection', function () {
         expect(User::findOne($user->id)->photoId)->toBeNull();
     });
 
-    it('uses an uploaded asset selected in the photo folder as the user photo', function () {
+    it('uses an uploaded asset selected in the photo folder as the user photo', function (): void {
         post(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'photo' => [$this->photo->id],
@@ -156,7 +156,7 @@ describe('photo selection', function () {
             ->toBe([[$this->photo->id, 'avatar.png']]);
     });
 
-    it('copies a selected asset that’s used elsewhere without changing the source', function (string $use) {
+    it('copies a selected asset that’s used elsewhere without changing the source', function (string $use): void {
         ProjectConfig::set('users.photoSubpath', $this->folder->path);
 
         if (in_array($use, ['photo', 'trashed user’s photo'], true)) {
@@ -221,7 +221,7 @@ describe('photo selection', function () {
             ->and($this->disk->get($this->photo->getPath()))->toBe($this->bytes);
     })->with(['photo', 'trashed user’s photo', 'relation', 'trashed element’s reference']);
 
-    it('keeps the previous photo when a selected asset is copied', function () {
+    it('keeps the previous photo when a selected asset is copied', function (): void {
         ProjectConfig::set('users.photoSubpath', $this->folder->path);
         $previous = AssetFactory::new()->createElement([
             'volumeId' => $this->volume->id,
@@ -247,7 +247,7 @@ describe('photo selection', function () {
             ->and($this->disk->get($previous->getPath()))->toBe($previousBytes);
     });
 
-    it('shows the photo selection when the form refreshes, without saving it', function (bool $hasPhoto) {
+    it('shows the photo selection when the form refreshes, without saving it', function (bool $hasPhoto): void {
         if ($hasPhoto) {
             $this->user->setPhoto($this->photo);
             Elements::saveElement($this->user);
@@ -267,7 +267,7 @@ describe('photo selection', function () {
         'removed' => [true],
     ]);
 
-    it('shows the stored photo when the form refreshes without applying params', function () {
+    it('shows the stored photo when the form refreshes without applying params', function (): void {
         postJson(action(UpdateFieldLayoutController::class), [
             'elementType' => User::class,
             'elementId' => $this->user->id,
@@ -276,7 +276,7 @@ describe('photo selection', function () {
         ])->assertOk()->assertJsonPath('ui.values.photo', []);
     });
 
-    it('only uses a selected asset the user uploaded or can delete as their photo', function (bool $ownUpload) {
+    it('only uses a selected asset the user uploaded or can delete as their photo', function (bool $ownUpload): void {
         Edition::set(Edition::Pro);
         $user = UserFactory::new()->createElement();
         $volumeUid = $this->volume->uid;
@@ -292,7 +292,7 @@ describe('photo selection', function () {
         expect(User::findOne($user->id)->photoId === $this->photo->id)->toBe($ownUpload);
     })->with(['own upload' => true, 'peer upload' => false]);
 
-    it('rejects assets outside the configured photo folder', function (string $location) {
+    it('rejects assets outside the configured photo folder', function (string $location): void {
         $volume = $location === 'other volume'
             ? Volume::factory()->create(['disk' => 'profile-photos'])
             : $this->volume;
@@ -316,7 +316,7 @@ describe('photo selection', function () {
             ->and(User::findOne($this->user->id)->firstName)->toBe($this->user->firstName);
     })->with(['parent', 'sibling', 'child', 'other volume']);
 
-    it('rejects invalid photo selections', function (array $selection) {
+    it('rejects invalid photo selections', function (array $selection): void {
         post(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'photo' => $selection,
@@ -329,7 +329,7 @@ describe('photo selection', function () {
         'multiple assets' => [[1, 2]],
     ]);
 
-    it('saves an empty photo selection when the user has no photo', function () {
+    it('saves an empty photo selection when the user has no photo', function (): void {
         post(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'photo' => [],
@@ -338,7 +338,7 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull();
     });
 
-    it('rejects a non-image asset', function () {
+    it('rejects a non-image asset', function (): void {
         $photo = AssetFactory::new()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -354,7 +354,7 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull();
     });
 
-    it('rejects photos that aren’t images', function (Closure $photo) {
+    it('rejects photos that aren’t images', function (Closure $photo): void {
         post(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'firstName' => 'Should not save',
@@ -373,7 +373,7 @@ describe('photo selection', function () {
         'base64 data without a type or extension' => fn () => ['filename' => 'portrait', 'data' => 'data:base64,YQ=='],
     ]);
 
-    it('saves base64 photo data named without an extension', function (string $filename) {
+    it('saves base64 photo data named without an extension', function (string $filename): void {
         postJson(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'photo' => [
@@ -387,7 +387,7 @@ describe('photo selection', function () {
             ->and($this->disk->mimeType($photo->getPath()))->toBe('image/png');
     })->with(['portrait', '0']);
 
-    it('rejects an image the user cannot view', function () {
+    it('rejects an image the user cannot view', function (): void {
         $user = UserFactory::new()->createElement();
         ProjectConfig::set('users.photoSubpath', $this->folder->path);
 
@@ -399,12 +399,12 @@ describe('photo selection', function () {
         expect(User::findOne($user->id)->photoId)->toBeNull();
     });
 
-    it('creates the configured folder and enables uploads to it', function () {
+    it('creates the configured folder and enables uploads to it', function (): void {
         ProjectConfig::set('users.photoSubpath', 'new-photos/{id}');
         $path = "new-photos/{$this->user->id}";
         $this->disk->assertMissing($path);
 
-        get(cp_url('myaccount'))->assertOk()->assertInertia(function (AssertableInertia $page) {
+        get(cp_url('myaccount'))->assertOk()->assertInertia(function (AssertableInertia $page): void {
             $nodes = flattenUiNodes($page->toArray()['props']['ui']['nodes']);
             $control = collect($nodes)->firstWhere('control.path', ['photo'])['control'];
             $folder = app(Users::class)->userPhotoFolder($this->user);
@@ -419,7 +419,7 @@ describe('photo selection', function () {
         $this->disk->assertExists($path);
     });
 
-    it('only lists images in the photo folder without child folders', function () {
+    it('only lists images in the photo folder without child folders', function (): void {
         AssetFactory::new()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -440,7 +440,7 @@ describe('photo selection', function () {
         expect(array_column($response->json('props.data'), 'id'))->toBe([$this->photo->id]);
     });
 
-    it('rejects traversal in the rendered photo subpath', function (string $subpath) {
+    it('rejects traversal in the rendered photo subpath', function (string $subpath): void {
         ProjectConfig::set('users.photoSubpath', $subpath);
 
         expect(fn () => app(Users::class)->userPhotoFolder($this->user))
@@ -448,7 +448,7 @@ describe('photo selection', function () {
     })->with(['../outside', 'profiles/../outside', 'profiles\\..\\outside']);
 });
 
-it('succeeds when user changes their email with correct current password', function () {
+it('succeeds when user changes their email with correct current password', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -464,7 +464,7 @@ it('succeeds when user changes their email with correct current password', funct
     expect($updatedUser->email)->toBe('newemail@example.com');
 });
 
-it('fails when user changes email without providing current password', function () {
+it('fails when user changes email without providing current password', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -475,7 +475,7 @@ it('fails when user changes email without providing current password', function 
         ->assertSessionHasErrors(['currentPassword']);
 });
 
-it('fails when user changes email with incorrect current password', function () {
+it('fails when user changes email with incorrect current password', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -487,7 +487,7 @@ it('fails when user changes email with incorrect current password', function () 
         ->assertSessionHasErrors(['currentPassword']);
 });
 
-it('succeeds when user sets new password with correct current password', function () {
+it('succeeds when user sets new password with correct current password', function (): void {
     $user = UserFactory::new()->createElement();
     $originalPassword = $user->password;
 
@@ -504,7 +504,7 @@ it('succeeds when user sets new password with correct current password', functio
     expect($updatedUser->password)->not->toBe($originalPassword);
 });
 
-it('fails when user sets new password without current password', function () {
+it('fails when user sets new password without current password', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -515,7 +515,7 @@ it('fails when user sets new password without current password', function () {
         ->assertSessionHasErrors(['currentPassword']);
 });
 
-it('fails when user sets new password with incorrect current password', function () {
+it('fails when user sets new password with incorrect current password', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -527,7 +527,7 @@ it('fails when user sets new password with incorrect current password', function
         ->assertSessionHasErrors(['currentPassword']);
 });
 
-it('can use currentPassword field instead of password for verification', function () {
+it('can use currentPassword field instead of password for verification', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -543,7 +543,7 @@ it('can use currentPassword field instead of password for verification', functio
     expect($updatedUser->email)->toBe('newemail@example.com');
 });
 
-it('can update username when editing own profile', function () {
+it('can update username when editing own profile', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -559,7 +559,7 @@ it('can update username when editing own profile', function () {
     expect($updatedUser->username)->toBe('newusername');
 });
 
-it('properly handles email with leading/trailing spaces when editing', function () {
+it('properly handles email with leading/trailing spaces when editing', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -575,7 +575,7 @@ it('properly handles email with leading/trailing spaces when editing', function 
     expect($updatedUser->email)->toBe('trimmed@example.com');
 });
 
-it('returns proper error message on validation failure', function () {
+it('returns proper error message on validation failure', function (): void {
     $user = UserFactory::new()->createElement();
 
     $response = actingAs($user)->postJson(action(SaveUserController::class), [
@@ -590,7 +590,7 @@ it('returns proper error message on validation failure', function () {
     expect($content['errors'])->toHaveKey('email');
 });
 
-it('does not require password when only changing name fields', function () {
+it('does not require password when only changing name fields', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -607,7 +607,7 @@ it('does not require password when only changing name fields', function () {
     expect($updatedUser->lastName)->toBe('Doe');
 });
 
-it('returns proper response on success', function () {
+it('returns proper response on success', function (): void {
     $user = UserFactory::new()->createElement();
 
     $response = actingAs($user)->postJson(action(SaveUserController::class), [
@@ -623,7 +623,7 @@ it('returns proper response on success', function () {
     expect($content['message'])->toBe('User saved.');
 });
 
-it('shares the success flash with the profile screen after a CP save', function () {
+it('shares the success flash with the profile screen after a CP save', function (): void {
     $user = User::findOne();
 
     actingAs($user)->post(cp_url('actions/users/save-user'), [
@@ -637,7 +637,7 @@ it('shares the success flash with the profile screen after a CP save', function 
         ->assertCpMessage('success', t('{type} saved.', ['type' => User::displayName()]));
 });
 
-it('shows validation errors on the profile screen after a failed CP save', function () {
+it('shows validation errors on the profile screen after a failed CP save', function (): void {
     $user = User::findOne();
 
     actingAs($user)->post(cp_url('actions/users/save-user'), [
@@ -657,7 +657,7 @@ it('shows validation errors on the profile screen after a failed CP save', funct
     Pest\Laravel\get(cp_url('myaccount'))->assertOk();
 });
 
-it('redirects CP saves without a redirect param back to the profile screen', function () {
+it('redirects CP saves without a redirect param back to the profile screen', function (): void {
     $user = User::findOne();
 
     actingAs($user)->post(cp_url('actions/users/save-user'), [
@@ -668,7 +668,7 @@ it('redirects CP saves without a redirect param back to the profile screen', fun
         ->assertRedirect(cp_url('myaccount'));
 });
 
-it('can edit own profile when useEmailAsUsername is true', function () {
+it('can edit own profile when useEmailAsUsername is true', function (): void {
     $user = UserFactory::new()->createElement();
     ProjectConfig::set('general.useEmailAsUsername', true);
 

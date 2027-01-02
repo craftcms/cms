@@ -8,7 +8,7 @@ use CraftCms\Cms\Support\Api;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 
-it('updates the license info after changing a plugin', function () {
+it('updates the license info after changing a plugin', function (): void {
     loadTestPlugin();
     $plugins = app(Plugins::class);
     $plugins->enablePlugin('test-plugin');
@@ -25,7 +25,7 @@ it('updates the license info after changing a plugin', function () {
     expect($plugins->isPluginInstalled('test-plugin'))->toBeFalse();
 });
 
-it('doesn’t update the license info when a command changes nothing', function (string $command) {
+it('doesn’t update the license info when a command changes nothing', function (string $command): void {
     loadTestPlugin();
     $plugins = app(Plugins::class);
 

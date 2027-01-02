@@ -6,7 +6,7 @@ use CraftCms\Cms\Search\SearchQuery;
 use CraftCms\Cms\Search\SearchQueryTerm;
 use CraftCms\Cms\Search\SearchQueryTermGroup;
 
-test('simple single word query', function () {
+test('simple single word query', function (): void {
     $query = new SearchQuery('foo');
 
     $tokens = $query->getTokens();
@@ -20,7 +20,7 @@ test('simple single word query', function () {
     expect($tokens[0]->subRight)->toBeTrue();
 });
 
-test('multiple word query produces multiple terms', function () {
+test('multiple word query produces multiple terms', function (): void {
     $query = new SearchQuery('foo bar baz');
 
     $tokens = $query->getTokens();
@@ -31,7 +31,7 @@ test('multiple word query produces multiple terms', function () {
     expect($tokens[2]->term)->toBe('baz');
 });
 
-test('exclude prefix', function () {
+test('exclude prefix', function (): void {
     $query = new SearchQuery('-foo');
 
     $tokens = $query->getTokens();
@@ -41,7 +41,7 @@ test('exclude prefix', function () {
     expect($tokens[0]->exclude)->toBeTrue();
 });
 
-test('attribute specific term with single colon', function () {
+test('attribute specific term with single colon', function (): void {
     $query = new SearchQuery('title:foo');
 
     $tokens = $query->getTokens();
@@ -52,7 +52,7 @@ test('attribute specific term with single colon', function () {
     expect($tokens[0]->exact)->toBeFalse();
 });
 
-test('attribute specific term with double colon is exact', function () {
+test('attribute specific term with double colon is exact', function (): void {
     $query = new SearchQuery('title::foo');
 
     $tokens = $query->getTokens();
@@ -65,7 +65,7 @@ test('attribute specific term with double colon is exact', function () {
     expect($tokens[0]->subRight)->toBeFalse();
 });
 
-test('wildcard left', function () {
+test('wildcard left', function (): void {
     $query = new SearchQuery('*foo');
 
     $tokens = $query->getTokens();
@@ -76,7 +76,7 @@ test('wildcard left', function () {
     expect($tokens[0]->subRight)->toBeFalse();
 });
 
-test('wildcard right', function () {
+test('wildcard right', function (): void {
     $query = new SearchQuery('foo*');
 
     $tokens = $query->getTokens();
@@ -87,7 +87,7 @@ test('wildcard right', function () {
     expect($tokens[0]->subLeft)->toBeFalse();
 });
 
-test('wildcard both sides', function () {
+test('wildcard both sides', function (): void {
     $query = new SearchQuery('*foo*');
 
     $tokens = $query->getTokens();
@@ -98,7 +98,7 @@ test('wildcard both sides', function () {
     expect($tokens[0]->subRight)->toBeTrue();
 });
 
-test('quoted phrase with double quotes', function () {
+test('quoted phrase with double quotes', function (): void {
     $query = new SearchQuery('"foo bar"');
 
     $tokens = $query->getTokens();
@@ -108,7 +108,7 @@ test('quoted phrase with double quotes', function () {
     expect($tokens[0]->phrase)->toBeTrue();
 });
 
-test('quoted phrase with single quotes', function () {
+test('quoted phrase with single quotes', function (): void {
     $query = new SearchQuery("'foo bar'");
 
     $tokens = $query->getTokens();
@@ -118,7 +118,7 @@ test('quoted phrase with single quotes', function () {
     expect($tokens[0]->phrase)->toBeTrue();
 });
 
-test('OR operator creates term group', function () {
+test('OR operator creates term group', function (): void {
     $query = new SearchQuery('foo OR bar');
 
     $tokens = $query->getTokens();
@@ -130,7 +130,7 @@ test('OR operator creates term group', function () {
     expect($tokens[0]->terms[1]->term)->toBe('bar');
 });
 
-test('multiple OR operators create single term group', function () {
+test('multiple OR operators create single term group', function (): void {
     $query = new SearchQuery('foo OR bar OR baz');
 
     $tokens = $query->getTokens();
@@ -140,7 +140,7 @@ test('multiple OR operators create single term group', function () {
     expect($tokens[0]->terms)->toHaveCount(3);
 });
 
-test('OR combined with regular terms', function () {
+test('OR combined with regular terms', function (): void {
     $query = new SearchQuery('hello foo OR bar world');
 
     $tokens = $query->getTokens();
@@ -154,7 +154,7 @@ test('OR combined with regular terms', function () {
     expect($tokens[2]->term)->toBe('world');
 });
 
-test('exclude with attribute', function () {
+test('exclude with attribute', function (): void {
     $query = new SearchQuery('-title:foo');
 
     $tokens = $query->getTokens();
@@ -165,7 +165,7 @@ test('exclude with attribute', function () {
     expect($tokens[0]->term)->toBe('foo');
 });
 
-test('attribute wildcard matches any value', function () {
+test('attribute wildcard matches any value', function (): void {
     $query = new SearchQuery('title:*');
 
     $tokens = $query->getTokens();
@@ -177,7 +177,7 @@ test('attribute wildcard matches any value', function () {
     expect($tokens[0]->term)->toBe('');
 });
 
-test('default term options are applied', function () {
+test('default term options are applied', function (): void {
     $query = new SearchQuery('foo', [
         'subLeft' => true,
         'subRight' => false,
@@ -189,7 +189,7 @@ test('default term options are applied', function () {
     expect($tokens[0]->subRight)->toBeFalse();
 });
 
-test('explicit wildcards override default options', function () {
+test('explicit wildcards override default options', function (): void {
     $query = new SearchQuery('foo*', [
         'subLeft' => true,
         'subRight' => false,
@@ -201,7 +201,7 @@ test('explicit wildcards override default options', function () {
     expect($tokens[0]->subRight)->toBeTrue();
 });
 
-test('unrecognized default term options are ignored', function () {
+test('unrecognized default term options are ignored', function (): void {
     $query = new SearchQuery('foo', [
         'subLeft' => true,
         'attribute' => 'title',
@@ -213,19 +213,19 @@ test('unrecognized default term options are ignored', function () {
     expect($tokens[0]->attribute)->toBeNull();
 });
 
-test('getQuery returns original query string', function () {
+test('getQuery returns original query string', function (): void {
     $query = new SearchQuery('foo bar');
 
     expect($query->getQuery())->toBe('foo bar');
 });
 
-test('empty query produces no tokens', function () {
+test('empty query produces no tokens', function (): void {
     $query = new SearchQuery('');
 
     expect($query->getTokens())->toBeEmpty();
 });
 
-test('OR at start of query is treated as regular search', function () {
+test('OR at start of query is treated as regular search', function (): void {
     $query = new SearchQuery('OR foo');
 
     $tokens = $query->getTokens();
@@ -235,7 +235,7 @@ test('OR at start of query is treated as regular search', function () {
     expect($tokens[0]->term)->toBe('foo');
 });
 
-test('OR at end of query is ignored', function () {
+test('OR at end of query is ignored', function (): void {
     $query = new SearchQuery('foo OR');
 
     $tokens = $query->getTokens();

@@ -56,7 +56,7 @@ class TestFeatureOutdatedElement extends Element
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -72,7 +72,7 @@ function createElementHelperElement(array $attributes = []): TestFeatureElementH
     return $element;
 }
 
-test('sets unique uri', function (array $expected, array $attributes) {
+test('sets unique uri', function (array $expected, array $attributes): void {
     $entry = createElementHelperElement($attributes);
 
     ElementHelper::setUniqueUri($entry);
@@ -90,7 +90,7 @@ test('sets unique uri', function (array $expected, array $attributes) {
     [['uri' => 'different-uri/With--URL--1'], ['uriFormat' => 'different-uri/{slug}', 'slug' => 'With--URL--1']],
 ]);
 
-test('set unique uri increments slug when uri already exists', function () {
+test('set unique uri increments slug when uri already exists', function (): void {
     $existingElementId = Entry::factory()->create()->id;
 
     DB::table('elements_sites')
@@ -114,7 +114,7 @@ test('set unique uri increments slug when uri already exists', function () {
     expect($entry->uri)->toBe('some-uri/With--URL--1-2');
 });
 
-test('set unique uri respects max slug increment', function () {
+test('set unique uri respects max slug increment', function (): void {
     Cms::config()->slugs->maxIncrement = 0;
 
     $entry = createElementHelperElement([
@@ -124,7 +124,7 @@ test('set unique uri respects max slug increment', function () {
     expect(fn () => ElementHelper::setUniqueUri($entry))->toThrow(OperationAbortedException::class);
 });
 
-test('set unique uri trims long slugs instead of failing', function () {
+test('set unique uri trims long slugs instead of failing', function (): void {
     $entry = createElementHelperElement([
         'uriFormat' => 'test/{slug}',
         'slug' => 'asdsadsadaasdasdadssssssssssssssssssssssssssssssssssssssssssssssadsasdsdaadsadsasddasadsdasasasdsadsadaasdasdadssssssssssssssssssssssssssssssssssssssssssssssadsasdsdaadsadsasddasadsdasasasdsadsadaasdasdadsssssssssssssssssssssssssssssssssssssssss22ssss',
@@ -135,7 +135,7 @@ test('set unique uri trims long slugs instead of failing', function () {
     expect($entry->uri)->toStartWith('test/')->and(mb_strlen((string) $entry->uri))->toBeLessThanOrEqual(255);
 });
 
-test('set unique uri renders dates in the system time zone, not the user’s preferred one', function () {
+test('set unique uri renders dates in the system time zone, not the user’s preferred one', function (): void {
     Cms::config()->timezone = 'America/Los_Angeles';
     Cms::setDefaultTimezone();
     Cms::config()->routing->cpTrigger = 'admin';
@@ -158,7 +158,7 @@ test('set unique uri renders dates in the system time zone, not the user’s pre
         ->and(renderString('{{ date|atom|slice(0, 10) }}', ['date' => $element->dateCreated]))->toBe('1995-12-11');
 });
 
-test('returns site statuses for unsaved enabled element', function () {
+test('returns site statuses for unsaved enabled element', function (): void {
     $entry = Entry::factory()->createElement();
     $entry->id = null;
     $entry->enabled = true;
@@ -167,7 +167,7 @@ test('returns site statuses for unsaved enabled element', function () {
     expect(ElementHelper::siteStatusesForElement($entry))->each->toBeTrue();
 });
 
-test('returns each site status for a saved element', function () {
+test('returns each site status for a saved element', function (): void {
     $primarySite = Site::firstOrFail();
     $secondarySite = Site::factory()->create();
     $entry = Entry::factory()
@@ -186,7 +186,7 @@ test('returns each site status for a saved element', function () {
         ->and($statuses[$secondarySite->id])->toBeFalse();
 });
 
-test('detects drafts revisions and outdated derivatives', function () {
+test('detects drafts revisions and outdated derivatives', function (): void {
     $entry = Entry::factory()->createElement();
     $draft = app(Drafts::class)->createDraft($entry);
     $revisionId = app(Revisions::class)->createRevision($entry);
@@ -210,7 +210,7 @@ test('detects drafts revisions and outdated derivatives', function () {
         ->and(ElementHelper::isOutdated($derivative))->toBeTrue();
 });
 
-test('builds editor and revisions urls', function () {
+test('builds editor and revisions urls', function (): void {
     $entry = Entry::factory()->createElement(['slug' => 'my-entry']);
 
     expect(ElementHelper::elementEditorUrl($entry, false))->toContain('/edit/'.$entry->getCanonicalId().'-my-entry')
@@ -218,7 +218,7 @@ test('builds editor and revisions urls', function () {
         ->and(ElementHelper::postEditUrl($entry))->toBeString();
 });
 
-test('detects multisite elements', function () {
+test('detects multisite elements', function (): void {
     $secondarySite = Site::factory()->create();
 
     $multiSiteEntry = Entry::factory()
@@ -233,7 +233,7 @@ test('detects multisite elements', function () {
         ->and(ElementHelper::isMultiSite($singleSiteEntry))->toBeFalse();
 });
 
-it('checks a nested element against its owner’s canonical element in another site', function () {
+it('checks a nested element against its owner’s canonical element in another site', function (): void {
     $canonical = Entry::factory()->createElement();
     $otherSite = Site::factory()->create();
 

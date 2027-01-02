@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
 
-it('keeps ordered template roots separate by mode', function () {
+it('keeps ordered template roots separate by mode', function (): void {
     $registry = app(TemplateRoots::class);
 
     $registry->register(TemplateMode::Cp, 'plugin', '/first', '/second', '/first');
@@ -15,7 +15,7 @@ it('keeps ordered template roots separate by mode', function () {
         ->and($registry->roots(TemplateMode::Site))->toBe(['plugin' => ['/site']]);
 });
 
-it('removes namespaces within one template mode', function () {
+it('removes namespaces within one template mode', function (): void {
     $registry = app(TemplateRoots::class);
     $registry->register(TemplateMode::Cp, 'plugin', '/first');
     $registry->register(TemplateMode::Cp, 'removed', '/removed');
@@ -27,7 +27,7 @@ it('removes namespaces within one template mode', function () {
         ->and($registry->roots(TemplateMode::Site))->toBe(['plugin' => ['/site']]);
 });
 
-it('exposes current roots through template modes', function () {
+it('exposes current roots through template modes', function (): void {
     $registry = app(TemplateRoots::class);
 
     expect(TemplateMode::Cp->templateRoots())->not()->toHaveKey('plugin');

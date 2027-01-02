@@ -12,7 +12,7 @@ function runAddColorsToAssetsMigration(): void
     $migration->up();
 }
 
-it('adds the colors column to installs that predate it', function () {
+it('adds the colors column to installs that predate it', function (): void {
     dropAssetImageTypeColumn();
     Schema::table(Table::ASSETS, fn (Blueprint $table) => $table->dropColumn('analysis'));
 
@@ -21,9 +21,9 @@ it('adds the colors column to installs that predate it', function () {
     expect(Schema::hasColumn(Table::ASSETS, 'colors'))->toBeTrue();
 });
 
-it('replaces the dominantColor column on installs that added it', function () {
+it('replaces the dominantColor column on installs that added it', function (): void {
     dropAssetImageTypeColumn();
-    Schema::table(Table::ASSETS, function (Blueprint $table) {
+    Schema::table(Table::ASSETS, function (Blueprint $table): void {
         $table->dropColumn('analysis');
         $table->string('dominantColor', 7)->nullable();
     });
@@ -34,7 +34,7 @@ it('replaces the dominantColor column on installs that added it', function () {
         ->and(Schema::hasColumn(Table::ASSETS, 'dominantColor'))->toBeFalse();
 });
 
-it('leaves installs that store colors in analysis alone', function () {
+it('leaves installs that store colors in analysis alone', function (): void {
     runAddColorsToAssetsMigration();
 
     expect(Schema::hasColumn(Table::ASSETS, 'colors'))->toBeFalse()

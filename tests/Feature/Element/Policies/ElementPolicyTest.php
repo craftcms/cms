@@ -18,15 +18,15 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = app(ElementPolicy::class);
 });
 
-it('is registered with the gate', function () {
+it('is registered with the gate', function (): void {
     expect(Gate::getPolicyFor(createElementPolicyElement()))->toBeInstanceOf(ElementPolicy::class);
 });
 
-it('returns null from before for non-elements', function () {
+it('returns null from before for non-elements', function (): void {
     $user = UserModel::factory()->create();
 
     $result = $this->policy->before($user, 'view', 'not-an-element');
@@ -34,7 +34,7 @@ it('returns null from before for non-elements', function () {
     expect($result)->toBeNull();
 });
 
-it('delegates unpublished save canonical checks to a cloned save check', function () {
+it('delegates unpublished save canonical checks to a cloned save check', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
     $element->draftId = 100;
@@ -53,7 +53,7 @@ it('delegates unpublished save canonical checks to a cloned save check', functio
         ->and($element->draftId)->toBe(100);
 });
 
-it('delegates published save canonical checks to the canonical element', function () {
+it('delegates published save canonical checks to the canonical element', function (): void {
     $user = UserModel::factory()->create();
     $canonical = createElementPolicyElement();
     $element = createElementPolicyElement(canonical: $canonical);
@@ -70,7 +70,7 @@ it('delegates published save canonical checks to the canonical element', functio
     expect($result)->toBeTrue();
 });
 
-it('allows gate save canonical checks for unpublished drafts when save is authorized', function () {
+it('allows gate save canonical checks for unpublished drafts when save is authorized', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
     $element->draftId = 100;
@@ -89,7 +89,7 @@ it('allows gate save canonical checks for unpublished drafts when save is author
     expect(Gate::forUser($user)->check('saveCanonical', $element))->toBeTrue();
 });
 
-it('denies gate save canonical checks when the delegated save check is denied', function () {
+it('denies gate save canonical checks when the delegated save check is denied', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
     $element->draftId = 100;
@@ -103,7 +103,7 @@ it('denies gate save canonical checks when the delegated save check is denied', 
     expect(Gate::forUser($user)->check('saveCanonical', $element))->toBeFalse();
 });
 
-it('returns false for view when the site does not exist', function () {
+it('returns false for view when the site does not exist', function (): void {
     $user = UserModel::factory()->create();
     Site::factory()->create();
     Sites::refreshSites();
@@ -114,7 +114,7 @@ it('returns false for view when the site does not exist', function () {
     expect($result)->toBeFalse();
 });
 
-it('bypasses site authorization in single-site installations', function () {
+it('bypasses site authorization in single-site installations', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement(siteId: Site::query()->sole()->id);
 
@@ -123,7 +123,7 @@ it('bypasses site authorization in single-site installations', function () {
     expect($result)->toBeNull();
 });
 
-it('returns false for changes when the user cannot edit the site', function (string $ability) {
+it('returns false for changes when the user cannot edit the site', function (string $ability): void {
     $user = UserModel::factory()->create();
     $site = Site::factory()->create();
     Sites::refreshSites();
@@ -134,7 +134,7 @@ it('returns false for changes when the user cannot edit the site', function (str
     expect($result)->toBeFalse();
 })->with(['save', 'duplicate', 'duplicateAsDraft']);
 
-it('continues save checks when the user can edit the site', function () {
+it('continues save checks when the user can edit the site', function (): void {
     $site = Site::factory()->create();
     Sites::refreshSites();
     $user = UserModel::factory()->withPermissions(["editSite:$site->uid"])->create();
@@ -152,7 +152,7 @@ it('continues save checks when the user can edit the site', function () {
     expect($result)->toBeTrue();
 });
 
-it('bypasses site authorization for other abilities', function () {
+it('bypasses site authorization for other abilities', function (): void {
     $user = UserModel::factory()->create();
     $site = Site::factory()->create();
     $element = createElementPolicyElement(siteId: $site->id);
@@ -162,7 +162,7 @@ it('bypasses site authorization for other abilities', function () {
     expect($result)->toBeNull();
 });
 
-it('falls through when nested elements do not have a container field', function () {
+it('falls through when nested elements do not have a container field', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyNestedElement();
 
@@ -171,7 +171,7 @@ it('falls through when nested elements do not have a container field', function 
     expect($result)->toBeNull();
 });
 
-it('delegates nested view checks to the field', function () {
+it('delegates nested view checks to the field', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(view: true);
     $element = createElementPolicyNestedElement(field: $field);
@@ -181,7 +181,7 @@ it('delegates nested view checks to the field', function () {
     expect($result)->toBeTrue();
 });
 
-it('delegates nested copy checks to the field view check', function (bool $view) {
+it('delegates nested copy checks to the field view check', function (bool $view): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(view: $view);
     $element = createElementPolicyNestedElement(field: $field);
@@ -191,7 +191,7 @@ it('delegates nested copy checks to the field view check', function (bool $view)
     expect($result)->toBe($view);
 })->with([true, false]);
 
-it('returns false when nested save is denied by the field', function () {
+it('returns false when nested save is denied by the field', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(save: false);
     $element = createElementPolicyNestedElement(field: $field);
@@ -201,7 +201,7 @@ it('returns false when nested save is denied by the field', function () {
     expect($result)->toBeFalse();
 });
 
-it('delegates nested save checks to the field for element types without drafts', function () {
+it('delegates nested save checks to the field for element types without drafts', function (): void {
     $user = UserModel::factory()->create();
     $element = new class extends ContentBlock
     {
@@ -225,7 +225,7 @@ it('delegates nested save checks to the field for element types without drafts',
     expect($result)->toBeFalse();
 });
 
-it('returns null when nested save authorization is unresolved', function () {
+it('returns null when nested save authorization is unresolved', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField();
     $element = createElementPolicyNestedElement(field: $field);
@@ -235,7 +235,7 @@ it('returns null when nested save authorization is unresolved', function () {
     expect($result)->toBeNull();
 });
 
-it('allows nested save when the field allows it without a layout element', function () {
+it('allows nested save when the field allows it without a layout element', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(save: true);
     $element = createElementPolicyNestedElement(field: $field);
@@ -245,7 +245,7 @@ it('allows nested save when the field allows it without a layout element', funct
     expect($result)->toBeTrue();
 });
 
-it('returns false for nested save when the field layout element exists but there is no owner', function () {
+it('returns false for nested save when the field layout element exists but there is no owner', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(save: true);
     $field->layoutElement = createElementPolicyLayoutElement(editable: true);
@@ -256,7 +256,7 @@ it('returns false for nested save when the field layout element exists but there
     expect($result)->toBeFalse();
 });
 
-it('returns the layout element editability for nested save when an owner exists', function (bool $editable, bool $expected) {
+it('returns the layout element editability for nested save when an owner exists', function (bool $editable, bool $expected): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(save: true);
     $field->layoutElement = createElementPolicyLayoutElement(editable: $editable);
@@ -273,7 +273,7 @@ it('returns the layout element editability for nested save when an owner exists'
     'non-editable owner field' => [false, false],
 ]);
 
-it('delegates nested delete checks to the field', function () {
+it('delegates nested delete checks to the field', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(delete: true);
     $element = createElementPolicyNestedElement(field: $field);
@@ -283,7 +283,7 @@ it('delegates nested delete checks to the field', function () {
     expect($result)->toBeTrue();
 });
 
-it('delegates nested duplicate checks to the field', function () {
+it('delegates nested duplicate checks to the field', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(duplicate: true);
     $element = createElementPolicyNestedElement(field: $field);
@@ -293,7 +293,7 @@ it('delegates nested duplicate checks to the field', function () {
     expect($result)->toBeTrue();
 });
 
-it('delegates nested duplicate as draft checks to the field', function () {
+it('delegates nested duplicate as draft checks to the field', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(duplicate: true);
     $element = createElementPolicyNestedElement(field: $field);
@@ -303,7 +303,7 @@ it('delegates nested duplicate as draft checks to the field', function () {
     expect($result)->toBeTrue();
 });
 
-it('delegates nested delete for site checks to the field', function () {
+it('delegates nested delete for site checks to the field', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField(deleteForSite: true);
     $element = createElementPolicyNestedElement(field: $field);
@@ -313,7 +313,7 @@ it('delegates nested delete for site checks to the field', function () {
     expect($result)->toBeTrue();
 });
 
-it('falls through to the authorizing event for nested abilities without field delegation', function () {
+it('falls through to the authorizing event for nested abilities without field delegation', function (): void {
     $user = UserModel::factory()->create();
     $field = createElementPolicyField();
     $element = createElementPolicyNestedElement(field: $field);
@@ -323,7 +323,7 @@ it('falls through to the authorizing event for nested abilities without field de
     expect($result)->toBeNull();
 });
 
-it('returns the authorizing event default authorization', function () {
+it('returns the authorizing event default authorization', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
 
@@ -332,7 +332,7 @@ it('returns the authorizing event default authorization', function () {
     expect($result)->toBeNull();
 });
 
-it('allows authorizing event listeners to authorize an element', function () {
+it('allows authorizing event listeners to authorize an element', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
 
@@ -345,7 +345,7 @@ it('allows authorizing event listeners to authorize an element', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows authorizing event listeners to deny an element', function () {
+it('allows authorizing event listeners to deny an element', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
 
@@ -358,7 +358,7 @@ it('allows authorizing event listeners to deny an element', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns false for built-in abilities via __call', function (string $ability) {
+it('returns false for built-in abilities via __call', function (string $ability): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
 
@@ -376,7 +376,7 @@ it('returns false for built-in abilities via __call', function (string $ability)
     'duplicateAsDraft',
 ]);
 
-it('throws for unsupported methods via __call', function () {
+it('throws for unsupported methods via __call', function (): void {
     $user = UserModel::factory()->create();
     $element = createElementPolicyElement();
 

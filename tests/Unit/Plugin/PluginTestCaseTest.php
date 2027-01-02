@@ -10,7 +10,7 @@ use Symfony\Component\Yaml\Yaml;
 
 use function Orchestra\Testbench\default_skeleton_path;
 
-it('runs a standalone plugin suite without changing workbench files', function (bool $hasProjectConfig) {
+it('runs a standalone plugin suite without changing workbench files', function (bool $hasProjectConfig): void {
     $root = dirname(__DIR__, 3);
     $package = sys_get_temp_dir().'/craft-plugin-suite-'.bin2hex(random_bytes(8));
 

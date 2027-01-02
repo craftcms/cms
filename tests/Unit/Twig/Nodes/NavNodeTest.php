@@ -11,7 +11,7 @@ use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\Node;
 use Twig\Node\TextNode;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new NavNode(
         keyTarget: new AssignContextVariable('_key', 1),
         valueTarget: new AssignContextVariable('item', 1),
@@ -27,7 +27,7 @@ it('compiles', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles without lower body', function () {
+it('compiles without lower body', function (): void {
     $node = new NavNode(
         keyTarget: new AssignContextVariable('_key', 1),
         valueTarget: new AssignContextVariable('item', 1),

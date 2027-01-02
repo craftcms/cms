@@ -8,7 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
-it('uses the write connection for console requests', function () {
+it('uses the write connection for console requests', function (): void {
     $db = DB::connection();
     $writePdo = new PDO('sqlite::memory:');
     $readPdo = new PDO('sqlite::memory:');
@@ -25,7 +25,7 @@ it('uses the write connection for console requests', function () {
     expect($db->getReadPdo())->toBe($writePdo);
 });
 
-it('introspects the read connection unless the connection reads from the write connection', function () {
+it('introspects the read connection unless the connection reads from the write connection', function (): void {
     $databases = [];
 
     foreach (['read' => 'replicaColumn', 'write' => 'primaryColumn'] as $type => $column) {
@@ -54,7 +54,7 @@ it('introspects the read connection unless the connection reads from the write c
     }
 });
 
-it('commits transactions that were not committed implicitly', function () {
+it('commits transactions that were not committed implicitly', function (): void {
     config()->set('database.connections.implicit_commit_test', ['driver' => 'sqlite', 'database' => ':memory:']);
 
     try {
@@ -73,7 +73,7 @@ it('commits transactions that were not committed implicitly', function () {
     }
 });
 
-it('completes the commit when the transaction was committed implicitly', function () {
+it('completes the commit when the transaction was committed implicitly', function (): void {
     config()->set('database.connections.implicit_commit_test', ['driver' => 'sqlite', 'database' => ':memory:']);
 
     try {
@@ -81,10 +81,10 @@ it('completes the commit when the transaction was committed implicitly', functio
         $callbacks = [];
 
         $connection->beginTransaction();
-        $connection->afterCommit(function () use (&$callbacks) {
+        $connection->afterCommit(function () use (&$callbacks): void {
             $callbacks[] = 'commit';
         });
-        $connection->afterRollBack(function () use (&$callbacks) {
+        $connection->afterRollBack(function () use (&$callbacks): void {
             $callbacks[] = 'rollBack';
         });
         $connection->getPdo()->commit();

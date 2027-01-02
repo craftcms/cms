@@ -19,7 +19,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = UserFactory::new()->admin()->createElement();
 
     actingAs($this->admin);
@@ -29,13 +29,13 @@ beforeEach(function () {
 
 // Each test gets its own photo directory: one shared between parallel test
 // processes let two of them claim the same filename at once.
-afterEach(function () {
+afterEach(function (): void {
     if (isset($this->photoRoot)) {
         File::deleteDirectory($this->photoRoot);
     }
 });
 
-it('succeeds when authenticated admin registers a new user', function () {
+it('succeeds when authenticated admin registers a new user', function (): void {
     $initialCount = User::find()->count();
 
     $data = [
@@ -59,7 +59,7 @@ it('succeeds when authenticated admin registers a new user', function () {
     expect($user->lastName)->toBe($data['lastName']);
 });
 
-it('succeeds with minimal data when authenticated', function () {
+it('succeeds with minimal data when authenticated', function (): void {
     $initialCount = User::find()->count();
 
     $data = [
@@ -77,7 +77,7 @@ it('succeeds with minimal data when authenticated', function () {
     expect($user->email)->toBe($data['email']);
 });
 
-it('requires registerUsers permission for non-admin users', function () {
+it('requires registerUsers permission for non-admin users', function (): void {
     $user = UserFactory::new()->createElement();
 
     actingAs($user)->post(action(SaveUserController::class), [
@@ -85,13 +85,13 @@ it('requires registerUsers permission for non-admin users', function () {
     ])->assertForbidden();
 });
 
-it('fails with missing email', function () {
+it('fails with missing email', function (): void {
     post(action(SaveUserController::class), [
         'username' => 'noemail',
     ])->assertSessionHasErrors(['email']);
 });
 
-it('rejects duplicate email from active user', function () {
+it('rejects duplicate email from active user', function (): void {
     $existingUser = UserFactory::new()->active()->createElement([
         'email' => 'existing@example.com',
     ]);
@@ -101,7 +101,7 @@ it('rejects duplicate email from active user', function () {
     ])->assertSessionHasErrors(['email']);
 });
 
-it('does not reactivate inactive user with same email', function () {
+it('does not reactivate inactive user with same email', function (): void {
     $inactiveUser = UserFactory::new()->createElement([
         'email' => 'inactive@example.com',
         'active' => false,
@@ -117,7 +117,7 @@ it('does not reactivate inactive user with same email', function () {
     expect($newUser)->toHaveCount(2);
 });
 
-it('does not set affiliated site for authenticated registration', function () {
+it('does not set affiliated site for authenticated registration', function (): void {
     post(action(SaveUserController::class), [
         'email' => 'nosite@example.com',
     ])->assertRedirect()
@@ -128,7 +128,7 @@ it('does not set affiliated site for authenticated registration', function () {
     expect($user->affiliatedSiteId)->toBeNull();
 });
 
-it('creates user as active when deactivateByDefault is false', function () {
+it('creates user as active when deactivateByDefault is false', function (): void {
     ProjectConfig::set('users.deactivateByDefault', false);
 
     post(action(SaveUserController::class), [
@@ -142,7 +142,7 @@ it('creates user as active when deactivateByDefault is false', function () {
     expect($user->pending)->toBeFalse();
 });
 
-it('creates user as inactive when deactivateByDefault is true', function () {
+it('creates user as inactive when deactivateByDefault is true', function (): void {
     ProjectConfig::set('users.deactivateByDefault', true);
 
     post(action(SaveUserController::class), [
@@ -156,7 +156,7 @@ it('creates user as inactive when deactivateByDefault is true', function () {
     expect($user->pending)->toBeFalse();
 });
 
-it('fails when Craft Team edition is required but Solo is set', function () {
+it('fails when Craft Team edition is required but Solo is set', function (): void {
     Edition::set(Edition::Solo);
 
     post(action(SaveUserController::class), [
@@ -164,7 +164,7 @@ it('fails when Craft Team edition is required but Solo is set', function () {
     ])->assertInternalServerError();
 });
 
-it('returns proper response on success', function () {
+it('returns proper response on success', function (): void {
     $response = postJson(action(SaveUserController::class), [
         'email' => 'json@example.com',
     ]);
@@ -177,7 +177,7 @@ it('returns proper response on success', function () {
     expect($content['message'])->toBe('User saved.');
 });
 
-it('properly handles email with leading/trailing spaces', function () {
+it('properly handles email with leading/trailing spaces', function (): void {
     $initialCount = User::find()->count();
 
     post(action(SaveUserController::class), [
@@ -193,7 +193,7 @@ it('properly handles email with leading/trailing spaces', function () {
     expect($user->email)->toBe('spaced@example.com');
 });
 
-it('can set custom username', function () {
+it('can set custom username', function (): void {
     post(action(SaveUserController::class), [
         'email' => 'custom@example.com',
         'username' => 'customuser',
@@ -206,7 +206,7 @@ it('can set custom username', function () {
     expect($user->username)->toBe('customuser');
 });
 
-it('does not auto-login user after registration', function () {
+it('does not auto-login user after registration', function (): void {
     Cms::config()->users->autoLoginAfterAccountActivation = true;
 
     post(action(SaveUserController::class), [
@@ -217,7 +217,7 @@ it('does not auto-login user after registration', function () {
     expect(Auth::id())->toBe($this->admin->id);
 });
 
-it('can upload a photo for new user', function () {
+it('can upload a photo for new user', function (): void {
     // @TODO: Bulk ops cause issues
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
@@ -253,7 +253,7 @@ it('can upload a photo for new user', function () {
     expect($user->getPhoto())->not->toBeNull();
 });
 
-it('returns proper error message on validation failure', function () {
+it('returns proper error message on validation failure', function (): void {
     $response = postJson(action(SaveUserController::class), [
         'email' => 'invalid-email',
     ]);

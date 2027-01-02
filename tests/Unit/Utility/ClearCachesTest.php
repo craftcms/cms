@@ -5,11 +5,11 @@ declare(strict_types=1);
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use Illuminate\Support\Arr;
 
-afterEach(function () {
+afterEach(function (): void {
     ClearCaches::flushState();
 });
 
-it('adds cache options lazily', function () {
+it('adds cache options lazily', function (): void {
     $resolved = false;
     ClearCaches::add('plugin', function () use (&$resolved) {
         $resolved = true;
@@ -30,7 +30,7 @@ it('adds cache options lazily', function () {
     ])->and($resolved)->toBeTrue();
 });
 
-it('adds cache tags lazily', function () {
+it('adds cache tags lazily', function (): void {
     ClearCaches::addTag('plugin', fn () => 'Plugin caches');
 
     expect(ClearCaches::tagOptions())->toContain([

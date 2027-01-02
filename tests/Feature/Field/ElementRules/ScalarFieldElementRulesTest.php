@@ -18,7 +18,7 @@ use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\Field\Time;
 use CraftCms\Cms\Support\Facades\Elements;
 
-test('valid scalar field values pass element validation', function (string $handle, string $fieldType, array $settings, mixed $value) {
+test('valid scalar field values pass element validation', function (string $handle, string $fieldType, array $settings, mixed $value): void {
     $result = EntryModel::factory()
         ->withField($handle, $fieldType, $settings, value: $value)
         ->createElementWithFields(save: false);
@@ -41,7 +41,7 @@ test('valid scalar field values pass element validation', function (string $hand
     ['colorField', Color::class, ['allowCustomColors' => true, 'palette' => [['color' => '#ff000080']]], '#ff000080'],
 ]);
 
-test('invalid scalar field values add element errors', function (string $handle, string $fieldType, array $settings, mixed $value) {
+test('invalid scalar field values add element errors', function (string $handle, string $fieldType, array $settings, mixed $value): void {
     $result = EntryModel::factory()
         ->withField($handle, $fieldType, $settings, value: $value)
         ->createElementWithFields(save: false);
@@ -63,7 +63,7 @@ test('invalid scalar field values add element errors', function (string $handle,
     ['colorField', Color::class, ['allowCustomColors' => true, 'allowCustomAlpha' => true], '#ff00008'],
 ]);
 
-test('empty required fields only report that they are required', function (string $fieldType, mixed $value) {
+test('empty required fields only report that they are required', function (string $fieldType, mixed $value): void {
     $result = EntryModel::factory()
         ->withField('testField', $fieldType, ['name' => 'Test Field'], required: true, value: $value)
         ->withScenario(ElementRules::SCENARIO_LIVE)
@@ -80,7 +80,7 @@ test('empty required fields only report that they are required', function (strin
     'JSON null' => [Json::class, new Json()->normalizeValueFromRequest('null', null)],
 ]);
 
-test('time range errors name the field', function () {
+test('time range errors name the field', function (): void {
     $result = EntryModel::factory()
         ->withField('timeField', Time::class, ['name' => 'Opening time', 'min' => '09:00', 'max' => '17:00'], value: '18:00')
         ->createElementWithFields(save: false);
@@ -92,7 +92,7 @@ test('time range errors name the field', function () {
 
 test('control panel errors emphasize the field label and not matching words in the message', function (
     string $fieldType, array $settings, mixed $invalidValue, string $expected,
-) {
+): void {
     $result = EntryModel::factory()
         ->withField('testField', $fieldType, $settings, value: $invalidValue)
         ->createElementWithFields(save: false);
@@ -113,7 +113,7 @@ test('control panel errors emphasize the field label and not matching words in t
     'Money maximum' => [Money::class, ['name' => 'no greater', 'currency' => 'USD', 'max' => 50000], ['currency' => 'USD', 'value' => 501], '*no greater* must be no greater than $500.00.'],
 ]);
 
-test('JSON request values preserve user data and reject malformed input', function (string $raw, bool $valid) {
+test('JSON request values preserve user data and reject malformed input', function (string $raw, bool $valid): void {
     $result = EntryModel::factory()
         ->withField('jsonField', Json::class, value: new JsonData(['existing' => 'value']))
         ->createElementWithFields();

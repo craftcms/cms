@@ -20,7 +20,7 @@ function removeCraftFilesystemsMigration(): object
     return require dirname(__DIR__, 4).'/src/Database/Migrations/2026_09_01_000000_remove_craft_filesystems.php';
 }
 
-afterEach(function () {
+afterEach(function (): void {
     // MySQL commits implicitly on DDL, so the volumes created before the column was renamed outlive the test's transaction
     DB::table(Table::VOLUMES)->delete();
 
@@ -29,7 +29,7 @@ afterEach(function () {
     }
 });
 
-test('converts Craft filesystem references and preserves URL semantics', function () {
+test('converts Craft filesystem references and preserves URL semantics', function (): void {
     foreach (['legacy-public', 'legacy-private', 'manual-public', 'manual-private'] as $disk) {
         config()->set("filesystems.disks.$disk", [
             'driver' => 'local',
@@ -81,7 +81,7 @@ test('converts Craft filesystem references and preserves URL semantics', functio
         ->and($projectConfig->muteEvents)->toBeFalse();
 });
 
-test('fails before mutation when a legacy filesystem has no matching Laravel disk', function () {
+test('fails before mutation when a legacy filesystem has no matching Laravel disk', function (): void {
     $volume = Volume::factory()->create(['disk' => 'missing-storage']);
     /** @var ProjectConfig&MockInterface $projectConfig */
     $projectConfig = Mockery::mock(app(ProjectConfig::class))->makePartial();
@@ -106,7 +106,7 @@ test('fails before mutation when a legacy filesystem has no matching Laravel dis
         ->and($volume->refresh()->fs)->toBe('missing-storage');
 });
 
-test('suggests disk config for an adapter-generated Craft 5 filesystem disk', function () {
+test('suggests disk config for an adapter-generated Craft 5 filesystem disk', function (): void {
     config()->set('filesystems.disks.siteAssets', [
         'driver' => 'local',
         'root' => '/runtime/generated/root',
@@ -160,7 +160,7 @@ test('suggests disk config for an adapter-generated Craft 5 filesystem disk', fu
         ->toBe($expectedMessage));
 });
 
-test('suggests an equivalent disk config for a missing Local filesystem', function () {
+test('suggests an equivalent disk config for a missing Local filesystem', function (): void {
     Volume::factory()->create(['disk' => 'missing-local']);
     /** @var ProjectConfig&MockInterface $projectConfig */
     $projectConfig = Mockery::mock(app(ProjectConfig::class))->makePartial();
@@ -188,7 +188,7 @@ test('suggests an equivalent disk config for a missing Local filesystem', functi
         ->toContain("'url' => 'https://cdn.example.test/uploads',"));
 });
 
-test('suggests equivalent disk configs for plugin filesystems without exposing credentials', function () {
+test('suggests equivalent disk configs for plugin filesystems without exposing credentials', function (): void {
     Volume::factory()->create(['disk' => 'azureAssets']);
     Volume::factory()->create(['disk' => 's3Assets']);
     Volume::factory()->create(['disk' => 'gcsAssets']);
@@ -277,7 +277,7 @@ test('suggests equivalent disk configs for plugin filesystems without exposing c
         ->not->toContain('inline-s3-secret'));
 });
 
-test('falls back to a manual TODO for a missing filesystem of an unrecognized type', function () {
+test('falls back to a manual TODO for a missing filesystem of an unrecognized type', function (): void {
     Volume::factory()->create(['disk' => 'missing-custom']);
     /** @var ProjectConfig&MockInterface $projectConfig */
     $projectConfig = Mockery::mock(app(ProjectConfig::class))->makePartial();
@@ -299,7 +299,7 @@ test('falls back to a manual TODO for a missing filesystem of an unrecognized ty
         ->toContain('create this manually'));
 });
 
-test('doesn’t require a disk for a Craft 5 volume’s transform filesystem', function () {
+test('doesn’t require a disk for a Craft 5 volume’s transform filesystem', function (): void {
     config()->set('filesystems.disks.volume-source', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/migrations/volume-source'),

@@ -19,11 +19,11 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\freezeTime;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->service = app(JobProgress::class);
 });
 
-it('checks reserved and pending job presence without hydrating the backlog', function () {
+it('checks reserved and pending job presence without hydrating the backlog', function (): void {
     expect($this->service->hasReservedJobs())->toBeFalse()
         ->and($this->service->hasPendingJobs())->toBeFalse();
 
@@ -42,7 +42,7 @@ it('checks reserved and pending job presence without hydrating the backlog', fun
         ->and($retrieved)->toBe(0);
 });
 
-it('does not count jobs reserved for longer than any connection\'s retry_after', function () {
+it('does not count jobs reserved for longer than any connection\'s retry_after', function (): void {
     config()->set('queue.default', 'database');
     config()->set('queue.connections.database.retry_after', 600);
     config()->set('queue.connections.sqs', ['driver' => 'sqs', 'retry_after' => 960]);
@@ -60,7 +60,7 @@ it('does not count jobs reserved for longer than any connection\'s retry_after',
     expect($this->service->hasReservedJobs())->toBeTrue();
 });
 
-it('shares queue status while loading only the displayed job', function () {
+it('shares queue status while loading only the displayed job', function (): void {
     $this->service->queued('pending-one', 'First pending job');
     $this->service->queued('pending-two', 'Second pending job');
     $this->service->processing('reserved-one');
@@ -87,7 +87,7 @@ it('shares queue status while loading only the displayed job', function () {
     expect($retrieved)->toBe(1);
 });
 
-it('can set and retrieve job progress', function () {
+it('can set and retrieve job progress', function (): void {
     $uid = 'test-job-123';
 
     $this->service->setProgress($uid, 'Test Job', 50, 'Processing item 5 of 10');
@@ -102,7 +102,7 @@ it('can set and retrieve job progress', function () {
         ->label->toBe('Processing item 5 of 10');
 });
 
-it('atomically creates and updates existing job progress', function () {
+it('atomically creates and updates existing job progress', function (): void {
     $uid = 'test-job-456';
 
     DB::enableQueryLog();
@@ -131,7 +131,7 @@ it('atomically creates and updates existing job progress', function () {
         ->and($count)->toBe(1);
 
     $cancel = true;
-    DB::beforeExecuting(function (string $sql) use ($uid, &$cancel) {
+    DB::beforeExecuting(function (string $sql) use ($uid, &$cancel): void {
         if ($cancel && str_starts_with($sql, 'insert')) {
             $cancel = false;
             $this->service->cancel($uid);
@@ -143,11 +143,11 @@ it('atomically creates and updates existing job progress', function () {
         ->and(JobProgressModel::find($uid)?->status)->toBe(JobStatus::Cancelled);
 });
 
-it('does not leak a transaction when persistence fails', function () {
+it('does not leak a transaction when persistence fails', function (): void {
     $transactionLevel = DB::transactionLevel();
     $fail = true;
 
-    DB::beforeExecuting(function () use (&$fail) {
+    DB::beforeExecuting(function () use (&$fail): void {
         if (! $fail) {
             return;
         }
@@ -164,13 +164,13 @@ it('does not leak a transaction when persistence fails', function () {
         ->and($this->service->getProgress('failed-write'))->toBeNull();
 });
 
-it('returns null for non-existent job', function () {
+it('returns null for non-existent job', function (): void {
     $progress = $this->service->getProgress('non-existent-job');
 
     expect($progress)->toBeNull();
 });
 
-it('can get all active jobs', function () {
+it('can get all active jobs', function (): void {
     $this->service->setProgress('job-1', 'First Job', 10);
     $this->service->setProgress('job-2', 'Second Job', 50);
     $this->service->setProgress('job-3', 'Third Job', 90);
@@ -182,13 +182,13 @@ it('can get all active jobs', function () {
         ->pluck('uid')->toContain('job-1', 'job-2', 'job-3');
 });
 
-it('returns empty collection when no active jobs', function () {
+it('returns empty collection when no active jobs', function (): void {
     $active = $this->service->getActive();
 
     expect($active)->toBeEmpty();
 });
 
-it('can delete a job progress entry', function () {
+it('can delete a job progress entry', function (): void {
     $uid = 'job-to-delete';
 
     $this->service->setProgress($uid, 'Deletable Job', 50);
@@ -199,7 +199,7 @@ it('can delete a job progress entry', function () {
     expect($this->service->getProgress($uid))->toBeNull();
 });
 
-it('can clear all job progress entries', function () {
+it('can clear all job progress entries', function (): void {
     $this->service->setProgress('job-a', 'Job A', 10);
     $this->service->setProgress('job-b', 'Job B', 20);
     $this->service->setProgress('job-c', 'Job C', 30);
@@ -211,7 +211,7 @@ it('can clear all job progress entries', function () {
     expect($this->service->getActive())->toBeEmpty();
 });
 
-it('clears the Laravel queue when clearing all job progress', function () {
+it('clears the Laravel queue when clearing all job progress', function (): void {
     Cms::config()->queue->name = 'test-queue';
     Cms::config()->queue->lowPriorityName = 'test-low-prio-queue';
 
@@ -235,7 +235,7 @@ it('clears the Laravel queue when clearing all job progress', function () {
     expect($this->service->getActive())->toBeEmpty();
 });
 
-it('handles progress labels with null value', function () {
+it('handles progress labels with null value', function (): void {
     $uid = 'no-label-job';
 
     $this->service->setProgress($uid, 'No Label Job', 60, null);
@@ -247,7 +247,7 @@ it('handles progress labels with null value', function () {
         ->label->toBeNull();
 });
 
-it('orders active jobs by creation date', function () {
+it('orders active jobs by creation date', function (): void {
     // Create jobs with slight delay to ensure ordering
     $this->service->setProgress('first', 'First', 10);
     $this->service->setProgress('second', 'Second', 20);
@@ -259,7 +259,7 @@ it('orders active jobs by creation date', function () {
     expect($active->last()->uid)->toBe('third');
 });
 
-it('can track a queued job with pending status', function () {
+it('can track a queued job with pending status', function (): void {
     $uid = 'queued-job-123';
 
     $this->service->queued($uid, 'Pending Job');
@@ -272,7 +272,7 @@ it('can track a queued job with pending status', function () {
         ->progress->toBe(0);
 });
 
-it('can track a delayed job with delayed status', function () {
+it('can track a delayed job with delayed status', function (): void {
     $uid = 'delayed-job-123';
 
     $this->service->queued($uid, 'Delayed Job', delay: 10);
@@ -284,7 +284,7 @@ it('can track a delayed job with delayed status', function () {
         ->description->toBe('Delayed Job');
 });
 
-it('can track a job starting processing with reserved status', function () {
+it('can track a job starting processing with reserved status', function (): void {
     $uid = 'processing-job-123';
 
     $this->service->processing($uid);
@@ -296,7 +296,7 @@ it('can track a job starting processing with reserved status', function () {
         ->progress->toBe(0);
 });
 
-it('can track a job completing', function () {
+it('can track a job completing', function (): void {
     $uid = 'completed-job-123';
 
     $this->service->queued($uid, 'Job to Complete');
@@ -304,12 +304,12 @@ it('can track a job completing', function () {
 
     $this->service->completed($uid);
 
-    tap($this->service->getProgress($uid), function ($progress) {
+    tap($this->service->getProgress($uid), function ($progress): void {
         expect($progress->dateCompleted)->not->toBeNull();
     });
 });
 
-it('can track a failed job with error message', function () {
+it('can track a failed job with error message', function (): void {
     $uid = 'failed-job-123';
     $errorMessage = 'Something went wrong: Database connection failed';
 
@@ -323,7 +323,7 @@ it('can track a failed job with error message', function () {
         ->error->toBe($errorMessage);
 });
 
-it('can get jobs by status', function () {
+it('can get jobs by status', function (): void {
     $this->service->queued('pending-1', 'Pending Job 1');
     $this->service->queued('pending-2', 'Pending Job 2');
     $this->service->processing('reserved-1');
@@ -338,7 +338,7 @@ it('can get jobs by status', function () {
     expect($failed)->toHaveCount(1);
 });
 
-it('can get all failed jobs', function () {
+it('can get all failed jobs', function (): void {
     $this->service->queued('pending-1', 'Pending Job');
     $this->service->failed('failed-1', 'Failed Job 1', 'Error 1');
     $this->service->failed('failed-2', 'Failed Job 2', 'Error 2');
@@ -350,7 +350,7 @@ it('can get all failed jobs', function () {
         ->pluck('uid')->toContain('failed-1', 'failed-2');
 });
 
-it('getActive includes pending delayed reserved and not failed jobs', function () {
+it('getActive includes pending delayed reserved and not failed jobs', function (): void {
     $this->service->queued('pending-1', 'Pending Job');
     $this->service->queued('delayed-1', 'Delayed Job', delay: 10);
     $this->service->processing('reserved-1');
@@ -363,7 +363,7 @@ it('getActive includes pending delayed reserved and not failed jobs', function (
         ->pluck('uid')->toContain('pending-1', 'delayed-1', 'reserved-1');
 });
 
-it('can update job status', function () {
+it('can update job status', function (): void {
     $uid = 'status-update-job';
 
     $this->service->queued($uid, 'Job');
@@ -376,7 +376,7 @@ it('can update job status', function () {
     expect($this->service->getProgress($uid)->status)->toBe(JobStatus::Reserved);
 });
 
-it('setProgress sets status to reserved', function () {
+it('setProgress sets status to reserved', function (): void {
     $uid = 'progress-job';
 
     $this->service->setProgress($uid, 'Progress Job', 50, 'Halfway');
@@ -388,7 +388,7 @@ it('setProgress sets status to reserved', function () {
         ->progress->toBe(50);
 });
 
-it('formats job dates for display, with the time zone’s abbreviation', function () {
+it('formats job dates for display, with the time zone’s abbreviation', function (): void {
     freezeTime();
     $this->service->failed('failed-1', 'Failed Job', 'Error');
 
@@ -398,7 +398,7 @@ it('formats job dates for display, with the time zone’s abbreviation', functio
         ->and($job['dateFailed'])->toBe($job['dateCreated']);
 });
 
-it('clearCompleted only removes done status jobs', function () {
+it('clearCompleted only removes done status jobs', function (): void {
     $this->service->queued('pending-1', 'Pending Job');
     $this->service->failed('failed-1', 'Failed Job', 'Error');
 
@@ -419,7 +419,7 @@ it('clearCompleted only removes done status jobs', function () {
     expect(DB::table(Table::JOBPROGRESS)->where('uid', 'done-1')->exists())->toBeFalse();
 });
 
-it('keeps cancellation hidden and immune to later writes', function () {
+it('keeps cancellation hidden and immune to later writes', function (): void {
     $uid = 'job-to-cancel';
     $this->service->queued($uid, 'Job to Cancel');
     $this->service->cancel($uid);
@@ -450,7 +450,7 @@ it('keeps cancellation hidden and immune to later writes', function () {
     expect($this->service->getProgress($uid)?->status)->toBe(JobStatus::Pending);
 });
 
-it('ignores worker events that arrive after a job finished', function (string $finish, JobStatus $status) {
+it('ignores worker events that arrive after a job finished', function (string $finish, JobStatus $status): void {
     $uid = "late-events-$finish";
     $this->service->queued($uid, 'Job');
     $this->service->processing($uid);
@@ -467,7 +467,7 @@ it('ignores worker events that arrive after a job finished', function (string $f
     'failed' => ['failed', JobStatus::Failed],
 ]);
 
-it('keeps a cancelled delayed job until a week after its delay ran out', function () {
+it('keeps a cancelled delayed job until a week after its delay ran out', function (): void {
     $this->service->queued('delayed-job', 'Delayed job', delay: 10 * 86400);
     $this->service->cancel('delayed-job');
 
@@ -478,7 +478,7 @@ it('keeps a cancelled delayed job until a week after its delay ran out', functio
     expect(new JobProgressModel()->prunable()->where('uid', 'delayed-job')->exists())->toBeTrue();
 });
 
-it('counts delayed jobs as waiting once their delay has passed', function () {
+it('counts delayed jobs as waiting once their delay has passed', function (): void {
     $this->service->queued('delayed-job', 'Delayed job', delay: 60);
     expect($this->service->hasPendingJobs())->toBeFalse();
 
@@ -486,13 +486,13 @@ it('counts delayed jobs as waiting once their delay has passed', function () {
     expect($this->service->hasPendingJobs())->toBeTrue();
 });
 
-it('displays jobs queued without a delay', function () {
+it('displays jobs queued without a delay', function (): void {
     $this->service->queued('no-delay-job', 'Job', delay: 0);
 
     expect($this->service->getDisplayedJob()?->uid)->toBe('no-delay-job');
 });
 
-it('can check if a job exists', function () {
+it('can check if a job exists', function (): void {
     $uid = 'existing-job';
 
     $this->service->queued($uid, 'Existing Job');
@@ -501,7 +501,7 @@ it('can check if a job exists', function () {
     expect($this->service->exists('non-existent-job'))->toBeFalse();
 });
 
-it('returns false for exists when job was cancelled', function () {
+it('returns false for exists when job was cancelled', function (): void {
     $uid = 'cancelled-job';
 
     $this->service->queued($uid, 'Job to Cancel');
@@ -511,7 +511,7 @@ it('returns false for exists when job was cancelled', function () {
     expect($this->service->exists($uid))->toBeFalse();
 });
 
-test('getJobInfo returns sorted job info', function () {
+test('getJobInfo returns sorted job info', function (): void {
     freezeTime();
 
     // Failed jobs go last

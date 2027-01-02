@@ -14,28 +14,28 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->sites = app(Sites::class);
     $this->siteGroups = app(SiteGroups::class);
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action([SiteGroupsController::class, 'store']))->assertUnauthorized();
     deleteJson(action([SiteGroupsController::class, 'destroy'], ['groupId' => 1]))->assertUnauthorized();
 });
 
-it('requires admin changes', function () {
+it('requires admin changes', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     postJson(action([SiteGroupsController::class, 'store']))->assertForbidden();
     deleteJson(action([SiteGroupsController::class, 'destroy'], ['groupId' => 1]))->assertForbidden();
 });
 
-it('can save a site group', function () {
+it('can save a site group', function (): void {
     $response = postJson(action([SiteGroupsController::class, 'store']), [
         'name' => 'A new group',
     ]);
@@ -46,7 +46,7 @@ it('can save a site group', function () {
     $response->assertRedirect(route('craft.cp.settings.sites.index', ['groupId' => $created->id]));
 });
 
-it('can save an existing group', function () {
+it('can save an existing group', function (): void {
     $siteGroup = $this->siteGroups->getGroupById(SiteGroup::first()->id);
 
     postJson(action([SiteGroupsController::class, 'store']), [
@@ -59,7 +59,7 @@ it('can save an existing group', function () {
     expect(SiteGroup::first()->name)->toBe('Updated group');
 });
 
-it('returns a validation error for a blank or missing name', function (array $data) {
+it('returns a validation error for a blank or missing name', function (array $data): void {
     $siteGroup = SiteGroup::first();
 
     postJson(action([SiteGroupsController::class, 'store']), [
@@ -73,7 +73,7 @@ it('returns a validation error for a blank or missing name', function (array $da
     'missing' => [[]],
 ]);
 
-it('can delete a site group', function () {
+it('can delete a site group', function (): void {
     $response = postJson(action([SiteGroupsController::class, 'store']), [
         'name' => 'A new group',
     ]);

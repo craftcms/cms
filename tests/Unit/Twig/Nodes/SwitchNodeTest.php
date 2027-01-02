@@ -12,7 +12,7 @@ use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\Node;
 use Twig\Node\TextNode;
 
-it('compiles with a single case', function () {
+it('compiles with a single case', function (): void {
     $cases = new Node([
         new Node([
             'values' => new Node([
@@ -31,7 +31,7 @@ it('compiles with a single case', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with multiple cases', function () {
+it('compiles with multiple cases', function (): void {
     $cases = new Node([
         new Node([
             'values' => new Node([
@@ -56,7 +56,7 @@ it('compiles with multiple cases', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with default case', function () {
+it('compiles with default case', function (): void {
     $cases = new Node([
         new Node([
             'values' => new Node([
@@ -76,7 +76,7 @@ it('compiles with default case', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with or values in a case', function () {
+it('compiles with or values in a case', function (): void {
     $cases = new Node([
         new Node([
             'values' => new Node([

@@ -23,7 +23,7 @@ use function CraftCms\Cms\currentUser;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
     WidgetModel::query()->delete();
 
@@ -70,7 +70,7 @@ function ownWidget(string $type, int $sortOrder, array $settings = []): void
     WidgetModel::create(['userId' => currentUser()->id, 'type' => $type, 'sortOrder' => $sortOrder, 'settings' => $settings]);
 }
 
-it('gets changes to the defaults, keeping the settings the user changed', function () {
+it('gets changes to the defaults, keeping the settings the user changed', function (): void {
     $feed = dashboardWidget(Feed::class);
     $feed->limit = 3;
     app(Dashboard::class)->saveWidget($feed);
@@ -87,7 +87,7 @@ it('gets changes to the defaults, keeping the settings the user changed', functi
         ->and(array_column(dashboardWidgets(), 0))->toBe([RecentEntries::class, Feed::class, MyDrafts::class]);
 });
 
-it('merges dashboards made before they were inherited, with the user’s widgets first and removed defaults left out', function () {
+it('merges dashboards made before they were inherited, with the user’s widgets first and removed defaults left out', function (): void {
     UserModel::query()->whereKey(currentUser()->id)->update(['hasDashboard' => true]);
     ownWidget(QuickPost::class, 1, ['section' => 1]);
     ownWidget(RecentEntries::class, 2);
@@ -101,7 +101,7 @@ it('merges dashboards made before they were inherited, with the user’s widgets
     expect(array_column(dashboardWidgets(), 0))->toBe([QuickPost::class, RecentEntries::class, MyDrafts::class]);
 });
 
-it('leaves out an inherited widget of a type the user already has, even once they delete theirs', function () {
+it('leaves out an inherited widget of a type the user already has, even once they delete theirs', function (): void {
     ownWidget(Feed::class, 1, ['url' => 'https://example.com/feed.rss', 'title' => 'Example']);
 
     expect(dashboardWidgets())->toBe([[Feed::class, 'Example'], [RecentEntries::class, 'Recent Entries']]);
@@ -111,7 +111,7 @@ it('leaves out an inherited widget of a type the user already has, even once the
     expect(dashboardWidgets())->toBe([[RecentEntries::class, 'Recent Entries']]);
 });
 
-it('keeps an inherited widget the user deletes hidden, until they reset their dashboard', function () {
+it('keeps an inherited widget the user deletes hidden, until they reset their dashboard', function (): void {
     app(Dashboard::class)->deleteWidget(dashboardWidget(RecentEntries::class));
 
     setDefaultWidgets([
@@ -126,14 +126,14 @@ it('keeps an inherited widget the user deletes hidden, until they reset their da
     expect(array_column(dashboardWidgets(), 0))->toBe([RecentEntries::class, Feed::class]);
 });
 
-it('adds new widgets after the inherited ones', function () {
+it('adds new widgets after the inherited ones', function (): void {
     dashboardWidgets();
     app(Dashboard::class)->saveWidget(app(Dashboard::class)->createWidget(MyDrafts::class));
 
     expect(array_column(dashboardWidgets(), 0))->toBe([RecentEntries::class, Feed::class, MyDrafts::class]);
 });
 
-it('tells an inherited widget given no color from one with its inherited color', function () {
+it('tells an inherited widget given no color from one with its inherited color', function (): void {
     $dashboard = app(Dashboard::class);
     $id = dashboardWidget(Feed::class)->id;
 
@@ -148,7 +148,7 @@ it('tells an inherited widget given no color from one with its inherited color',
     expect(dashboardWidget(Feed::class)->color)->toBe(Color::Teal->value);
 });
 
-it('brings back a deleted inherited widget on undo, still getting changes to the defaults', function () {
+it('brings back a deleted inherited widget on undo, still getting changes to the defaults', function (): void {
     $id = dashboardWidget(Feed::class)->id;
     app(Dashboard::class)->deleteWidget(dashboardWidget(Feed::class));
 
@@ -166,7 +166,7 @@ it('brings back a deleted inherited widget on undo, still getting changes to the
         ->and(WidgetModel::query()->where('type', Feed::class)->count())->toBe(1);
 });
 
-it('doesn’t restore an inherited widget the user can no longer use', function () {
+it('doesn’t restore an inherited widget the user can no longer use', function (): void {
     app(WidgetTypes::class)->register(AdminOnlyWidget::class);
     setDefaultWidgets(['admin-only' => ['type' => AdminOnlyWidget::class]]);
     $user = UserModel::factory()->active()->withPermissions(['accessCp'])->create();
@@ -185,7 +185,7 @@ it('doesn’t restore an inherited widget the user can no longer use', function 
     expect($row->fresh()->hidden)->toBeTrue();
 });
 
-it('is customized once the user changes their dashboard, and not after a reset', function (Closure $change) {
+it('is customized once the user changes their dashboard, and not after a reset', function (Closure $change): void {
     UserModel::where('id', currentUser()->id)->update(['hasDashboard' => false]);
     DashboardTabModel::query()->delete();
     $dashboard = app(Dashboard::class);
@@ -207,7 +207,7 @@ it('is customized once the user changes their dashboard, and not after a reset',
     'a widget resized' => fn (Dashboard $dashboard) => $dashboard->changeWidgetColspan(dashboardWidget(Feed::class)->id, 2),
     'a widget recolored' => fn (Dashboard $dashboard) => $dashboard->changeWidgetColor(dashboardWidget(Feed::class)->id, Color::Teal),
     'widgets reordered' => fn (Dashboard $dashboard) => $dashboard->reorderWidgets([dashboardWidget(Feed::class)->id, dashboardWidget(RecentEntries::class)->id]),
-    'a setting changed' => function (Dashboard $dashboard) {
+    'a setting changed' => function (Dashboard $dashboard): void {
         $feed = dashboardWidget(Feed::class);
         $feed->limit = 3;
         $dashboard->saveWidget($feed);
@@ -215,7 +215,7 @@ it('is customized once the user changes their dashboard, and not after a reset',
     'a tab added' => fn (Dashboard $dashboard) => $dashboard->createTab('Mine'),
 ]);
 
-it('isn’t customized by saving a widget’s inherited settings unchanged', function (string $type) {
+it('isn’t customized by saving a widget’s inherited settings unchanged', function (string $type): void {
     UserModel::where('id', currentUser()->id)->update(['hasDashboard' => false]);
     DashboardTabModel::query()->delete();
     $dashboard = app(Dashboard::class);

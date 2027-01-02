@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\artisan;
 
-it('warns when repairing an empty database', function () {
-    withIsolatedSqliteConnectionForRepair(function () {
+it('warns when repairing an empty database', function (): void {
+    withIsolatedSqliteConnectionForRepair(function (): void {
         $exitCode = artisan('craft:db:repair')
             ->expectsOutputToContain('No existing database tables found.')
             ->run();
@@ -18,8 +18,8 @@ it('warns when repairing an empty database', function () {
     });
 });
 
-it('repairs SQLite tables', function () {
-    withIsolatedSqliteConnectionForRepair(function (string $connectionName) {
+it('repairs SQLite tables', function (): void {
+    withIsolatedSqliteConnectionForRepair(function (string $connectionName): void {
         DB::connection($connectionName)->statement('CREATE TABLE widgets (id INTEGER PRIMARY KEY, name TEXT)');
 
         $exitCode = artisan('craft:db:repair', ['--no-interaction' => true])

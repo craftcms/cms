@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Support\Facades\Elements;
 
-test('queries return placeholder elements unless placeholders are ignored', function () {
+test('queries return placeholder elements unless placeholders are ignored', function (): void {
     $entry = Entry::factory()->create();
     $entry->element->siteSettings()->first()->update([
         'title' => 'Old title',

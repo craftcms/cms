@@ -17,7 +17,7 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $field = Field::factory()->create([
         'handle' => 'myEntries',
         'type' => Entries::class,
@@ -54,7 +54,7 @@ beforeEach(function () {
     $this->userId = $user->id;
 });
 
-it('relates elements from the current site to non-localized sources', function (bool $eagerLoad) {
+it('relates elements from the current site to non-localized sources', function (bool $eagerLoad): void {
     Sites::setCurrentSite($this->secondSite->id);
 
     $query = User::find()->id($this->userId);

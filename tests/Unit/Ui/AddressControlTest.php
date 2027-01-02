@@ -10,7 +10,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('derives address fields from the country and current subdivisions', function () {
+it('derives address fields from the country and current subdivisions', function (): void {
     $ui = Ui::make([
         Field::make()->control(Address::make('address')->countryCode('US')),
     ]);
@@ -35,7 +35,7 @@ it('derives address fields from the country and current subdivisions', function 
         ]);
 });
 
-it('renders the canonical address map as nested inputs', function () {
+it('renders the canonical address map as nested inputs', function (): void {
     $ui = Ui::make([
         Field::make()->control(Address::make('address')->countryCode('BE')),
     ]);

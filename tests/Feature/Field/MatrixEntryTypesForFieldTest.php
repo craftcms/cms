@@ -12,7 +12,7 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->actingAs(User::findOne());
 });
 
@@ -43,7 +43,7 @@ dataset('nested element manager view modes', [
     'index' => Matrix::VIEW_MODE_INDEX,
 ]);
 
-test('nested element manager view modes use entry types defined by listeners', function (string $viewMode) {
+test('nested element manager view modes use entry types defined by listeners', function (string $viewMode): void {
     [$field, $owner, $allowedEntryType, $excludedEntryType] = createMatrixEntryTypesForFieldSetup($viewMode);
 
     $existingEntry = new Entry([
@@ -74,7 +74,7 @@ test('nested element manager view modes use entry types defined by listeners', f
         ->and(array_column(array_column($settings['createAttributes'], 'attributes'), 'typeId'))->toBe([$allowedEntryType->id]);
 })->with('nested element manager view modes');
 
-test('nested element manager view modes use all entry types without listeners', function (string $viewMode) {
+test('nested element manager view modes use all entry types without listeners', function (string $viewMode): void {
     [$field, $owner, $allowedEntryType, $excludedEntryType] = createMatrixEntryTypesForFieldSetup($viewMode);
 
     $value = Entry::find();

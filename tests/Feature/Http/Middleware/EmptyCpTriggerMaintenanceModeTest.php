@@ -6,17 +6,17 @@ use Illuminate\Foundation\Testing\CachedState;
 
 use function Pest\Laravel\get;
 
-beforeAll(function () {
+beforeAll(function (): void {
     CachedState::$cachedRoutes = null;
     putenv('CRAFT_CP_TRIGGER=');
 });
 
-afterAll(function () {
+afterAll(function (): void {
     putenv('CRAFT_CP_TRIGGER');
     CachedState::$cachedRoutes = null;
 });
 
-test('public shared actions are blocked during maintenance mode', function () {
+test('public shared actions are blocked during maintenance mode', function (): void {
     auth()->logout();
     enableGql();
     app()->maintenanceMode()->activate([]);

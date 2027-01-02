@@ -26,9 +26,9 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-describe('AdminConditionRule', function () {
-    it('keeps saved Admin rules after downgrading from Pro', function (Edition $edition, string|array $type) {
-        Event::listen(ConditionRulesResolving::class, function (ConditionRulesResolving $event) use ($type) {
+describe('AdminConditionRule', function (): void {
+    it('keeps saved Admin rules after downgrading from Pro', function (Edition $edition, string|array $type): void {
+        Event::listen(ConditionRulesResolving::class, function (ConditionRulesResolving $event) use ($type): void {
             if ($event->condition instanceof UserCondition) {
                 $event->conditionRules = [$type];
             }
@@ -51,7 +51,7 @@ describe('AdminConditionRule', function () {
         'config array' => [['class' => AdminConditionRule::class]],
     ]);
 
-    it('matchElement returns true for admin user when value is true', function () {
+    it('matchElement returns true for admin user when value is true', function (): void {
         $condition = new UserCondition(User::class);
         $rule = $condition->createConditionRule(AdminConditionRule::class);
         $rule->value = true;
@@ -61,7 +61,7 @@ describe('AdminConditionRule', function () {
         expect($rule->matchElement($admin))->toBeTrue();
     });
 
-    it('modifyQuery filters by admin status', function (bool $ruleValue, bool $expectedAdmin) {
+    it('modifyQuery filters by admin status', function (bool $ruleValue, bool $expectedAdmin): void {
         UserModel::factory()->create(['admin' => false]);
 
         $condition = new UserCondition(User::class);
@@ -81,7 +81,7 @@ describe('AdminConditionRule', function () {
     ]);
 });
 
-it('matchElement with text-based rules', function (string $ruleClass, string $factoryAttribute, string $factoryValue, string $ruleValue, bool $expected) {
+it('matchElement with text-based rules', function (string $ruleClass, string $factoryAttribute, string $factoryValue, string $ruleValue, bool $expected): void {
     $userModel = UserModel::factory()->create([$factoryAttribute => $factoryValue]);
 
     $condition = new UserCondition(User::class);
@@ -103,7 +103,7 @@ it('matchElement with text-based rules', function (string $ruleClass, string $fa
     'last name does not match' => [LastNameConditionRule::class, 'lastName', 'Jones', 'Smith', false],
 ]);
 
-it('modifyQuery filters users by text-based rules', function (string $ruleClass, string $factoryAttribute, string $operator, string $ruleValue, string $matchFactoryValue, string $otherFactoryValue, string $expectedFieldValue) {
+it('modifyQuery filters users by text-based rules', function (string $ruleClass, string $factoryAttribute, string $operator, string $ruleValue, string $matchFactoryValue, string $otherFactoryValue, string $expectedFieldValue): void {
     UserModel::factory()->create([$factoryAttribute => $matchFactoryValue]);
     UserModel::factory()->create([$factoryAttribute => $otherFactoryValue]);
 
@@ -126,7 +126,7 @@ it('modifyQuery filters users by text-based rules', function (string $ruleClass,
     'last name begins with' => [LastNameConditionRule::class, 'lastName', 'bw', 'Will', 'Williams', 'Brown', 'Williams'],
 ]);
 
-it('modifyQuery with contains operator finds partial matches', function () {
+it('modifyQuery with contains operator finds partial matches', function (): void {
     UserModel::factory()->create(['email' => 'alice@craft.test']);
     UserModel::factory()->create(['email' => 'bob@other.test']);
 
@@ -144,23 +144,23 @@ it('modifyQuery with contains operator finds partial matches', function () {
     expect($results[0]->email)->toBe('alice@craft.test');
 });
 
-describe('GroupConditionRule', function () {
-    beforeEach(function () {
+describe('GroupConditionRule', function (): void {
+    beforeEach(function (): void {
         DB::table(Table::USERGROUPS)->delete();
         Edition::set(Edition::Pro);
     });
 
-    it('isSelectable returns true when groups exist', function () {
+    it('isSelectable returns true when groups exist', function (): void {
         UserGroupModel::factory()->create();
 
         expect(GroupConditionRule::isSelectable())->toBeTrue();
     });
 
-    it('isSelectable returns false when no groups exist', function () {
+    it('isSelectable returns false when no groups exist', function (): void {
         expect(GroupConditionRule::isSelectable())->toBeFalse();
     });
 
-    it('keeps saved User Group rules after every group is deleted', function () {
+    it('keeps saved User Group rules after every group is deleted', function (): void {
         $group = UserGroupModel::factory()->create();
         $condition = User::createCondition();
         $condition->addConditionRule(new GroupConditionRule(['values' => [$group->uid]]));
@@ -181,7 +181,7 @@ describe('GroupConditionRule', function () {
             ->not->toContain(GroupConditionRule::class);
     });
 
-    it('keeps saved “is not one of” User Group rules in “any” groups after every group is deleted', function () {
+    it('keeps saved “is not one of” User Group rules in “any” groups after every group is deleted', function (): void {
         $group = UserGroupModel::factory()->create();
         $config = ['operator' => 'or', 'rules' => [
             ['class' => GroupConditionRule::class, 'operator' => 'ni', 'values' => [$group->uid]],
@@ -200,7 +200,7 @@ describe('GroupConditionRule', function () {
             ->and($query->count())->toBe(User::find()->count());
     });
 
-    it('matchElement returns true when user is in the specified group', function () {
+    it('matchElement returns true when user is in the specified group', function (): void {
         $group = UserGroupModel::factory()->create();
         $userModel = UserModel::factory()->create();
         $group->users()->attach($userModel);
@@ -215,7 +215,7 @@ describe('GroupConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('matchElement returns false when user is not in the specified group', function () {
+    it('matchElement returns false when user is not in the specified group', function (): void {
         $group = UserGroupModel::factory()->create();
         $userModel = UserModel::factory()->create();
 
@@ -229,7 +229,7 @@ describe('GroupConditionRule', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    it('modifyQuery filters users by group', function () {
+    it('modifyQuery filters users by group', function (): void {
         $group = UserGroupModel::factory()->create();
         $inGroup = UserModel::factory()->create();
         $notInGroup = UserModel::factory()->create();
@@ -250,8 +250,8 @@ describe('GroupConditionRule', function () {
     });
 });
 
-describe('CredentialedConditionRule', function () {
-    it('matchElement with credentialed rule', function (array $userAttributes, bool $ruleValue, bool $clearStatus, bool $expected) {
+describe('CredentialedConditionRule', function (): void {
+    it('matchElement with credentialed rule', function (array $userAttributes, bool $ruleValue, bool $clearStatus, bool $expected): void {
         $userModel = UserModel::factory()->create($userAttributes);
 
         $condition = new UserCondition(User::class);
@@ -271,7 +271,7 @@ describe('CredentialedConditionRule', function () {
         'inactive non-pending with true' => [['active' => false, 'pending' => false], true, true, false],
     ]);
 
-    it('modifyQuery with value true returns active and pending users', function () {
+    it('modifyQuery with value true returns active and pending users', function (): void {
         $activeUser = UserModel::factory()->create(['active' => true, 'pending' => false]);
         $pendingUser = UserModel::factory()->create(['active' => false, 'pending' => true]);
         $inactiveUser = UserModel::factory()->create(['active' => false, 'pending' => false]);
@@ -290,7 +290,7 @@ describe('CredentialedConditionRule', function () {
         expect($resultIds)->not->toContain($inactiveUser->id);
     });
 
-    it('modifyQuery with value false returns only inactive users', function () {
+    it('modifyQuery with value false returns only inactive users', function (): void {
         $activeUser = UserModel::factory()->create(['active' => true, 'pending' => false]);
         $inactiveUser = UserModel::factory()->create(['active' => false, 'pending' => false]);
 
@@ -308,8 +308,8 @@ describe('CredentialedConditionRule', function () {
     });
 });
 
-describe('LastLoginDateConditionRule', function () {
-    it('matchElement with LastLoginDateConditionRule', function (Closure $createUser, string $rangeType, bool $expected) {
+describe('LastLoginDateConditionRule', function (): void {
+    it('matchElement with LastLoginDateConditionRule', function (Closure $createUser, string $rangeType, bool $expected): void {
         $userModel = $createUser();
 
         $condition = new UserCondition(User::class);
@@ -325,7 +325,7 @@ describe('LastLoginDateConditionRule', function () {
         'empty matches user without a last login date' => [fn () => UserModel::factory()->create(['lastLoginDate' => null]), 'empty', true],
     ]);
 
-    it('modifyQuery filters users by last login date', function () {
+    it('modifyQuery filters users by last login date', function (): void {
         $loggedInUser = UserModel::factory()->create(['lastLoginDate' => new DateTime('2025-06-15')]);
         UserModel::factory()->create(['lastLoginDate' => null]);
 
@@ -343,8 +343,8 @@ describe('LastLoginDateConditionRule', function () {
     });
 });
 
-describe('AffiliatedSiteConditionRule', function () {
-    it('matchElement returns true when user is affiliated with the specified site', function () {
+describe('AffiliatedSiteConditionRule', function (): void {
+    it('matchElement returns true when user is affiliated with the specified site', function (): void {
         Site::factory()->create(['handle' => 'extraSite']);
         Sites::refreshSites();
 
@@ -361,7 +361,7 @@ describe('AffiliatedSiteConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('matchElement returns false when user is not affiliated with the specified site', function () {
+    it('matchElement returns false when user is not affiliated with the specified site', function (): void {
         Site::factory()->create(['handle' => 'extraSite']);
         Sites::refreshSites();
 
@@ -378,7 +378,7 @@ describe('AffiliatedSiteConditionRule', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    it('modifyQuery filters users by affiliated site', function () {
+    it('modifyQuery filters users by affiliated site', function (): void {
         $primarySite = Sites::getPrimarySite();
 
         $affiliated = UserModel::factory()->create(['affiliatedSiteId' => $primarySite->id]);
@@ -398,7 +398,7 @@ describe('AffiliatedSiteConditionRule', function () {
         expect($resultIds)->not->toContain($notAffiliated->id);
     });
 
-    it('modifyQuery excludes users affiliated with the selected sites', function () {
+    it('modifyQuery excludes users affiliated with the selected sites', function (): void {
         $otherSite = Site::factory()->create(['handle' => 'extraSite']);
         Sites::refreshSites();
         $primarySite = Sites::getPrimarySite();

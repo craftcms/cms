@@ -9,12 +9,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-afterEach(function () {
+afterEach(function (): void {
     // MySQL commits implicitly on DDL, so the volume created before the column was renamed outlives the test's transaction
     DB::table(Table::VOLUMES)->delete();
 });
 
-it('renames the volumes fs column and project config key to disk', function () {
+it('renames the volumes fs column and project config key to disk', function (): void {
     $volume = VolumeModel::factory()->create(['disk' => 'legacy-disk']);
     Schema::table(Table::VOLUMES, fn (Blueprint $table) => $table->renameColumn('disk', 'fs'));
 

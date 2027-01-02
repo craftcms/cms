@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Notifications\AccountLockedNotification;
 use Illuminate\Support\Facades\Notification;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     Notification::fake();
 });
@@ -23,7 +23,7 @@ function accountLockedEmailText(User $user): string
     return $notification->toMail($user)->renderedMessage()->textBody;
 }
 
-test('the failed login that locks an account sends the account locked email once', function () {
+test('the failed login that locks an account sends the account locked email once', function (): void {
     Cms::config()->security->maxInvalidLogins = 2;
     Cms::config()->security->cooldownDuration = 300;
     Cms::config()->routing->setPasswordRequestPath = 'request-password';
@@ -42,7 +42,7 @@ test('the failed login that locks an account sends the account locked email once
         ->and($mailable->renderedMessage()->textBody)->toContain('You can try signing in again in 5 minutes, or [reset your password](https://localhost/request-password) to sign in immediately.');
 });
 
-test('locking an account with a short cooldown sends no email', function () {
+test('locking an account with a short cooldown sends no email', function (): void {
     Cms::config()->security->maxInvalidLogins = 2;
     Cms::config()->security->cooldownDuration = 90;
     $user = UserModel::factory()->active()->createElement();
@@ -54,7 +54,7 @@ test('locking an account with a short cooldown sends no email', function () {
     Notification::assertNothingSent();
 });
 
-test('the account locked email links users with control panel access to its Forgot Password form', function () {
+test('the account locked email links users with control panel access to its Forgot Password form', function (): void {
     Cms::config()->security->cooldownDuration = 0;
     $user = UserModel::factory()->active()->admin()->createElement();
 
@@ -65,7 +65,7 @@ test('the account locked email links users with control panel access to its Forg
         ->toContain('/'.Cms::config()->cpTrigger.'/login?resetPassword=1)');
 });
 
-test('the account locked email has no link without a set password request page', function () {
+test('the account locked email has no link without a set password request page', function (): void {
     Cms::config()->security->cooldownDuration = 0;
     $user = UserModel::factory()->active()->createElement();
 
@@ -76,7 +76,7 @@ test('the account locked email has no link without a set password request page',
         ->not->toContain('reset your password');
 });
 
-test('the account locked email uses the affiliated site on control panel requests', function () {
+test('the account locked email uses the affiliated site on control panel requests', function (): void {
     $siteB = Site::factory()->create(['handle' => 'siteB', 'language' => 'nl', 'baseUrl' => 'https://example.test/b/']);
     Cms::config()->routing->setPasswordRequestPath = ['siteB' => 'request-password', '*' => null];
     $user = UserModel::factory()->active()->createElement(['affiliatedSiteId' => $siteB->id]);
@@ -89,7 +89,7 @@ test('the account locked email uses the affiliated site on control panel request
         ->and($mailable->siteId)->toBe($siteB->id);
 });
 
-test('the account locked email formats the cooldown in the recipient’s language', function () {
+test('the account locked email formats the cooldown in the recipient’s language', function (): void {
     Cms::config()->security->cooldownDuration = 300;
     $user = UserModel::factory()->active()->admin()->createElement();
     UserModel::whereKey($user->id)->update(['locked' => true, 'lockoutDate' => now('UTC')]);

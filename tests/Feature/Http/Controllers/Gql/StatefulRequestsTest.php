@@ -25,7 +25,7 @@ const STATEFUL_ORIGIN = 'https://spa.example.com';
 /** Only users who can query other users have a `users` field, so its presence shows which schema a request got. */
 const STATEFUL_QUERY = '{ ping users(email: "nobody@example.com") { id } }';
 
-beforeEach(function () {
+beforeEach(function (): void {
     // Laravel skips CSRF verification in the testing environment.
     $this->app->instance('env', 'local');
     Cms::config()->security->statefulDomains = ['spa.example.com'];
@@ -41,7 +41,7 @@ beforeEach(function () {
     $this->withSession(['_token' => 'csrf']);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cms::config()->security->statefulDomains = [];
 });
 
@@ -69,7 +69,7 @@ function activeSchemaHasSession(): bool
     return app(Gql::class)->getActiveSchema()->session;
 }
 
-it('gives signed-in users their own schema', function () {
+it('gives signed-in users their own schema', function (): void {
     actingAs(statefulUser());
 
     statefulGraphql(['Origin' => STATEFUL_ORIGIN, 'X-CSRF-TOKEN' => 'csrf'])
@@ -82,7 +82,7 @@ it('gives signed-in users their own schema', function () {
     expect(activeSchemaHasSession())->toBeTrue();
 });
 
-it('gives users without GraphQL access the public schema', function () {
+it('gives users without GraphQL access the public schema', function (): void {
     actingAs(statefulUser(false));
 
     statefulGraphql(['Origin' => STATEFUL_ORIGIN, 'X-CSRF-TOKEN' => 'csrf'])
@@ -92,7 +92,7 @@ it('gives users without GraphQL access the public schema', function () {
     expect(activeSchemaHasSession())->toBeTrue();
 });
 
-it('requires a valid CSRF token from signed-in users', function (array $headers) {
+it('requires a valid CSRF token from signed-in users', function (array $headers): void {
     actingAs(statefulUser());
 
     statefulGraphql(['Origin' => STATEFUL_ORIGIN, ...$headers])->assertStatus(419);
@@ -101,7 +101,7 @@ it('requires a valid CSRF token from signed-in users', function (array $headers)
     'wrong token' => [['X-CSRF-TOKEN' => 'nope']],
 ]);
 
-it('gives guests the public schema with their session when they send a CSRF token', function () {
+it('gives guests the public schema with their session when they send a CSRF token', function (): void {
     statefulGraphql(['Origin' => STATEFUL_ORIGIN], '{ ping }')
         ->assertOk()
         ->assertJsonPath('data.ping', 'pong');
@@ -116,7 +116,7 @@ it('gives guests the public schema with their session when they send a CSRF toke
         ->assertStatus(419);
 });
 
-it('doesn’t give unlisted origins the session', function () {
+it('doesn’t give unlisted origins the session', function (): void {
     actingAs(statefulUser());
 
     statefulGraphql(['Origin' => 'https://evil.example.com', 'X-CSRF-TOKEN' => 'csrf'])
@@ -127,7 +127,7 @@ it('doesn’t give unlisted origins the session', function () {
     expect(activeSchemaHasSession())->toBeFalse();
 });
 
-it('requires a valid CSRF token for admins’ schema overrides, whatever tokens they send', function (array $tokens) {
+it('requires a valid CSRF token for admins’ schema overrides, whatever tokens they send', function (array $tokens): void {
     actingAs(User::findOne());
 
     statefulGraphql(['Origin' => STATEFUL_ORIGIN, 'X-Craft-Gql-Schema' => '*', ...$tokens], '{ ping }')
@@ -144,7 +144,7 @@ it('requires a valid CSRF token for admins’ schema overrides, whatever tokens 
     'bearer token' => [['Authorization' => 'Bearer bogus']],
 ]);
 
-it('rejects schema overrides from stateful domains that aren’t POST requests', function () {
+it('rejects schema overrides from stateful domains that aren’t POST requests', function (): void {
     actingAs(User::findOne());
 
     get(route('craft.graphql.api').'?query=%7Bping%7D', ['Origin' => STATEFUL_ORIGIN, 'X-Craft-Gql-Schema' => '*'])
@@ -155,7 +155,7 @@ it('rejects schema overrides from stateful domains that aren’t POST requests',
         ->assertJsonPath('data.ping', 'pong');
 });
 
-it('gives custom routes to the API the session', function () {
+it('gives custom routes to the API the session', function (): void {
     Route::middleware(['web', 'craft', 'craft.web'])->any('custom-api', ApiController::class);
     actingAs(statefulUser());
 
@@ -164,7 +164,7 @@ it('gives custom routes to the API the session', function () {
         ->assertJsonPath('data', ['ping' => 'pong', 'users' => []]);
 });
 
-it('lets GraphQL tokens take precedence over the session', function () {
+it('lets GraphQL tokens take precedence over the session', function (): void {
     $schema = new GqlSchema(['name' => 'Ping only', 'scope' => [statefulSiteScope()]]);
     GqlFacade::saveSchema($schema);
     $token = new GqlToken([
@@ -184,7 +184,7 @@ it('lets GraphQL tokens take precedence over the session', function () {
     expect(activeSchemaHasSession())->toBeFalse();
 });
 
-it('answers preflight requests from stateful domains', function () {
+it('answers preflight requests from stateful domains', function (): void {
     call('OPTIONS', '/actions/users/login', server: [
         'HTTP_ORIGIN' => STATEFUL_ORIGIN,
         'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
@@ -203,7 +203,7 @@ it('answers preflight requests from stateful domains', function () {
         ->assertHeaderMissing('Access-Control-Allow-Credentials');
 });
 
-it('varies responses by Origin while stateful domains are set', function () {
+it('varies responses by Origin while stateful domains are set', function (): void {
     expect(get('/')->headers->all('Vary'))->toContain('Origin');
 
     Cms::config()->security->statefulDomains = [];

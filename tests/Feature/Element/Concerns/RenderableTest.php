@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->entry = EntryModel::factory()->createElement(['title' => 'Fish & Chips']);
 
     $this->templatesPath = Aliases::getAll()['@templates'] ?? null;
@@ -23,7 +23,7 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 
     $this->templatesPath === null
@@ -31,28 +31,28 @@ afterEach(function () {
         : Aliases::set('@templates', $this->templatesPath);
 });
 
-describe('render', function () {
-    test('renders the element’s partial template with the element and variables', function () {
+describe('render', function (): void {
+    test('renders the element’s partial template with the element and variables', function (): void {
         File::put($this->tempDir.'/_partials/entry.twig', '{{ entry.id }}|{{ greeting }}');
 
         expect((string) $this->entry->render(['greeting' => 'Hello']))->toBe("{$this->entry->id}|Hello");
     });
 
-    test('prefers the partial template for the entry’s type', function () {
+    test('prefers the partial template for the entry’s type', function (): void {
         File::put($this->tempDir.'/_partials/entry.twig', 'generic');
         File::put($this->tempDir."/_partials/entry/{$this->entry->getType()->handle}.twig", 'type-specific');
 
         expect((string) $this->entry->render())->toBe('type-specific');
     });
 
-    test('falls back to a paragraph with the encoded element label', function () {
+    test('falls back to a paragraph with the encoded element label', function (): void {
         expect((string) $this->entry->render())->toBe('<p>Fish &amp; Chips</p>');
     });
 
-    test('ElementRendering event allows setting custom output', function () {
+    test('ElementRendering event allows setting custom output', function (): void {
         $customOutput = 'Custom Output';
 
-        Event::listen(function (ElementRendering $event) use ($customOutput) {
+        Event::listen(function (ElementRendering $event) use ($customOutput): void {
             $event->output = $customOutput;
         });
 
@@ -61,11 +61,11 @@ describe('render', function () {
         expect((string) $markup)->toBe($customOutput);
     });
 
-    test('ElementRendering event can modify variables and templates', function () {
+    test('ElementRendering event can modify variables and templates', function (): void {
         File::put($this->tempDir.'/_partials/entry.twig', 'default');
         File::put($this->tempDir.'/custom.twig', '{{ greeting }}');
 
-        Event::listen(function (ElementRendering $event) {
+        Event::listen(function (ElementRendering $event): void {
             $event->templates = [['template' => 'custom', 'priority' => 1]];
             $event->variables['greeting'] = 'Changed';
         });

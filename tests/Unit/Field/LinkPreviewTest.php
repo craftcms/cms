@@ -6,7 +6,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Email;
 use CraftCms\Cms\Field\Link;
 
-it('shows link previews as craft-link', function (string $fieldType) {
+it('shows link previews as craft-link', function (string $fieldType): void {
     $entry = new Entry;
     $html = match ($fieldType) {
         'link' => ($link = new Link(['types' => ['url']]))->getPreviewHtml(
@@ -26,7 +26,7 @@ it('shows link previews as craft-link', function (string $fieldType) {
     expect($anchor->parentNode instanceof DOMElement ? $anchor->parentNode->tagName : null)->toBe('craft-link');
 })->with(['link', 'email']);
 
-it('shows nothing for an empty link', function () {
+it('shows nothing for an empty link', function (): void {
     $link = new Link(['types' => ['url']]);
 
     expect($link->getPreviewHtml(null, new Entry))->toBe('');

@@ -23,7 +23,7 @@ use Illuminate\Testing\TestResponse;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     config()->set('filesystems.disks.photo-parts', ['driver' => 'local', 'root' => storage_path('framework/testing/photo-parts')]);
     Storage::fake('photo-parts');
@@ -50,7 +50,7 @@ beforeEach(function () {
     };
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     postJson(action([PhotoController::class, 'renderInput']))->assertUnauthorized();
@@ -58,13 +58,13 @@ it('requires login', function () {
     postJson(action([PhotoController::class, 'destroy']))->assertUnauthorized();
 });
 
-test('userId is required', function () {
+test('userId is required', function (): void {
     postJson(action([PhotoController::class, 'renderInput']))->assertJsonValidationErrorFor('userId');
     postJson(action([PhotoController::class, 'upload']), ['filename' => 'avatar.jpg', 'size' => 3])->assertJsonValidationErrorFor('userId');
     postJson(action([PhotoController::class, 'destroy']))->assertJsonValidationErrorFor('userId');
 });
 
-test('renderInput', function () {
+test('renderInput', function (): void {
     postJson(action([PhotoController::class, 'renderInput'], [
         'userId' => auth()->id(),
     ]))->assertJsonStructure([
@@ -74,7 +74,7 @@ test('renderInput', function () {
     ]);
 });
 
-test('users without editUsers cannot manage another users photo', function (Closure $request) {
+test('users without editUsers cannot manage another users photo', function (Closure $request): void {
     Edition::set(Edition::Pro);
 
     $currentUser = UserModel::factory()
@@ -98,7 +98,7 @@ test('users without editUsers cannot manage another users photo', function (Clos
     ])],
 ]);
 
-test('users with editUsers can manage another users photo', function (Closure $request) {
+test('users with editUsers can manage another users photo', function (Closure $request): void {
     Edition::set(Edition::Pro);
 
     $currentUser = UserModel::factory()
@@ -122,7 +122,7 @@ test('users with editUsers can manage another users photo', function (Closure $r
     ])],
 ]);
 
-test('uploads and replaces a user photo through sessions', function () {
+test('uploads and replaces a user photo through sessions', function (): void {
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
     }
@@ -155,7 +155,7 @@ test('uploads and replaces a user photo through sessions', function () {
     Storage::disk('photo-parts')->assertDirectoryEmpty('upload-sessions');
 });
 
-test('upload rejects photos larger than the configured upload limit', function () {
+test('upload rejects photos larger than the configured upload limit', function (): void {
     Cms::config()->assets->maxUploadFileSize = 10;
 
     postJson(action([PhotoController::class, 'upload']), [
@@ -166,7 +166,7 @@ test('upload rejects photos larger than the configured upload limit', function (
     expect(UploadSession::count())->toBe(0);
 });
 
-test('destroy', function () {
+test('destroy', function (): void {
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
     }
@@ -196,7 +196,7 @@ test('destroy', function () {
         ->and(Asset::find()->id($photoId)->status(null)->one())->toBeNull();
 });
 
-it('does not grant photo uploads through the asset guest authorizer', function () {
+it('does not grant photo uploads through the asset guest authorizer', function (): void {
     auth()->logout();
     app(AssetUploads::class)->allowGuestUploadsUsing(fn () => true);
 
@@ -207,7 +207,7 @@ it('does not grant photo uploads through the asset guest authorizer', function (
     expect(UploadSession::count())->toBe(0);
 });
 
-it('binds photo sessions to the server-selected handler and user', function () {
+it('binds photo sessions to the server-selected handler and user', function (): void {
     $session = postJson(action([PhotoController::class, 'upload']), [
         'userId' => (string) auth()->id(), 'filename' => 'avatar.jpg', 'size' => 3,
         'handler' => AssetUploads::class, 'folderId' => 999,
@@ -227,7 +227,7 @@ it('binds photo sessions to the server-selected handler and user', function () {
     Storage::disk('photo-parts')->assertDirectoryEmpty('upload-sessions');
 });
 
-it('rejects non-image photo names before accepting bytes', function () {
+it('rejects non-image photo names before accepting bytes', function (): void {
     postJson(action([PhotoController::class, 'upload']), [
         'userId' => auth()->id(), 'filename' => 'document.txt', 'size' => 3,
     ])->assertUnprocessable();
@@ -235,7 +235,7 @@ it('rejects non-image photo names before accepting bytes', function () {
     expect(UploadSession::count())->toBe(0);
 });
 
-it('rejects invalid image contents without changing the users photo', function () {
+it('rejects invalid image contents without changing the users photo', function (): void {
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
     }

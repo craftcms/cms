@@ -9,7 +9,7 @@ use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Field\LinkTypes\Asset;
 
-test('new instances get a default “Viewable” selection condition', function () {
+test('new instances get a default “Viewable” selection condition', function (): void {
     $asset = new Asset;
     $condition = $asset->getSelectionCondition();
 
@@ -23,13 +23,13 @@ test('new instances get a default “Viewable” selection condition', function 
         ->and($rules[0]->value)->toBeTrue();
 });
 
-test('existing instances don’t get a selection condition seeded automatically', function () {
+test('existing instances don’t get a selection condition seeded automatically', function (): void {
     $asset = new Asset(['showUnpermittedVolumes' => false]);
 
     expect($asset->getSelectionCondition())->toBeNull();
 });
 
-test('an explicit selection condition config is respected', function () {
+test('an explicit selection condition config is respected', function (): void {
     $asset = new Asset([
         'selectionCondition' => [
             'class' => AssetCondition::class,
@@ -50,14 +50,14 @@ test('an explicit selection condition config is respected', function () {
         ->and($rules[1]->getValues())->toBe(['image']);
 });
 
-test('selection criteria no longer filters by kind or uploader directly', function () {
+test('selection criteria no longer filters by kind or uploader directly', function (): void {
     $asset = new Asset;
     $selectionCriteria = fn (): array => $this->selectionCriteria();
 
     expect($selectionCriteria->call($asset))->toBe(['uploaderId' => null]);
 });
 
-test('the picker’s sources stay a list when unpermitted volumes are left out', function () {
+test('the picker’s sources stay a list when unpermitted volumes are left out', function (): void {
     $asset = new Asset([
         'sources' => ['volume:unpermitted', 'folder:1'],
         'showUnpermittedVolumes' => false,

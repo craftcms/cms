@@ -23,7 +23,7 @@ class PostgresNumericQueryField extends Field
     }
 }
 
-test('PostgreSQL custom fields compare and sort by their numeric dbType', function (string $columnType, array $values) {
+test('PostgreSQL custom fields compare and sort by their numeric dbType', function (string $columnType, array $values): void {
     if (DB::getDriverName() !== 'pgsql') {
         $this->markTestSkipped('PostgreSQL numeric field regression.');
     }
@@ -59,7 +59,7 @@ test('PostgreSQL custom fields compare and sort by their numeric dbType', functi
     'double' => [Query::TYPE_DOUBLE, ['10.1234567890123', -2.25, 4.75, 2.125]],
 ]);
 
-test('PostgreSQL sorts incompatible values as null after changing a field to Number', function (int $decimals, string $incompatible) {
+test('PostgreSQL sorts incompatible values as null after changing a field to Number', function (int $decimals, string $incompatible): void {
     if (DB::getDriverName() !== 'pgsql') {
         $this->markTestSkipped('PostgreSQL numeric field regression.');
     }
@@ -82,7 +82,7 @@ test('PostgreSQL sorts incompatible values as null after changing a field to Num
     'text in a decimal field' => [2, 'unknown'],
 ]);
 
-test('Date fields extract nested UTC values for comparisons and sorting', function (bool $showTimeZone) {
+test('Date fields extract nested UTC values for comparisons and sorting', function (bool $showTimeZone): void {
     $entry = EntryModel::factory()
         ->withField('dateValue', Date::class, ['showTimeZone' => $showTimeZone], value: new DateTime('2026-02-10 12:00:00', new DateTimeZone('Europe/Brussels')))
         ->createElementWithFields()->element;

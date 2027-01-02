@@ -33,14 +33,14 @@ class TestTracksChangesEnabledElement extends TestTracksChangesElement
     }
 }
 
-describe('Dirty Attributes', function () {
-    test('starts clean', function () {
+describe('Dirty Attributes', function (): void {
+    test('starts clean', function (): void {
         $element = new TestTracksChangesElement;
         expect($element->getDirtyAttributes())->toBeEmpty()
             ->and($element->isAttributeDirty('title'))->toBeFalse();
     });
 
-    test('can set dirty attributes', function () {
+    test('can set dirty attributes', function (): void {
         $element = new TestTracksChangesElement;
         $element->setDirtyAttributes(['title', 'slug']);
 
@@ -49,14 +49,14 @@ describe('Dirty Attributes', function () {
             ->and($element->isAttributeDirty('slug'))->toBeTrue();
     });
 
-    test('can mark as dirty', function () {
+    test('can mark as dirty', function (): void {
         $element = new TestTracksChangesElement;
         $element->markAsDirty();
 
         expect($element->isAttributeDirty('any'))->toBeTrue();
     });
 
-    test('can mark as clean', function () {
+    test('can mark as clean', function (): void {
         $element = new TestTracksChangesElement;
         $element->setDirtyAttributes(['title']);
         $element->markAsClean();
@@ -66,8 +66,8 @@ describe('Dirty Attributes', function () {
     });
 });
 
-describe('Freshness', function () {
-    test('getIsFresh defaults to false', function () {
+describe('Freshness', function (): void {
+    test('getIsFresh defaults to false', function (): void {
         // Need siteSettingsId to test "not fresh"
         $element = new TestTracksChangesElement;
         $element->siteSettingsId = 1;
@@ -75,7 +75,7 @@ describe('Freshness', function () {
         expect($element->getIsFresh())->toBeFalse();
     });
 
-    test('setIsFresh updates status', function () {
+    test('setIsFresh updates status', function (): void {
         $element = new TestTracksChangesElement;
         $element->siteSettingsId = 1;
         $element->setIsFresh(true);
@@ -83,7 +83,7 @@ describe('Freshness', function () {
         expect($element->getIsFresh())->toBeTrue();
     });
 
-    test('getIsFresh returns false if errors', function () {
+    test('getIsFresh returns false if errors', function (): void {
         $element = new TestTracksChangesElement;
         $element->errors()->add('title', 'Bad title');
         $element->setIsFresh(true);
@@ -92,8 +92,8 @@ describe('Freshness', function () {
     });
 });
 
-describe('Change Tracking', function () {
-    test('returns empty outdated attributes if tracking disabled', function () {
+describe('Change Tracking', function (): void {
+    test('returns empty outdated attributes if tracking disabled', function (): void {
         $element = new TestTracksChangesElement;
         // make it a derivative so it passes the canonical check
         $element->setCanonicalId(999);
@@ -102,7 +102,7 @@ describe('Change Tracking', function () {
             ->and($element->isAttributeOutdated('title'))->toBeFalse();
     });
 
-    test('returns empty modified attributes if tracking disabled', function () {
+    test('returns empty modified attributes if tracking disabled', function (): void {
         $element = new TestTracksChangesElement;
         // make it a derivative
         $element->setCanonicalId(999);
@@ -111,7 +111,7 @@ describe('Change Tracking', function () {
             ->and($element->isAttributeModified('title'))->toBeFalse();
     });
 
-    test('returns empty outdated/modified attributes if canonical', function () {
+    test('returns empty outdated/modified attributes if canonical', function (): void {
         $element = new TestTracksChangesEnabledElement;
         // It is canonical by default
 
@@ -120,7 +120,7 @@ describe('Change Tracking', function () {
             ->and($element->getModifiedAttributes())->toBeEmpty();
     });
 
-    test('returns outdated attributes correctly', function () {
+    test('returns outdated attributes correctly', function (): void {
         $element = new TestTracksChangesEnabledElement;
         $element->id = 100;
         $element->siteId = 1;
@@ -175,7 +175,7 @@ describe('Change Tracking', function () {
             ->and($element->isAttributeModified('title'))->toBeFalse();
     });
 
-    test('filters outdated attributes by dateLastMerged', function () {
+    test('filters outdated attributes by dateLastMerged', function (): void {
         $element = new TestTracksChangesEnabledElement;
         $element->id = 200;
         $element->siteId = 1;
@@ -217,7 +217,7 @@ describe('Change Tracking', function () {
         expect($element->getOutdatedAttributes())->toBeEmpty();
     });
 
-    test('returns modified attributes correctly', function () {
+    test('returns modified attributes correctly', function (): void {
         $element = new TestTracksChangesEnabledElement;
         $element->id = 300;
         $element->siteId = 1;
@@ -246,7 +246,7 @@ describe('Change Tracking', function () {
             ->and($element->isAttributeModified('slug'))->toBeTrue();
     });
 
-    test('returns attribute status', function () {
+    test('returns attribute status', function (): void {
         $element = new TestTracksChangesEnabledElement;
         $element->id = 400;
         $element->siteId = 1;

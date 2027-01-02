@@ -18,7 +18,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
 
-it('rechecks entry permissions when rendering the same row again', function () {
+it('rechecks entry permissions when rendering the same row again', function (): void {
     actingAs(User::findOne());
     $type = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($type)->create();
@@ -71,7 +71,7 @@ it('rechecks entry permissions when rendering the same row again', function () {
         ->and($chip->filter('cplink'))->toHaveCount(0);
 });
 
-it('lists statuses defined with a label and color in the status menu by their label and color', function () {
+it('lists statuses defined with a label and color in the status menu by their label and color', function (): void {
     actingAs(User::findOne());
 
     $options = collect(new ElementTypeIndexViewModel(
@@ -83,7 +83,7 @@ it('lists statuses defined with a label and color in the status menu by their la
         ->and($options['enabled'])->toBe(['label' => 'Enabled', 'value' => 'enabled']);
 });
 
-it('reloads every prop on a filter change except those marked as unaffected by filters', function () {
+it('reloads every prop on a filter change except those marked as unaffected by filters', function (): void {
     actingAs(User::findOne());
 
     $filterProps = new TestFilterPropsIndexViewModel(

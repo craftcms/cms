@@ -33,11 +33,11 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     get(action([AddressesController::class, 'index']))->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
@@ -45,13 +45,13 @@ it('requires login', function () {
     postJson(action([AddressesController::class, 'destroy']))->assertUnauthorized();
 });
 
-test('index', function () {
+test('index', function (): void {
     get(action([AddressesController::class, 'index']))
         ->assertOk()
         ->assertSee(t('Addresses'));
 });
 
-test('index cards carry the nested actions the shared manager runs', function () {
+test('index cards carry the nested actions the shared manager runs', function (): void {
     postJson(action([AddressesController::class, 'store']), [
         'userId' => auth()->id(),
         'title' => 'Home',
@@ -82,7 +82,7 @@ test('index cards carry the nested actions the shared manager runs', function ()
             ]));
 });
 
-test('index renders the Inertia addresses page', function () {
+test('index renders the Inertia addresses page', function (): void {
     get(action([AddressesController::class, 'index']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -103,7 +103,7 @@ test('index renders the Inertia addresses page', function () {
             ->has('addresses.cards', 0));
 });
 
-test('saving and deleting a personal address returns its current trash status', function () {
+test('saving and deleting a personal address returns its current trash status', function (): void {
     actingAs(UserModel::factory()->createElement());
 
     $response = postJson(action([AddressesController::class, 'store']), [
@@ -128,14 +128,14 @@ test('saving and deleting a personal address returns its current trash status', 
     $response->assertJsonPath('model.trashed', true);
 });
 
-test('store rejects a non-integer address id', function () {
+test('store rejects a non-integer address id', function (): void {
     postJson(action([AddressesController::class, 'store']), [
         'userId' => auth()->id(),
         'addressId' => ['ownerId' => auth()->id()],
     ])->assertJsonValidationErrors(['addressId']);
 });
 
-test('store clears existing address fields', function () {
+test('store clears existing address fields', function (): void {
     postJson(action([AddressesController::class, 'store']), [
         'userId' => auth()->id(),
         'firstName' => 'John',
@@ -165,7 +165,7 @@ test('store clears existing address fields', function () {
         ->and($address->addressLine2)->toBeNull();
 });
 
-test('store ignores ownership attributes', function () {
+test('store ignores ownership attributes', function (): void {
     $user = currentUser();
     $otherUser = UserModel::factory()->createElement();
 
@@ -186,8 +186,8 @@ test('store ignores ownership attributes', function () {
         ->and($address->fieldId)->toBeNull();
 });
 
-describe('entry addresses', function () {
-    beforeEach(function () {
+describe('entry addresses', function (): void {
+    beforeEach(function (): void {
         Edition::set(Edition::Pro);
 
         $addressesField = Field::factory()->create(['handle' => 'addresses', 'type' => Addresses::class]);
@@ -229,7 +229,7 @@ describe('entry addresses', function () {
         expect(Gate::check('save', $this->entryAddress))->toBeTrue();
     });
 
-    test('store does not edit an entry’s address', function () {
+    test('store does not edit an entry’s address', function (): void {
         postJson(action([AddressesController::class, 'store']), [
             ...$this->addressData,
             'userId' => $this->entry->id,
@@ -240,7 +240,7 @@ describe('entry addresses', function () {
         expect(Address::findOne($this->entryAddress->id)->addressLine1)->toBe('1 Entry Street');
     });
 
-    test('store does not add a personal address to an entry', function () {
+    test('store does not add a personal address to an entry', function (): void {
         postJson(action([AddressesController::class, 'store']), [
             ...$this->addressData,
             'userId' => $this->entry->id,
@@ -250,7 +250,7 @@ describe('entry addresses', function () {
         expect(Address::find()->ownerId($this->entry->id)->ids())->toBe([$this->entryAddress->id]);
     });
 
-    test('destroy does not delete an entry’s address', function () {
+    test('destroy does not delete an entry’s address', function (): void {
         postJson(action([AddressesController::class, 'destroy']), [
             'addressId' => $this->entryAddress->id,
         ])->assertBadRequest()->assertJsonMissingPath('errors');
@@ -258,7 +258,7 @@ describe('entry addresses', function () {
         expect(Address::findOne($this->entryAddress->id))->not->toBeNull();
     });
 
-    test('the editor can still save and delete their own address', function () {
+    test('the editor can still save and delete their own address', function (): void {
         $id = postJson(action([AddressesController::class, 'store']), [
             ...$this->addressData,
             'addressLine1' => '4 Home Street',
@@ -270,7 +270,7 @@ describe('entry addresses', function () {
     });
 });
 
-test('duplicates a user address after opening the Addresses screen', function () {
+test('duplicates a user address after opening the Addresses screen', function (): void {
     $user = User::findOne();
     $address = new Address([
         'ownerId' => $user->id,

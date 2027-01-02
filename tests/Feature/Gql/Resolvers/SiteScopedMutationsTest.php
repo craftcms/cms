@@ -24,7 +24,7 @@ use GraphQL\Type\Definition\ResolveInfo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->siteA = Site::first();
     $this->siteB = Site::factory()->create();
     Sites::refreshSites();
@@ -74,7 +74,7 @@ function siteScopedElementSiteCount(int $elementId): int
         ->count();
 }
 
-it('refuses to delete an entry that exists in sites outside the schema', function (bool $withSiteId) {
+it('refuses to delete an entry that exists in sites outside the schema', function (bool $withSiteId): void {
     ($this->setSchema)([$this->siteA], 'delete');
 
     $arguments = ['id' => $this->entry->id];
@@ -95,7 +95,7 @@ it('refuses to delete an entry that exists in sites outside the schema', functio
     'with siteId' => [true],
 ]);
 
-it('refuses to delete an asset that exists in sites outside the schema', function () {
+it('refuses to delete an asset that exists in sites outside the schema', function (): void {
     config()->set('filesystems.disks.site-scoped-mutations', ['driver' => 'local', 'root' => storage_path('framework/testing/site-scoped-mutations')]);
     Storage::fake('site-scoped-mutations');
 
@@ -122,7 +122,7 @@ it('refuses to delete an asset that exists in sites outside the schema', functio
         ->and(siteScopedElementSiteCount($asset->id))->toBe(0);
 });
 
-it('refuses to publish a draft whose entry exists in sites outside the schema', function () {
+it('refuses to publish a draft whose entry exists in sites outside the schema', function (): void {
     $draft = app(Drafts::class)->createDraft($this->entry, User::findOne()->id);
 
     ($this->setSchema)([$this->siteB], 'save', ['elements.drafts:read']);
@@ -137,7 +137,7 @@ it('refuses to publish a draft whose entry exists in sites outside the schema', 
         ->toBe($this->entry->id);
 });
 
-it('refuses to create a draft for an entry outside the schema sites', function () {
+it('refuses to create a draft for an entry outside the schema sites', function (): void {
     $siteC = Site::factory()->create();
     Sites::refreshSites();
 

@@ -9,7 +9,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     actingAs(User::findOne());
 
@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->user = User::find()->addSelect(['users.password'])->one();
 });
 
-test('subnav is a list, at both levels', function () {
+test('subnav is a list, at both levels', function (): void {
     $subnav = app(EditUserScreens::class)->subnav($this->user, EditUserScreens::PERMISSIONS);
 
     // The CP shell types this as `NavItem[]` and decides whether to draw the
@@ -33,7 +33,7 @@ test('subnav is a list, at both levels', function () {
         ->and($group->subnav)->each->toBeInstanceOf(NavItem::class);
 });
 
-test('the selected screen is marked, along with the group holding it', function () {
+test('the selected screen is marked, along with the group holding it', function (): void {
     $screens = app(EditUserScreens::class);
 
     $subnav = $screens->subnav($this->user, EditUserScreens::PASSWORD);

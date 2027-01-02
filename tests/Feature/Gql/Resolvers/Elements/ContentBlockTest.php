@@ -45,7 +45,7 @@ function createResolveInfoForContentBlock(string $fieldName): ResolveInfo
     );
 }
 
-it('resolves field value from source by field name', function () {
+it('resolves field value from source by field name', function (): void {
     $source = new stdClass;
     $source->myBlocks = new ElementCollection([
         (object) ['id' => 1, 'title' => 'Block 1'],
@@ -58,7 +58,7 @@ it('resolves field value from source by field name', function () {
     expect($result)->toBe($source->myBlocks);
 });
 
-it('returns null when field value is null', function () {
+it('returns null when field value is null', function (): void {
     $source = new stdClass;
     $source->myBlocks = null;
 
@@ -68,7 +68,7 @@ it('returns null when field value is null', function () {
     expect($result)->toBeNull();
 });
 
-it('returns empty collection when field is empty', function () {
+it('returns empty collection when field is empty', function (): void {
     $source = new stdClass;
     $source->myBlocks = new ElementCollection;
 

@@ -6,7 +6,7 @@ use CraftCms\Cms\Asset\Exceptions\ImageException;
 use CraftCms\Cms\Image\Svg;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->fixturesPath = dirname(__DIR__, 2).'/_data/assets/files';
     $this->sandboxPath = storage_path('framework/testing/svg');
 
@@ -18,7 +18,7 @@ beforeEach(function () {
     }
 });
 
-it('loads svg images with dimensions', function () {
+it('loads svg images with dimensions', function (): void {
     $image = (new Svg)->loadImage($this->sandboxPath.'/craft-logo.svg');
 
     expect($image->getExtension())->toBe('svg')
@@ -27,7 +27,7 @@ it('loads svg images with dimensions', function () {
         ->and($image->getIsTransparent())->toBeTrue();
 });
 
-it('loads viewbox-only svgs with parsed dimensions', function () {
+it('loads viewbox-only svgs with parsed dimensions', function (): void {
     $image = (new Svg)->loadImage($this->sandboxPath.'/no-dimension-svg.svg');
 
     expect($image->getWidth())->toBeGreaterThan(0)
@@ -35,7 +35,7 @@ it('loads viewbox-only svgs with parsed dimensions', function () {
         ->and($image->getSvgString())->toContain('<svg');
 });
 
-it('resizes svg images and updates dimensions in markup', function () {
+it('resizes svg images and updates dimensions in markup', function (): void {
     $image = (new Svg)
         ->loadImage($this->sandboxPath.'/craft-logo.svg')
         ->resize(120, 60);
@@ -46,7 +46,7 @@ it('resizes svg images and updates dimensions in markup', function () {
         ->and($image->getSvgString())->toContain('height="60px"');
 });
 
-it('crops svg images and updates the viewbox', function () {
+it('crops svg images and updates the viewbox', function (): void {
     $image = (new Svg)
         ->loadImage($this->sandboxPath.'/craft-logo.svg')
         ->crop(0, 40, 0, 20);
@@ -56,7 +56,7 @@ it('crops svg images and updates the viewbox', function () {
         ->and($image->getSvgString())->toContain('viewBox=');
 });
 
-it('applies preserveAspectRatio when scaling and cropping', function () {
+it('applies preserveAspectRatio when scaling and cropping', function (): void {
     $image = (new Svg)
         ->loadImage($this->sandboxPath.'/craft-logo.svg')
         ->scaleAndCrop(120, 60, true, ['x' => 0.2, 'y' => 0.4]);
@@ -64,7 +64,7 @@ it('applies preserveAspectRatio when scaling and cropping', function () {
     expect($image->getSvgString())->toContain('preserveAspectRatio=');
 });
 
-it('scales and crops svgs with only one dimension into valid markup', function (string $svg, string $expectedViewBox) {
+it('scales and crops svgs with only one dimension into valid markup', function (string $svg, string $expectedViewBox): void {
     $path = $this->sandboxPath.'/one-dimension.svg';
     file_put_contents($path, $svg);
 
@@ -86,7 +86,7 @@ it('scales and crops svgs with only one dimension into valid markup', function (
     ['<!-- Example: <svg> --><svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"><circle cx="50" cy="25" r="20"/></svg>', '0 0 100 50'],
 ]);
 
-it('saves manipulated svgs to a new file', function () {
+it('saves manipulated svgs to a new file', function (): void {
     $targetPath = $this->sandboxPath.'/saved.svg';
     $image = (new Svg)
         ->loadImage($this->sandboxPath.'/craft-logo.svg')
@@ -97,7 +97,7 @@ it('saves manipulated svgs to a new file', function () {
         ->and(file_get_contents($targetPath))->toBe($image->getSvgString());
 });
 
-it('throws when saving svg to a raster extension', function () {
+it('throws when saving svg to a raster extension', function (): void {
     expect(fn () => (new Svg)
         ->loadImage($this->sandboxPath.'/craft-logo.svg')
         ->saveAs($this->sandboxPath.'/invalid.png'))

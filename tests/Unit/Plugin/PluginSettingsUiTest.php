@@ -11,7 +11,7 @@ use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 
-it('refreshes nested settings without changing the plugin settings', function () {
+it('refreshes nested settings without changing the plugin settings', function (): void {
     $plugin = new class(app()) extends Plugin
     {
         public string $handle = 'nested-settings';

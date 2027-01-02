@@ -10,14 +10,14 @@ use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $entry = EntryModel::factory()->create();
     $entry->element->siteSettings()->update(['title' => 'Theories of life']);
 
     EntryModel::factory(5)->create();
 });
 
-test('find', function () {
+test('find', function (): void {
     $collection = Entry::find()->get();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
@@ -32,7 +32,7 @@ test('find', function () {
     expect($collection->find(-1))->toBeNull();
 });
 
-test('contains', function () {
+test('contains', function (): void {
     $collection = Entry::find()->get();
 
     expect($collection)->toBeInstanceOf(ElementCollection::class);
@@ -50,7 +50,7 @@ test('contains', function () {
     expect($collection->contains('title'))->toBeFalse();
 });
 
-test('ids', function () {
+test('ids', function (): void {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
@@ -58,7 +58,7 @@ test('ids', function () {
     expect($collection->ids()->all())->toBe($ids);
 });
 
-test('with preserves an empty collection', function () {
+test('with preserves an empty collection', function (): void {
     Event::fake([ElementsEagerLoading::class]);
 
     $collection = ElementCollection::empty();
@@ -67,7 +67,7 @@ test('with preserves an empty collection', function () {
     Event::assertNotDispatched(ElementsEagerLoading::class);
 });
 
-test('with eager-loads a homogeneous collection in order', function () {
+test('with eager-loads a homogeneous collection in order', function (): void {
     Event::fake([ElementsEagerLoading::class]);
 
     $collection = Entry::find()->limit(2)->collect();
@@ -77,7 +77,7 @@ test('with eager-loads a homogeneous collection in order', function () {
     Event::assertDispatchedTimes(ElementsEagerLoading::class, 1);
 });
 
-test('with eager-loads only compatible elements from a mixed collection', function () {
+test('with eager-loads only compatible elements from a mixed collection', function (): void {
     Event::fake([ElementsEagerLoading::class]);
 
     $entries = Entry::find()->limit(2)->get();
@@ -90,7 +90,7 @@ test('with eager-loads only compatible elements from a mixed collection', functi
     Event::assertDispatchedTimes(ElementsEagerLoading::class, 2);
 });
 
-test('merge', function () {
+test('merge', function (): void {
     /** @var ElementCollection<Entry|User> $collection */
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
@@ -107,7 +107,7 @@ test('merge', function () {
     expect($merged)->toHaveCount($collection->count() + 1);
 });
 
-test('map', function () {
+test('map', function (): void {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
@@ -118,7 +118,7 @@ test('map', function () {
     expect($mapped::class)->toBe(Collection::class);
 });
 
-test('mapWithKeys', function () {
+test('mapWithKeys', function (): void {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
@@ -130,11 +130,11 @@ test('mapWithKeys', function () {
         ->not->toBeInstanceOf(ElementCollection::class);
 });
 
-test('fresh', function () {
+test('fresh', function (): void {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
-    $collection->each(function (Entry $entry) {
+    $collection->each(function (Entry $entry): void {
         $entry->title .= 'edit';
     });
     expect($collection->contains(fn (Entry $entry) => ! str_ends_with((string) $entry->title, 'edit')))->toBeFalse();
@@ -144,7 +144,7 @@ test('fresh', function () {
     expect($fresh->contains(fn (Entry $entry) => ! str_ends_with((string) $entry->title, 'edit')))->toBeTrue();
 });
 
-test('diff', function () {
+test('diff', function (): void {
     $collection1 = Entry::find()->limit(4)->collect();
     expect($collection1)->toBeInstanceOf(ElementCollection::class);
     expect($collection1)->toHaveCount(4);
@@ -157,7 +157,7 @@ test('diff', function () {
     expect($diff)->toHaveCount(3);
 });
 
-test('intersect', function () {
+test('intersect', function (): void {
     $collection1 = Entry::find()->limit(4)->collect();
     expect($collection1)->toBeInstanceOf(ElementCollection::class);
     expect($collection1)->toHaveCount(4);
@@ -170,7 +170,7 @@ test('intersect', function () {
     expect($intersect)->toHaveCount(1);
 });
 
-test('unique', function () {
+test('unique', function (): void {
     $collection = Entry::find()->limit(4)->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
@@ -182,7 +182,7 @@ test('unique', function () {
     expect($unique)->toHaveCount($count);
 });
 
-test('only', function () {
+test('only', function (): void {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
     expect($collection)->not->toHaveCount(1);
@@ -193,7 +193,7 @@ test('only', function () {
     expect($collection->only($first->id))->toHaveCount(1);
 });
 
-test('except', function () {
+test('except', function (): void {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
@@ -204,7 +204,7 @@ test('except', function () {
     expect($collection->except($first->id))->toHaveCount($count - 1);
 });
 
-test('toBaseMethods', function () {
+test('toBaseMethods', function (): void {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
     expect($collection->countBy(fn (Entry $entry) => $entry->sectionId)::class)->toBe(Collection::class);

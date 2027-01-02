@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->provider = new ProviderDefinition(
         handle: 'test',
         driver: 'test',
@@ -23,7 +23,7 @@ beforeEach(function () {
     );
 });
 
-it('selects identity presence with users without additional lookups', function () {
+it('selects identity presence with users without additional lookups', function (): void {
     $models = UserModel::factory()->count(3)->active()->create();
     app(OAuth::class)->linkIdentity($models[0]->asElement(), $this->provider, 'linked-identity');
 
@@ -42,7 +42,7 @@ it('selects identity presence with users without additional lookups', function (
     expect($queries)->toHaveCount(1);
 });
 
-it('reuses selected identity presence on clones and queries detached and scalar users', function () {
+it('reuses selected identity presence on clones and queries detached and scalar users', function (): void {
     $model = UserModel::factory()->active()->create();
     app(OAuth::class)->linkIdentity($model->asElement(), $this->provider, 'linked-identity');
     $user = User::find()->id($model->id)->one();
@@ -62,7 +62,7 @@ it('reuses selected identity presence on clones and queries detached and scalar 
     expect($queries)->toHaveCount(2);
 });
 
-it('looks up identities for users created without a query result', function () {
+it('looks up identities for users created without a query result', function (): void {
     $user = UserModel::factory()->active()->create()->asElement();
     app(OAuth::class)->linkIdentity($user, $this->provider, 'linked-identity');
 
@@ -70,7 +70,7 @@ it('looks up identities for users created without a query result', function () {
         ->and($user->getHasSsoIdentity())->toBeTrue();
 });
 
-it('does not query identity presence for unsaved users', function () {
+it('does not query identity presence for unsaved users', function (): void {
     DB::enableQueryLog();
 
     expect(UserModel::factory()->make()->asElement()->getHasSsoIdentity())->toBeFalse();
@@ -81,7 +81,7 @@ it('does not query identity presence for unsaved users', function () {
     expect($queries)->toBe([]);
 });
 
-it('looks up identity presence when it was omitted from the user query', function () {
+it('looks up identity presence when it was omitted from the user query', function (): void {
     $model = UserModel::factory()->active()->create();
     app(OAuth::class)->linkIdentity($model->asElement(), $this->provider, 'linked-identity');
     $user = User::find()->select('id')->id($model->id)->one();
@@ -89,7 +89,7 @@ it('looks up identity presence when it was omitted from the user query', functio
     expect($user->getHasSsoIdentity())->toBeTrue();
 });
 
-it('refreshes a selected identity snapshot when the user is queried again', function () {
+it('refreshes a selected identity snapshot when the user is queried again', function (): void {
     $model = UserModel::factory()->active()->create();
     $user = User::find()->id($model->id)->one();
     $clone = clone $user;
@@ -101,7 +101,7 @@ it('refreshes a selected identity snapshot when the user is queried again', func
         ->and(app(OAuth::class)->hasIdentity($model->id))->toBeTrue();
 });
 
-it('does not accept identity presence from request attributes', function () {
+it('does not accept identity presence from request attributes', function (): void {
     $model = UserModel::factory()->active()->create();
     $user = User::find()->id($model->id)->one();
 
@@ -110,7 +110,7 @@ it('does not accept identity presence from request attributes', function () {
     expect($user->getHasSsoIdentity())->toBeFalse();
 });
 
-it('refreshes identity presence in a new request or job scope', function () {
+it('refreshes identity presence in a new request or job scope', function (): void {
     $user = UserModel::factory()->active()->createElement();
     $oauth = app(OAuth::class);
 
@@ -129,7 +129,7 @@ it('refreshes identity presence in a new request or job scope', function () {
         ->and($user->getHasSsoIdentity())->toBeTrue();
 });
 
-it('updates identity presence and suspension permissions after linking and unlinking', function () {
+it('updates identity presence and suspension permissions after linking and unlinking', function (): void {
     $operator = UserModel::factory()->create(['admin' => true]);
     $model = UserModel::factory()->active()->create();
     $user = User::find()->id($model->id)->one();
@@ -149,7 +149,7 @@ it('updates identity presence and suspension permissions after linking and unlin
         ->and(Gate::forUser($operator)->allows('suspend', $user))->toBeTrue();
 });
 
-it('refreshes both users when an identity moves to a different user', function () {
+it('refreshes both users when an identity moves to a different user', function (): void {
     $previousUser = UserModel::factory()->active()->createElement();
     $nextUser = UserModel::factory()->active()->createElement();
     $oauth = app(OAuth::class);
@@ -164,7 +164,7 @@ it('refreshes both users when an identity moves to a different user', function (
         ->and($nextUser->getHasSsoIdentity())->toBeTrue();
 });
 
-it('refreshes identity presence when identities are saved or deleted through the model', function () {
+it('refreshes identity presence when identities are saved or deleted through the model', function (): void {
     $user = UserModel::factory()->active()->createElement();
     $nextUser = UserModel::factory()->active()->createElement();
     $clone = clone $user;
@@ -196,7 +196,7 @@ it('refreshes identity presence when identities are saved or deleted through the
     expect($nextUser->getHasSsoIdentity())->toBeFalse();
 });
 
-it('keeps identity presence when another provider is still linked', function () {
+it('keeps identity presence when another provider is still linked', function (): void {
     $user = UserModel::factory()->active()->createElement();
     $otherProvider = new ProviderDefinition(
         handle: 'other',
@@ -222,7 +222,7 @@ it('keeps identity presence when another provider is still linked', function () 
     expect($user->getHasSsoIdentity())->toBeFalse();
 });
 
-it('restores identity presence after an outer transaction rolls back', function (bool $linked) {
+it('restores identity presence after an outer transaction rolls back', function (bool $linked): void {
     $user = UserModel::factory()->active()->createElement();
     $oauth = app(OAuth::class);
     if ($linked) {

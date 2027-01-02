@@ -6,7 +6,7 @@ use CraftCms\Cms\Http\ViewModels\ViewModel;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-it('returns public properties and public method values', function () {
+it('returns public properties and public method values', function (): void {
     $viewModel = new class extends ViewModel
     {
         public string $name = 'Craft';
@@ -37,7 +37,7 @@ it('returns public properties and public method values', function () {
     ]);
 });
 
-it('evaluates only the view model methods requested by Inertia', function (array $headers, array $props, int $rowCalls, int $paginationCalls) {
+it('evaluates only the view model methods requested by Inertia', function (array $headers, array $props, int $rowCalls, int $paginationCalls): void {
     $calls = (object) ['rows' => 0, 'pagination' => 0];
     $viewModel = new class($calls) extends ViewModel
     {

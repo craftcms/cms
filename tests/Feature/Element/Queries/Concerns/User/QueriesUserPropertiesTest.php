@@ -5,7 +5,7 @@ use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Date;
 
-it('can query users by user properties', function (string $property, mixed $value, mixed $param, int $expectedCount) {
+it('can query users by user properties', function (string $property, mixed $value, mixed $param, int $expectedCount): void {
     if ($property === 'email') {
         if ($value === 'value,with,comma') {
             $this->expectNotToPerformAssertions();
@@ -32,7 +32,7 @@ it('can query users by user properties', function (string $property, mixed $valu
     ['value,with,comma', 'value,with,comma', 1],
 ]);
 
-it('can query users that have photos', function () {
+it('can query users that have photos', function (): void {
     expect(userQuery()->hasPhoto()->count())->toBe(0);
     expect(userQuery()->hasPhoto(false)->count())->toBe(1);
 
@@ -44,7 +44,7 @@ it('can query users that have photos', function () {
     expect(userQuery()->hasPhoto(false)->count())->toBe(0);
 });
 
-it('can query by last login date', function (mixed $param, int $expectedCount) {
+it('can query by last login date', function (mixed $param, int $expectedCount): void {
     Date::setTestNow(now());
 
     User::factory()->create(['lastLoginDate' => Query::prepareDateForDb(now()->subDay())]);

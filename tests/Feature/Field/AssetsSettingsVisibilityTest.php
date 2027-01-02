@@ -46,7 +46,7 @@ function assetsSettingsVisibility(array $settings = []): array
     );
 }
 
-it('shows the unrestricted location settings by default', function () {
+it('shows the unrestricted location settings by default', function (): void {
     $visible = assetsSettingsVisibility();
 
     expect($visible)
@@ -61,7 +61,7 @@ it('shows the unrestricted location settings by default', function () {
         ]);
 });
 
-it('swaps to the restricted location settings when restrictLocation is on', function () {
+it('swaps to the restricted location settings when restrictLocation is on', function (): void {
     $visible = assetsSettingsVisibility(['restrictLocation' => true]);
 
     expect($visible)
@@ -75,7 +75,7 @@ it('swaps to the restricted location settings when restrictLocation is on', func
         ]);
 });
 
-it('only shows the restricted upload subpath once subfolders are allowed', function () {
+it('only shows the restricted upload subpath once subfolders are allowed', function (): void {
     expect(assetsSettingsVisibility(['restrictLocation' => true])['restrictedDefaultUploadSubpath'])
         ->toBeFalse()
         ->and(assetsSettingsVisibility([
@@ -87,7 +87,7 @@ it('only shows the restricted upload subpath once subfolders are allowed', funct
         ->toBeFalse();
 });
 
-it('only shows the search input setting when the field draws from one place', function () {
+it('only shows the search input setting when the field draws from one place', function (): void {
     expect(assetsSettingsVisibility()['showSearchInput'])->toBeFalse()
         ->and(assetsSettingsVisibility(['sources' => '*'])['showSearchInput'])->toBeFalse()
         ->and(assetsSettingsVisibility(['sources' => ['volume:a', 'volume:b']])['showSearchInput'])->toBeFalse()
@@ -95,7 +95,7 @@ it('only shows the search input setting when the field draws from one place', fu
         ->and(assetsSettingsVisibility(['restrictLocation' => true])['showSearchInput'])->toBeTrue();
 });
 
-it('keeps hidden settings in the payload so their values still post', function () {
+it('keeps hidden settings in the payload so their values still post', function (): void {
     $field = Fields::createField(['type' => Assets::class, 'settings' => [
         'restrictLocation' => false,
         'restrictedLocationSubpath' => 'kept/while/hidden',

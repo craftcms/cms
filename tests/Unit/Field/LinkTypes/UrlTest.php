@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Field\LinkTypes\Url;
 
-test('validateValue', function (string $value, bool $expected, array $config = []) {
+test('validateValue', function (string $value, bool $expected, array $config = []): void {
     $error = null;
     $urlField = new Url($config);
 
@@ -27,7 +27,7 @@ test('validateValue', function (string $value, bool $expected, array $config = [
     ]],
 ]);
 
-test('the input only asks the browser to validate absolute URLs', function (array $config, string $type) {
+test('the input only asks the browser to validate absolute URLs', function (array $config, string $type): void {
     expect(new Url($config)->pickerConfig()['inputAttributes'])
         ->toBe(['type' => $type, 'inputmode' => 'url']);
 })->with([

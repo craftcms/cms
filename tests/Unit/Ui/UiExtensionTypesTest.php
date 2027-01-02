@@ -23,7 +23,7 @@ use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('registers core and plugin Node and Control types separately', function () {
+it('registers core and plugin Node and Control types separately', function (): void {
     $nodeTypes = app(UiNodeTypes::class);
     $controlTypes = app(UiControlTypes::class);
     $coreNodeTypes = $nodeTypes->types()->all();
@@ -40,7 +40,7 @@ it('registers core and plugin Node and Control types separately', function () {
         ->and(fn () => $controlTypes->register(Notice::class))->toThrow(InvalidArgumentException::class, Control::class);
 });
 
-it('builds Node containers from children, configuration closures, and conditions', function () {
+it('builds Node containers from children, configuration closures, and conditions', function (): void {
     $field = Field::make('Title', Text::make('title'));
     $ui = Ui::make()
         ->addTab('Array tab', [$field])
@@ -74,7 +74,7 @@ it('builds Node containers from children, configuration closures, and conditions
         ->and($conditionalGroup->children())->toBe([$field, $field]);
 });
 
-it('renders collapsible groups through the shared payload and PHP renderer', function () {
+it('renders collapsible groups through the shared payload and PHP renderer', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Group::make('links', [
             Field::make('URL', Text::make('url')->value('https://craftcms.com')),
@@ -89,7 +89,7 @@ it('renders collapsible groups through the shared payload and PHP renderer', fun
         ->and($crawler->filter('craft-disclosure craft-field-group[slot="content"] input[name="settings[url]"]'))->toHaveCount(1);
 });
 
-it('puts collapsible groups that are headings at the level for where they are', function () {
+it('puts collapsible groups that are headings at the level for where they are', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Group::make('outer', [
             Group::make('inner', [Field::make('URL', Text::make('url'))])->label('Inner')->collapsible()->heading(),
@@ -103,7 +103,7 @@ it('puts collapsible groups that are headings at the level for where they are', 
         ->and($payload->nodes[1]->props)->toBe(['label' => 'Name']);
 });
 
-it('renders and submits test plugin types through the PHP renderer', function () {
+it('renders and submits test plugin types through the PHP renderer', function (): void {
     new TestPlugin(app())->registerUiTypes(app(UiNodeTypes::class), app(UiControlTypes::class));
 
     $payload = app(UiResolver::class)->resolve(Ui::make([
@@ -118,7 +118,7 @@ it('renders and submits test plugin types through the PHP renderer', function ()
         ->and($payload->nodes[1]->control?->props)->toBe(['placeholder' => 'plugin-slug']);
 });
 
-it('rejects unregistered live types and non-JSON-safe properties', function () {
+it('rejects unregistered live types and non-JSON-safe properties', function (): void {
     $notice = new Notice('plugin-notice', 'Unregistered');
 
     expect(fn () => app(UiResolver::class)->resolve(Ui::make([$notice]), new UiContext))
@@ -155,7 +155,7 @@ it('rejects unregistered live types and non-JSON-safe properties', function () {
         ->toThrow(InvalidArgumentException::class, 'JSON-safe');
 });
 
-it('rejects registered renderer exceptions without returning a partial PHP UI', function () {
+it('rejects registered renderer exceptions without returning a partial PHP UI', function (): void {
     $broken = new class('broken', 'message') extends Notice
     {
         public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
@@ -171,7 +171,7 @@ it('rejects registered renderer exceptions without returning a partial PHP UI', 
         ->toThrow(RuntimeException::class, "Failed to render UI Node [{$type}] with component [test-plugin:notice] at [broken]: Test plugin renderer failed.");
 });
 
-it('reports extension context for invalid definitions', function () {
+it('reports extension context for invalid definitions', function (): void {
     new TestPlugin(app())->registerUiTypes(app(UiNodeTypes::class), app(UiControlTypes::class));
 
     expect(fn () => app(UiResolver::class)->resolve(Ui::make([

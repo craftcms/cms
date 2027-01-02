@@ -12,13 +12,13 @@ use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 
-it('has default batch size of 100', function () {
+it('has default batch size of 100', function (): void {
     $job = new TestBatchedJob;
 
     expect($job->batchSize)->toBe(100);
 });
 
-it('rejects non-positive batch sizes', function (int $batchSize) {
+it('rejects non-positive batch sizes', function (int $batchSize): void {
     $job = new TestBatchedJob;
 
     expect(fn () => $job->batchSize = $batchSize)
@@ -28,19 +28,19 @@ it('rejects non-positive batch sizes', function (int $batchSize) {
     'negative' => -1,
 ]);
 
-it('starts at batch index 0', function () {
+it('starts at batch index 0', function (): void {
     $job = new TestBatchedJob;
 
     expect($job->batchIndex)->toBe(0);
 });
 
-it('starts at item offset 0', function () {
+it('starts at item offset 0', function (): void {
     $job = new TestBatchedJob;
 
     expect($job->itemOffset)->toBe(0);
 });
 
-it('processes all items in a single batch when count is less than batch size', function () {
+it('processes all items in a single batch when count is less than batch size', function (): void {
     $items = ['a', 'b', 'c'];
     $job = new TestBatchedJob($items);
     $job->batchSize = 10;
@@ -50,7 +50,7 @@ it('processes all items in a single batch when count is less than batch size', f
     expect($job->processedItems)->toBe(['a', 'b', 'c']);
 });
 
-it('calls before hook at start of first batch', function () {
+it('calls before hook at start of first batch', function (): void {
     $job = new TestBatchedJob(['a', 'b']);
 
     $job->handle();
@@ -58,7 +58,7 @@ it('calls before hook at start of first batch', function () {
     expect($job->beforeCalled)->toBeTrue();
 });
 
-it('calls after hook at end of last batch', function () {
+it('calls after hook at end of last batch', function (): void {
     $items = ['a', 'b', 'c'];
     $job = new TestBatchedJob($items);
     $job->batchSize = 10;
@@ -68,7 +68,7 @@ it('calls after hook at end of last batch', function () {
     expect($job->afterCalled)->toBeTrue();
 });
 
-it('calls beforeBatch hook for each batch', function () {
+it('calls beforeBatch hook for each batch', function (): void {
     $items = ['a', 'b', 'c'];
     $job = new TestBatchedJob($items);
     $job->batchSize = 10;
@@ -78,7 +78,7 @@ it('calls beforeBatch hook for each batch', function () {
     expect($job->beforeBatchCalls)->toBe(1);
 });
 
-it('calls afterBatch hook for each batch', function () {
+it('calls afterBatch hook for each batch', function (): void {
     $items = ['a', 'b', 'c'];
     $job = new TestBatchedJob($items);
     $job->batchSize = 10;
@@ -88,7 +88,7 @@ it('calls afterBatch hook for each batch', function () {
     expect($job->afterBatchCalls)->toBe(1);
 });
 
-it('increments itemOffset as items are processed', function () {
+it('increments itemOffset as items are processed', function (): void {
     $items = ['a', 'b', 'c'];
     $job = new TestBatchedJob($items);
     $job->batchSize = 10;
@@ -98,7 +98,7 @@ it('increments itemOffset as items are processed', function () {
     expect($job->itemOffset)->toBe(3);
 });
 
-it('spawns next batch when there are more items', function () {
+it('spawns next batch when there are more items', function (): void {
     Queue::fake();
 
     $items = range(1, 5);
@@ -110,7 +110,7 @@ it('spawns next batch when there are more items', function () {
     Queue::assertPushed(TestBatchedJob::class, fn ($pushedJob) => $pushedJob->batchIndex === 1);
 });
 
-it('does not spawn next batch when all items are processed', function () {
+it('does not spawn next batch when all items are processed', function (): void {
     Queue::fake();
 
     $items = ['a', 'b', 'c'];
@@ -122,7 +122,7 @@ it('does not spawn next batch when all items are processed', function () {
     Queue::assertNotPushed(TestBatchedJob::class);
 });
 
-it('does not call before hook for subsequent batches', function () {
+it('does not call before hook for subsequent batches', function (): void {
     $items = ['a', 'b', 'c'];
     $job = new TestBatchedJob($items);
     $job->batchSize = 10;
@@ -133,7 +133,7 @@ it('does not call before hook for subsequent batches', function () {
     expect($job->beforeCalled)->toBeFalse();
 });
 
-it('does not call after hook when more items remain', function () {
+it('does not call after hook when more items remain', function (): void {
     Queue::fake();
 
     $items = range(1, 5);
@@ -145,7 +145,7 @@ it('does not call after hook when more items remain', function () {
     expect($job->afterCalled)->toBeFalse();
 });
 
-it('returns single batch description when only one batch', function () {
+it('returns single batch description when only one batch', function (): void {
     $job = new TestBatchedJob(description: 'Test Job');
 
     $job->batchSize = 100;
@@ -153,7 +153,7 @@ it('returns single batch description when only one batch', function () {
     expect($job->getDescription())->toBe('Test Job');
 });
 
-it('includes batch info in description for multi-batch jobs', function () {
+it('includes batch info in description for multi-batch jobs', function (): void {
     $items = range(1, 10);
     $job = new TestBatchedJob($items, 'Test Job');
 
@@ -163,7 +163,7 @@ it('includes batch info in description for multi-batch jobs', function () {
     expect($job->getDescription())->toBe('Test Job (batch 2 of 4)');
 });
 
-it('can be dispatched to the queue', function () {
+it('can be dispatched to the queue', function (): void {
     Queue::fake();
 
     $job = new TestBatchedJob(['a', 'b', 'c']);
@@ -173,7 +173,7 @@ it('can be dispatched to the queue', function () {
     Queue::assertPushed(TestBatchedJob::class);
 });
 
-it('processes empty data set without error', function () {
+it('processes empty data set without error', function (): void {
     $job = new TestBatchedJob([]);
     $job->batchSize = 10;
 
@@ -184,7 +184,7 @@ it('processes empty data set without error', function () {
         ->and($job->afterCalled)->toBeTrue();
 });
 
-it('clones job for next batch with incremented batchIndex', function () {
+it('clones job for next batch with incremented batchIndex', function (): void {
     Queue::fake();
 
     $items = range(1, 5);
@@ -198,7 +198,7 @@ it('clones job for next batch with incremented batchIndex', function () {
         && $pushedJob->itemOffset === 2);
 });
 
-it('queues the next batch without the running queue job', function () {
+it('queues the next batch without the running queue job', function (): void {
     $job = new TestBatchedJob(range(1, 5));
     $job->batchSize = 2;
     $job->setJob(new DatabaseJob(app(), app(QueueManager::class)->connection('database'), new DatabaseJobRecord((object) [
@@ -220,7 +220,7 @@ it('queues the next batch without the running queue job', function () {
         && $pushedJob->itemOffset === 2);
 });
 
-it('finishes when the query runs out of items before reaching its total', function () {
+it('finishes when the query runs out of items before reaching its total', function (): void {
     Queue::fake()->serializeAndRestore();
 
     // The query counts 5 items but only returns 3.
@@ -245,7 +245,7 @@ it('finishes when the query runs out of items before reaching its total', functi
         ->and($last->afterCalled)->toBeTrue();
 });
 
-it('stops processing when cancelled between items', function () {
+it('stops processing when cancelled between items', function (): void {
     $progressService = app(JobProgress::class);
     $testUuid = 'test-cancellation-'.uniqid();
 
@@ -265,7 +265,7 @@ it('stops processing when cancelled between items', function () {
     expect($job->processedItems)->toBe(['a', 'b']);
 });
 
-it('does not process any items when already cancelled', function () {
+it('does not process any items when already cancelled', function (): void {
     $testUuid = 'test-precancelled-'.uniqid();
 
     // Don't create a progress entry - simulates already cancelled
@@ -280,7 +280,7 @@ it('does not process any items when already cancelled', function () {
     expect($job->processedItems)->toBe([]);
 });
 
-it('processes a CSV file across queued batches', function () {
+it('processes a CSV file across queued batches', function (): void {
     $path = tempnam(sys_get_temp_dir(), 'csv');
     file_put_contents($path, "name\nAlpha\nBravo\nCharlie\nDelta\nEcho\n");
 
@@ -307,7 +307,7 @@ it('processes a CSV file across queued batches', function () {
         ]);
 });
 
-it('processes a JSONL file in reverse across queued batches', function () {
+it('processes a JSONL file in reverse across queued batches', function (): void {
     $path = tempnam(sys_get_temp_dir(), 'jsonl');
     file_put_contents($path, "{\"id\":1}\n{\"id\":2}\n{\"id\":3}\n{\"id\":4}\n{\"id\":5}\n");
 

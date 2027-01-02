@@ -11,7 +11,7 @@ function encodedDropdownValue(string $value): string
     return 'base64:'.base64_encode($value);
 }
 
-it('offers options with icons or colors in a combobox, grouped as in its settings', function () {
+it('offers options with icons or colors in a combobox, grouped as in its settings', function (): void {
     $field = new Dropdown([
         'options' => [
             ['label' => 'Plain', 'value' => 'plain', 'default' => false],
@@ -36,7 +36,7 @@ it('offers options with icons or colors in a combobox, grouped as in its setting
         ->and($control->getValue())->toBeNull();
 });
 
-it('shows the selected option’s color or tinted icon in its preview', function (string $value, string $marker) {
+it('shows the selected option’s color or tinted icon in its preview', function (string $value, string $marker): void {
     $field = new Dropdown([
         'options' => [
             ['label' => 'Icon', 'value' => 'icon', 'icon' => 'star', 'color' => 'ff0000', 'default' => false],
@@ -53,7 +53,7 @@ it('shows the selected option’s color or tinted icon in its preview', function
     'icon' => ['icon', 'style="color: #ff0000;"'],
 ]);
 
-it('keeps a combobox’s own blank option selectable instead of clearable', function () {
+it('keeps a combobox’s own blank option selectable instead of clearable', function (): void {
     $field = new Dropdown([
         'options' => [
             ['label' => 'None', 'value' => '', 'default' => false],
@@ -69,7 +69,7 @@ it('keeps a combobox’s own blank option selectable instead of clearable', func
         ->and($control->getValue())->toBe('__blank__');
 });
 
-it('keeps plain options in a select, grouped as in its settings', function () {
+it('keeps plain options in a select, grouped as in its settings', function (): void {
     $field = new Dropdown([
         'options' => [
             ['label' => 'Plain', 'value' => 'plain', 'default' => false],

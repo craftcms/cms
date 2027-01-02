@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-it('provides a description with find and replace values', function () {
+it('provides a description with find and replace values', function (): void {
     $job = new FindAndReplace(
         find: 'old',
         replace: 'new',
@@ -35,7 +35,7 @@ it('provides a description with find and replace values', function () {
         ->and($description)->toContain('new');
 });
 
-it('refreshes cached entries and search results after replacing a title', function (bool $trashed) {
+it('refreshes cached entries and search results after replacing a title', function (bool $trashed): void {
     $entryId = Entry::factory()->indexed()->title('Hello World')->create()->getKey();
     if ($trashed) {
         Elements::deleteElement(EntryElement::findOne($entryId));
@@ -53,7 +53,7 @@ it('refreshes cached entries and search results after replacing a title', functi
         ->and($query()->search('title:Universe')->ids())->toBe([$entryId]);
 })->with(['live' => false, 'trashed' => true]);
 
-it('replaces accented text in a searchable field', function () {
+it('replaces accented text in a searchable field', function (): void {
     $entry = Entry::factory()
         ->withField('body', PlainText::class, value: 'Un Éclair')
         ->createElementWithFields(['title' => 'Menu'])->element;
@@ -64,12 +64,12 @@ it('replaces accented text in a searchable field', function () {
         ->and(EntryElement::find()->search('body:Croissant')->ids())->toBe([$entry->id]);
 });
 
-it('yields between replacements when indexing uses up the batch timeout', function () {
+it('yields between replacements when indexing uses up the batch timeout', function (): void {
     Queue::fake();
     $first = Entry::factory()->title('Sunflower')->create()->getKey();
     $second = Entry::factory()->title('Sunflower seeds')->create()->getKey();
     $job = new FindAndReplace('Sunflower', 'Bluebell');
-    Event::listen(KeywordsIndexing::class, function () use ($job) {
+    Event::listen(KeywordsIndexing::class, function () use ($job): void {
         $job->timeout = 0;
     });
 
@@ -82,7 +82,7 @@ it('yields between replacements when indexing uses up the batch timeout', functi
     expect(EntryElement::findOne($second)->title)->toBe('Bluebell seeds');
 });
 
-it('allows a second connection to cancel a job before the next batch', function () {
+it('allows a second connection to cancel a job before the next batch', function (): void {
     Queue::fake();
     $first = Entry::factory()->title('Sunflower')->create()->getKey();
     $second = Entry::factory()->title('Sunflower seeds')->create()->getKey();
@@ -96,10 +96,10 @@ it('allows a second connection to cancel a job before the next batch', function 
     $cancel = fn () => DB::usingConnection('canceller', fn () => app(JobProgress::class)->cancel('replace-job'));
     if (DB::isSqlite()) {
         // Simulate slow indexing and cancel as soon as SQLite allows another writer.
-        Event::listen(KeywordsIndexing::class, function () {
+        Event::listen(KeywordsIndexing::class, function (): void {
             Date::setTestNow(now()->addSeconds(2));
         });
-        Event::listen(TransactionCommitted::class, function () use ($cancel) {
+        Event::listen(TransactionCommitted::class, function () use ($cancel): void {
             if (DB::transactionLevel() === 0) {
                 $cancel();
             }
@@ -129,7 +129,7 @@ it('allows a second connection to cancel a job before the next batch', function 
     Queue::assertNotPushed(FindAndReplace::class);
 })->skip(fn () => DB::connection()->getDatabaseName() === ':memory:');
 
-it('does not repeat committed replacements when retrying a failed batch', function () {
+it('does not repeat committed replacements when retrying a failed batch', function (): void {
     $first = Entry::factory()->title('Sunflower')->create()->getKey();
     $entry = Entry::factory()->indexed()->title('Sunflower seeds')->createElement();
     $payload = serialize(new FindAndReplace('Sunflower', 'Sunflower oil'));
@@ -148,7 +148,7 @@ it('does not repeat committed replacements when retrying a failed batch', functi
         ->and(EntryElement::findOne($entry->id)->title)->toBe('Sunflower oil seeds');
 });
 
-it('keeps the index locked until the replacement commits or rolls back', function (bool $commit) {
+it('keeps the index locked until the replacement commits or rolls back', function (bool $commit): void {
     $entry = Entry::factory()->indexed()->title('Sunflower')->createElement();
     $lock = Cache::lock("searchindex:$entry->id:$entry->siteId", 30);
 
@@ -168,7 +168,7 @@ it('keeps the index locked until the replacement commits or rolls back', functio
     $lock->release();
 })->with(['commit' => true, 'rollback' => false]);
 
-it('rolls back the replacement if indexing fails', function () {
+it('rolls back the replacement if indexing fails', function (): void {
     $id = Entry::factory()->indexed()->title('Sunflower')->create()->getKey();
     Event::listen(KeywordsIndexing::class, fn () => throw new RuntimeException('Indexing failed'));
 
@@ -179,7 +179,7 @@ it('rolls back the replacement if indexing fails', function () {
         ->and(EntryElement::find()->search('title:Sunflower')->ids())->toBe([$id]);
 });
 
-it('updates search results for an entry and its draft when a shared nested entry changes', function () {
+it('updates search results for an entry and its draft when a shared nested entry changes', function (): void {
     $type = EntryType::factory()->withFieldLayout()->create(['handle' => 'flower', 'hasTitleField' => true]);
     $owner = Entry::factory()
         ->withField('flowers', Matrix::class, ['entryTypes' => [$type->getKey()]], value: [
@@ -195,7 +195,7 @@ it('updates search results for an entry and its draft when a shared nested entry
     expect($matches('Sunflower'))->toEqualCanonicalizing([$owner->id, $draft->id]);
 
     $updates = [];
-    Event::listen(KeywordsIndexing::class, function (KeywordsIndexing $event) use (&$updates) {
+    Event::listen(KeywordsIndexing::class, function (KeywordsIndexing $event) use (&$updates): void {
         if ($event->fieldId !== null) {
             $updates[] = $event->element->id;
         }
@@ -208,7 +208,7 @@ it('updates search results for an entry and its draft when a shared nested entry
         ->and($matches('Bluebell'))->toEqualCanonicalizing([$owner->id, $draft->id]);
 });
 
-it('leaves content unchanged when the find string is empty', function () {
+it('leaves content unchanged when the find string is empty', function (): void {
     $result = Entry::factory()
         ->withField('body', PlainText::class, value: 'Body text')
         ->createElementWithFields(['title' => 'Entry title']);
@@ -217,7 +217,7 @@ it('leaves content unchanged when the find string is empty', function () {
         ->first(['title', 'content']);
 
     $updates = 0;
-    DB::listen(function (QueryExecuted $query) use (&$updates) {
+    DB::listen(function (QueryExecuted $query) use (&$updates): void {
         if (str_starts_with(strtolower($query->sql), 'update') && str_contains($query->sql, Table::ELEMENTS_SITES)) {
             $updates++;
         }
@@ -241,7 +241,7 @@ it('leaves content unchanged when the find string is empty', function () {
             ->first(['title', 'content']))->toEqual($originalRow);
 });
 
-it('replaces every match once across batches when the replacement still matches', function () {
+it('replaces every match once across batches when the replacement still matches', function (): void {
     Queue::fake();
 
     $entries = Entry::factory()->count(5)->create();
@@ -273,7 +273,7 @@ it('replaces every match once across batches when the replacement still matches'
         ->toBe($rowIds->keys()->map(fn (int $i) => "foobar $i")->all());
 });
 
-it('can replace with empty string', function () {
+it('can replace with empty string', function (): void {
     Entry::factory()->create();
     $entry = EntryElement::find()->one();
 

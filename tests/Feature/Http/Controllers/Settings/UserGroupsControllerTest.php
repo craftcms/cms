@@ -30,11 +30,11 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([UserGroupsController::class, 'index']))->assertRedirect();
@@ -44,7 +44,7 @@ it('requires authentication', function () {
     deleteJson(action([UserGroupsController::class, 'destroy'], [UserGroup::factory()->create()->id]))->assertUnauthorized();
 });
 
-it('requires admin changes', function () {
+it('requires admin changes', function (): void {
     Cms::config()->allowAdminChanges = false;
     Edition::set(Edition::Pro);
 
@@ -66,7 +66,7 @@ it('requires admin changes', function () {
     deleteJson(action([UserGroupsController::class, 'destroy'], [UserGroup::factory()->create()->id]))->assertForbidden();
 });
 
-test('create requires pro edition', function () {
+test('create requires pro edition', function (): void {
     Edition::set(Edition::Team);
 
     config()->set('app.debug', false);
@@ -91,14 +91,14 @@ test('create requires pro edition', function () {
                     && ($node['control']['props']['source'] ?? null) === ['name'])));
 });
 
-test('index redirects to team permissions page when edition is team', function () {
+test('index redirects to team permissions page when edition is team', function (): void {
     Edition::set(Edition::Team);
 
     get(action([UserGroupsController::class, 'index']))
         ->assertRedirect(action([UserGroupsController::class, 'edit'], UserGroups::getTeamGroup()->id));
 });
 
-test('index lists linked groups and copyable handles with actions allowed by admin changes', function (bool $allowAdminChanges) {
+test('index lists linked groups and copyable handles with actions allowed by admin changes', function (bool $allowAdminChanges): void {
     Edition::set(Edition::Pro);
     Cms::config()->allowAdminChanges = $allowAdminChanges;
     $group = UserGroup::factory()->create([
@@ -138,7 +138,7 @@ test('index lists linked groups and copyable handles with actions allowed by adm
     expect($row)->not->toHaveKeys(['_deleteUrl', '_deleteConfirmMessage']);
 })->with([true, false]);
 
-test('edit renders team page when edition is team', function () {
+test('edit renders team page when edition is team', function (): void {
     $group = UserGroup::factory()->create();
 
     Edition::set(Edition::Team);
@@ -148,7 +148,7 @@ test('edit renders team page when edition is team', function () {
         ->assertDontSee($group->name);
 });
 
-test('team page posts stored permissions that aren’t registered', function () {
+test('team page posts stored permissions that aren’t registered', function (): void {
     Edition::set(Edition::Team);
     $group = UserGroups::getTeamGroup();
     UserPermissions::registerPermissionGroup('plugin:probe', fn () => new PermissionGroup(
@@ -167,7 +167,7 @@ test('team page posts stored permissions that aren’t registered', function () 
     expect($postedPermissions)->toBe(['probe:view']);
 });
 
-test('team page form saves permissions and returns to the page', function () {
+test('team page form saves permissions and returns to the page', function (): void {
     Edition::set(Edition::Team);
     $group = UserGroups::getTeamGroup();
     $url = action([UserGroupsController::class, 'edit'], $group->id);
@@ -185,7 +185,7 @@ test('team page form saves permissions and returns to the page', function () {
     get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('messages.0.message', 'Permissions saved.'));
 });
 
-test('edit renders user group page when edition is pro or higher', function () {
+test('edit renders user group page when edition is pro or higher', function (): void {
     $group = UserGroup::factory()->create();
 
     Edition::set(Edition::Pro);
@@ -199,7 +199,7 @@ test('edit renders user group page when edition is pro or higher', function () {
             ->where('deleteAction.url', action([UserGroupsController::class, 'destroy'], $group->id)));
 });
 
-test('store validates on unique handle and name', function () {
+test('store validates on unique handle and name', function (): void {
     Edition::set(Edition::Pro);
     config()->set('auth.password_timeout', 300);
     $this->withSession(['auth.password_confirmed_at' => now()->subMinutes(10)->unix()]);
@@ -238,7 +238,7 @@ test('store validates on unique handle and name', function () {
     expect(UserPermissions::getPermissionsByGroupId($newGroup->id)->all())->toEqualCanonicalizing(['viewUsers', 'editUsers', "assignUserGroup:$newGroup->uid"]);
 });
 
-test('store 404s when the group does not exist', function () {
+test('store 404s when the group does not exist', function (): void {
     Edition::set(Edition::Pro);
 
     postJson(action([UserGroupsController::class, 'store']), [
@@ -252,7 +252,7 @@ test('store 404s when the group does not exist', function () {
     expect(UserGroup::count())->toBe(0);
 });
 
-it('lands on a new group when saved without a redirect', function () {
+it('lands on a new group when saved without a redirect', function (): void {
     Edition::set(Edition::Pro);
 
     $response = post(action([UserGroupsController::class, 'store']), [
@@ -264,7 +264,7 @@ it('lands on a new group when saved without a redirect', function () {
     $response->assertRedirect(action([UserGroupsController::class, 'edit'], UserGroup::where('handle', 'anewgroup')->value('id')));
 });
 
-it('can delete a group', function (bool $json) {
+it('can delete a group', function (bool $json): void {
     Edition::set(Edition::Pro);
 
     UserGroups::saveGroup($group = new UserGroupData([
@@ -292,7 +292,7 @@ it('can delete a group', function (bool $json) {
         ->and($table['props']['emptyMessage'])->toBe('No groups exist yet.');
 })->with([true, false]);
 
-it('checks permission elevation before saving group metadata', function (array $initialPermissions, array $permissions, bool $confirmed, bool $allowed, bool $team = false) {
+it('checks permission elevation before saving group metadata', function (array $initialPermissions, array $permissions, bool $confirmed, bool $allowed, bool $team = false): void {
     Edition::set($team ? Edition::Team : Edition::Pro);
 
     config()->set('auth.password_timeout', 300);

@@ -52,13 +52,13 @@ use Illuminate\Support\Facades\Storage;
 use function CraftCms\Cms\currentUserElement;
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->users = app(Users::class);
 
     Edition::set(Edition::Team);
 });
 
-test('ensureUserByEmail', function () {
+test('ensureUserByEmail', function (): void {
     $email = fake()->email();
 
     expect(UserModel::where('email', $email)->exists())->toBeFalse();
@@ -70,7 +70,7 @@ test('ensureUserByEmail', function () {
     expect($this->users->getUserByUsernameOrEmail($email))->toBeInstanceOf(User::class);
 });
 
-test('ensureUserByEmail returns an existing user for an exact address', function () {
+test('ensureUserByEmail returns an existing user for an exact address', function (): void {
     $user = UserModel::factory()->createElement([
         'id' => null,
         'active' => true,
@@ -81,7 +81,7 @@ test('ensureUserByEmail returns an existing user for an exact address', function
         ->and($this->users->ensureUserByEmail(' active@user.com ')->id)->toBe($user->id);
 });
 
-test('ensureUserByEmail rejects query param patterns', function (string $email) {
+test('ensureUserByEmail rejects query param patterns', function (string $email): void {
     UserModel::factory()->createElement([
         'id' => null,
         'active' => true,
@@ -109,7 +109,7 @@ test('ensureUserByEmail rejects query param patterns', function (string $email) 
     'active@user.com,inactive@user.com',
 ]);
 
-test('ensureUserByEmail treats wildcards in a valid address literally', function () {
+test('ensureUserByEmail treats wildcards in a valid address literally', function (): void {
     $active = UserModel::factory()->createElement([
         'id' => null,
         'active' => true,
@@ -123,7 +123,7 @@ test('ensureUserByEmail treats wildcards in a valid address literally', function
         ->and($this->users->ensureUserByEmail('*@user.com')->id)->toBe($user->id);
 });
 
-test('ensureUserByEmail keeps escaped characters in a quoted address', function () {
+test('ensureUserByEmail keeps escaped characters in a quoted address', function (): void {
     $existing = UserModel::factory()->createElement([
         'id' => null,
         'active' => true,
@@ -138,7 +138,7 @@ test('ensureUserByEmail keeps escaped characters in a quoted address', function 
         ->and($this->users->ensureUserByEmail('"A*B"@user.com')->id)->toBe($existing->id);
 });
 
-test('retrieval', function () {
+test('retrieval', function (): void {
     $user = UserModel::factory()->pending()->createElement();
 
     expect($this->users->getUserById($user->id))->toBeInstanceOf(User::class);
@@ -147,7 +147,7 @@ test('retrieval', function () {
     expect($this->users->getUserByUsernameOrEmail($user->username))->toBeInstanceOf(User::class);
 });
 
-test('getUserByUserNameOrEmail gets active users first', function () {
+test('getUserByUserNameOrEmail gets active users first', function (): void {
     $inactive = UserModel::factory()->createElement([
         'id' => null,
         'active' => false,
@@ -167,7 +167,7 @@ test('getUserByUserNameOrEmail gets active users first', function () {
     expect($this->users->getUserByUsernameOrEmail('john')->id)->toBe($active->id);
 });
 
-test('getUserByUserNameOrEmail gets pending users first', function () {
+test('getUserByUserNameOrEmail gets pending users first', function (): void {
     $nonPending = UserModel::factory()->create([
         'active' => false,
         'pending' => false,
@@ -186,7 +186,7 @@ test('getUserByUserNameOrEmail gets pending users first', function () {
     expect($this->users->getUserByUsernameOrEmail('john')->id)->toBe($pending->id);
 });
 
-test('userPreferences', function () {
+test('userPreferences', function (): void {
     $user = UserModel::factory()->pending()->createElement();
 
     expect($this->users->getUserPreferences($user->id))->toBeEmpty();
@@ -197,25 +197,25 @@ test('userPreferences', function () {
     expect($this->users->getUserPreference($user->id, 'foo'))->toBe('bar');
 });
 
-test('getActivationUrl', function () {
+test('getActivationUrl', function (): void {
     $user = UserModel::factory()->pending()->createElement();
 
     expect($this->users->getActivationUrl($user))->toBeUrl();
 });
 
-test('getEmailVerifyUrl', function () {
+test('getEmailVerifyUrl', function (): void {
     $user = UserModel::factory()->pending()->createElement();
 
     expect($this->users->getEmailVerifyUrl($user))->toBeUrl();
 });
 
-test('getPasswordResetUrl', function () {
+test('getPasswordResetUrl', function (): void {
     $user = UserModel::factory()->pending()->createElement();
 
     expect($this->users->getPasswordResetUrl($user))->toBeUrl();
 });
 
-test('getPasswordResetUrl links console requests to the control panel for users with control panel access', function () {
+test('getPasswordResetUrl links console requests to the control panel for users with control panel access', function (): void {
     Edition::set(Edition::Pro);
     $setPasswordPath = Cms::config()->routing->getSetPasswordPath();
 
@@ -226,7 +226,7 @@ test('getPasswordResetUrl links console requests to the control panel for users 
         ->toContain('/admin/set-password?code=');
 });
 
-test('removeCredentials', function () {
+test('removeCredentials', function (): void {
     $userElement = UserModel::factory()->createElement();
 
     $user = UserModel::findOrFail($userElement->id);
@@ -249,7 +249,7 @@ test('removeCredentials', function () {
     expect($user->password)->toBeNull();
 });
 
-test('saveUserPhoto rejects non image filenames', function () {
+test('saveUserPhoto rejects non image filenames', function (): void {
     $user = UserModel::factory()->pending()->createElement();
 
     $this->users->saveUserPhoto(
@@ -260,8 +260,8 @@ test('saveUserPhoto rejects non image filenames', function () {
     );
 })->throws(ImageException::class, 'User photo must be an image that Craft can manipulate.');
 
-describe('user photos', function () {
-    beforeEach(function () {
+describe('user photos', function (): void {
+    beforeEach(function (): void {
         foreach (['user-photo-volume', 'user-photo-trash'] as $disk) {
             config()->set("filesystems.disks.$disk", [
                 'driver' => 'local',
@@ -284,11 +284,11 @@ describe('user photos', function () {
         $this->findTrashedUser = fn () => User::find()->id($this->user->id)->status(null)->trashed()->one();
     });
 
-    afterEach(function () {
+    afterEach(function (): void {
         Cms::config()->assets->trashDisk(null);
     });
 
-    it('keeps the photo while the user is trashed, without a trash disk', function () {
+    it('keeps the photo while the user is trashed, without a trash disk', function (): void {
         Elements::deleteElement($this->user);
 
         expect(($this->findPhoto)())->not->toBeNull();
@@ -298,7 +298,7 @@ describe('user photos', function () {
             ->and(User::findOne($this->user->id)->getPhoto()?->id)->toBe($this->photo->id);
     });
 
-    it('trashes the photo with the user and restores it with them, with a trash disk', function () {
+    it('trashes the photo with the user and restores it with them, with a trash disk', function (): void {
         Cms::config()->assets->trashDisk('user-photo-trash');
 
         Elements::deleteElement($this->user);
@@ -316,7 +316,7 @@ describe('user photos', function () {
         $this->volumeDisk->assertExists($this->photo->getPath());
     });
 
-    it('doesn’t restore a photo that was deleted before the user', function () {
+    it('doesn’t restore a photo that was deleted before the user', function (): void {
         Cms::config()->assets->trashDisk('user-photo-trash');
 
         Elements::deleteElement($this->photo);
@@ -327,7 +327,7 @@ describe('user photos', function () {
             ->and(($this->findPhoto)(true))->not->toBeNull();
     });
 
-    it('hard-deletes the photo with the user', function (bool $trashDisk, bool $trashFirst) {
+    it('hard-deletes the photo with the user', function (bool $trashDisk, bool $trashFirst): void {
         if ($trashDisk) {
             Cms::config()->assets->trashDisk('user-photo-trash');
         }
@@ -348,7 +348,7 @@ describe('user photos', function () {
         'trashed user, with a trash disk' => [true, true],
     ]);
 
-    it('deletes the photo when garbage collection purges the user', function (bool $trashDisk) {
+    it('deletes the photo when garbage collection purges the user', function (bool $trashDisk): void {
         if ($trashDisk) {
             Cms::config()->assets->trashDisk('user-photo-trash');
         }
@@ -370,7 +370,7 @@ describe('user photos', function () {
     ]);
 });
 
-test('user activation', function () {
+test('user activation', function (): void {
     $user = UserModel::factory()->pending()->createElement();
 
     expect($user->getStatus())->toBe(User::STATUS_PENDING);
@@ -384,7 +384,7 @@ test('user activation', function () {
     expect($user->getStatus())->toBe(User::STATUS_ACTIVE);
 });
 
-test('unverify updates the supplied user and is repeatable', function () {
+test('unverify updates the supplied user and is repeatable', function (): void {
     $user = UserModel::factory()->active()->createElement(['unverifiedEmail' => null]);
 
     $this->users->unverifyEmailForUser($user);
@@ -394,7 +394,7 @@ test('unverify updates the supplied user and is repeatable', function () {
         ->and(UserModel::findOrFail($user->id)->unverifiedEmail)->toBe($user->email);
 });
 
-test('account transitions do not publish failed writes', function (string $method, bool $throws) {
+test('account transitions do not publish failed writes', function (string $method, bool $throws): void {
     $user = UserModel::factory()->locked()->pending()->createElement([
         'active' => false,
         'suspended' => $method === 'unsuspendUser',
@@ -418,7 +418,7 @@ test('account transitions do not publish failed writes', function (string $metho
 })->with(['activateUser', 'deactivateUser', 'unlockUser', 'suspendUser', 'unsuspendUser', 'verifyEmailForUser', 'unverifyEmailForUser', 'handleValidLogin', 'handleInvalidLogin', 'setVerificationCodeOnUser'])
     ->with(['save false' => false, 'exception' => true]);
 
-test('invalid account transitions preserve flags and validation feedback', function (string $method) {
+test('invalid account transitions preserve flags and validation feedback', function (string $method): void {
     $user = UserModel::factory()->createElement(['active' => false, 'pending' => false]);
     $user->email = ' invalid ';
     Password::shouldReceive('broker')->never();
@@ -432,7 +432,7 @@ test('invalid account transitions preserve flags and validation feedback', funct
     Event::assertNothingDispatched();
 })->with(['activateUser', 'setVerificationCodeOnUser']);
 
-test('user activation email as username with an unverified email', function (string $method) {
+test('user activation email as username with an unverified email', function (string $method): void {
     $user = UserModel::factory()->pending()->createElement(['unverifiedEmail' => 'verified@example.test']);
 
     // Set useEmailAsUsername to true and add an unverified email.
@@ -440,7 +440,7 @@ test('user activation email as username with an unverified email', function (str
 
     Elements::saveElement($user);
 
-    Event::listen(UserActivated::class, function ($event) use ($user) {
+    Event::listen(UserActivated::class, function ($event) use ($user): void {
         expect($event->user)->toBe($user)->and($user->active)->toBeTrue()
             ->and($user->email)->toBe('verified@example.test');
     });
@@ -452,7 +452,7 @@ test('user activation email as username with an unverified email', function (str
         ->and($user->unverifiedEmail)->toBeNull();
 })->with(['activateUser', 'verifyEmailForUser']);
 
-test('user activation email as username with no unverified email', function () {
+test('user activation email as username with no unverified email', function (): void {
     $user = UserModel::factory()->pending()->createElement();
 
     // Run the same test as above but without an unverified email.
@@ -469,7 +469,7 @@ test('user activation email as username with no unverified email', function () {
     expect($user->username)->not()->toBe($user->email);
 });
 
-test('standalone verification remains saved when activation is cancelled', function () {
+test('standalone verification remains saved when activation is cancelled', function (): void {
     $user = UserModel::factory()->pending()->createElement(['active' => false, 'unverifiedEmail' => 'verified@example.test']);
     Event::fake([UserActivated::class]);
     Event::listen(UserActivating::class, fn ($event) => $event->isValid = false);
@@ -482,7 +482,7 @@ test('standalone verification remains saved when activation is cancelled', funct
     Event::assertNothingDispatched();
 });
 
-test('unlock', function () {
+test('unlock', function (): void {
     $user = UserModel::factory()->locked()->createElement();
 
     expect($user->locked)->toBeTrue();
@@ -496,7 +496,7 @@ test('unlock', function () {
     expect($user->invalidLoginCount)->toBeNull();
 });
 
-test('suspend', function () {
+test('suspend', function (): void {
     $user = UserModel::factory()->active()->createElement();
 
     expect($user->suspended)->toBeFalse();
@@ -510,7 +510,7 @@ test('suspend', function () {
     expect($user->getStatus())->toBe(User::STATUS_SUSPENDED);
 });
 
-test('unsuspend', function () {
+test('unsuspend', function (): void {
     $user = UserModel::factory()->suspended()->createElement();
 
     expect($user->suspended)->toBeTrue();
@@ -524,7 +524,7 @@ test('unsuspend', function () {
     expect($user->getStatus())->not()->toBe(User::STATUS_SUSPENDED);
 });
 
-test('shunned messages', function () {
+test('shunned messages', function (): void {
     $user = UserModel::factory()->create();
 
     expect(DB::table(Table::SHUNNEDMESSAGES)->count())->toBe(0);
@@ -546,7 +546,7 @@ test('shunned messages', function () {
     expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeFalse();
 });
 
-test('shunned messages expire', function () {
+test('shunned messages expire', function (): void {
     $user = UserModel::factory()->create();
 
     $this->users->shunMessageForUser($user->id, 'Some message', now()->addDay());
@@ -558,7 +558,7 @@ test('shunned messages expire', function () {
     expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeFalse();
 });
 
-test('set verification code', function (bool $tokenFailure) {
+test('set verification code', function (bool $tokenFailure): void {
     $user = UserModel::factory()->createElement(['active' => false, 'pending' => false]);
 
     if ($tokenFailure) {
@@ -576,7 +576,7 @@ test('set verification code', function (bool $tokenFailure) {
     expect($user->pending)->toBeTrue()->and(UserModel::findOrFail($user->id)->pending)->toBeTrue();
 })->with(['success' => false, 'token failure' => true]);
 
-test('assignUserToGroups', function () {
+test('assignUserToGroups', function (): void {
     Edition::set(Edition::Pro);
 
     $user = UserModel::factory()->active()->createElement();
@@ -600,7 +600,7 @@ test('assignUserToGroups', function () {
     expect($user->getGroups())->toHaveCount(1);
 });
 
-test('account changes invalidate cached user index queries', function (Closure $createUser, Closure $isListed, Closure $change) {
+test('account changes invalidate cached user index queries', function (Closure $createUser, Closure $isListed, Closure $change): void {
     $user = $createUser();
     $group = UserGroup::factory()->create();
 
@@ -634,7 +634,7 @@ test('account changes invalidate cached user index queries', function (Closure $
     ],
 ]);
 
-test('assignUserToDefaultGroup', function () {
+test('assignUserToDefaultGroup', function (): void {
     $user = UserModel::factory()->active()->createElement();
 
     $group = UserGroup::factory()->create();
@@ -649,7 +649,7 @@ test('assignUserToDefaultGroup', function () {
     expect($user->getGroups()[0]->name)->toBe($group->name);
 });
 
-test('handleInvalidLogin', function () {
+test('handleInvalidLogin', function (): void {
     Date::setTestNow(now('UTC'));
 
     $user = UserModel::factory()->active()->createElement();
@@ -664,7 +664,7 @@ test('handleInvalidLogin', function () {
     expect($user->lastLoginAttemptIp)->toBeNull();
 });
 
-test('handleInvalidLogin stores ip', function () {
+test('handleInvalidLogin stores ip', function (): void {
     Cms::config()->security->storeUserIps = true;
 
     $user = UserModel::factory()->active()->createElement();
@@ -676,7 +676,7 @@ test('handleInvalidLogin stores ip', function () {
     expect($user->lastLoginAttemptIp)->not()->toBeNull();
 });
 
-test('handleInvalidLogin without limit', function () {
+test('handleInvalidLogin without limit', function (): void {
     Cms::config()->security->maxInvalidLogins = false;
     Cms::config()->security->storeUserIps = true;
 
@@ -693,7 +693,7 @@ test('handleInvalidLogin without limit', function () {
     expect($user->lastInvalidLoginDate)->not()->toBeNull();
 });
 
-test('handleInvalidLogin with max outside window', function () {
+test('handleInvalidLogin with max outside window', function (): void {
     Date::setTestNow(now('UTC'));
 
     $user = UserModel::factory()->active()->createElement([
@@ -712,7 +712,7 @@ test('handleInvalidLogin with max outside window', function () {
     expect($user->lockoutDate)->toBeNull();
 });
 
-test('handleInvalidLogin inside window', function () {
+test('handleInvalidLogin inside window', function (): void {
     Event::fake();
     Date::setTestNow(now('UTC'));
 
@@ -748,7 +748,7 @@ test('handleInvalidLogin inside window', function () {
     expect(value($activeUser->getMetadata()['Login fail count']))->toBe('3');
 });
 
-test('handleValidLogin', function () {
+test('handleValidLogin', function (): void {
     $activeUser = UserModel::factory()->active()->createElement();
 
     $user = UserModel::findOrFail($activeUser->id);
@@ -761,7 +761,7 @@ test('handleValidLogin', function () {
     expect($user->fresh()->lastLoginAttemptIp)->toBeNull();
 });
 
-test('handleValidLogin with ip collection', function () {
+test('handleValidLogin with ip collection', function (): void {
     Cms::config()->security->storeUserIps = true;
 
     $activeUser = UserModel::factory()->active()->createElement();
@@ -775,7 +775,7 @@ test('handleValidLogin with ip collection', function () {
     expect($user->fresh()->lastLoginAttemptIp)->not()->toBeNull();
 });
 
-test('handleValidLogin clears values', function () {
+test('handleValidLogin clears values', function (): void {
     $activeUser = UserModel::factory()->active()->createElement();
 
     $user = UserModel::findOrFail($activeUser->id);
@@ -791,7 +791,7 @@ test('handleValidLogin clears values', function () {
     expect($user->invalidLoginCount)->toBeNull();
 });
 
-test('an expired lockout counts as unlocked until the next login attempt clears it', function (string $attempt) {
+test('an expired lockout counts as unlocked until the next login attempt clears it', function (string $attempt): void {
     Event::fake([UserUnlocked::class, UserLocked::class]);
     Cms::config()->security->cooldownDuration = 300;
     Cms::config()->security->maxInvalidLogins = 2;
@@ -825,14 +825,14 @@ test('an expired lockout counts as unlocked until the next login attempt clears 
     Event::assertDispatchedOnce(UserUnlocked::class);
 })->with(['valid', 'invalid']);
 
-test('setVerificationCodeOnUser creates a valid broker token', function () {
+test('setVerificationCodeOnUser creates a valid broker token', function (): void {
     $user = UserModel::factory()->createElement();
     $token = $this->users->setVerificationCodeOnUser($user);
 
     expect(Password::broker()->tokenExists($user, $token))->toBeTrue();
 });
 
-test('sendActivationEmail', function () {
+test('sendActivationEmail', function (): void {
     Notification::fake();
 
     $user = UserModel::factory()->createElement([
@@ -849,7 +849,7 @@ test('sendActivationEmail', function () {
     );
 });
 
-test('mail notifications use the user preferred language as the Laravel locale', function () {
+test('mail notifications use the user preferred language as the Laravel locale', function (): void {
     Mail::fake();
 
     $originalLocale = app()->getLocale();
@@ -884,7 +884,7 @@ test('mail notifications use the user preferred language as the Laravel locale',
         ->and(app()->getLocale())->toBe($originalLocale);
 });
 
-test('canImpersonate', function () {
+test('canImpersonate', function (): void {
     Edition::set(Edition::Pro);
 
     $admin1 = UserModel::factory()->active()->admin()->createElement();
@@ -905,7 +905,7 @@ test('canImpersonate', function () {
     expect($this->users->canImpersonate($user1, $user2))->toBeTrue();
 });
 
-test('destroyOtherSessions destroys all of the user’s sessions when they aren’t signed in', function () {
+test('destroyOtherSessions destroys all of the user’s sessions when they aren’t signed in', function (): void {
     $user = UserModel::factory()->active()->createElement();
     $otherUser = UserModel::factory()->active()->createElement();
     $rememberToken = UserModel::findOrFail($user->id)->getRememberToken();
@@ -926,7 +926,7 @@ test('destroyOtherSessions destroys all of the user’s sessions when they aren�
         ->and(UserModel::findOrFail($user->id)->getRememberToken())->not->toBe($rememberToken);
 });
 
-test('destroyOtherSessions preserves the current session', function () {
+test('destroyOtherSessions preserves the current session', function (): void {
     $user = UserModel::factory()->active()->createElement();
     actingAs($user);
     request()->setLaravelSession(app(Session::class));
@@ -946,7 +946,7 @@ test('destroyOtherSessions preserves the current session', function () {
     expect(DB::table(Table::SESSIONS)->where('user_id', $user->id)->pluck('id')->all())->toBe([$currentSessionId]);
 });
 
-test('a user model respects a custom gate’s restrictions on individual abilities', function () {
+test('a user model respects a custom gate’s restrictions on individual abilities', function (): void {
     $gate = new class(app(), fn () => null) extends LaravelGate
     {
         public function check($abilities, $arguments = []): bool
@@ -963,7 +963,7 @@ test('a user model respects a custom gate’s restrictions on individual abiliti
         ->and($user->can('edit'))->toBeTrue();
 });
 
-test('a user model’s element follows changes to the model and its element record', function () {
+test('a user model’s element follows changes to the model and its element record', function (): void {
     $model = UserModel::findOrFail(UserModel::factory()->create(['firstName' => 'Ada'])->id);
 
     expect($model->asElement()->firstName)->toBe('Ada');
@@ -977,7 +977,7 @@ test('a user model’s element follows changes to the model and its element reco
     expect($model->asElement()->firstName)->toBe('Grace');
 });
 
-test('a user model’s element has its element record’s dates', function () {
+test('a user model’s element has its element record’s dates', function (): void {
     $id = UserModel::factory()->create()->id;
 
     DB::table(Table::ELEMENTS)->where('id', $id)->update([
@@ -997,7 +997,7 @@ test('a user model’s element has its element record’s dates', function () {
         ->and($element->dateUpdated?->getTimestamp())->toBe($queried->dateUpdated->getTimestamp());
 });
 
-test('the current user’s element has its custom field values', function () {
+test('the current user’s element has its custom field values', function (): void {
     $field = Field::factory()->create(['handle' => 'bio', 'type' => PlainText::class]);
     Fields::refreshFields();
     $layout = Fields::getLayoutByType(User::class);

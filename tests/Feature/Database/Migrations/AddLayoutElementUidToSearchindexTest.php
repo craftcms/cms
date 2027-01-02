@@ -13,9 +13,9 @@ function runAddLayoutElementUidToSearchindexMigration(): void
     $migration->up();
 }
 
-it('adds the layoutElementUid column to the search index primary key', function () {
+it('adds the layoutElementUid column to the search index primary key', function (): void {
     Schema::table(Table::SEARCHINDEX, fn (Blueprint $table) => $table->dropPrimary());
-    Schema::table(Table::SEARCHINDEX, function (Blueprint $table) {
+    Schema::table(Table::SEARCHINDEX, function (Blueprint $table): void {
         $table->dropColumn('layoutElementUid');
     });
 
@@ -46,7 +46,7 @@ it('adds the layoutElementUid column to the search index primary key', function 
         ->and(trim(DB::table(Table::SEARCHINDEX)->where('elementId', 1)->value('layoutElementUid')))->toBe('0');
 });
 
-it('leaves up-to-date installs alone', function () {
+it('leaves up-to-date installs alone', function (): void {
     runAddLayoutElementUidToSearchindexMigration();
 
     expect(Schema::hasColumn(Table::SEARCHINDEX, 'layoutElementUid'))->toBeTrue();

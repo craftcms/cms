@@ -51,7 +51,7 @@ function volumeChoice(): Choice
     ]);
 }
 
-it('serializes keyed options as a JSON list', function () {
+it('serializes keyed options as a JSON list', function (): void {
     $options = [
         1 => ['label' => 'Images', 'value' => 'volume:images'],
         3 => ['label' => 'Documents', 'value' => 'volume:docs'],
@@ -61,7 +61,7 @@ it('serializes keyed options as a JSON list', function () {
         ->toBe(array_values($options));
 });
 
-it('offers a blank option so an unset value is visible as unset', function () {
+it('offers a blank option so an unset value is visible as unset', function (): void {
     $crawler = choiceCrawler(volumeChoice());
 
     expect(choiceOptionValues($crawler))->toBe(['', 'volume:images', 'volume:docs'])
@@ -70,14 +70,14 @@ it('offers a blank option so an unset value is visible as unset', function () {
         ->and($crawler->filter('select[name="settings[volume]"] option[selected]')->attr('value'))->toBe('');
 });
 
-it('keeps the blank once a value is chosen, so it can be unset again', function () {
+it('keeps the blank once a value is chosen, so it can be unset again', function (): void {
     $crawler = choiceCrawler(volumeChoice(), values: ['volume' => 'volume:docs']);
 
     expect(choiceOptionValues($crawler))->toBe(['', 'volume:images', 'volume:docs'])
         ->and($crawler->filter('select option[value="volume:docs"][selected]'))->toHaveCount(1);
 });
 
-it('shows a disabled prompt for an empty required select', function (?string $placeholder) {
+it('shows a disabled prompt for an empty required select', function (?string $placeholder): void {
     $control = volumeChoice();
     if ($placeholder !== null) {
         $control->placeholder($placeholder);
@@ -91,7 +91,7 @@ it('shows a disabled prompt for an empty required select', function (?string $pl
         ->and($prompt->text())->toBe($placeholder ?? 'Select…');
 })->with([null, 'Choose a volume']);
 
-it('leaves options that already carry an empty value alone', function () {
+it('leaves options that already carry an empty value alone', function (): void {
     $control = Choice::make('volume')->options([
         ['label' => 'None', 'value' => ''],
         ['label' => 'Images', 'value' => 'volume:images'],
@@ -101,7 +101,7 @@ it('leaves options that already carry an empty value alone', function () {
         ->toBe(['', 'volume:images']);
 });
 
-it('leaves a multi-select alone, which shows its empty state already', function () {
+it('leaves a multi-select alone, which shows its empty state already', function (): void {
     // `multiple()` alone presents as checkboxes; the `<select multiple>` is
     // what this rule has to leave untouched.
     $crawler = choiceCrawler(

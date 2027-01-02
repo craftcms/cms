@@ -30,7 +30,7 @@ function composerLaravelAliases(): array
     return Json::decode($composer)['extra']['laravel']['aliases'] ?? [];
 }
 
-it('registers every Craft facade as a Laravel alias', function () {
+it('registers every Craft facade as a Laravel alias', function (): void {
     $aliases = composerLaravelAliases();
     $facades = craftFacadeClasses();
 
@@ -41,7 +41,7 @@ it('registers every Craft facade as a Laravel alias', function () {
     }
 });
 
-it('exposes Laravel facade aliases as Twig globals', function () {
+it('exposes Laravel facade aliases as Twig globals', function (): void {
     AliasLoader::getInstance(composerLaravelAliases());
 
     $globals = (new LaravelExtension)->getGlobals();

@@ -9,7 +9,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 use function CraftCms\Cms\ui;
 
-it('renders permission groups and selected values through the web component', function () {
+it('renders permission groups and selected values through the web component', function (): void {
     $group = new PermissionGroup('content', 'Content', collect([
         new Permission('viewEntries', 'View entries', nested: collect([
             new Permission('editEntries', 'Edit entries'),

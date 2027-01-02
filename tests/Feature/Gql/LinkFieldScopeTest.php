@@ -29,7 +29,7 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::config()->gql->enableCaching = false;
 
     $types = ['entry', 'asset', 'url'];
@@ -120,7 +120,7 @@ function queryLinkingEntry(Entry $source, array $link, array $scope): array
     return $result['data']['entries'][0];
 }
 
-it('only returns and counts linked elements the schema can query', function (array $link, array $deniedScope, array $allowedScope) {
+it('only returns and counts linked elements the schema can query', function (array $link, array $deniedScope, array $allowedScope): void {
     [$value, $title] = $link;
 
     $entry = queryLinkingEntry($this->source, $value, $deniedScope);

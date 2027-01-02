@@ -14,11 +14,11 @@ function systemReportHtml(): string
     return app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(SystemReport::ui(), new UiContext));
 }
 
-afterEach(function () {
+afterEach(function (): void {
     Date::setTestNow();
 });
 
-it('shows when the scheduler last ran, and warns when it hasn’t run recently', function () {
+it('shows when the scheduler last ran, and warns when it hasn’t run recently', function (): void {
     $warning = 'Craft hasn’t detected a <a href="https://laravel.com/docs/13.x/scheduling#running-the-scheduler">scheduler</a> run in the last three minutes.';
 
     expect(systemReportHtml())

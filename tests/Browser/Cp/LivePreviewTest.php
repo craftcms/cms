@@ -17,13 +17,13 @@ use Illuminate\Support\Uri;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::first());
 
     Aliases::set('@templates', dirname(__DIR__, 2).'/Support/templates');
 });
 
-it('previews unsaved changes', function () {
+it('previews unsaved changes', function (): void {
     $type = EntryType::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField]))
         ->create(['name' => 'Article', 'handle' => 'article']);

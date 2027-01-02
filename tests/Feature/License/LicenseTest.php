@@ -16,15 +16,15 @@ use Symfony\Component\Process\Process;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->license = app(License::class);
 });
 
-it('can get the key path', function () {
+it('can get the key path', function (): void {
     expect($this->license->keyPath())->toBe(config_path('craft/license.key'));
 });
 
-it('gets the key path from the CRAFT_LICENSE_KEY_PATH environment variable', function () {
+it('gets the key path from the CRAFT_LICENSE_KEY_PATH environment variable', function (): void {
     putenv('CRAFT_LICENSE_KEY_PATH=/var/craft/license.key');
 
     try {
@@ -34,7 +34,7 @@ it('gets the key path from the CRAFT_LICENSE_KEY_PATH environment variable', fun
     }
 });
 
-it('can get key from file', function () {
+it('can get key from file', function (): void {
     File::delete($this->license->keyPath());
     expect($this->license->key())->toBeNull();
 
@@ -49,7 +49,7 @@ it('can get key from file', function () {
     expect($this->license->key())->toBeNull();
 });
 
-it('can get key from the CRAFT_LICENSE_KEY environment variable', function () {
+it('can get key from the CRAFT_LICENSE_KEY environment variable', function (): void {
     File::delete($this->license->keyPath());
     putenv('CRAFT_LICENSE_KEY='.($key = Str::random(250)));
 
@@ -60,7 +60,7 @@ it('can get key from the CRAFT_LICENSE_KEY environment variable', function () {
     }
 });
 
-it('can get key from constant', function () {
+it('can get key from constant', function (): void {
     $key = Str::random(250);
 
     $process = new Process([
@@ -79,21 +79,21 @@ it('can get key from constant', function () {
     expect($process->getOutput())->toBe($key);
 });
 
-it('can get the shun cookie name', function () {
+it('can get the shun cookie name', function (): void {
     expect($this->license->shunCookieName())->toEndWith('_license_shun');
 });
 
-it('can create a hash of issues', function () {
+it('can create a hash of issues', function (): void {
     expect($this->license->issuesHash([
         'foo',
     ]))->toBe('c4f909c8a202d8596fa19bccaa608956');
 });
 
-test('issues is empty when not logged in', function () {
+test('issues is empty when not logged in', function (): void {
     expect($this->license->issues())->toBe([]);
 });
 
-it('can get invalid license issues for craft', function () {
+it('can get invalid license issues for craft', function (): void {
     actingAs(User::find()->one());
 
     Cache::put(Updates::class, []);
@@ -115,7 +115,7 @@ it('can get invalid license issues for craft', function () {
     ]);
 });
 
-it('can get trial license issues for craft', function () {
+it('can get trial license issues for craft', function (): void {
     Edition::set(Edition::Solo);
 
     actingAs(User::find()->one());
@@ -143,7 +143,7 @@ it('can get trial license issues for craft', function () {
     ]);
 });
 
-it('can get mismatched license issues for craft', function () {
+it('can get mismatched license issues for craft', function (): void {
     actingAs(User::find()->one());
 
     Cache::put(Updates::class, []);
@@ -180,7 +180,7 @@ it('can get mismatched license issues for craft', function () {
     ]);
 });
 
-it('encodes the licensed domain in mismatched license issues', function () {
+it('encodes the licensed domain in mismatched license issues', function (): void {
     actingAs(User::find()->one());
 
     Cache::put(Updates::class, []);
@@ -203,7 +203,7 @@ it('encodes the licensed domain in mismatched license issues', function () {
         ->and($message)->toContain('&lt;img src=x onerror=alert(document.domain)&gt;');
 });
 
-it('can get astray license issues for craft', function () {
+it('can get astray license issues for craft', function (): void {
     actingAs(User::find()->one());
 
     Cache::put(Updates::class, []);
@@ -230,7 +230,7 @@ it('can get astray license issues for craft', function () {
     ]);
 });
 
-it('can get wrong edition license issues for craft', function () {
+it('can get wrong edition license issues for craft', function (): void {
     actingAs(User::find()->one());
 
     Cache::put(Updates::class, []);

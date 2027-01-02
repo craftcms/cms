@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
@@ -51,7 +51,7 @@ function pageSources(array $sources): void
     app(ProjectConfig::class)->set(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.Entry::class, $sources);
 }
 
-it('links a page with one source straight to it', function () {
+it('links a page with one source straight to it', function (): void {
     $channel = Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'news']);
 
     pageSources([
@@ -65,7 +65,7 @@ it('links a page with one source straight to it', function () {
         ->and(parse_url($item->href, PHP_URL_PATH))->toEndWith('/content/news/news');
 });
 
-it('links a page with one single to the single’s source', function () {
+it('links a page with one single to the single’s source', function (): void {
     $single = Section::factory()->create(['type' => SectionType::Single, 'handle' => 'contactDetails']);
 
     pageSources([
@@ -80,7 +80,7 @@ it('links a page with one single to the single’s source', function () {
         ->and(parse_url($item->href, PHP_URL_PATH))->toEndWith('/content/globals/contactDetails');
 });
 
-it('keeps a page’s subnav when it has more than one source', function () {
+it('keeps a page’s subnav when it has more than one source', function (): void {
     $news = Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'news']);
     $events = Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'events']);
 
@@ -96,7 +96,7 @@ it('keeps a page’s subnav when it has more than one source', function () {
         ->and(parse_url($item->href, PHP_URL_PATH))->toEndWith('/content/news');
 });
 
-it('keeps a page’s nav item id when it links to its one source', function () {
+it('keeps a page’s nav item id when it links to its one source', function (): void {
     $news = Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'news']);
 
     pageSources([
@@ -107,7 +107,7 @@ it('keeps a page’s nav item id when it links to its one source', function () {
     expect(entryPageItem('News')->id)->toBe(entryPageItem('News', base: true)->id);
 });
 
-it('applies customizations to a page’s one source before linking to it', function () {
+it('applies customizations to a page’s one source before linking to it', function (): void {
     $news = Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'news']);
 
     pageSources([
@@ -123,7 +123,7 @@ it('applies customizations to a page’s one source before linking to it', funct
         ->and(parse_url($item->href, PHP_URL_PATH))->toEndWith('/content/news');
 });
 
-it('gives a page that links to its one source the source’s badge count', function () {
+it('gives a page that links to its one source the source’s badge count', function (): void {
     $news = Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'news']);
     EntryModel::factory()->forSection($news)->count(3)->create();
 
@@ -136,7 +136,7 @@ it('gives a page that links to its one source the source’s badge count', funct
     expect(app(Navigation::class)->getSourceBadgeCounts())->toHaveKey($id, 3);
 });
 
-it('keeps a page that links to its one source selected on the page’s own URL', function () {
+it('keeps a page that links to its one source selected on the page’s own URL', function (): void {
     $single = Section::factory()->create(['type' => SectionType::Single, 'handle' => 'contactDetails']);
 
     pageSources([

@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Site::factory()->create(['handle' => 'french', 'baseUrl' => 'https://localhost/fr']);
     Sites::refreshSites();
 
@@ -30,7 +30,7 @@ beforeEach(function () {
     ])->where('path', 'probe|fr/probe');
 });
 
-it('routes site requests relative to the site base path', function (string $url, string $path) {
+it('routes site requests relative to the site base path', function (string $url, string $path): void {
     $this->get($url)->assertOk()->assertExactJson([
         'site' => 'french',
         'path' => $path,
@@ -44,13 +44,13 @@ it('routes site requests relative to the site base path', function (string $url,
     'route that repeats the base path' => ['https://localhost/fr/fr/probe?page=2', 'fr/probe'],
 ]);
 
-it('routes an encoded slash after the site base path', function () {
+it('routes an encoded slash after the site base path', function (): void {
     Route::middleware(['craft', 'craft.web'])->get('news', fn () => Sites::getCurrentSite()->handle);
 
     $this->get('/fr%2Fnews')->assertOk()->assertContent('french');
 });
 
-it('routes site requests under a base path with encoded characters', function (string $baseUrl) {
+it('routes site requests under a base path with encoded characters', function (string $baseUrl): void {
     Site::factory()->create(['handle' => 'japanese', 'baseUrl' => $baseUrl]);
     Sites::refreshSites();
 
@@ -65,7 +65,7 @@ it('routes site requests under a base path with encoded characters', function (s
     'encoded base URL' => 'https://localhost/%E6%97%A5%E6%9C%AC',
 ]);
 
-it('routes site requests for an app in a subfolder', function () {
+it('routes site requests for an app in a subfolder', function (): void {
     Site::where('primary', true)->firstOrFail()->update(['baseUrl' => 'https://localhost/craft']);
     Site::factory()->create(['handle' => 'subfolderFrench', 'baseUrl' => 'https://localhost/craft/fr']);
     Sites::refreshSites();
@@ -83,7 +83,7 @@ it('routes site requests for an app in a subfolder', function () {
     ]);
 });
 
-it('leaves requests outside the site base path alone', function () {
+it('leaves requests outside the site base path alone', function (): void {
     $this->get('https://localhost/probe')->assertOk()->assertJson([
         'site' => Sites::getPrimarySite()->handle,
         'path' => 'probe',
@@ -98,7 +98,7 @@ it('leaves requests outside the site base path alone', function () {
         ->and(request()->path())->toBe("fr/$cpTrigger/nope");
 });
 
-it('keeps the full path for routes outside the craft middleware group', function () {
+it('keeps the full path for routes outside the craft middleware group', function (): void {
     Route::get('fr/app-route', fn (Request $request) => $request->path());
 
     $this->get('https://localhost/fr/app-route')->assertContent('fr/app-route');
@@ -113,7 +113,7 @@ it('keeps the full path for routes outside the craft middleware group', function
     $this->get('https://localhost/fr/site-route')->assertContent('fr/site-route');
 });
 
-it('leaves invalid site selectors to Craft routes', function () {
+it('leaves invalid site selectors to Craft routes', function (): void {
     Cms::config()->headlessMode(true);
     Route::get('fr/app-route', fn () => 'app route');
 
@@ -121,7 +121,7 @@ it('leaves invalid site selectors to Craft routes', function () {
     $this->get('https://localhost/fr/probe', ['X-Craft-Site' => 'nope'])->assertBadRequest();
 });
 
-it('finds the site from the host a trusted proxy forwarded', function () {
+it('finds the site from the host a trusted proxy forwarded', function (): void {
     $this->beforeApplicationDestroyed(TrustProxies::flushState(...));
     TrustProxies::at('*');
     // As in a new PHP process, where no earlier request has trusted a proxy yet
@@ -138,7 +138,7 @@ it('finds the site from the host a trusted proxy forwarded', function () {
     ]);
 });
 
-it('matches project config routes for the requested site', function () {
+it('matches project config routes for the requested site', function (): void {
     $templates = dirname(__DIR__, 3).'/Support/templates';
     TemplateMode::set(TemplateMode::Site);
     Aliases::set('@templates', $templates);
@@ -170,7 +170,7 @@ it('matches project config routes for the requested site', function () {
     expect(request()->route('any'))->toBe('report');
 });
 
-it('keeps each site’s project config route order', function () {
+it('keeps each site’s project config route order', function (): void {
     $templates = dirname(__DIR__, 3).'/Support/templates';
     TemplateMode::set(TemplateMode::Site);
     Aliases::set('@templates', $templates);

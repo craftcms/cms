@@ -13,14 +13,14 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-test('number settings retain bounds outside the integer range', function () {
+test('number settings retain bounds outside the integer range', function (): void {
     $field = new Number(['max' => 1.5e25, 'step' => PHP_INT_MAX]);
 
     expect($field->max)->toBe(1.5e25)
         ->and($field->step)->toBe(PHP_INT_MAX);
 });
 
-test('getPreviewHtml returns unformatted numbers as strings', function (int|float $value, string $expected) {
+test('getPreviewHtml returns unformatted numbers as strings', function (int|float $value, string $expected): void {
     $field = new Number(['previewFormat' => Number::FORMAT_NONE]);
 
     expect($field->getPreviewHtml($value, new Entry))->toBe($expected);
@@ -29,7 +29,7 @@ test('getPreviewHtml returns unformatted numbers as strings', function (int|floa
     'float' => [1.5, '1.5'],
 ]);
 
-test('getPreviewHtml shows values that aren’t numbers as text', function (string $previewFormat) {
+test('getPreviewHtml shows values that aren’t numbers as text', function (string $previewFormat): void {
     $field = new Number(['previewFormat' => $previewFormat, 'previewCurrency' => 'USD', 'decimals' => 2]);
 
     expect($field->getPreviewHtml('12<b>kg', new Entry))->toBe('12&lt;b&gt;kg');
@@ -39,14 +39,14 @@ test('getPreviewHtml shows values that aren’t numbers as text', function (stri
     'unformatted' => [Number::FORMAT_NONE],
 ]);
 
-test('the control shows the prefix and suffix', function () {
+test('the control shows the prefix and suffix', function (): void {
     $props = new Number(['prefix' => '€', 'suffix' => 'kg'])->uiControl(new FieldContext('weight'))->props();
 
     expect($props['prefix'])->toBe('€')
         ->and($props['suffix'])->toBe('kg');
 });
 
-test('the control shows the value formatted for the formatting locale, and reads it back', function (array $config, int|float $value, string $locale, string $expected) {
+test('the control shows the value formatted for the formatting locale, and reads it back', function (array $config, int|float $value, string $locale, string $expected): void {
     $field = new Number($config);
 
     $html = I18N::withLocale('en-US', $locale, function () use ($field, $value) {
@@ -72,7 +72,7 @@ test('the control shows the value formatted for the formatting locale, and reads
     'unformatted, with the locale’s decimal symbol' => [['decimals' => 2, 'previewFormat' => Number::FORMAT_NONE], 1234.5, 'de-DE', '1234,50'],
 ]);
 
-test('the control keeps a native number input when the field has a step', function () {
+test('the control keeps a native number input when the field has a step', function (): void {
     $props = I18N::withLocale('en-US', 'de-DE', fn () => new Number(['step' => 0.5, 'decimals' => 1])
         ->uiControl(new FieldContext('number', 1234.5))
         ->props());
@@ -81,7 +81,7 @@ test('the control keeps a native number input when the field has a step', functi
         ->and($props)->not->toHaveKey('locale');
 });
 
-test('the control posts a bare number without a locale, as a raw number', function () {
+test('the control posts a bare number without a locale, as a raw number', function (): void {
     $html = I18N::withLocale('en-US', 'de-DE', function () {
         $payload = app(UiResolver::class)->resolve(
             Ui::make([UiField::make()->control(new Number(['decimals' => 1])->uiControl(new FieldContext('number', 1)))]),
@@ -96,7 +96,7 @@ test('the control posts a bare number without a locale, as a raw number', functi
         ->and($crawler->filter('input[name="fields[number][locale]"]'))->toHaveCount(0);
 });
 
-test('previewPlaceholderHtml samples a stepped value between min and max', function (array $config) {
+test('previewPlaceholderHtml samples a stepped value between min and max', function (array $config): void {
     $field = new Number($config + ['previewFormat' => Number::FORMAT_NONE]);
 
     for ($i = 0; $i < 50; $i++) {
@@ -118,7 +118,7 @@ test('previewPlaceholderHtml samples a stepped value between min and max', funct
     'large bounds' => [['decimals' => 0, 'min' => 1000000000000, 'max' => 1000000000001, 'step' => 1]],
 ]);
 
-test('previewPlaceholderHtml counts steps from min and can sample max', function () {
+test('previewPlaceholderHtml counts steps from min and can sample max', function (): void {
     $field = new Number(['decimals' => 1, 'min' => 0.2, 'max' => 0.3, 'previewFormat' => Number::FORMAT_NONE]);
     $samples = [];
 

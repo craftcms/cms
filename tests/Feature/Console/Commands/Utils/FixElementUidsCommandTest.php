@@ -7,13 +7,13 @@ use CraftCms\Cms\Element\Models\Element as ElementModel;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 
-it('reports when no duplicate element uids exist', function () {
+it('reports when no duplicate element uids exist', function (): void {
     $this->artisan('craft:utils:fix-element-uids')
         ->expectsOutputToContain('No elements with duplicate UIDs found.')
         ->assertSuccessful();
 });
 
-it('reassigns duplicate element uids while keeping the first matching row unchanged', function () {
+it('reassigns duplicate element uids while keeping the first matching row unchanged', function (): void {
     $firstElement = ElementModel::factory()->create();
     $secondElement = ElementModel::factory()->create();
     $thirdElement = ElementModel::factory()->create();

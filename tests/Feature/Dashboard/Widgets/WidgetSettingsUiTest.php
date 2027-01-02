@@ -19,7 +19,7 @@ use CraftCms\Cms\User\Models\UserGroup;
 
 use function Pest\Laravel\actingAs;
 
-it('exposes native widget settings as typed UIs', function () {
+it('exposes native widget settings as typed UIs', function (): void {
     actingAs(User::find()->one());
     UserGroup::factory()->create(['name' => 'Editors']);
     $entryType = EntryType::factory()->create(['name' => 'Article']);
@@ -59,7 +59,7 @@ it('exposes native widget settings as typed UIs', function () {
     }
 });
 
-it('resolves widget values errors and modes through the shared UI system', function () {
+it('resolves widget values errors and modes through the shared UI system', function (): void {
     $widget = new Feed([
         'url' => 'https://craftcms.com/news.rss',
         'title' => 'Craft News',

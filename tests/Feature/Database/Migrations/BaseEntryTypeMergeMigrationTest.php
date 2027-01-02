@@ -38,7 +38,7 @@ function singleContent(EntryModel $entry): array
     return Json::decode(DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->value('content'));
 }
 
-it('moves the outgoing entry type’s entries to the persisting entry type’s field layout', function () {
+it('moves the outgoing entry type’s entries to the persisting entry type’s field layout', function (): void {
     $result = EntryModel::factory()
         ->withField('summary', PlainText::class, value: 'Hello')
         ->createElementWithFields();
@@ -73,7 +73,7 @@ it('moves the outgoing entry type’s entries to the persisting entry type’s f
         ->and(Fields::countElementsWithValues($persistingLayout, [$persistingField]))->toBe(1);
 });
 
-it('only remaps the content of the persisting entry type’s singles', function () {
+it('only remaps the content of the persisting entry type’s singles', function (): void {
     $persistingEntryType = EntryTypeModel::factory()->create();
     $outgoingEntryType = EntryTypeModel::factory()->create();
     $otherEntryType = EntryTypeModel::factory()->create();

@@ -19,7 +19,7 @@ function defaultIdentityResolverProviderDefinition(): ProviderDefinition
     );
 }
 
-test('it trims scalar identities', function () {
+test('it trims scalar identities', function (): void {
     $resolver = new IdentityResolver;
 
     $identity = $resolver->handle(
@@ -30,7 +30,7 @@ test('it trims scalar identities', function () {
     expect($identity)->toBe('provider-user');
 });
 
-test('it rejects missing identities', function () {
+test('it rejects missing identities', function (): void {
     $resolver = new IdentityResolver;
 
     expect(fn () => $resolver->handle(

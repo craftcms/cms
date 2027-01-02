@@ -24,7 +24,7 @@ use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::factory()->admin()->create());
 });
 
@@ -46,7 +46,7 @@ beforeEach(function () {
  * without resaving the Page), and confirms that a subsequently-created Page revision is a genuinely new
  * revision that captures the updated nested content — rather than reusing the stale prior revision.
  */
-it('bumps every ancestor’s dateUpdated when a doubly-nested Matrix block is saved on its own', function () {
+it('bumps every ancestor’s dateUpdated when a doubly-nested Matrix block is saved on its own', function (): void {
     $blockTextField = Field::factory()->create([
         'name' => 'Block Text',
         'handle' => 'blockText',
@@ -202,7 +202,7 @@ it('bumps every ancestor’s dateUpdated when a doubly-nested Matrix block is sa
         ->and($revisionInnerBlockEntry->getFieldValue('blockText'))->toBe('updated content');
 });
 
-it('leaves the owner’s dateUpdated alone when an unpublished nested draft is saved', function () {
+it('leaves the owner’s dateUpdated alone when an unpublished nested draft is saved', function (): void {
     $blockEntryType = EntryTypeModel::factory()->create(['handle' => 'unpublishedBlock', 'hasTitleField' => true]);
     EntryTypes::refreshEntryTypes();
 
@@ -238,7 +238,7 @@ it('leaves the owner’s dateUpdated alone when an unpublished nested draft is s
     expect($refetchedOwner->dateUpdated->getTimestamp())->toBe($originalOwnerDateUpdated);
 });
 
-it('attributes owner timestamp bumps to the user who saved the nested element', function () {
+it('attributes owner timestamp bumps to the user who saved the nested element', function (): void {
     $blockEntryType = EntryTypeModel::factory()->create(['handle' => 'touchBlock', 'hasTitleField' => true]);
     EntryTypes::refreshEntryTypes();
 
@@ -327,7 +327,7 @@ it('attributes owner timestamp bumps to the user who saved the nested element', 
         ->and($elementWrites->isTouchedByUser($owner, $author->id))->toBeFalse();
 });
 
-it('saves a nested element whose owner hasn’t been saved yet', function () {
+it('saves a nested element whose owner hasn’t been saved yet', function (): void {
     // e.g. an address Commerce copies onto a new cart (https://github.com/craftcms/cms/issues/22042)
     $address = new Address(['title' => 'Home', 'countryCode' => 'US']);
     $address->setOwner(new UserElement);
@@ -335,7 +335,7 @@ it('saves a nested element whose owner hasn’t been saved yet', function () {
     expect(Elements::saveElement($address))->toBeTrue();
 });
 
-it('touches saved ancestors above an owner that hasn’t been saved yet', function () {
+it('touches saved ancestors above an owner that hasn’t been saved yet', function (): void {
     $innerBlockEntryType = EntryTypeModel::factory()->create(['handle' => 'unsavedInnerBlock', 'hasTitleField' => true]);
     EntryTypes::refreshEntryTypes();
 

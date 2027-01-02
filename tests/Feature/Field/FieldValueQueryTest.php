@@ -28,7 +28,7 @@ class NumericQueryField extends Field
 
 class TextQueryField extends Field {}
 
-test('numeric custom fields compare and sort by their declared type', function (string $fieldType, array $settings, string $columnType, bool $fractional = false) {
+test('numeric custom fields compare and sort by their declared type', function (string $fieldType, array $settings, string $columnType, bool $fractional = false): void {
     NumericQueryField::$columnType = $columnType;
     app(FieldTypes::class)->register(NumericQueryField::class);
 
@@ -70,7 +70,7 @@ test('numeric custom fields compare and sort by their declared type', function (
     'plugin double' => [NumericQueryField::class, [], Query::TYPE_DOUBLE, true],
 ]);
 
-test('text custom fields match stored numbers and booleans as text', function () {
+test('text custom fields match stored numbers and booleans as text', function (): void {
     app(FieldTypes::class)->register(TextQueryField::class);
     $result = EntryModel::factory()
         ->withField('textValue', TextQueryField::class, value: 7)
@@ -101,7 +101,7 @@ test('text custom fields match stored numbers and booleans as text', function ()
         ->and($allQuery()->textValue([7])->ids())->toBe([$ids[0], $ids[1], $other->id]);
 });
 
-test('numeric field comparisons retain their type across field layouts', function () {
+test('numeric field comparisons retain their type across field layouts', function (): void {
     $result = EntryModel::factory()
         ->withField('numericValue', Number::class, ['decimals' => 2], value: 10.5)
         ->createElementWithFields();
@@ -118,7 +118,7 @@ test('numeric field comparisons retain their type across field layouts', functio
         ->and($query()->numericValue('2.75')->ids())->toBe([$other->id]);
 });
 
-test('money fields compare and sort amounts above 99,999,999.99', function () {
+test('money fields compare and sort amounts above 99,999,999.99', function (): void {
     $entry = EntryModel::factory()
         ->withField('moneyValue', Money::class, ['currency' => 'USD'], value: '20000000000')
         ->createElementWithFields()->element;
@@ -140,7 +140,7 @@ test('money fields compare and sort amounts above 99,999,999.99', function () {
         ->and($query()->reorder()->orderBy($field->getValueSql())->ids())->toBe([$ids[1], $ids[3], $ids[2], $ids[0]]);
 });
 
-test('SQLite bigint fields preserve integers beyond floating point precision', function () {
+test('SQLite bigint fields preserve integers beyond floating point precision', function (): void {
     if (DB::getDriverName() !== 'sqlite') {
         $this->markTestSkipped('SQLite NUMERIC affinity regression.');
     }
@@ -157,7 +157,7 @@ test('SQLite bigint fields preserve integers beyond floating point precision', f
     expect(Entry::find()->id([$entry->id, $other->id])->bigValue('> 9007199254740992')->ids())->toBe([$entry->id]);
 });
 
-test('lightswitch queries distinguish true false and missing values', function () {
+test('lightswitch queries distinguish true false and missing values', function (): void {
     $entry = EntryModel::factory()
         ->withField('switchValue', Lightswitch::class, value: true)
         ->createElementWithFields()->element;
@@ -178,7 +178,7 @@ test('lightswitch queries distinguish true false and missing values', function (
         );
 });
 
-test('date custom fields compare and sort chronologically', function () {
+test('date custom fields compare and sort chronologically', function (): void {
     $entry = EntryModel::factory()
         ->withField('dateValue', Date::class, value: new DateTime('2026-02-10 12:00:00', new DateTimeZone('UTC')))
         ->createElementWithFields()->element;

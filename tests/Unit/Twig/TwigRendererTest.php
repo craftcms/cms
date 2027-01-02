@@ -21,7 +21,7 @@ use Twig\Sandbox\SecurityError;
 use Twig\Sandbox\SecurityNotAllowedMethodError;
 use Yiisoft\Arrays\ArrayableInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-template-renderer-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir);
 
@@ -37,12 +37,12 @@ beforeEach(function () {
     $this->manager = app(TemplateManager::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
-describe('renderString', function () {
-    it('renders string templates', function (string $template, array $variables, string $expected) {
+describe('renderString', function (): void {
+    it('renders string templates', function (string $template, array $variables, string $expected): void {
         $result = $this->manager->renderTwigString($template, $variables);
 
         expect($result)->toBe($expected);
@@ -53,7 +53,7 @@ describe('renderString', function () {
         'array variables with filter' => ['{{ items|join(", ") }}', ['items' => ['a', 'b', 'c']], 'a, b, c'],
     ]);
 
-    it('short-circuits the null-safe operator instead of erroring', function (string $template, array $variables, string $expected) {
+    it('short-circuits the null-safe operator instead of erroring', function (string $template, array $variables, string $expected): void {
         config(['app.debug' => true]);
         app()->forgetScopedInstances();
 
@@ -67,13 +67,13 @@ describe('renderString', function () {
         'non-null case still resolves normally' => ['{{ user?.name }}', ['user' => ['name' => 'Bob']], 'Bob'],
     ]);
 
-    it('does not escape HTML by default', function () {
+    it('does not escape HTML by default', function (): void {
         $result = $this->manager->renderTwigString('{{ html }}', ['html' => '<strong>bold</strong>']);
 
         expect($result)->toBe('<strong>bold</strong>');
     });
 
-    it('restores the default escaper strategy after rendering', function (bool $escapeHtml) {
+    it('restores the default escaper strategy after rendering', function (bool $escapeHtml): void {
         $twig = app(Twig::class)->get();
         $escaper = $twig->getExtension(EscaperExtension::class);
         $originalStrategy = $escaper->getDefaultStrategy('template.html');
@@ -86,7 +86,7 @@ describe('renderString', function () {
         'escapeHtml enabled' => [true],
     ]);
 
-    it('escapes HTML only when asked, whichever way the template was first rendered', function (bool $escapeFirst) {
+    it('escapes HTML only when asked, whichever way the template was first rendered', function (bool $escapeFirst): void {
         $variables = ['html' => '<b>&</b>'];
         $template = '{{ html }}'.($escapeFirst ? '@escaped-first' : '@plain-first');
         $render = fn (bool $escapeHtml) => $this->manager->renderTwigString($template, $variables, escapeHtml: $escapeHtml);
@@ -105,21 +105,21 @@ describe('renderString', function () {
     ]);
 });
 
-describe('renderTemplate', function () {
-    it('renders a template file', function () {
+describe('renderTemplate', function (): void {
+    it('renders a template file', function (): void {
         $result = $this->manager->renderTemplate('test-template.twig', renderer: TemplateEngine::Twig);
 
         expect($result)->toBe('Hello from test template');
     });
 
-    it('renders a template with variables', function () {
+    it('renders a template with variables', function (): void {
         $result = $this->manager->renderTemplate('greeting.twig', ['name' => 'World'], renderer: TemplateEngine::Twig);
 
         expect($result)->toBe('Hello, World!');
     });
 
-    it('allows the TemplateRendering event to modify the template name', function () {
-        Event::listen(TemplateRendering::class, function (TemplateRendering $event) {
+    it('allows the TemplateRendering event to modify the template name', function (): void {
+        Event::listen(TemplateRendering::class, function (TemplateRendering $event): void {
             $event->template = 'other-template.twig';
         });
 
@@ -128,8 +128,8 @@ describe('renderTemplate', function () {
     });
 });
 
-describe('renderObjectTemplate', function () {
-    it('renders object templates', function (string $template, object $object, array $variables, string $expected) {
+describe('renderObjectTemplate', function (): void {
+    it('renders object templates', function (string $template, object $object, array $variables, string $expected): void {
         $result = $this->manager->renderObjectTemplate($template, $object, $variables);
 
         expect($result)->toBe($expected);
@@ -143,7 +143,7 @@ describe('renderObjectTemplate', function () {
         'additional variables take priority' => ['{name}', (object) ['name' => 'from object'], ['name' => 'from variables'], 'from variables'],
     ]);
 
-    it('uses the current environment after warming an object template', function (bool $extension) {
+    it('uses the current environment after warming an object template', function (bool $extension): void {
         $twig = app(Twig::class);
         foreach (['first', 'replacement'] as $value) {
             if ($extension) {
@@ -165,7 +165,7 @@ describe('renderObjectTemplate', function () {
         }
     })->with([false, true]);
 
-    it('selects the same original fields on cold and warm renders', function () {
+    it('selects the same original fields on cold and warm renders', function (): void {
         $object = Mockery::mock(ArrayableInterface::class);
         $object->shouldReceive('fields')->andReturn(['name', 'object', '_variables']);
         $object->shouldReceive('extraFields')->andReturn([]);
@@ -175,13 +175,13 @@ describe('renderObjectTemplate', function () {
             ->and($this->manager->renderObjectTemplate('{name}', $object))->toBe('Craft');
     });
 
-    it('trims the output', function () {
+    it('trims the output', function (): void {
         $result = $this->manager->renderObjectTemplate('{name}', (object) ['name' => '  spaced  ']);
 
         expect($result)->toBe('spaced');
     });
 
-    it('restores strict variables setting after rendering', function () {
+    it('restores strict variables setting after rendering', function (): void {
         $twig = app(Twig::class)->get();
         $wasStrict = $twig->isStrictVariables();
 
@@ -190,7 +190,7 @@ describe('renderObjectTemplate', function () {
         expect($twig->isStrictVariables())->toBe($wasStrict);
     });
 
-    it('does not escape output by default', function () {
+    it('does not escape output by default', function (): void {
         $object = (object) ['value' => '<script>alert(1)</script>'];
 
         $result = $this->manager->renderObjectTemplate('{value}@1', $object);
@@ -198,7 +198,7 @@ describe('renderObjectTemplate', function () {
         expect($result)->toBe('<script>alert(1)</script>@1');
     });
 
-    it('escapes output per escaper strategy when the same template is rendered both ways', function () {
+    it('escapes output per escaper strategy when the same template is rendered both ways', function (): void {
         $object = (object) ['value' => '<b>&</b>'];
 
         $plain = $this->manager->renderObjectTemplate('{value}@3', $object);
@@ -208,7 +208,7 @@ describe('renderObjectTemplate', function () {
             ->and($escaped)->toBe('&lt;b&gt;&amp;&lt;/b&gt;@3');
     });
 
-    it('escapes output when an escaper strategy is given', function () {
+    it('escapes output when an escaper strategy is given', function (): void {
         $object = (object) ['value' => '<script>alert(1)</script>'];
 
         $result = $this->manager->renderObjectTemplate('{value}@2', $object, escaperStrategy: 'html');
@@ -217,8 +217,8 @@ describe('renderObjectTemplate', function () {
     });
 });
 
-describe('normalizeObjectTemplate', function () {
-    it('converts property shorthand to twig output', function (string $template, string $expected) {
+describe('normalizeObjectTemplate', function (): void {
+    it('converts property shorthand to twig output', function (string $template, string $expected): void {
         $result = $this->manager->normalizeObjectTemplate($template);
 
         expect($result)->toBe($expected);
@@ -228,7 +228,7 @@ describe('normalizeObjectTemplate', function () {
         'function call' => ['{clone()}', '{{ clone() }}'],
     ]);
 
-    it('leaves twig tags unchanged', function (string $template) {
+    it('leaves twig tags unchanged', function (string $template): void {
         $result = $this->manager->normalizeObjectTemplate($template);
 
         expect($result)->toBe($template);
@@ -240,7 +240,7 @@ describe('normalizeObjectTemplate', function () {
         'nested objects' => ['{{ {"outer": {"inner": "value"}} }}'],
     ]);
 
-    it('does not convert object literals', function (string $template) {
+    it('does not convert object literals', function (string $template): void {
         $result = $this->manager->normalizeObjectTemplate($template);
 
         expect($result)->toBe($template);
@@ -249,14 +249,14 @@ describe('normalizeObjectTemplate', function () {
         'single-quoted key' => ["{  'key': 'value'}"],
     ]);
 
-    it('handles multiple property tags in the same template', function () {
+    it('handles multiple property tags in the same template', function (): void {
         $result = $this->manager->normalizeObjectTemplate('{title} - {slug}');
 
         expect($result)->toContain('(_variables.title ?? object.title)')
             ->toContain('(_variables.slug ?? object.slug)');
     });
 
-    it('wraps code in verbatim blocks', function (string $template) {
+    it('wraps code in verbatim blocks', function (string $template): void {
         $result = $this->manager->normalizeObjectTemplate($template);
 
         expect($result)->toContain('{% verbatim %}')
@@ -266,13 +266,13 @@ describe('normalizeObjectTemplate', function () {
         'code block' => ['```{title}```'],
     ]);
 
-    it('returns plain text unchanged', function () {
+    it('returns plain text unchanged', function (): void {
         $result = $this->manager->normalizeObjectTemplate('Just plain text');
 
         expect($result)->toBe('Just plain text');
     });
 
-    it('converts property tags mixed with twig tags', function () {
+    it('converts property tags mixed with twig tags', function (): void {
         $result = $this->manager->normalizeObjectTemplate('{title} {{ someGlobal }}');
 
         expect($result)->toContain('(_variables.title ?? object.title)')
@@ -280,18 +280,18 @@ describe('normalizeObjectTemplate', function () {
     });
 });
 
-describe('sandboxed rendering', function () {
-    it('renders sandboxed strings', function () {
+describe('sandboxed rendering', function (): void {
+    it('renders sandboxed strings', function (): void {
         $result = $this->manager->renderSandboxedString('{{ 1 + 1 }}');
 
         expect($result)->toBe('2');
     });
 
-    it('does not allow Facade calls in sandbox', function () {
+    it('does not allow Facade calls in sandbox', function (): void {
         $this->manager->renderSandboxedString('{{ Config.get("app.name") }}');
     })->throws(SecurityNotAllowedMethodError::class);
 
-    it('allows dates to be converted to strings in sandbox', function (string $template, string $expected) {
+    it('allows dates to be converted to strings in sandbox', function (string $template, string $expected): void {
         $date = Date::parse('2026-01-02 12:04:05', 'UTC');
 
         expect($this->manager->renderSandboxedString($template, ['date' => $date]))->toBe($expected);
@@ -300,22 +300,22 @@ describe('sandboxed rendering', function () {
         'output' => ['{{ date }}', '2026-01-02 12:04:05'],
     ]);
 
-    it('does not allow other date methods in sandbox', function () {
+    it('does not allow other date methods in sandbox', function (): void {
         $this->manager->renderSandboxedString('{{ date.addDay() }}', ['date' => now()]);
     })->throws(SecurityNotAllowedMethodError::class);
 
-    it('does not allow the attribute() function in sandbox', function () {
+    it('does not allow the attribute() function in sandbox', function (): void {
         $this->manager->renderSandboxedString('{{ attribute(_context, "foo") }}');
     })->throws(SecurityError::class);
 
-    it('does not let sandboxed templates replace the content of Markup objects', function (string $template) {
+    it('does not let sandboxed templates replace the content of Markup objects', function (string $template): void {
         $this->manager->renderSandboxedString($template, ['safe' => new Markup('original', 'UTF-8')]);
     })->throws(SecurityNotAllowedMethodError::class)->with([
         'constructor' => ['{% set x = safe.__construct("<script>", "UTF-8") %}{{ safe }}'],
         'withContent()' => ['{{ safe.withContent("<script>") }}'],
     ]);
 
-    it('allows tests that don’t convert values to strings in sandbox', function (string $template, string $expected) {
+    it('allows tests that don’t convert values to strings in sandbox', function (string $template, string $expected): void {
         $stringable = new class implements Stringable
         {
             public function __toString(): string
@@ -333,7 +333,7 @@ describe('sandboxed rendering', function () {
         ['{{ [entry] is empty ? "y" : "n" }}', 'n'],
     ]);
 
-    it('checks __toString() for the empty test in sandbox', function () {
+    it('checks __toString() for the empty test in sandbox', function (): void {
         $stringable = new class implements Stringable
         {
             public function __toString(): string
@@ -345,7 +345,7 @@ describe('sandboxed rendering', function () {
         $this->manager->renderSandboxedString('{{ stringable is empty ? "y" : "n" }}', ['stringable' => $stringable]);
     })->throws(SecurityNotAllowedMethodError::class);
 
-    it('renders sandboxed templates', function () {
+    it('renders sandboxed templates', function (): void {
         Event::fake([TemplateRendering::class, TemplateRendered::class]);
 
         $result = $this->manager->renderSandboxedTemplate('test-template.twig');
@@ -356,7 +356,7 @@ describe('sandboxed rendering', function () {
         Event::assertDispatched(fn (TemplateRendered $event) => $event->rendererName === TemplateEngine::Twig->value);
     });
 
-    it('returns the template as-is when sandbox is enabled and there are no dynamic tags', function () {
+    it('returns the template as-is when sandbox is enabled and there are no dynamic tags', function (): void {
         Event::fake([TemplateRendering::class, TemplateRendered::class]);
 
         $result = $this->manager->renderSandboxedObjectTemplate('hello world', new stdClass);

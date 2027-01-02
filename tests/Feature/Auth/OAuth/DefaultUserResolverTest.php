@@ -24,11 +24,11 @@ function defaultUserResolverProviderDefinition(bool $trustsEmail = false): Provi
     );
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::forget(OAuthUserLinkResolving::class);
 });
 
-test('it returns an explicitly linked user', function () {
+test('it returns an explicitly linked user', function (): void {
     $user = UserModel::factory()->active()->createElement([
         'email' => 'linked-user@example.com',
         'username' => 'linked-user',
@@ -47,13 +47,13 @@ test('it returns an explicitly linked user', function () {
     expect($resolvedUser?->id)->toBe($user->id);
 });
 
-test('it allows the user-link event to provide a user', function () {
+test('it allows the user-link event to provide a user', function (): void {
     $user = UserModel::factory()->active()->createElement([
         'email' => 'event-user@example.com',
         'username' => 'event-user',
     ]);
 
-    Event::listen(OAuthUserLinkResolving::class, function (OAuthUserLinkResolving $event) use ($user) {
+    Event::listen(OAuthUserLinkResolving::class, function (OAuthUserLinkResolving $event) use ($user): void {
         $event->user = $user;
     });
 
@@ -71,7 +71,7 @@ test('it allows the user-link event to provide a user', function () {
     expect($resolvedUser?->id)->toBe($user->id);
 });
 
-test('it falls back to matching by email for trusted providers', function () {
+test('it falls back to matching by email for trusted providers', function (): void {
     $user = UserModel::factory()->active()->createElement([
         'email' => 'fallback-user@example.com',
         'username' => 'fallback-user',
@@ -91,7 +91,7 @@ test('it falls back to matching by email for trusted providers', function () {
     expect($resolvedUser?->id)->toBe($user->id);
 });
 
-test('it does not fall back to matching by email for untrusted providers', function () {
+test('it does not fall back to matching by email for untrusted providers', function (): void {
     UserModel::factory()->active()->createElement([
         'email' => 'untrusted-fallback-user@example.com',
         'username' => 'untrusted-fallback-user',
@@ -111,7 +111,7 @@ test('it does not fall back to matching by email for untrusted providers', funct
     expect($resolvedUser)->toBeNull();
 });
 
-test('it only matches trusted provider emails against user emails', function () {
+test('it only matches trusted provider emails against user emails', function (): void {
     UserModel::factory()->active()->createElement([
         'email' => 'actual-email@example.com',
         'username' => 'username-only-match',
@@ -131,7 +131,7 @@ test('it only matches trusted provider emails against user emails', function () 
     expect($resolvedUser)->toBeNull();
 });
 
-test('it returns null when no linked user or email is available', function () {
+test('it returns null when no linked user or email is available', function (): void {
     $resolver = app(UserResolver::class);
 
     $resolvedUser = $resolver->handle(

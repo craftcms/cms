@@ -6,7 +6,7 @@ use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\LinkTypes;
 use CraftCms\Cms\Field\LinkTypes\Url;
 
-it('preserves enabled link metadata', function (bool $enabled, string $suffix) {
+it('preserves enabled link metadata', function (bool $enabled, string $suffix): void {
     $field = new Link([
         'types' => ['url'],
         'showLabelField' => $enabled,
@@ -41,7 +41,7 @@ it('preserves enabled link metadata', function (bool $enabled, string $suffix) {
     expect($anchor->getAttribute('download'))->toBe($enabled ? 'guide.pdf' : '');
 })->with([true, false])->with(['page=2', '?page=2', '#section']);
 
-it('preserves scalar and structured link inputs', function (mixed $input, ?string $expected) {
+it('preserves scalar and structured link inputs', function (mixed $input, ?string $expected): void {
     $field = new Link(['types' => ['url']]);
 
     expect($field->normalizeValue($input, null)?->getUrl())->toBe($expected);
@@ -54,7 +54,7 @@ it('preserves scalar and structured link inputs', function (mixed $input, ?strin
     [['value' => ' '], null],
 ]);
 
-it('uses the current registry link types', function () {
+it('uses the current registry link types', function (): void {
     $registry = app(LinkTypes::class);
     $registry->register(RegistryLink::class);
 

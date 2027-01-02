@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Field\ButtonGroup;
 use CraftCms\Cms\Field\FieldContext;
 
-it('tells its control whether options show only their icons', function (bool $iconsOnly) {
+it('tells its control whether options show only their icons', function (bool $iconsOnly): void {
     $field = new ButtonGroup([
         'iconsOnly' => $iconsOnly,
         'options' => [

@@ -9,7 +9,7 @@ use CraftCms\Cms\SystemMessage\Mailables\SystemMessageMailable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
 
-test('sends a test email to the provided recipient', function () {
+test('sends a test email to the provided recipient', function (): void {
     Mail::fake();
 
     $site = Sites::getPrimarySite();
@@ -26,7 +26,7 @@ test('sends a test email to the provided recipient', function () {
     );
 });
 
-test('prompts for recipient email when no recipient option is provided', function () {
+test('prompts for recipient email when no recipient option is provided', function (): void {
     Mail::fake();
 
     $site = Sites::getPrimarySite();
@@ -42,14 +42,14 @@ test('prompts for recipient email when no recipient option is provided', functio
     );
 });
 
-test('requires a recipient in non-interactive mode', function () {
+test('requires a recipient in non-interactive mode', function (): void {
     $site = Sites::getPrimarySite();
 
     $this->artisan("craft:mailer:test --site={$site->handle} --no-interaction")
         ->assertExitCode(1);
 });
 
-test('sends a test email with site-specific overrides', function () {
+test('sends a test email with site-specific overrides', function (): void {
     Mail::fake();
 
     $site = Sites::getPrimarySite();
@@ -80,7 +80,7 @@ test('sends a test email with site-specific overrides', function () {
     );
 });
 
-test('uses the primary site when one is not provided on a single-site install', function () {
+test('uses the primary site when one is not provided on a single-site install', function (): void {
     Mail::fake();
 
     $primarySite = Sites::getPrimarySite();
@@ -94,7 +94,7 @@ test('uses the primary site when one is not provided on a single-site install', 
     );
 });
 
-test('prompts for a site when one is not provided', function () {
+test('prompts for a site when one is not provided', function (): void {
     Mail::fake();
 
     $otherSite = Site::factory()->create([
@@ -118,7 +118,7 @@ test('prompts for a site when one is not provided', function () {
     );
 });
 
-test('prompts for a site when an invalid one is provided', function () {
+test('prompts for a site when an invalid one is provided', function (): void {
     Mail::fake();
 
     $otherSite = Site::factory()->create([
@@ -142,7 +142,7 @@ test('prompts for a site when an invalid one is provided', function () {
     );
 });
 
-test('uses the primary site in non-interactive mode when one is not provided', function () {
+test('uses the primary site in non-interactive mode when one is not provided', function (): void {
     Mail::fake();
 
     Site::factory()->create([

@@ -25,11 +25,11 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('throws when the element is already canonical', function () {
+it('throws when the element is already canonical', function (): void {
     $result = EntryModel::factory()
         ->withField('testField', PlainText::class)
         ->createElementWithFields(save: false);
@@ -45,7 +45,7 @@ it('throws when the element is already canonical', function () {
     expect($state->duplicateCall)->toBeNull();
 });
 
-it('throws when the derivative entry type is no longer allowed in its section', function () {
+it('throws when the derivative entry type is no longer allowed in its section', function (): void {
     $entryModel = EntryModel::factory()->create();
     $entry = EntryElement::find()->id($entryModel->id)->one();
     $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
@@ -69,7 +69,7 @@ it('throws when the derivative entry type is no longer allowed in its section', 
     expect($state->duplicateCall)->toBeNull();
 });
 
-it('prepares duplicate attributes and writes canonical change tracking for drafts once the transaction commits', function () {
+it('prepares duplicate attributes and writes canonical change tracking for drafts once the transaction commits', function (): void {
     $result = EntryModel::factory()
         ->withField('testField', PlainText::class)
         ->createElementWithFields(save: false);
@@ -220,7 +220,7 @@ it('prepares duplicate attributes and writes canonical change tracking for draft
         ->toBe(3);
 });
 
-it('marks all custom fields as dirty when updating from a revision', function () {
+it('marks all custom fields as dirty when updating from a revision', function (): void {
     $result = EntryModel::factory()
         ->withField('revisionField', PlainText::class)
         ->createElementWithFields(save: false);

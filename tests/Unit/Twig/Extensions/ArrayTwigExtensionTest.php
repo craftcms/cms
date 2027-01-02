@@ -42,7 +42,7 @@ class ArrayTwigExtensionTestStringableHolder
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->pageLifecycle = app(PageLifecycle::class);
     $this->env = app(Twig::class)->create();
 });
@@ -57,8 +57,8 @@ function arrayFunctionNames(array $functions): array
     return array_map(fn ($function) => $function->getName(), $functions);
 }
 
-describe('ArrayTwigExtension', function () {
-    it('registers expected filters and functions', function () {
+describe('ArrayTwigExtension', function (): void {
+    it('registers expected filters and functions', function (): void {
         $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
         expect(arrayFilterNames($extension->getFilters()))->toContain(
@@ -72,7 +72,7 @@ describe('ArrayTwigExtension', function () {
         expect(arrayFunctionNames($extension->getFunctions()))->toContain('collect', 'shuffle', 'combine');
     });
 
-    it('provides array utility behavior', function () {
+    it('provides array utility behavior', function (): void {
         $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
         expect($extension->indexOfFilter('hello', 'll'))->toBe(2);
@@ -80,7 +80,7 @@ describe('ArrayTwigExtension', function () {
         expect($extension->collectFunction(false, [1, 2, 3]))->toBeInstanceOf(Collection::class);
     });
 
-    it('supports map/filter pipeline helpers', function () {
+    it('supports map/filter pipeline helpers', function (): void {
         $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
         $filtered = $extension->filterFilter($this->env, false, [0, 1, 2, null]);
@@ -90,8 +90,8 @@ describe('ArrayTwigExtension', function () {
         expect($mapped)->toBe([2, 4, 6]);
     });
 
-    describe('groupFilter', function () {
-        it('groups by a property name string', function () {
+    describe('groupFilter', function (): void {
+        it('groups by a property name string', function (): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             $array = [['status' => 'live'], ['status' => 'draft'], ['status' => 'live']];
@@ -102,7 +102,7 @@ describe('ArrayTwigExtension', function () {
             ]);
         });
 
-        it('groups using a closure arrow when sandboxed', function () {
+        it('groups using a closure arrow when sandboxed', function (): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             $array = [1, 2, 3, 4];
@@ -113,7 +113,7 @@ describe('ArrayTwigExtension', function () {
             ]);
         });
 
-        it('throws when the arrow is a non-Closure callable while sandboxed', function () {
+        it('throws when the arrow is a non-Closure callable while sandboxed', function (): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             // a first-class callable (`...`) is itself a Closure, so use an array callable to get a genuinely non-Closure callable
@@ -121,8 +121,8 @@ describe('ArrayTwigExtension', function () {
         })->throws(RuntimeError::class);
     });
 
-    describe('whereFilter', function () {
-        it('filters to elements matching the given key/value, preserving keys by default', function () {
+    describe('whereFilter', function (): void {
+        it('filters to elements matching the given key/value, preserving keys by default', function (): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             $array = ['a' => ['status' => 'live'], 'b' => ['status' => 'draft'], 'c' => ['status' => 'live']];
@@ -133,7 +133,7 @@ describe('ArrayTwigExtension', function () {
             ]);
         });
 
-        it('reindexes the result when keepKeys is false', function () {
+        it('reindexes the result when keepKeys is false', function (): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             $array = ['a' => ['status' => 'live'], 'b' => ['status' => 'draft'], 'c' => ['status' => 'live']];
@@ -144,7 +144,7 @@ describe('ArrayTwigExtension', function () {
             ]);
         });
 
-        it('respects strict comparison', function () {
+        it('respects strict comparison', function (): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             $array = [['n' => 1], ['n' => '1'], ['n' => 2]];
@@ -153,7 +153,7 @@ describe('ArrayTwigExtension', function () {
             expect($extension->whereFilter($this->env, false, $array, 'n', 1, strict: true, keepKeys: false))->toBe([['n' => 1]]);
         });
 
-        it('defaults value to true', function () {
+        it('defaults value to true', function (): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             $array = [['enabled' => true], ['enabled' => false]];
@@ -161,7 +161,7 @@ describe('ArrayTwigExtension', function () {
             expect($extension->whereFilter($this->env, false, $array, 'enabled', keepKeys: false))->toBe([['enabled' => true]]);
         });
 
-        it('throws when the key contains a disallowed character while sandboxed', function (string $key) {
+        it('throws when the key contains a disallowed character while sandboxed', function (string $key): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             $extension->whereFilter($this->env, true, [], $key);
@@ -171,7 +171,7 @@ describe('ArrayTwigExtension', function () {
             'closing bracket' => ['foo]bar'],
         ])->throws(RuntimeError::class);
 
-        it('allows keys with those characters when not sandboxed', function (string $key) {
+        it('allows keys with those characters when not sandboxed', function (string $key): void {
             $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
             expect($extension->whereFilter($this->env, false, [], $key))->toBe([]);
@@ -182,8 +182,8 @@ describe('ArrayTwigExtension', function () {
         ]);
     });
 
-    describe('sandboxed keys', function () {
-        beforeEach(function () {
+    describe('sandboxed keys', function (): void {
+        beforeEach(function (): void {
             $inner = new stdClass;
             $inner->secret = 'shh';
             $outer = new stdClass;
@@ -227,7 +227,7 @@ describe('ArrayTwigExtension', function () {
             ArrayTwigExtensionTestStaticTarget::$calls = 0;
         });
 
-        it('rejects keys that access anything the template couldn’t access directly', function (string $template) {
+        it('rejects keys that access anything the template couldn’t access directly', function (string $template): void {
             try {
                 app(TemplateManager::class)->renderSandboxedString($template, $this->variables);
             } finally {
@@ -255,18 +255,18 @@ describe('ArrayTwigExtension', function () {
         ])->throws(TwigError::class);
 
         // group used to render property names as object templates in the site template mode’s environment
-        it('keeps group in the sandbox in control panel templates', function (string $template) {
+        it('keeps group in the sandbox in control panel templates', function (string $template): void {
             app(TemplateManager::class)->renderSandboxedString($template, $this->variables, TemplateMode::Cp);
         })->with([
             'disallowed property' => ["{{ [inner]|group('secret')|keys|first }}"],
             'Twig tag' => ["{{ [inner]|group('x}{{ object.secret }}{x')|keys|first }}"],
         ])->throws(TwigError::class);
 
-        it('still allows strict comparisons with objects that can’t be strings', function () {
+        it('still allows strict comparisons with objects that can’t be strings', function (): void {
             expect(app(TemplateManager::class)->renderSandboxedString("{{ [holder]|where('value', 'shh', true)|length }}", $this->variables))->toBe('0');
         });
 
-        it('stops reading rows after firstWhere and contains find a match', function () {
+        it('stops reading rows after firstWhere and contains find a match', function (): void {
             // Reading the disallowed property on the row after the match would throw
             $rows = [['enabled' => true], $this->variables['inner']];
 
@@ -284,7 +284,7 @@ describe('ArrayTwigExtension', function () {
             }
         });
 
-        it('never calls callable arrays passed to multisort', function () {
+        it('never calls callable arrays passed to multisort', function (): void {
             // Collection::sortBy() would call this, but in the sandbox each item is read as a key name instead
             app(TemplateManager::class)->renderSandboxedString(
                 "{{ ['x', 'y']|multisort(['ArrayTwigExtensionTestStaticTarget', 'boom'])|length }}",
@@ -293,7 +293,7 @@ describe('ArrayTwigExtension', function () {
             expect(ArrayTwigExtensionTestStaticTarget::$calls)->toBe(0);
         });
 
-        it('still allows string keys, integer keys, and arrow functions', function () {
+        it('still allows string keys, integer keys, and arrow functions', function (): void {
             $result = app(TemplateManager::class)->renderSandboxedString(implode('|', [
                 "{{ [{a: 'x'}, {a: 'y'}]|column('a')|join(',') }}",
                 "{{ [{a: 2}, {a: 1}]|multisort('a')|column('a')|join(',') }}",
@@ -308,7 +308,7 @@ describe('ArrayTwigExtension', function () {
             expect(app(TemplateManager::class)->renderSandboxedString("{{ [{a: 'x'}]|group('a')|keys|first }}", templateMode: TemplateMode::Cp))->toBe('x');
         });
 
-        it('still allows offset reads on Twig’s array-like classes', function () {
+        it('still allows offset reads on Twig’s array-like classes', function (): void {
             $result = app(TemplateManager::class)->renderSandboxedString(implode('|', [
                 "{{ rows|column(0)|join(',') }}",
                 '{{ rows|where(0, 8)|length }}',

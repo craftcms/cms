@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Image\Data\ImageTransform;
 
-describe('defaults', function () {
-    test('has sensible defaults', function () {
+describe('defaults', function (): void {
+    test('has sensible defaults', function (): void {
         $transform = new ImageTransform;
 
         expect($transform->id)->toBeNull()
@@ -24,7 +24,7 @@ describe('defaults', function () {
             ->and($transform->parameterChangeTime)->toBeNull();
     });
 
-    test('accepts config array', function () {
+    test('accepts config array', function (): void {
         $transform = new ImageTransform([
             'width' => 800,
             'height' => 600,
@@ -39,21 +39,21 @@ describe('defaults', function () {
     });
 });
 
-describe('getIsNamedTransform', function () {
-    test('returns true when id is set', function () {
+describe('getIsNamedTransform', function (): void {
+    test('returns true when id is set', function (): void {
         $transform = new ImageTransform(['id' => 1]);
 
         expect($transform->getIsNamedTransform())->toBeTrue();
     });
 
-    test('returns false when id is null', function () {
+    test('returns false when id is null', function (): void {
         $transform = new ImageTransform;
 
         expect($transform->getIsNamedTransform())->toBeFalse();
     });
 });
 
-test('constructs inline parameters without inferring their shape from the keys', function () {
+test('constructs inline parameters without inferring their shape from the keys', function (): void {
     $parameter = '00000000-0000-4000-8000-000000000000';
     $transform = ImageTransform::fromParameters([
         'width' => 200,
@@ -65,8 +65,8 @@ test('constructs inline parameters without inferring their shape from the keys',
         ->and($transform->getCustomParameters())->toBe([]);
 });
 
-describe('getConfig', function () {
-    test('returns project config representation', function () {
+describe('getConfig', function (): void {
+    test('returns project config representation', function (): void {
         $transform = new ImageTransform([
             'name' => 'Thumbnail',
             'handle' => 'thumb',
@@ -97,7 +97,7 @@ describe('getConfig', function () {
         ]);
     });
 
-    test('returns null for zero width and height', function () {
+    test('returns null for zero width and height', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -111,7 +111,7 @@ describe('getConfig', function () {
             ->and($config['height'])->toBeNull();
     });
 
-    test('excludes non-config fields', function () {
+    test('excludes non-config fields', function (): void {
         $config = new ImageTransform([
             'id' => 1,
             'uid' => 'some-uid',

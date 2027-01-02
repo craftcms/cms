@@ -30,7 +30,7 @@ use function Pest\Laravel\patchJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['ai.providers' => ['anthropic' => ['driver' => 'anthropic', 'key' => 'sk-test']]]);
     app()->instance(Settings::class, new Settings([
         'defaults' => ['text' => ['provider' => 'anthropic']],
@@ -63,7 +63,7 @@ function skill(string $title): AgentSkill
     ]);
 }
 
-it('creates, edits, and deletes skills from the utility, refusing a title another skill has', function () {
+it('creates, edits, and deletes skills from the utility, refusing a title another skill has', function (): void {
     postJson(action([SkillsController::class, 'store']), [
         'title' => 'Voice',
         'description' => 'Use when writing copy.',
@@ -95,7 +95,7 @@ it('creates, edits, and deletes skills from the utility, refusing a title anothe
     expect(AgentSkill::query()->exists())->toBeFalse();
 });
 
-it('goes on to edit a skill created from a page, so saving again updates it', function () {
+it('goes on to edit a skill created from a page, so saving again updates it', function (): void {
     post(action([SkillsController::class, 'store']), [
         'title' => 'Voice',
         'description' => 'Use when writing copy.',
@@ -103,7 +103,7 @@ it('goes on to edit a skill created from a page, so saving again updates it', fu
     ])->assertRedirect(Url::cpUrl('ai-skills/'.AgentSkill::query()->sole()->id));
 });
 
-it('only lets users who can use the utility manage skills', function () {
+it('only lets users who can use the utility manage skills', function (): void {
     $skill = skill('Voice');
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'accessUtilities', Assistant::PERMISSION])->create(['admin' => false])->asElement());
 
@@ -114,7 +114,7 @@ it('only lets users who can use the utility manage skills', function () {
     expect(AgentSkill::query()->pluck('title')->all())->toBe(['Voice']);
 });
 
-it('offers the skills whose titles match what the user typed after /', function () {
+it('offers the skills whose titles match what the user typed after /', function (): void {
     skill('Teaser');
     skill('Alt text');
     skill('Translation');
@@ -124,7 +124,7 @@ it('offers the skills whose titles match what the user typed after /', function 
         ->assertJsonPath('*.label', ['Alt text', 'Teaser']);
 });
 
-it('offers the assistant every skill to load, and follows the skills the user chose', function () {
+it('offers the assistant every skill to load, and follows the skills the user chose', function (): void {
     $loadable = skill('Voice');
     $chosen = skill('Teaser');
     AssistantAgent::fake(['Done.']);
@@ -148,7 +148,7 @@ it('offers the assistant every skill to load, and follows the skills the user ch
     });
 });
 
-it('shows the chat which skill the model loaded, by its title, while the model gets its instructions', function () {
+it('shows the chat which skill the model loaded, by its title, while the model gets its instructions', function (): void {
     $skill = skill('Voice');
     $threadId = (string) Str::uuid();
     AssistantAgent::fake([new ToolCall('call_1', 'LoadSkill', ['name' => $skill->name()]), 'Done.']);
@@ -169,7 +169,7 @@ it('shows the chat which skill the model loaded, by its title, while the model g
         ->and($stored)->toContain($skill->body);
 });
 
-it('shows the chat the error when the model loads a skill that doesn’t exist, rather than a loaded skill', function () {
+it('shows the chat the error when the model loads a skill that doesn’t exist, rather than a loaded skill', function (): void {
     skill('Voice');
     AssistantAgent::fake([new ToolCall('call_1', 'LoadSkill', ['name' => 'deleted-999']), 'Done.']);
 
@@ -186,7 +186,7 @@ it('shows the chat the error when the model loads a skill that doesn’t exist, 
         ->and(json_decode($result['content'], true))->not->toHaveKey('skill');
 });
 
-it('lets MCP clients create, edit, and delete skills, refusing a title another skill has', function () {
+it('lets MCP clients create, edit, and delete skills, refusing a title another skill has', function (): void {
     mcpUser(['accessUtilities', 'utility:ai-guidance']);
     $voice = skill('Voice');
 
@@ -215,7 +215,7 @@ it('lets MCP clients create, edit, and delete skills, refusing a title another s
     expect(AgentSkill::query()->pluck('title')->all())->toBe(['Teaser']);
 });
 
-it('only links MCP clients to edit skills if the user can use the control panel', function () {
+it('only links MCP clients to edit skills if the user can use the control panel', function (): void {
     enableMcp();
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
@@ -228,7 +228,7 @@ it('only links MCP clients to edit skills if the user can use the control panel'
         ->assertJsonPath('result.structuredContent.cpEditUrl', null);
 });
 
-it('only offers MCP clients the skills to manage, and links to edit them, if the user can use the utility', function () {
+it('only offers MCP clients the skills to manage, and links to edit them, if the user can use the utility', function (): void {
     mcpUser([]);
     skill('Voice');
 
@@ -243,7 +243,7 @@ it('only offers MCP clients the skills to manage, and links to edit them, if the
         ->not->toContain('skills_delete');
 });
 
-it('serves skills through the MCP skills extension, as SKILL.md files that match their entries', function () {
+it('serves skills through the MCP skills extension, as SKILL.md files that match their entries', function (): void {
     mcpUser([]);
     // The slug is cut after its 50th character, a hyphen, and the description needs quoting in YAML.
     $skill = AgentSkill::query()->create([
@@ -302,7 +302,7 @@ it('serves skills through the MCP skills extension, as SKILL.md files that match
         ->assertJsonPath('result.skill.frontmatter.name', "voice-$skill->id");
 });
 
-it('lets the assistant manage skills, but not load them as MCP clients do', function () {
+it('lets the assistant manage skills, but not load them as MCP clients do', function (): void {
     request()->setUserResolver(static fn () => auth()->user());
     $tools = app(McpTools::class);
 

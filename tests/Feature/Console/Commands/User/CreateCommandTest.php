@@ -6,7 +6,7 @@ use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Notification;
 
-test('leaves a user that isn’t activated pending, with an activation URL', function () {
+test('leaves a user that isn’t activated pending, with an activation URL', function (): void {
     $this->artisan('craft:users:create', [
         '--email' => 'jane@example.test',
         '--username' => 'jane',
@@ -23,7 +23,7 @@ test('leaves a user that isn’t activated pending, with an activation URL', fun
         ->pending->toBeTrue();
 });
 
-test('refuses to create a user with a taken username or email', function (array $options, string $error) {
+test('refuses to create a user with a taken username or email', function (array $options, string $error): void {
     $this->artisan('craft:users:create', [
         '--email' => 'jane@example.test',
         '--username' => 'jane',
@@ -60,7 +60,7 @@ test('refuses to create a user with a taken username or email', function (array 
     ],
 ]);
 
-test('does not send an activation email in a non-interactive run unless asked to', function () {
+test('does not send an activation email in a non-interactive run unless asked to', function (): void {
     Notification::fake();
 
     $this->artisan('craft:users:create', [
@@ -74,7 +74,7 @@ test('does not send an activation email in a non-interactive run unless asked to
     Notification::assertNothingSent();
 });
 
-test('fails when it cannot output the activation URL', function () {
+test('fails when it cannot output the activation URL', function (): void {
     Users::partialMock()->shouldReceive('getUserById')->andReturnNull();
 
     $this->artisan('craft:users:create', [

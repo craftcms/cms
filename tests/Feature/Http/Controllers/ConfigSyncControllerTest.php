@@ -20,7 +20,7 @@ use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\swap;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->hashedData = Crypt::encrypt(Json::encode([
@@ -43,7 +43,7 @@ dataset('routes', [
     'finish',
 ]);
 
-test('project config syncs never run Composer', function (string $action) {
+test('project config syncs never run Composer', function (string $action): void {
     postJson(cp_url("config-sync/$action"), [
         'data' => $this->hashedData,
     ])->assertNotFound();
@@ -52,18 +52,18 @@ test('project config syncs never run Composer', function (string $action) {
     BaseUpdaterController::ACTION_COMPOSER_REMOVE,
 ]);
 
-it('uses normal CP routes', function (string $action) {
+it('uses normal CP routes', function (string $action): void {
     expect(parse_url(action([ConfigSyncController::class, $action]), PHP_URL_PATH))
         ->toStartWith(parse_url(cp_url('config-sync'), PHP_URL_PATH));
 })->with('routes');
 
-it('requires authentication all routes', function (string $action) {
+it('requires authentication all routes', function (string $action): void {
     auth()->logout();
 
     postJson(action([ConfigSyncController::class, $action]))->assertUnauthorized();
 })->with('routes');
 
-test('all routes validate data', function (string $action) {
+test('all routes validate data', function (string $action): void {
     if ($action === 'index') {
         post(action([ConfigSyncController::class, $action]))->assertOk();
 
@@ -77,7 +77,7 @@ test('all routes validate data', function (string $action) {
     ]);
 })->with('routes');
 
-test('index returns Inertia Updater page', function () {
+test('index returns Inertia Updater page', function (): void {
     post(action([ConfigSyncController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('updater/Index')
@@ -88,7 +88,7 @@ test('index returns Inertia Updater page', function () {
         );
 });
 
-test('retry', function () {
+test('retry', function (): void {
     postJson(action([ConfigSyncController::class, 'retry']), [
         'data' => $this->hashedData,
     ])
@@ -96,7 +96,7 @@ test('retry', function () {
         ->assertSee('Applying changes from the project config YAML files');
 });
 
-test('apply-yaml-changes', function () {
+test('apply-yaml-changes', function (): void {
     postJson(action([ConfigSyncController::class, 'applyYamlChanges']), [
         'data' => $this->hashedData,
     ])
@@ -105,7 +105,7 @@ test('apply-yaml-changes', function () {
         ->assertSee('dashboard'); // return url
 });
 
-test('apply-yaml-changes with force restores forceUpdate afterward', function () {
+test('apply-yaml-changes with force restores forceUpdate afterward', function (): void {
     postJson(action([ConfigSyncController::class, 'applyYamlChanges']), [
         'data' => Crypt::encrypt(Json::encode(['force' => true])),
     ])->assertOk();
@@ -113,7 +113,7 @@ test('apply-yaml-changes with force restores forceUpdate afterward', function ()
     expect(app(ProjectConfig::class)->forceUpdate)->toBeFalse();
 });
 
-test('regenerate-yaml', function () {
+test('regenerate-yaml', function (): void {
     postJson(action([ConfigSyncController::class, 'regenerateYaml']), [
         'data' => $this->hashedData,
     ])
@@ -122,7 +122,7 @@ test('regenerate-yaml', function () {
         ->assertSee('dashboard'); // return url
 });
 
-test('regenerate-yaml reports when the project config files can’t be written', function () {
+test('regenerate-yaml reports when the project config files can’t be written', function (): void {
     $blocker = config_path('craft/project-config-write-blocker');
     File::ensureDirectoryExists(dirname($blocker));
     File::put($blocker, '');
@@ -139,7 +139,7 @@ test('regenerate-yaml reports when the project config files can’t be written',
     }
 });
 
-test('regenerate-yaml offers a retry while another process changes the project config', function () {
+test('regenerate-yaml offers a retry while another process changes the project config', function (): void {
     app(ProjectConfig::class)->saveModifiedConfigData();
     $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
     expect($lock->get())->toBeTrue();
@@ -156,7 +156,7 @@ test('regenerate-yaml offers a retry while another process changes the project c
     }
 });
 
-test('uninstall-plugin', function () {
+test('uninstall-plugin', function (): void {
     Cache::put('test-uninstalled-plugin', []);
 
     swap(Plugins::class, app(PluginsFake::class));
@@ -174,7 +174,7 @@ test('uninstall-plugin', function () {
     expect(Cache::get('test-uninstalled-plugin'))->toBe('test-plugin');
 });
 
-test('install-plugin', function () {
+test('install-plugin', function (): void {
     Cache::put('test-installed-plugin', []);
 
     swap(Plugins::class, app(PluginsFake::class));

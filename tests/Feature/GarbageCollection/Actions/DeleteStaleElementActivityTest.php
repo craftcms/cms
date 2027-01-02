@@ -7,7 +7,7 @@ use CraftCms\Cms\GarbageCollection\Actions\DeleteStaleElementActivity;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Support\Facades\DB;
 
-it('deletes stale activity', function () {
+it('deletes stale activity', function (): void {
     DB::table(Table::ELEMENTACTIVITY)->insert([
         'elementId' => 1,
         'userId' => 1,

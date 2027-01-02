@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\File;
 use Yiisoft\Translator\CategorySource;
 use Yiisoft\Translator\MessageReaderInterface;
 
-test('normalize language', function (string $expected, string $language) {
+test('normalize language', function (string $expected, string $language): void {
     expect(I18N::normalizeLanguage($language))->toBe($expected);
 })->with([
     ['nl', 'nl'],
@@ -23,7 +23,7 @@ test('normalize language', function (string $expected, string $language) {
     ['en-AG', 'EN-AG'],
 ]);
 
-test('normalization exception', function (string $language) {
+test('normalization exception', function (string $language): void {
     $this->expectException(InvalidArgumentException::class);
 
     I18N::normalizeLanguage($language);
@@ -32,7 +32,7 @@ test('normalization exception', function (string $language) {
     'notalang',
 ]);
 
-test('normalize number', function (mixed $expected, mixed $number, ?string $localeId) {
+test('normalize number', function (mixed $expected, mixed $number, ?string $localeId): void {
     expect(I18N::normalizeNumber($number, $localeId))->toBe($expected);
 })->with([
     ['2000000000', '20,0000,0000', null],
@@ -44,7 +44,7 @@ test('normalize number', function (mixed $expected, mixed $number, ?string $loca
     ['-1234.50', "-1\u{202F}234,50", 'fr-FR'],
 ]);
 
-test('getAllLocaleIds returns all ICU locales with hyphens', function () {
+test('getAllLocaleIds returns all ICU locales with hyphens', function (): void {
     $localeIds = I18N::getAllLocaleIds();
 
     expect($localeIds)->toBeInstanceOf(Collection::class)
@@ -53,7 +53,7 @@ test('getAllLocaleIds returns all ICU locales with hyphens', function () {
         ->and($localeIds->filter(fn (string $id) => str_contains($id, '_')))->toBeEmpty();
 });
 
-test('getAllLocaleIds includes custom locale aliases', function () {
+test('getAllLocaleIds includes custom locale aliases', function (): void {
     Cms::config()->localeAliases([
         'smj' => [
             'aliasOf' => 'sv',
@@ -68,7 +68,7 @@ test('getAllLocaleIds includes custom locale aliases', function () {
     expect($localeIds)->toContain('smj');
 });
 
-test('getAllLocaleIds is sorted when aliases are present', function () {
+test('getAllLocaleIds is sorted when aliases are present', function (): void {
     Cms::config()->localeAliases([
         'aaa-test' => [
             'aliasOf' => 'en',
@@ -83,7 +83,7 @@ test('getAllLocaleIds is sorted when aliases are present', function () {
     expect($localeIds)->toBe(collect($localeIds)->sort()->values()->all());
 });
 
-test('getLocaleById returns a locale with alias properties', function () {
+test('getLocaleById returns a locale with alias properties', function (): void {
     Cms::config()->localeAliases([
         'smj' => [
             'aliasOf' => 'sv',
@@ -101,7 +101,7 @@ test('getLocaleById returns a locale with alias properties', function () {
         ->and($locale->displayName)->toBe('Lule Sámi');
 });
 
-test('getLocaleById returns a locale without alias for standard locales', function () {
+test('getLocaleById returns a locale without alias for standard locales', function (): void {
     $locale = I18N::getLocaleById('en-US');
 
     expect($locale)->toBeInstanceOf(Locale::class)
@@ -110,7 +110,7 @@ test('getLocaleById returns a locale without alias for standard locales', functi
         ->and($locale->displayName)->toBeNull();
 });
 
-test('getAllLocales returns Locale objects with alias data', function () {
+test('getAllLocales returns Locale objects with alias data', function (): void {
     Cms::config()->localeAliases([
         'smj' => [
             'aliasOf' => 'sv',
@@ -128,7 +128,7 @@ test('getAllLocales returns Locale objects with alias data', function () {
         ->and($aliased->displayName)->toBe('Lule Sámi');
 });
 
-test('nb is always present in all locale IDs', function () {
+test('nb is always present in all locale IDs', function (): void {
     app()->forgetInstance(I18NService::class);
 
     $localeIds = I18N::getAllLocaleIds();
@@ -136,7 +136,7 @@ test('nb is always present in all locale IDs', function () {
     expect($localeIds)->toContain('nb');
 });
 
-test('user-configured locale alias overrides auto-alias', function () {
+test('user-configured locale alias overrides auto-alias', function (): void {
     Cms::config()->localeAliases([
         'custom-lang' => [
             'aliasOf' => 'en',
@@ -152,7 +152,7 @@ test('user-configured locale alias overrides auto-alias', function () {
         ->and($locale->displayName)->toBe('Custom Language');
 });
 
-test('getAppLocales returns Locale objects with alias data', function () {
+test('getAppLocales returns Locale objects with alias data', function (): void {
     Cms::config()->localeAliases([
         'nb' => [
             'aliasOf' => 'no',
@@ -170,7 +170,7 @@ test('getAppLocales returns Locale objects with alias data', function () {
         ->and($nb->displayName)->toBe('Custom Norwegian');
 });
 
-test('normalizeLanguage resolves alias locale IDs', function () {
+test('normalizeLanguage resolves alias locale IDs', function (): void {
     Cms::config()->localeAliases([
         'smj' => [
             'aliasOf' => 'sv',
@@ -183,7 +183,7 @@ test('normalizeLanguage resolves alias locale IDs', function () {
     expect(I18N::normalizeLanguage('smj'))->toBe('smj');
 });
 
-test('normalizeLanguage is case-insensitive for alias locale IDs', function () {
+test('normalizeLanguage is case-insensitive for alias locale IDs', function (): void {
     Cms::config()->localeAliases([
         'smj' => [
             'aliasOf' => 'sv',
@@ -196,14 +196,14 @@ test('normalizeLanguage is case-insensitive for alias locale IDs', function () {
     expect(I18N::normalizeLanguage('SMJ'))->toBe('smj');
 });
 
-test('getAllLocaleIds caches the result', function () {
+test('getAllLocaleIds caches the result', function (): void {
     $first = I18N::getAllLocaleIds();
     $second = I18N::getAllLocaleIds();
 
     expect($first)->toBe($second);
 });
 
-test('extraAppLocales are included in app locale IDs', function () {
+test('extraAppLocales are included in app locale IDs', function (): void {
     Cms::config()->extraAppLocales(['af']);
 
     app()->forgetInstance(I18NService::class);
@@ -212,7 +212,7 @@ test('extraAppLocales are included in app locale IDs', function () {
     expect(I18N::validateAppLocaleId('af'))->toBeTrue();
 });
 
-test('defaultCpLanguage is included in app locale IDs', function () {
+test('defaultCpLanguage is included in app locale IDs', function (): void {
     Cms::config()->cp->defaultLanguage('pt-BR');
 
     app()->forgetInstance(I18NService::class);
@@ -221,7 +221,7 @@ test('defaultCpLanguage is included in app locale IDs', function () {
     expect(I18N::validateAppLocaleId('pt-BR'))->toBeTrue();
 });
 
-test('translate applies Laravel fallback before debug wrapping', function () {
+test('translate applies Laravel fallback before debug wrapping', function (): void {
     Cms::config()->translationDebugOutput();
 
     app(Translator::class)->addLines([
@@ -247,7 +247,7 @@ test('translate applies Laravel fallback before debug wrapping', function () {
     }
 });
 
-test('getAllTranslationsForLocale returns translations for registered categories', function () {
+test('getAllTranslationsForLocale returns translations for registered categories', function (): void {
     $reader = new class implements MessageReaderInterface
     {
         public function getMessage(string $id, string $category, string $locale, array $parameters = []): ?string
@@ -280,7 +280,7 @@ test('getAllTranslationsForLocale returns translations for registered categories
         ]);
 });
 
-test('getAllTranslationsForLocale filters out untranslated messages', function () {
+test('getAllTranslationsForLocale filters out untranslated messages', function (): void {
     $reader = new class implements MessageReaderInterface
     {
         public function getMessage(string $id, string $category, string $locale, array $parameters = []): ?string
@@ -306,7 +306,7 @@ test('getAllTranslationsForLocale filters out untranslated messages', function (
         ->and($translations['filtertest'])->not->toHaveKey('Untranslated');
 });
 
-test('getAllTranslationsForLocale excludes categories with no translated messages', function () {
+test('getAllTranslationsForLocale excludes categories with no translated messages', function (): void {
     $reader = new class implements MessageReaderInterface
     {
         public function getMessage(string $id, string $category, string $locale, array $parameters = []): ?string
@@ -330,7 +330,7 @@ test('getAllTranslationsForLocale excludes categories with no translated message
     expect($translations)->not->toHaveKey('emptycat');
 });
 
-test('getAllTranslationsForLocale handles locale fallback', function () {
+test('getAllTranslationsForLocale handles locale fallback', function (): void {
     $reader = new class implements MessageReaderInterface
     {
         public function getMessage(string $id, string $category, string $locale, array $parameters = []): ?string
@@ -369,7 +369,7 @@ test('getAllTranslationsForLocale handles locale fallback', function () {
     ]);
 });
 
-test('getAllTranslationsForLocale returns real app translations for Dutch', function () {
+test('getAllTranslationsForLocale returns real app translations for Dutch', function (): void {
     $translations = I18N::getAllTranslationsForLocale('nl');
 
     expect($translations)->toHaveKey('app')
@@ -377,7 +377,7 @@ test('getAllTranslationsForLocale returns real app translations for Dutch', func
         ->and($translations['app']['(blank)'])->toBe('(leeg)');
 });
 
-test('getAllTranslationsForLocale returns few or no app translations for English', function () {
+test('getAllTranslationsForLocale returns few or no app translations for English', function (): void {
     $translations = I18N::getAllTranslationsForLocale('en-US');
 
     // en-US falls back to en, which has a few entries that differ from the source key
@@ -392,7 +392,7 @@ test('getAllTranslationsForLocale returns few or no app translations for English
         ->and($nlCount)->toBeGreaterThan(500);
 });
 
-test('translate picks up category sources added after a message was looked up', function () {
+test('translate picks up category sources added after a message was looked up', function (): void {
     $reader = new class implements MessageReaderInterface
     {
         public function getMessage(string $id, string $category, string $locale, array $parameters = []): ?string

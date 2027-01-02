@@ -21,7 +21,7 @@ use GraphQL\GraphQL;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Schema;
 
-it('keeps an unavailable link when saving other changes to an entry', function () {
+it('keeps an unavailable link when saving other changes to an entry', function (): void {
     $value = ['type' => 'tel', 'value' => 'tel:5551234', 'label' => 'Call'];
     $entry = Entry::factory()
         ->withField('contact', Link::class, ['types' => ['url', 'tel'], 'showLabelField' => true], value: $value)
@@ -58,7 +58,7 @@ it('keeps an unavailable link when saving other changes to an entry', function (
         ->and($resaved->contact->serialize())->toEqual($value);
 });
 
-it('resolves link metadata in GraphQL', function () {
+it('resolves link metadata in GraphQL', function (): void {
     $field = new Link([
         'types' => ['url'],
         'advancedFields' => ['urlSuffix', 'target', 'title', 'class', 'id', 'rel', 'ariaLabel', 'download'],

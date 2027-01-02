@@ -19,7 +19,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
-test('non-localized relation changes are recorded in UTC for every site', function () {
+test('non-localized relation changes are recorded in UTC for every site', function (): void {
     $field = Field::factory()->create(['handle' => 'relatedEntries', 'type' => Entries::class]);
     app(Fields::class)->invalidateCaches();
     app(Fields::class)->refreshFields();

@@ -7,7 +7,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteTrashedAssetFiles;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('filesystems.disks.gc-trashed-assets', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/gc-trashed-assets'),
@@ -15,11 +15,11 @@ beforeEach(function () {
     $this->disk = Storage::fake('gc-trashed-assets');
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cms::config()->assets->trashDisk(null);
 });
 
-it('deletes trashed asset files whose assets aren’t holding them anymore', function () {
+it('deletes trashed asset files whose assets aren’t holding them anymore', function (): void {
     Cms::config()->assets->trashDisk('gc-trashed-assets');
     $trashed = Asset::factory()->create(['trashedFileExists' => true]);
     $restored = Asset::factory()->create(['trashedFileExists' => false]);
@@ -37,7 +37,7 @@ it('deletes trashed asset files whose assets aren’t holding them anymore', fun
     expect($this->disk->allFiles())->toEqualCanonicalizing(["$trashed->id.jpg", 'notes.txt']);
 });
 
-it('keeps recent files whose assets might still be being trashed', function () {
+it('keeps recent files whose assets might still be being trashed', function (): void {
     Cms::config()->assets->trashDisk('gc-trashed-assets');
     // The asset’s row doesn’t claim the file until the transaction that trashes it is committed
     $trashing = Asset::factory()->create(['trashedFileExists' => false]);
@@ -48,7 +48,7 @@ it('keeps recent files whose assets might still be being trashed', function () {
     expect($this->disk->allFiles())->toBe(["$trashing->id.jpg"]);
 });
 
-it('does nothing without a trashed asset disk', function () {
+it('does nothing without a trashed asset disk', function (): void {
     $this->disk->put('999999.png', 'hard-deleted');
     touch($this->disk->path('999999.png'), now()->subDays(2)->getTimestamp());
 

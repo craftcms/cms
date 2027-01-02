@@ -86,19 +86,19 @@ function elementDraftsControllerRequireApproval(Entry $entry): void
     Sections::refreshSections();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-describe('ensure', function () {
-    it('returns 400 when ensure does not identify an element', function () {
+describe('ensure', function (): void {
+    it('returns 400 when ensure does not identify an element', function (): void {
         postJson(action([ElementDraftsController::class, 'ensure']), [
             'elementType' => Entry::class,
             'siteId' => Sites::getPrimarySite()->id,
         ])->assertBadRequest();
     });
 
-    it('returns 400 for revisions when ensuring drafts', function () {
+    it('returns 400 for revisions when ensuring drafts', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -113,7 +113,7 @@ describe('ensure', function () {
         ])->assertBadRequest();
     });
 
-    it('returns the existing draft when ensure identifies one', function () {
+    it('returns the existing draft when ensure identifies one', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -128,7 +128,7 @@ describe('ensure', function () {
             ->assertJsonPath('elementId', $draft->id);
     });
 
-    it('returns the existing provisional draft for the requested element', function () {
+    it('returns the existing provisional draft for the requested element', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -153,7 +153,7 @@ describe('ensure', function () {
         )->toBe(1);
     });
 
-    it('returns an existing provisional draft after resolving the canonical element', function () {
+    it('returns an existing provisional draft after resolving the canonical element', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -192,7 +192,7 @@ describe('ensure', function () {
             )->toBe(1);
     });
 
-    it('creates a provisional draft when ensuring a canonical element', function () {
+    it('creates a provisional draft when ensuring a canonical element', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -222,21 +222,21 @@ describe('ensure', function () {
     });
 });
 
-describe('store', function () {
-    it('requires authentication', function () {
+describe('store', function (): void {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ElementDraftsController::class, 'store']))->assertUnauthorized();
     });
 
-    it('returns 400 when no element is identified by the request', function () {
+    it('returns 400 when no element is identified by the request', function (): void {
         postJson(action([ElementDraftsController::class, 'store']), [
             'elementType' => Entry::class,
             'siteId' => Sites::getPrimarySite()->id,
         ])->assertBadRequest();
     });
 
-    it('returns 400 for revisions', function () {
+    it('returns 400 for revisions', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -251,7 +251,7 @@ describe('store', function () {
         ])->assertBadRequest();
     });
 
-    it('creates a draft from a canonical element and authorizes previewing it', function () {
+    it('creates a draft from a canonical element and authorizes previewing it', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -294,7 +294,7 @@ describe('store', function () {
         ]);
     });
 
-    it('updates an existing draft', function () {
+    it('updates an existing draft', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -332,7 +332,7 @@ describe('store', function () {
             ->and($updatedDraft->draftNotes)->toBe('Updated draft notes');
     });
 
-    it('keeps the draft name and clears the notes when they are posted empty', function () {
+    it('keeps the draft name and clears the notes when they are posted empty', function (): void {
         $entry = EntryModel::factory()->createElement(['title' => 'Canonical Title']);
         /** @var Entry $draft */
         $draft = app(Drafts::class)->createDraft($entry, auth()->id(), name: 'Existing Draft', notes: 'Existing notes');
@@ -352,7 +352,7 @@ describe('store', function () {
             ->notes->toBeNull();
     });
 
-    it('saves field values that aren’t valid yet, and checks them once the draft is applied', function () {
+    it('saves field values that aren’t valid yet, and checks them once the draft is applied', function (): void {
         $field = Field::factory()->create(['handle' => 'contactEmail', 'type' => Email::class]);
         $entry = EntryModel::factory()
             ->withFieldLayout(FieldLayout::factory()->forField($field))
@@ -378,7 +378,7 @@ describe('store', function () {
             ->and($draft->errors()->has('contactEmail'))->toBeTrue();
     });
 
-    it('overwrites an existing provisional draft for the same element and user', function () {
+    it('overwrites an existing provisional draft for the same element and user', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -422,7 +422,7 @@ describe('store', function () {
             )->toBe(1);
     });
 
-    it('drops provisional status when requested', function () {
+    it('drops provisional status when requested', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -457,7 +457,7 @@ describe('store', function () {
             ->and(collect($response->json('screen.editorActions.buttons'))->pluck('label'))->not->toContain('Create a draft');
     });
 
-    it('redirects to the named draft after promoting a provisional draft for review', function () {
+    it('redirects to the named draft after promoting a provisional draft for review', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -488,7 +488,7 @@ describe('store', function () {
         $response->assertRedirect($namedDraft->getCpEditUrl());
     });
 
-    it('includes cp editor payload fields on the control panel action route', function () {
+    it('includes cp editor payload fields on the control panel action route', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -517,7 +517,7 @@ describe('store', function () {
     // editing. Without the screen payload the client only learns about the draft
     // id, so the “Showing your unsaved changes” notice, the Discard changes
     // button and the rest of the draft chrome don’t appear until a page load.
-    it('returns the edit screen payload a fresh page load would render', function () {
+    it('returns the edit screen payload a fresh page load would render', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -573,7 +573,7 @@ describe('store', function () {
     // its keys mean something different there — `ui` is scoped to the editor’s
     // namespace, `previewTargets` is the raw target list. The screen payload is
     // nested for that reason; this guards the keys it must not have disturbed.
-    it('keeps every key the legacy element editor reads', function () {
+    it('keeps every key the legacy element editor reads', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -618,7 +618,7 @@ describe('store', function () {
             ->and($response->json('previewTargets'))->toBeArray();
     });
 
-    it('reports the same updated timestamp that recent activity reads back', function () {
+    it('reports the same updated timestamp that recent activity reads back', function (): void {
         // The two only disagree when the system timezone isn’t UTC: the element carries the
         // `dateUpdated` it was saved with, while recent activity re-reads it from the database.
         Cms::config()->timezone('America/Chicago');
@@ -655,7 +655,7 @@ describe('store', function () {
             ->and(abs($response->json('updatedTimestamp') - now()->getTimestamp()))->toBeLessThan(30);
     });
 
-    it('forbids saving a peer draft without save permission', function () {
+    it('forbids saving a peer draft without save permission', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()->withEntryTypes($entryType)->create();
         $entry = EntryModel::factory()
@@ -686,7 +686,7 @@ describe('store', function () {
         ])->assertForbidden();
     });
 
-    it('returns any response resolved by the element request', function () {
+    it('returns any response resolved by the element request', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -699,14 +699,14 @@ describe('store', function () {
         ])->assertRedirect($entry->getCpEditUrl());
     });
 
-    it('returns a failure response when saving the draft fails', function () {
+    it('returns a failure response when saving the draft fails', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
         /** @var Entry $draft */
         $draft = app(Drafts::class)->createDraft($entry, auth()->id(), name: 'Failing Draft');
 
-        Event::listen(ElementLifecycleSaving::class, function (ElementLifecycleSaving $event) use ($draft) {
+        Event::listen(ElementLifecycleSaving::class, function (ElementLifecycleSaving $event) use ($draft): void {
             if ($event->element->id === $draft->id) {
                 $event->isValid = false;
             }
@@ -720,7 +720,7 @@ describe('store', function () {
             ->assertJsonPath('message', t('Couldn’t save {type}.', ['type' => t('draft')]));
     });
 
-    it('rechecks save authorization after applying request params', function () {
+    it('rechecks save authorization after applying request params', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -752,14 +752,14 @@ describe('store', function () {
     });
 });
 
-describe('apply', function () {
-    it('requires authentication', function () {
+describe('apply', function (): void {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ElementDraftsController::class, 'apply']))->assertUnauthorized();
     });
 
-    it('returns 400 when no draft is identified by the request', function () {
+    it('returns 400 when no draft is identified by the request', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -771,7 +771,7 @@ describe('apply', function () {
         ])->assertBadRequest();
     });
 
-    it('returns any response resolved by the element request', function () {
+    it('returns any response resolved by the element request', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -784,7 +784,7 @@ describe('apply', function () {
         ])->assertRedirect($entry->getCpEditUrl());
     });
 
-    it('applies a draft to its canonical element', function () {
+    it('applies a draft to its canonical element', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -817,7 +817,7 @@ describe('apply', function () {
             ->and(Entry::find()->draftId($draft->draftId)->status(null)->one())->toBeNull();
     });
 
-    it('applies an approved first workflow stage', function () {
+    it('applies an approved first workflow stage', function (): void {
         $entry = EntryModel::factory()->createElement(['title' => 'Canonical Title']);
         elementDraftsControllerRequireApproval($entry);
         /** @var Entry $draft */
@@ -838,7 +838,7 @@ describe('apply', function () {
             ->and($run->fresh()->status)->toBe(WorkflowStatus::Published);
     });
 
-    it('only records the approved draft’s changes on the canonical element', function () {
+    it('only records the approved draft’s changes on the canonical element', function (): void {
         $field = Field::factory()->create(['handle' => 'summary', 'type' => PlainText::class]);
         $entry = EntryModel::factory()
             ->withFieldLayout(FieldLayout::factory()->forField($field))
@@ -862,7 +862,7 @@ describe('apply', function () {
         expect(DB::table(Table::CHANGEDFIELDS)->where('elementId', $entry->id)->exists())->toBeFalse();
     });
 
-    it('preserves approval when the approved draft fails live validation', function () {
+    it('preserves approval when the approved draft fails live validation', function (): void {
         $entry = EntryModel::factory()->createElement(['title' => 'Canonical Title']);
         elementDraftsControllerRequireApproval($entry);
         /** @var Entry $draft */
@@ -884,7 +884,7 @@ describe('apply', function () {
             ->and(Entry::find()->id($entry->id)->status(null)->one()->title)->toBe('Canonical Title');
     });
 
-    it('promotes provisional changes to a workflow draft instead of applying them', function () {
+    it('promotes provisional changes to a workflow draft instead of applying them', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -929,7 +929,7 @@ describe('apply', function () {
             ->and($response->json('screen.workflow.current.canSubmit'))->toBeTrue();
     });
 
-    it('goes to the workflow draft saving makes, wherever saving would otherwise go, so it can be submitted for review', function () {
+    it('goes to the workflow draft saving makes, wherever saving would otherwise go, so it can be submitted for review', function (): void {
         $entry = EntryModel::factory()->createElement(['title' => 'Canonical Title']);
         $workflow = Workflow::query()->create([
             'name' => 'Editorial workflow',
@@ -957,7 +957,7 @@ describe('apply', function () {
         expect($response->json('redirect'))->toBe($savedDraft->getCpEditUrl());
     });
 
-    it('applies a disabled provisional workflow entry without requiring review', function () {
+    it('applies a disabled provisional workflow entry without requiring review', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -989,7 +989,7 @@ describe('apply', function () {
             ->and(Entry::find()->draftOf($entry->id)->drafts()->status(null)->count())->toBe(0);
     });
 
-    it('disables a live workflow entry without requiring review', function () {
+    it('disables a live workflow entry without requiring review', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()->withEntryTypes($entryType)->create();
         $workflow = Workflow::query()->create([
@@ -1023,7 +1023,7 @@ describe('apply', function () {
             ->and(Entry::find()->draftOf($entry->id)->drafts()->status(null)->count())->toBe(0);
     });
 
-    it('publishes unpublished entry drafts without their draft metadata', function () {
+    it('publishes unpublished entry drafts without their draft metadata', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()->withEntryTypes($entryType)->create();
         $entry = new Entry([
@@ -1034,7 +1034,7 @@ describe('apply', function () {
         expect(app(Drafts::class)->saveElementAsDraft($entry, auth()->id(), 'New entry', 'Some notes'))->toBeTrue();
 
         $applied = null;
-        Event::listen(DraftApplied::class, function (DraftApplied $event) use (&$applied) {
+        Event::listen(DraftApplied::class, function (DraftApplied $event) use (&$applied): void {
             $applied = $event;
         });
 
@@ -1059,7 +1059,7 @@ describe('apply', function () {
             ->and($applied->draftNotes)->toBe('Some notes');
     });
 
-    it('applies email changes from unpublished user drafts', function () {
+    it('applies email changes from unpublished user drafts', function (): void {
         $admin = UserModel::factory()->admin()->createElement();
 
         actingAs($admin);
@@ -1089,7 +1089,7 @@ describe('apply', function () {
         )->not->toBeNull();
     });
 
-    it('ignores other sensitive attributes when applying user drafts', function () {
+    it('ignores other sensitive attributes when applying user drafts', function (): void {
         $admin = UserModel::factory()->admin()->createElement();
         $targetUser = UserModel::factory()->createElement([
             'active' => false,
@@ -1154,7 +1154,7 @@ describe('apply', function () {
             ->and($updatedUser->unverifiedEmail)->toBeNull();
     });
 
-    it('forbids applying a draft when the user cannot save the canonical element', function () {
+    it('forbids applying a draft when the user cannot save the canonical element', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()->withEntryTypes($entryType)->create();
         $entry = EntryModel::factory()
@@ -1185,7 +1185,7 @@ describe('apply', function () {
         ])->assertForbidden();
     });
 
-    it('doesn’t let an unpublished nested draft be applied into a live owner the user can’t save', function () {
+    it('doesn’t let an unpublished nested draft be applied into a live owner the user can’t save', function (): void {
         $blockType = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
         $matrixField = Field::factory()->create([
             'handle' => 'blocks',
@@ -1254,7 +1254,7 @@ describe('apply', function () {
             ->and($publishedIn($otherOwner->id))->toBe(0);
     });
 
-    it('returns a failure response and preserves the draft when applying fails validation', function () {
+    it('returns a failure response and preserves the draft when applying fails validation', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -1264,7 +1264,7 @@ describe('apply', function () {
 
         $failedSave = false;
 
-        Event::listen(ElementLifecycleSaving::class, function (ElementLifecycleSaving $event) use ($draft, &$failedSave) {
+        Event::listen(ElementLifecycleSaving::class, function (ElementLifecycleSaving $event) use ($draft, &$failedSave): void {
             if ($event->element->id === $draft->id && ! $failedSave) {
                 $event->isValid = false;
                 $failedSave = true;
@@ -1301,8 +1301,8 @@ describe('apply', function () {
     });
 });
 
-describe('destroy', function () {
-    it('returns any response resolved by the element request', function () {
+describe('destroy', function (): void {
+    it('returns any response resolved by the element request', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
             'slug' => 'canonical-title',
@@ -1315,7 +1315,7 @@ describe('destroy', function () {
         ])->assertRedirect($entry->getCpEditUrl());
     });
 
-    it('returns 400 when no draft is identified by the request', function () {
+    it('returns 400 when no draft is identified by the request', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -1326,7 +1326,7 @@ describe('destroy', function () {
         ])->assertBadRequest();
     });
 
-    it('deletes a draft', function () {
+    it('deletes a draft', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -1345,7 +1345,7 @@ describe('destroy', function () {
         expect(Entry::find()->draftId($draft->draftId)->status(null)->one())->toBeNull();
     });
 
-    it('discards provisional draft changes', function () {
+    it('discards provisional draft changes', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
@@ -1372,14 +1372,14 @@ describe('destroy', function () {
         )->toBeNull();
     });
 
-    it('returns a failure response when deleting the draft fails', function () {
+    it('returns a failure response when deleting the draft fails', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Title',
         ]);
         /** @var Entry $draft */
         $draft = app(Drafts::class)->createDraft($entry, auth()->id(), name: 'Undeletable Draft');
 
-        Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($draft) {
+        Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($draft): void {
             if ($event->element->id === $draft->id) {
                 $event->isValid = false;
             }

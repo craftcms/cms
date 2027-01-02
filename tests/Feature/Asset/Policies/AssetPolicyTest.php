@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Gate;
 
 const ASSET_POLICY_VOLUME_UID = '00000000-0000-0000-0000-000000000001';
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = app(AssetPolicy::class);
     $this->folderPolicy = app(VolumeFolderPolicy::class);
 
@@ -57,12 +57,12 @@ beforeEach(function () {
     $this->folder = Folders::getFolderById($folder->id);
 });
 
-it('is registered with the gate', function () {
+it('is registered with the gate', function (): void {
     expect(Gate::getPolicyFor(Asset::class))->toBeInstanceOf(AssetPolicy::class)
         ->and(Gate::getPolicyFor(createAssetTestAsset($this->volume)))->toBeInstanceOf(AssetPolicy::class);
 });
 
-it('returns false for folder view', function () {
+it('returns false for folder view', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('viewAssets')]);
     $asset = createAssetTestAsset($this->volume, isFolder: true);
 
@@ -71,7 +71,7 @@ it('returns false for folder view', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns true for uploader with view permission', function () {
+it('returns true for uploader with view permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('viewAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
@@ -80,7 +80,7 @@ it('returns true for uploader with view permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for uploader without view permission', function () {
+it('returns false for uploader without view permission', function (): void {
     $user = createAssetTestUser([]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
@@ -89,7 +89,7 @@ it('returns false for uploader without view permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns true for peer asset with peer permission', function () {
+it('returns true for peer asset with peer permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('viewPeerAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: 999);
 
@@ -98,7 +98,7 @@ it('returns true for peer asset with peer permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for peer asset without peer permission', function () {
+it('returns false for peer asset without peer permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('viewAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: 999);
 
@@ -107,7 +107,7 @@ it('returns false for peer asset without peer permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns true for uploader with save permission', function () {
+it('returns true for uploader with save permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('saveAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
@@ -116,7 +116,7 @@ it('returns true for uploader with save permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for uploader without save permission', function () {
+it('returns false for uploader without save permission', function (): void {
     $user = createAssetTestUser([]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
@@ -125,7 +125,7 @@ it('returns false for uploader without save permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns true for peer asset with peer save permission', function () {
+it('returns true for peer asset with peer save permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('savePeerAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: 999);
 
@@ -134,7 +134,7 @@ it('returns true for peer asset with peer save permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for peer asset without peer save permission', function () {
+it('returns false for peer asset without peer save permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('saveAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: 999);
 
@@ -143,7 +143,7 @@ it('returns false for peer asset without peer save permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns false for folder delete', function () {
+it('returns false for folder delete', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('deleteAssets')]);
     $asset = createAssetTestAsset($this->volume, isFolder: true);
 
@@ -152,7 +152,7 @@ it('returns false for folder delete', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns true for uploader with delete permission', function () {
+it('returns true for uploader with delete permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('deleteAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
@@ -161,7 +161,7 @@ it('returns true for uploader with delete permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for uploader without delete permission', function () {
+it('returns false for uploader without delete permission', function (): void {
     $user = createAssetTestUser([]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
@@ -170,7 +170,7 @@ it('returns false for uploader without delete permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns true for peer asset with peer delete permission', function () {
+it('returns true for peer asset with peer delete permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('deletePeerAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: 999);
 
@@ -179,7 +179,7 @@ it('returns true for peer asset with peer delete permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for peer asset without peer delete permission', function () {
+it('returns false for peer asset without peer delete permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('deleteAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: 999);
 
@@ -188,21 +188,21 @@ it('returns false for peer asset without peer delete permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('allows deleting assets for a site in custom-propagation volumes with delete permission', function () {
+it('allows deleting assets for a site in custom-propagation volumes with delete permission', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('deleteAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
     expect($this->policy->deleteForSite($user, $asset))->toBeTrue();
 });
 
-it('denies deleting assets for a site without delete permission', function () {
+it('denies deleting assets for a site without delete permission', function (): void {
     $user = createAssetTestUser([]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
     expect($this->policy->deleteForSite($user, $asset))->toBeFalse();
 });
 
-it('denies deleting assets for a site in volumes that save assets to all sites', function () {
+it('denies deleting assets for a site in volumes that save assets to all sites', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('deleteAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
     $asset->getVolume()->propagationMethod = PropagationMethod::All;
@@ -210,14 +210,14 @@ it('denies deleting assets for a site in volumes that save assets to all sites',
     expect($this->policy->deleteForSite($user, $asset))->toBeFalse();
 });
 
-it('denies deleting folders for a site', function () {
+it('denies deleting folders for a site', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('deleteAssets')]);
     $asset = createAssetTestAsset($this->volume, isFolder: true);
 
     expect($this->policy->deleteForSite($user, $asset))->toBeFalse();
 });
 
-it('returns same result for copy as view', function () {
+it('returns same result for copy as view', function (): void {
     $user = createAssetTestUser([assetPolicyPermission('viewAssets')]);
     $asset = createAssetTestAsset($this->volume, uploaderId: $user->id);
 
@@ -227,7 +227,7 @@ it('returns same result for copy as view', function () {
     expect($copyResult)->toBe($viewResult);
 });
 
-it('allows view for temp upload filesystem regardless of permissions', function () {
+it('allows view for temp upload filesystem regardless of permissions', function (): void {
     $user = createAssetTestUser([]);
     $asset = createAssetTestAssetWithTempFs($this->volume, uploaderId: $user->id);
 
@@ -236,14 +236,14 @@ it('allows view for temp upload filesystem regardless of permissions', function 
     expect($result)->toBeTrue();
 });
 
-it('allows saving own uploads on temp upload filesystem regardless of permissions', function () {
+it('allows saving own uploads on temp upload filesystem regardless of permissions', function (): void {
     $user = createAssetTestUser([]);
 
     expect($this->policy->save($user, createAssetTestAssetWithTempFs($this->volume, uploaderId: $user->id)))->toBeTrue()
         ->and($this->policy->save($user, createAssetTestAssetWithTempFs($this->volume, uploaderId: User::factory()->create()->id)))->toBeFalse();
 });
 
-it('allows delete for temp upload filesystem regardless of permissions', function () {
+it('allows delete for temp upload filesystem regardless of permissions', function (): void {
     $user = createAssetTestUser([]);
     $asset = createAssetTestAssetWithTempFs($this->volume, uploaderId: $user->id);
 
@@ -252,7 +252,7 @@ it('allows delete for temp upload filesystem regardless of permissions', functio
     expect($result)->toBeTrue();
 });
 
-it('still checks peer permissions for view even on temp fs when uploader differs', function () {
+it('still checks peer permissions for view even on temp fs when uploader differs', function (): void {
     $user = createAssetTestUser([]);
     $asset = createAssetTestAssetWithTempFs($this->volume, uploaderId: 999);
 
@@ -263,7 +263,7 @@ it('still checks peer permissions for view even on temp fs when uploader differs
     expect($result)->toBeFalse();
 });
 
-it('allows delete on temp fs even for peer assets', function () {
+it('allows delete on temp fs even for peer assets', function (): void {
     $user = createAssetTestUser([]);
     $asset = createAssetTestAssetWithTempFs($this->volume, uploaderId: 999);
 
@@ -273,7 +273,7 @@ it('allows delete on temp fs even for peer assets', function () {
     expect($result)->toBeTrue();
 });
 
-it('requires view and peer view permissions for viewing peer asset files', function () {
+it('requires view and peer view permissions for viewing peer asset files', function (): void {
     expect($this->policy->viewFile(User::factory()->withPermissions([assetPolicyPermission('viewAssets')])->create(), $this->peerAsset))->toBeFalse()
         ->and($this->policy->viewFile(User::factory()->withPermissions([
             assetPolicyPermission('viewAssets'),
@@ -281,7 +281,7 @@ it('requires view and peer view permissions for viewing peer asset files', funct
         ])->create(), $this->peerAsset))->toBeTrue();
 });
 
-it('requires replace and peer replace permissions for replacing peer files', function () {
+it('requires replace and peer replace permissions for replacing peer files', function (): void {
     expect($this->policy->replaceFile(User::factory()->withPermissions([
         assetPolicyPermission('viewAssets'),
         assetPolicyPermission('replaceFiles'),
@@ -294,7 +294,7 @@ it('requires replace and peer replace permissions for replacing peer files', fun
         ])->create(), $this->peerAsset))->toBeTrue();
 });
 
-it('requires edit image and peer edit image permissions for editing peer images', function () {
+it('requires edit image and peer edit image permissions for editing peer images', function (): void {
     expect($this->policy->editImage(User::factory()->withPermissions([
         assetPolicyPermission('viewAssets'),
         assetPolicyPermission('editImages'),
@@ -307,7 +307,7 @@ it('requires edit image and peer edit image permissions for editing peer images'
         ])->create(), $this->peerAsset))->toBeTrue();
 });
 
-it('requires target folder save plus source asset delete and peer permissions for moving peer files', function () {
+it('requires target folder save plus source asset delete and peer permissions for moving peer files', function (): void {
     expect($this->policy->moveFile(User::factory()->withPermissions([
         assetPolicyPermission('viewAssets'),
         assetPolicyPermission('saveAssets'),
@@ -325,7 +325,7 @@ it('requires target folder save plus source asset delete and peer permissions fo
         ])->create(), $this->peerAsset, $this->folder))->toBeTrue();
 });
 
-it('requires all move-into folder permissions', function () {
+it('requires all move-into folder permissions', function (): void {
     expect($this->folderPolicy->moveIntoFolder(User::factory()->withPermissions([
         assetPolicyPermission('viewAssets'),
         assetPolicyPermission('saveAssets'),
@@ -343,12 +343,12 @@ it('requires all move-into folder permissions', function () {
         ])->create(), $this->folder))->toBeTrue();
 });
 
-it('requires view assets permission for viewing folder contents', function () {
+it('requires view assets permission for viewing folder contents', function (): void {
     expect(Gate::forUser(User::factory()->withPermissions([])->create())->allows('viewContents', $this->folder))->toBeFalse()
         ->and(Gate::forUser(User::factory()->withPermissions([assetPolicyPermission('viewAssets')])->create())->allows('viewContents', $this->folder))->toBeTrue();
 });
 
-it('requires delete and create folder permissions for renaming folders', function () {
+it('requires delete and create folder permissions for renaming folders', function (): void {
     expect($this->folderPolicy->renameFolder(User::factory()->withPermissions([
         assetPolicyPermission('viewAssets'),
         assetPolicyPermission('createFolders'),

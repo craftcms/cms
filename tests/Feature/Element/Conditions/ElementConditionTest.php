@@ -48,12 +48,12 @@ function createCondition(): ElementCondition
     return new ElementCondition(Entry::class);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-describe('modifyQuery with multiple rules', function () {
-    it('applies AND logic — only entries matching all rules are returned', function () {
+describe('modifyQuery with multiple rules', function (): void {
+    it('applies AND logic — only entries matching all rules are returned', function (): void {
         $entry1 = createEntryForTest(title: 'Alpha');
         $entry2 = createEntryForTest(title: 'Beta');
 
@@ -78,7 +78,7 @@ describe('modifyQuery with multiple rules', function () {
             ->and($query->one()->title)->toBe('Alpha');
     });
 
-    it('returns nothing when rules contradict each other', function () {
+    it('returns nothing when rules contradict each other', function (): void {
         $entry1 = createEntryForTest(title: 'Alpha');
         $entry2 = createEntryForTest(title: 'Beta');
 
@@ -103,8 +103,8 @@ describe('modifyQuery with multiple rules', function () {
     });
 });
 
-describe('matchElement with multiple rules', function () {
-    it('returns true when all rules match', function () {
+describe('matchElement with multiple rules', function (): void {
+    it('returns true when all rules match', function (): void {
         $entry = createEntryForTest(title: 'Alpha', slug: 'alpha');
 
         $condition = createCondition();
@@ -122,7 +122,7 @@ describe('matchElement with multiple rules', function () {
         expect($condition->matchElement($entry))->toBeTrue();
     });
 
-    it('returns false when one rule fails', function () {
+    it('returns false when one rule fails', function (): void {
         $entry = createEntryForTest(title: 'Alpha', slug: 'alpha');
 
         $condition = createCondition();
@@ -140,7 +140,7 @@ describe('matchElement with multiple rules', function () {
         expect($condition->matchElement($entry))->toBeFalse();
     });
 
-    it('returns false when all rules fail', function () {
+    it('returns false when all rules fail', function (): void {
         $entry = createEntryForTest(title: 'Alpha', slug: 'alpha');
 
         $condition = createCondition();
@@ -159,8 +159,8 @@ describe('matchElement with multiple rules', function () {
     });
 });
 
-describe('empty condition (no rules)', function () {
-    it('modifyQuery does not filter anything', function () {
+describe('empty condition (no rules)', function (): void {
+    it('modifyQuery does not filter anything', function (): void {
         createEntryForTest(title: 'Alpha');
         createEntryForTest(title: 'Beta');
 
@@ -176,7 +176,7 @@ describe('empty condition (no rules)', function () {
         expect($queryWith->count())->toBe($totalCount);
     });
 
-    it('matchElement matches any element', function () {
+    it('matchElement matches any element', function (): void {
         $entry = createEntryForTest(title: 'Alpha');
 
         $condition = createCondition();
@@ -185,8 +185,8 @@ describe('empty condition (no rules)', function () {
     });
 });
 
-describe('modifyQuery with status + title rules', function () {
-    it('combines different rule types to narrow results', function () {
+describe('modifyQuery with status + title rules', function (): void {
+    it('combines different rule types to narrow results', function (): void {
         EntryModel::factory()->count(3)->create();
 
         $condition = createCondition();
@@ -209,8 +209,8 @@ describe('modifyQuery with status + title rules', function () {
     });
 });
 
-describe('getConfig', function () {
-    it('includes class and elementType in config', function () {
+describe('getConfig', function (): void {
+    it('includes class and elementType in config', function (): void {
         $condition = createCondition();
 
         $config = $condition->getConfig();
@@ -223,7 +223,7 @@ describe('getConfig', function () {
             ->and($config['conditionRules']['rules'])->toBeArray()->toBeEmpty();
     });
 
-    it('includes configured rules in config output', function () {
+    it('includes configured rules in config output', function (): void {
         $condition = createCondition();
 
         $titleRule = $condition->createConditionRule(TitleConditionRule::class);
@@ -246,7 +246,7 @@ describe('getConfig', function () {
             ->and($config['conditionRules']['rules'][1])->toHaveKey('value', 'test-slug');
     });
 
-    it('preserves rule UIDs in config', function () {
+    it('preserves rule UIDs in config', function (): void {
         $condition = createCondition();
 
         $titleRule = $condition->createConditionRule(TitleConditionRule::class);
@@ -261,7 +261,7 @@ describe('getConfig', function () {
     });
 });
 
-describe('rule validation', function () {
+describe('rule validation', function (): void {
     /** An entry condition that counts how often it loads its field layouts. */
     function layoutCountingCondition(): ElementCondition
     {
@@ -278,7 +278,7 @@ describe('rule validation', function () {
         };
     }
 
-    it('validates rules that aren’t for fields without loading the field layouts', function () {
+    it('validates rules that aren’t for fields without loading the field layouts', function (): void {
         $condition = layoutCountingCondition();
 
         $condition->setConditionRules([
@@ -290,7 +290,7 @@ describe('rule validation', function () {
             ->and($condition->layoutLoads)->toBe(0);
     });
 
-    it('validates field rules against the field layouts', function () {
+    it('validates field rules against the field layouts', function (): void {
         $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
         Fields::refreshFields();
         $layoutElementUid = Str::uuid()->toString();
@@ -321,7 +321,7 @@ describe('rule validation', function () {
         ])))->toThrow(InvalidArgumentException::class, 'Invalid condition rule');
     });
 
-    it('validates field rules created without the condition', function () {
+    it('validates field rules created without the condition', function (): void {
         $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
         Fields::refreshFields();
         $layoutElementUid = Str::uuid()->toString();
@@ -348,7 +348,7 @@ describe('rule validation', function () {
         expect($condition->getConditionRules()->getRules())->toHaveCount(1);
     });
 
-    it('ignores fields missing from the field layouts', function () {
+    it('ignores fields missing from the field layouts', function (): void {
         $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
         $missingField = Field::factory()->create(['handle' => 'missingText', 'type' => PlainText::class]);
         Fields::refreshFields();
@@ -374,7 +374,7 @@ describe('rule validation', function () {
             ->and($condition->matchElement(new Entry))->toBeTrue();
     });
 
-    it('uses field layouts set after its rules', function () {
+    it('uses field layouts set after its rules', function (): void {
         $field = Field::factory()->create(['handle' => 'ruleTestText', 'type' => PlainText::class]);
         Fields::refreshFields();
         $layout = fn (string $label, string $uid): array => [
@@ -403,7 +403,7 @@ describe('rule validation', function () {
             ->and($rules[0]->getLabel())->toBe('Second');
     });
 
-    it('still rejects rules the condition doesn’t offer', function () {
+    it('still rejects rules the condition doesn’t offer', function (): void {
         $condition = layoutCountingCondition();
 
         $condition->addConditionRule($condition->createConditionRule(AdminConditionRule::class));

@@ -16,11 +16,11 @@ use CraftCms\Cms\User\Elements\User;
 use function CraftCms\Cms\currentUser;
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('prefers the current users provisional draft when resolving by canonical element id', function () {
+it('prefers the current users provisional draft when resolving by canonical element id', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Canonical Title',
     ]);
@@ -43,7 +43,7 @@ it('prefers the current users provisional draft when resolving by canonical elem
         ->and($element->isProvisionalDraft)->toBeTrue();
 });
 
-it('resolves unpublished drafts by id when no canonical element exists', function () {
+it('resolves unpublished drafts by id when no canonical element exists', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
 
@@ -71,7 +71,7 @@ it('resolves unpublished drafts by id when no canonical element exists', functio
         ->and($element->getIsUnpublishedDraft())->toBeTrue();
 });
 
-it('does not redirect when a non-strict request resolves the element in the requested site', function () {
+it('does not redirect when a non-strict request resolves the element in the requested site', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Kitchen Sink',
     ]);
@@ -90,7 +90,7 @@ it('does not redirect when a non-strict request resolves the element in the requ
         ->and($element->id)->toBe($entry->id);
 });
 
-it('resolves unpublished drafts by uid when no canonical element exists', function () {
+it('resolves unpublished drafts by uid when no canonical element exists', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
 

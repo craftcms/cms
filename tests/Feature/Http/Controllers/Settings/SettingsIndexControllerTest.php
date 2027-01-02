@@ -11,23 +11,23 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action(SettingsIndexController::class))->assertRedirect();
 });
 
-it('loads the settings page', function () {
+it('loads the settings page', function (): void {
     get(action(SettingsIndexController::class))
         ->assertInertia(fn (AssertableInertia $page) => $page->component('settings/Index'))
         ->assertOk();
 });
 
-it('shows a readonly settings screen when admin changes is disabled', function () {
+it('shows a readonly settings screen when admin changes is disabled', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action(SettingsIndexController::class))

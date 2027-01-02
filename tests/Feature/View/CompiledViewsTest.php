@@ -18,7 +18,7 @@ function staleCompiledView(): string
     return $staleView;
 }
 
-it('deletes compiled views', function () {
+it('deletes compiled views', function (): void {
     $staleView = staleCompiledView();
 
     CompiledViews::clear();
@@ -27,7 +27,7 @@ it('deletes compiled views', function () {
         ->and(File::isDirectory(config('view.compiled')))->toBeTrue();
 });
 
-it('leaves dotfiles in the compiled views directory, like view:clear', function () {
+it('leaves dotfiles in the compiled views directory, like view:clear', function (): void {
     staleCompiledView();
     $gitignore = config('view.compiled').'/.gitignore';
     File::put($gitignore, "*\n!.gitignore\n");
@@ -38,7 +38,7 @@ it('leaves dotfiles in the compiled views directory, like view:clear', function 
     File::delete($gitignore);
 });
 
-it('unlinks directory symlinks without deleting their targets', function () {
+it('unlinks directory symlinks without deleting their targets', function (): void {
     $target = sys_get_temp_dir().'/compiled-views-symlink-target-'.uniqid();
     File::ensureDirectoryExists($target);
     File::put("$target/keep.txt", 'keep');
@@ -59,7 +59,7 @@ it('unlinks directory symlinks without deleting their targets', function () {
     }
 });
 
-it('does nothing when no compiled views directory is configured', function (mixed $path) {
+it('does nothing when no compiled views directory is configured', function (mixed $path): void {
     config(['view.compiled' => $path]);
 
     expect(CompiledViews::path())->toBeNull();
@@ -67,7 +67,7 @@ it('does nothing when no compiled views directory is configured', function (mixe
     CompiledViews::clear();
 })->with([false, null, '']);
 
-it('deletes compiled views after running migrations from the web updater', function () {
+it('deletes compiled views after running migrations from the web updater', function (): void {
     $staleView = staleCompiledView();
 
     app(Updates::class)->runMigrations([]);
@@ -75,7 +75,7 @@ it('deletes compiled views after running migrations from the web updater', funct
     expect(File::exists($staleView))->toBeFalse();
 });
 
-it('resets the Blade engine’s record of compiled views', function () {
+it('resets the Blade engine’s record of compiled views', function (): void {
     $engine = Mockery::mock(CompilerEngine::class);
     $engine->expects('forgetCompiledOrNotExpired');
     View::getEngineResolver()->register('blade', fn () => $engine);

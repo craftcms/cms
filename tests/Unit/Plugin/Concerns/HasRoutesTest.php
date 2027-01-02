@@ -6,20 +6,20 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetInstance('routes.cached');
     app()->forgetInstance(TestPlugin::class);
 
     $this->basePath = dirname(__DIR__, 3).'/TestClasses/TestPlugin/src';
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Route::getRoutes()->refreshNameLookups();
     app()->forgetInstance('routes.cached');
     app()->forgetInstance(TestPlugin::class);
 });
 
-it('registers web, cp, and action routes from plugin route files', function () {
+it('registers web, cp, and action routes from plugin route files', function (): void {
     /** @var GeneralConfig $config */
     $config = app(GeneralConfig::class);
     $config->routing->cpTrigger = 'admin';
@@ -55,14 +55,14 @@ it('registers web, cp, and action routes from plugin route files', function () {
     collect([
         $routesByUri->get('{cpTrigger}/{actionTrigger}/test-plugin/plugin-action'),
         $routesByUri->get('{actionTrigger}/test-plugin/plugin-action'),
-    ])->each(function ($route) {
+    ])->each(function ($route): void {
         $route->prepareForSerialization();
 
         expect(serialize($route))->toBeString();
     });
 });
 
-it('does not register plugin routes when routes are cached', function () {
+it('does not register plugin routes when routes are cached', function (): void {
     app()->instance('routes.cached', true);
 
     $plugin = TestPlugin::create([
@@ -84,7 +84,7 @@ it('does not register plugin routes when routes are cached', function () {
     );
 });
 
-it('registers root control panel routes when the cp trigger is null', function () {
+it('registers root control panel routes when the cp trigger is null', function (): void {
     /** @var GeneralConfig $config */
     $config = app(GeneralConfig::class);
     $config->routing->cpTrigger = null;

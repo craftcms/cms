@@ -18,12 +18,12 @@ use CraftCms\Cms\User\Users;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(UserElement::findOne());
     app(Gql::class)->flushCaches();
 });
 
-it('returns null for a single address when no addresses are accessible on Solo', function () {
+it('returns null for a single address when no addresses are accessible on Solo', function (): void {
     Edition::set(Edition::Solo);
     $schema = new GqlSchema(['scope' => ['usergroups.solo:read']]);
 
@@ -32,7 +32,7 @@ it('returns null for a single address when no addresses are accessible on Solo',
     expect($result)->toBe(['data' => ['address' => null, 'addresses' => [], 'addressCount' => 0]]);
 });
 
-it('returns empty collection when schema has no concrete user group access', function () {
+it('returns empty collection when schema has no concrete user group access', function (): void {
     app(Gql::class)->setActiveSchema(new GqlSchema([
         'scope' => ['usergroups.everyone:read'],
     ]));
@@ -43,7 +43,7 @@ it('returns empty collection when schema has no concrete user group access', fun
         ->and($result)->toBeEmpty();
 });
 
-it('returns an AddressQuery for top-level resolution when schema grants access to a user group', function () {
+it('returns an AddressQuery for top-level resolution when schema grants access to a user group', function (): void {
     $group = UserGroup::factory()->create();
 
     app(Gql::class)->setActiveSchema(new GqlSchema([
@@ -55,7 +55,7 @@ it('returns an AddressQuery for top-level resolution when schema grants access t
     expect($query)->toBeInstanceOf(AddressQuery::class);
 });
 
-it('restricts top-level results to addresses owned by users in allowed groups', function () {
+it('restricts top-level results to addresses owned by users in allowed groups', function (): void {
     $group = UserGroup::factory()->create();
     $allowedUser = UserModel::factory()->active()->createElement();
     $otherUser = UserModel::factory()->active()->createElement();
@@ -83,7 +83,7 @@ it('restricts top-level results to addresses owned by users in allowed groups', 
         ->and(array_map(fn (AddressElement $address) => $address->id, $addresses))->toBe([$allowedAddress->id]);
 });
 
-it('applies arguments as method calls on the query', function () {
+it('applies arguments as method calls on the query', function (): void {
     $group = UserGroup::factory()->create();
 
     app(Gql::class)->setActiveSchema(new GqlSchema([
@@ -98,7 +98,7 @@ it('applies arguments as method calls on the query', function () {
         ->and($query->countryCode)->toBe('US');
 });
 
-it('returns preloaded data when source field is not an element query', function () {
+it('returns preloaded data when source field is not an element query', function (): void {
     $preloaded = collect([
         (object) ['id' => 1],
         (object) ['id' => 2],
@@ -112,7 +112,7 @@ it('returns preloaded data when source field is not an element query', function 
     expect($result)->toBe($preloaded);
 });
 
-it('reads from source field for relational resolution', function () {
+it('reads from source field for relational resolution', function (): void {
     $source = new stdClass;
     $source->addresses = AddressElement::find();
 
@@ -121,7 +121,7 @@ it('reads from source field for relational resolution', function () {
     expect($result)->toBeInstanceOf(AddressQuery::class);
 });
 
-it('ignores null argument values without throwing', function () {
+it('ignores null argument values without throwing', function (): void {
     $group = UserGroup::factory()->create();
 
     app(Gql::class)->setActiveSchema(new GqlSchema([
@@ -135,7 +135,7 @@ it('ignores null argument values without throwing', function () {
     expect($query)->toBeInstanceOf(AddressQuery::class);
 });
 
-it('throws a GqlException for an argument with a value that isn’t a query param', function () {
+it('throws a GqlException for an argument with a value that isn’t a query param', function (): void {
     $group = UserGroup::factory()->create();
 
     app(Gql::class)->setActiveSchema(new GqlSchema([
@@ -147,7 +147,7 @@ it('throws a GqlException for an argument with a value that isn’t a query para
     ]);
 })->throws(GqlException::class);
 
-it('only lets arguments set query params', function (string $key) {
+it('only lets arguments set query params', function (string $key): void {
     $group = UserGroup::factory()->create();
 
     app(Gql::class)->setActiveSchema(new GqlSchema([
@@ -157,7 +157,7 @@ it('only lets arguments set query params', function (string $key) {
     Address::prepareQuery(null, [$key => 'not valid SQL (']);
 })->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with'])->throws(GqlException::class);
 
-it('filters addresses by their address fields through the schema', function () {
+it('filters addresses by their address fields through the schema', function (): void {
     $group = UserGroup::factory()->create();
     $user = UserModel::factory()->active()->createElement();
     app(Users::class)->assignUserToGroups($user->id, [$group->id]);

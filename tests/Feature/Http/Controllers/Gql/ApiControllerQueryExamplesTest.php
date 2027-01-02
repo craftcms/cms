@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     gqlDisablePublicToken();
@@ -21,7 +21,7 @@ beforeEach(function () {
     gqlActivateFullAccessSchema('Examples '.bin2hex(random_bytes(4)));
 });
 
-it('queries entries using the docs list-query shape', function () {
+it('queries entries using the docs list-query shape', function (): void {
     $response = graphQL(<<<'GRAPHQL'
 {
   entries(section: "ingredients", orderBy: "slug ASC") {
@@ -47,7 +47,7 @@ GRAPHQL);
         ]);
 });
 
-it('queries a single entry by slug', function () {
+it('queries a single entry by slug', function (): void {
     graphQL(<<<'GRAPHQL'
 {
   entry(section: "ingredients", slug: "salt") {
@@ -68,7 +68,7 @@ GRAPHQL)
         ]);
 });
 
-it('queries related entries using native entry relation criteria', function () {
+it('queries related entries using native entry relation criteria', function (): void {
     graphQL(<<<'GRAPHQL'
 {
   entries(
@@ -148,7 +148,7 @@ function createGraphqlQueryExamplesFixture(): array
     ];
 }
 
-it('applies the orderBy argument’s sort direction', function (string $orderBy, array $expected) {
+it('applies the orderBy argument’s sort direction', function (string $orderBy, array $expected): void {
     $response = graphQL(<<<GRAPHQL
 {
   entries(section: "ingredients", orderBy: "$orderBy") {
@@ -164,7 +164,7 @@ GRAPHQL);
     'multiple columns' => ['sectionId, slug desc', ['salt', 'pepper']],
 ]);
 
-it('applies the orderBy argument to relation fields', function (string $orderBy, array $expected) {
+it('applies the orderBy argument to relation fields', function (string $orderBy, array $expected): void {
     $response = graphQL(<<<GRAPHQL
 {
   entries(section: "articles", slug: "simple-soup") {

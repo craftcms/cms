@@ -2,7 +2,7 @@
 
 use CraftCms\Cms\Asset\Models\Asset;
 
-test('sizes', function (string $property, mixed $parameter, int $expectedCount) {
+test('sizes', function (string $property, mixed $parameter, int $expectedCount): void {
     foreach ([10, 20, 30] as $value) {
         Asset::factory()->create([$property => $value]);
     }

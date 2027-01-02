@@ -11,7 +11,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use Illuminate\Support\Facades\Event;
 
-it('soft deletes an element', function () {
+it('soft deletes an element', function (): void {
     Event::fake([ElementLifecycleDeleting::class, ElementLifecycleDeleted::class]);
 
     $entry = EntryModel::factory()->createElement();
@@ -26,7 +26,7 @@ it('soft deletes an element', function () {
     Event::assertDispatchedOnce(ElementLifecycleDeleted::class);
 });
 
-it('hard deletes an element', function () {
+it('hard deletes an element', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     $this->artisan('craft:elements:delete', ['id' => $entry->id, '--hard' => true, '--no-interaction' => true])
@@ -36,7 +36,7 @@ it('hard deletes an element', function () {
     expect(ElementModel::withTrashed()->find($entry->id))->toBeNull();
 });
 
-it('blocks deleting a single section entry', function () {
+it('blocks deleting a single section entry', function (): void {
     $section = Section::factory()->create([
         'type' => SectionType::Single,
     ]);
@@ -48,7 +48,7 @@ it('blocks deleting a single section entry', function () {
         ->assertExitCode(1);
 });
 
-it('fails when soft deleting an already soft-deleted element', function () {
+it('fails when soft deleting an already soft-deleted element', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     Elements::deleteElement($entry);

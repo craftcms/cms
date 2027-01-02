@@ -19,12 +19,12 @@ use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-it('requires login', function () {
+it('requires login', function (): void {
     get(action([DashboardController::class, 'index']))
         ->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
 });
 
-it('can be rendered', function () {
+it('can be rendered', function (): void {
     actingAs(User::find()->one());
 
     get(action([DashboardController::class, 'index']))
@@ -40,7 +40,7 @@ it('can be rendered', function () {
             ->where('widgets.3.name', 'About Craft CMS'));
 });
 
-it('does not load axios', function () {
+it('does not load axios', function (): void {
     actingAs(User::find()->one());
 
     get(action([DashboardController::class, 'index']))
@@ -48,7 +48,7 @@ it('does not load axios', function () {
         ->assertDontSee('legacy/axios/dist/axios.js');
 });
 
-it('reloads dashboard tabs without building the widget picker', function () {
+it('reloads dashboard tabs without building the widget picker', function (): void {
     actingAs(User::find()->one());
     app(WidgetTypes::class)->register(UnavailablePickerWidget::class);
 
@@ -61,7 +61,7 @@ it('reloads dashboard tabs without building the widget picker', function () {
         ->assertJsonMissingPath('props.widgetTypes');
 });
 
-it('can render a Quick Post widget with empty settings', function () {
+it('can render a Quick Post widget with empty settings', function (): void {
     $user = User::find()->one();
     actingAs($user);
     Widget::query()->create([
@@ -75,7 +75,7 @@ it('can render a Quick Post widget with empty settings', function () {
         ->assertOk();
 });
 
-it('preserves an intentionally empty dashboard', function () {
+it('preserves an intentionally empty dashboard', function (): void {
     actingAs($user = User::find()->one());
     UserModel::query()->whereKey($user->id)->update(['hasDashboard' => true]);
 
@@ -85,7 +85,7 @@ it('preserves an intentionally empty dashboard', function () {
     expect(Widget::query()->where('userId', $user->id)->where('hidden', false)->count())->toBe(0);
 });
 
-it('omits hidden widgets from the dashboard', function () {
+it('omits hidden widgets from the dashboard', function (): void {
     actingAs($user = User::find()->one());
     UserModel::query()->whereKey($user->id)->update(['hasDashboard' => true]);
     app(WidgetTypes::class)->register(HiddenDashboardWidget::class);
@@ -100,7 +100,7 @@ it('omits hidden widgets from the dashboard', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->has('widgets', 0));
 });
 
-it('omits widgets the user can no longer use', function () {
+it('omits widgets the user can no longer use', function (): void {
     app(WidgetTypes::class)->register(AdminOnlyWidget::class);
     $admin = User::find()->one();
     $user = UserModel::factory()->active()->withPermissions(['accessCp'])->create(['hasDashboard' => true])->asElement();
@@ -146,7 +146,7 @@ class HiddenDashboardWidget extends CraftCms\Cms\Dashboard\Widgets\Widget
     }
 }
 
-it('renders a plugin component without a core widget mapping', function () {
+it('renders a plugin component without a core widget mapping', function (): void {
     actingAs($user = User::find()->one());
     UserModel::query()->whereKey($user->id)->update(['hasDashboard' => true]);
     app(WidgetTypes::class)->register(DashboardVueWidget::class);

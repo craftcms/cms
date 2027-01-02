@@ -11,7 +11,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
 
-it('uses an empty ordered list as its canonical default', function () {
+it('uses an empty ordered list as its canonical default', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
             Field::make()->control(ElementSelect::make('related')->elementType(Entry::class)),
@@ -22,7 +22,7 @@ it('uses an empty ordered list as its canonical default', function () {
     expect($payload->values)->toBe(['settings' => ['related' => []]]);
 });
 
-it('uses one public Control for modern element relationship types', function (string $elementType, string $customElement) {
+it('uses one public Control for modern element relationship types', function (string $elementType, string $customElement): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
             Field::make()->control(
@@ -52,7 +52,7 @@ it('uses one public Control for modern element relationship types', function (st
     'users' => [User::class, 'craft-element-select-input'],
 ]);
 
-it('resolves a chip’s status the way an element index chip does', function (string $status, array $expected) {
+it('resolves a chip’s status the way an element index chip does', function (string $status, array $expected): void {
     $element = new class($status) extends Entry
     {
         public function __construct(private readonly string $stubStatus)
@@ -83,7 +83,7 @@ it('resolves a chip’s status the way an element index chip does', function (st
     'disabled' => ['disabled', ['fill' => 'disabled', 'shape' => 'circle', 'label' => 'Disabled', 'draft' => false]],
 ]);
 
-it('omits the status for an element type that doesn’t show one', function () {
+it('omits the status for an element type that doesn’t show one', function (): void {
     $element = new class extends Entry
     {
         public function showStatusIndicator(): bool
@@ -97,13 +97,13 @@ it('omits the status for an element type that doesn’t show one', function () {
     expect($method->invoke(null, $element))->toBeNull();
 });
 
-it('defaults to the list view mode', function () {
+it('defaults to the list view mode', function (): void {
     $control = ElementSelect::make('related')->elementType(Entry::class);
 
     expect($control->props()['viewMode'])->toBe(ElementSelect::VIEW_MODE_LIST);
 });
 
-it('carries the view mode through to its props', function (string $viewMode) {
+it('carries the view mode through to its props', function (string $viewMode): void {
     $control = ElementSelect::make('related')
         ->elementType(Entry::class)
         ->viewMode($viewMode);
@@ -111,7 +111,7 @@ it('carries the view mode through to its props', function (string $viewMode) {
     expect($control->props()['viewMode'])->toBe($viewMode);
 })->with(ElementSelect::viewModes());
 
-it('resolves the thumb size to one the view mode offers', function (string $viewMode, ?string $thumbSize, ?string $expected) {
+it('resolves the thumb size to one the view mode offers', function (string $viewMode, ?string $thumbSize, ?string $expected): void {
     $control = ElementSelect::make('related')
         ->elementType(Entry::class)
         ->viewMode($viewMode)
@@ -128,7 +128,7 @@ it('resolves the thumb size to one the view mode offers', function (string $view
     'cards have none' => [ElementSelect::VIEW_MODE_CARDS, 'md', null],
 ]);
 
-it('rejects a view mode the field can’t be set to', function () {
+it('rejects a view mode the field can’t be set to', function (): void {
     ElementSelect::make('related')
         ->elementType(Entry::class)
         ->viewMode('carousel');

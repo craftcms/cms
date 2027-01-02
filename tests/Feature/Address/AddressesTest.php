@@ -23,35 +23,35 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->addresses = app(Addresses::class);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect($this->addresses)->toBe(app(Addresses::class));
 });
 
-it('can define address subdivisions with an event', function () {
-    Event::listen(AddressSubdivisionsResolving::class, function (AddressSubdivisionsResolving $event) {
+it('can define address subdivisions with an event', function (): void {
+    Event::listen(AddressSubdivisionsResolving::class, function (AddressSubdivisionsResolving $event): void {
         $event->subdivisions = ['foo'];
     });
 
     expect($this->addresses->defineAddressSubdivisions([]))->toBe(['foo']);
 });
 
-it('can get the country list', function () {
+it('can get the country list', function (): void {
     expect($this->addresses->getCountryList()['BE'])->toBe('Belgium');
 });
 
-it('can add countries through the event', function () {
-    Event::listen(AddressCountriesResolving::class, function (AddressCountriesResolving $event) {
+it('can add countries through the event', function (): void {
+    Event::listen(AddressCountriesResolving::class, function (AddressCountriesResolving $event): void {
         $event->countries['ME'] = 'Middle Earth';
     });
 
     expect($this->addresses->getCountryList()['ME'])->toBe('Middle Earth');
 });
 
-it('can get used fields for a country code', function () {
+it('can get used fields for a country code', function (): void {
     expect($this->addresses->getUsedFields('BE'))->toContain(
         AddressField::LOCALITY,
         AddressField::POSTAL_CODE,
@@ -59,41 +59,41 @@ it('can get used fields for a country code', function () {
     );
 });
 
-it('can change the used fields with an event', function () {
-    Event::listen(AddressUsedFieldsResolving::class, function (AddressUsedFieldsResolving $event) {
+it('can change the used fields with an event', function (): void {
+    Event::listen(AddressUsedFieldsResolving::class, function (AddressUsedFieldsResolving $event): void {
         $event->fields = ['changed'];
     });
 
     expect($this->addresses->getUsedFields('BE'))->toBe(['changed']);
 });
 
-it('can get used subdivision fields for a country code', function () {
+it('can get used subdivision fields for a country code', function (): void {
     expect($this->addresses->getUsedSubdivisionFields('BE'))->toContain(
         AddressField::LOCALITY,
     );
 });
 
-it('can change the used subdivisionfields with an event', function () {
-    Event::listen(AddressUsedSubdivisionFieldsResolving::class, function (AddressUsedSubdivisionFieldsResolving $event) {
+it('can change the used subdivisionfields with an event', function (): void {
+    Event::listen(AddressUsedSubdivisionFieldsResolving::class, function (AddressUsedSubdivisionFieldsResolving $event): void {
         $event->fields = ['changed'];
     });
 
     expect($this->addresses->getUsedSubdivisionFields('BE'))->toBe(['changed']);
 });
 
-it('can get a field label for a field and country code', function () {
+it('can get a field label for a field and country code', function (): void {
     expect($this->addresses->getFieldLabel(AddressField::LOCALITY, 'BE'))->toBe('City');
 });
 
-it('can change the field label with an event', function () {
-    Event::listen(AddressFieldLabelResolving::class, function (AddressFieldLabelResolving $event) {
+it('can change the field label with an event', function (): void {
+    Event::listen(AddressFieldLabelResolving::class, function (AddressFieldLabelResolving $event): void {
         $event->label = 'foo';
     });
 
     expect($this->addresses->getFieldLabel(AddressField::LOCALITY, 'BE'))->toBe('foo');
 });
 
-it('can format an address', function () {
+it('can format an address', function (): void {
     $address = AddressModel::factory()->createElement([
         'countryCode' => 'US',
         'administrativeArea' => 'NY',
@@ -111,23 +111,23 @@ it('can format an address', function () {
     );
 });
 
-it('can get a locality type label', function () {
+it('can get a locality type label', function (): void {
     expect($this->addresses->getLocalityTypeLabel(LocalityType::DISTRICT))->toBe('District');
 });
 
-it('can get a dependent locality type label', function () {
+it('can get a dependent locality type label', function (): void {
     expect($this->addresses->getDependentLocalityTypeLabel(LocalityType::DISTRICT))->toBe('District');
 });
 
-it('can get a postal code type label', function () {
+it('can get a postal code type label', function (): void {
     expect($this->addresses->getPostalCodeTypeLabel(PostalCodeType::EIR))->toBe('Eircode');
 });
 
-it('can get an administrative area type label', function () {
+it('can get an administrative area type label', function (): void {
     expect($this->addresses->getAdministrativeAreaTypeLabel(AdministrativeAreaType::PARISH))->toBe('Parish');
 });
 
-it('can save the fieldlayout', function () {
+it('can save the fieldlayout', function (): void {
     $layout = new FieldLayout([
         'uid' => Str::uuid()->toString(),
         'type' => Address::class,
@@ -149,7 +149,7 @@ it('can save the fieldlayout', function () {
         ->and(app(Fields::class)->getLayoutByType(Address::class, false)?->uid)->toBe($layout->uid);
 });
 
-it('can handle changed address field layout', function () {
+it('can handle changed address field layout', function (): void {
     $layout = $this->addresses->getFieldLayout();
     $layout->uid ??= Str::uuid()->toString();
     $layout->setTabs([

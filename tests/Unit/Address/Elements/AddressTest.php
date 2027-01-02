@@ -14,7 +14,7 @@ use CraftCms\Cms\User\Elements\User;
  * property access should always match the dedicated getters, whether or not the owner has been
  * eager-loaded.
  */
-test('owner and primaryOwner property matches the dedicated getter', function (string $handle) {
+test('owner and primaryOwner property matches the dedicated getter', function (string $handle): void {
     $address = new Address(['id' => 1]);
 
     // No owner set at all

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Image\ImageHash;
 
-it('hashes images the same way the browser does', function () {
+it('hashes images the same way the browser does', function (): void {
     // The same image the browser sampler’s tests use, so the two stay in step
     $pixels = [];
 
@@ -17,12 +17,12 @@ it('hashes images the same way the browser does', function () {
     expect(ImageHash::dhash($pixels, 40, 30))->toBe('fcfbf8e7ecdad4a3');
 });
 
-it('treats transparent pixels as white', function () {
+it('treats transparent pixels as white', function (): void {
     expect(ImageHash::dhash(array_fill(0, 90 * 80, [0, 0, 0, 0.0]), 90, 80))
         ->toBe(ImageHash::dhash(array_fill(0, 90 * 80, [255, 255, 255, 1.0]), 90, 80));
 });
 
-it('counts the bits two hashes differ in', function (string $a, string $b, int $distance) {
+it('counts the bits two hashes differ in', function (string $a, string $b, int $distance): void {
     expect(ImageHash::distance($a, $b))->toBe($distance);
 })->with([
     'same' => ['fcfbf8e7ecdad4a3', 'fcfbf8e7ecdad4a3', 0],
@@ -30,7 +30,7 @@ it('counts the bits two hashes differ in', function (string $a, string $b, int $
     'every bit' => ['0000000000000000', 'ffffffffffffffff', 64],
 ]);
 
-it('recognizes hashes', function (mixed $value, bool $isHash) {
+it('recognizes hashes', function (mixed $value, bool $isHash): void {
     expect(ImageHash::isHash($value))->toBe($isHash);
 })->with([
     'hash' => ['fcfbf8e7ecdad4a3', true],

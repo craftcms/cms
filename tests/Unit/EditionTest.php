@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Request;
 
-it('can initialize from a handle', function () {
+it('can initialize from a handle', function (): void {
     expect(Edition::fromHandle('solo'))->toBe(Edition::Solo);
 
     $this->expectException(InvalidArgumentException::class);
@@ -22,11 +22,11 @@ it('can initialize from a handle', function () {
     Edition::fromHandle('invalid');
 });
 
-it('can get the handle', function () {
+it('can get the handle', function (): void {
     expect(Edition::Solo->handle())->toBe('solo');
 });
 
-it('can get the current edition', function () {
+it('can get the current edition', function (): void {
     expect(Edition::get())->toBe(Edition::Pro); // Default
 
     /**
@@ -47,7 +47,7 @@ it('can get the current edition', function () {
     expect(Edition::get())->toBe(Edition::Team);
 });
 
-it('can set the current edition', function () {
+it('can set the current edition', function (): void {
     expect(Edition::get())->toBe(Edition::Pro);
 
     Edition::set(Edition::Enterprise);
@@ -59,7 +59,7 @@ it('can set the current edition', function () {
     expect(Edition::get())->toBe(Edition::Solo);
 });
 
-it('reports capabilities from the receiver', function (Edition $edition, Edition $globalEdition, array $expected, bool $installed) {
+it('reports capabilities from the receiver', function (Edition $edition, Edition $globalEdition, array $expected, bool $installed): void {
     Cms::setIsInstalled($installed);
     Edition::set($globalEdition);
 
@@ -79,7 +79,7 @@ it('reports capabilities from the receiver', function (Edition $edition, Edition
     'uninstalled' => false,
 ]);
 
-it('can get the current licensed edition', function () {
+it('can get the current licensed edition', function (): void {
     expect(Edition::getLicensed())->toBeNull();
 
     Cache::put(License::CACHE_KEY_LICENSE_INFO, [
@@ -91,7 +91,7 @@ it('can get the current licensed edition', function () {
     expect(Edition::getLicensed())->toBe(Edition::Team);
 });
 
-it('can determine if the current edition is wrong', function () {
+it('can determine if the current edition is wrong', function (): void {
     Edition::set(Edition::Pro);
 
     Cache::put(License::CACHE_KEY_LICENSE_INFO, [
@@ -112,7 +112,7 @@ it('can determine if the current edition is wrong', function () {
     unset($_SERVER['CRAFT_NO_TRIALS']);
 });
 
-it('can determine if the edition can be tested', function () {
+it('can determine if the edition can be tested', function (): void {
     $_SERVER['CRAFT_NO_TRIALS'] = false;
     $cacheKey = sprintf('editionTestableDomain@%s', Request::host());
 
@@ -136,7 +136,7 @@ it('can determine if the edition can be tested', function () {
     unset($_SERVER['CRAFT_NO_TRIALS']);
 });
 
-it('determines if the edition can be upgraded', function () {
+it('determines if the edition can be upgraded', function (): void {
     Edition::set(Edition::Solo);
     Cms::setIsInstalled();
 
@@ -177,7 +177,7 @@ it('determines if the edition can be upgraded', function () {
     expect(Edition::canUpgrade())->toBeFalse();
 });
 
-it('can require a certain edition', function (Edition $edition, Edition|int $requiredEdition, bool $orBetter, bool $throws) {
+it('can require a certain edition', function (Edition $edition, Edition|int $requiredEdition, bool $orBetter, bool $throws): void {
     Edition::set($edition);
 
     Cms::setIsInstalled();

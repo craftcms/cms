@@ -18,7 +18,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiControlTypes;
 use CraftCms\Cms\Ui\UiResolver;
 
-it('says only a control that opts in has a value scripts can read and write, or one built on a control that does', function () {
+it('says only a control that opts in has a value scripts can read and write, or one built on a control that does', function (): void {
     app(UiControlTypes::class)->register(PluginSlug::class);
 
     $payload = app(UiResolver::class)->resolve(Ui::make([
@@ -39,7 +39,7 @@ it('says only a control that opts in has a value scripts can read and write, or 
         ->and([$matrix->readable, $matrix->writable])->toBe([false, false]);
 });
 
-it('copies values only between controls in the same value scope', function () {
+it('copies values only between controls in the same value scope', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Title', Text::make('title')),
         Field::make('Price', Money::make('price')->currency('EUR')),
@@ -54,7 +54,7 @@ it('copies values only between controls in the same value scope', function () {
         ->and(ElementSelect::make('hero')->elementType(Entry::class)->getValueScope())->toBe(Entry::class);
 });
 
-it('scopes tables to their money columns’ currencies', function () {
+it('scopes tables to their money columns’ currencies', function (): void {
     $table = fn (array $columns) => Table::make('rows')->columns($columns)->getValueScope();
 
     expect($table(['col1' => ['type' => 'singleline']]))->toBeNull()
@@ -63,7 +63,7 @@ it('scopes tables to their money columns’ currencies', function () {
         ->toBe($table(['col2' => ['type' => 'singleline'], 'col1' => ['type' => 'money', 'currency' => 'EUR']]));
 });
 
-it('keeps scoping a table to its currencies when it has a scope of its own', function () {
+it('keeps scoping a table to its currencies when it has a scope of its own', function (): void {
     $table = fn (array $columns) => Table::make('rows')->columns($columns)->valueScope('field-uid')->getValueScope();
 
     expect($table(['col1' => ['type' => 'singleline']]))->toBe('field-uid')
@@ -72,17 +72,17 @@ it('keeps scoping a table to its currencies when it has a scope of its own', fun
         ->not->toBe($table(['col1' => ['type' => 'money', 'currency' => 'USD']]));
 });
 
-it('lists table columns’ options as their cells offer them', function () {
+it('lists table columns’ options as their cells offer them', function (): void {
     $columns = Table::make('rows')->columns(['size' => ['type' => 'select', 'options' => ['s' => 'Small']]])->props()['columns'];
 
     expect(array_column($columns['size']['options'], 'value'))->toBe(['s']);
 });
 
-it('reads a relation field’s element presentations along with its value', function () {
+it('reads a relation field’s element presentations along with its value', function (): void {
     expect(ElementSelect::make('hero')->valueProps())->toBe(['elements', 'elementType']);
 });
 
-it('still says a control with nested UIs can be read and written once it’s been prepared for a comparison', function () {
+it('still says a control with nested UIs can be read and written once it’s been prepared for a comparison', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Rows', Table::make('rows')->columns([
             'name' => ['heading' => 'Name', 'control' => Text::make('name')],
@@ -96,7 +96,7 @@ it('still says a control with nested UIs can be read and written once it’s bee
         ->and($table->valueScope)->toBe('guests');
 });
 
-it('tells copied table values which columns hold single-line text, and which have controls of their own', function () {
+it('tells copied table values which columns hold single-line text, and which have controls of their own', function (): void {
     $columns = Table::make('rows')->columns([
         'name' => ['heading' => 'Name'],
         'size' => ['heading' => 'Size', 'control' => Number::make('size')],

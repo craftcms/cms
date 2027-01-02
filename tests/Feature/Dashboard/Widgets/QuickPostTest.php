@@ -10,7 +10,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-it('titles itself after its section, and colors its tile after the entry type', function () {
+it('titles itself after its section, and colors its tile after the entry type', function (): void {
     actingAs(User::find()->one());
     $entryType = EntryType::factory()->create(['name' => 'Work', 'icon' => 'palette', 'color' => 'violet']);
     $section = Section::factory()->withEntryTypes($entryType)->create([
@@ -23,7 +23,7 @@ it('titles itself after its section, and colors its tile after the entry type', 
         ->and($widget->props()['entryType'])->toBe(['icon' => 'palette', 'color' => 'violet']);
 });
 
-it('keeps settings saved with IDs by their UIDs, and still gives the IDs', function () {
+it('keeps settings saved with IDs by their UIDs, and still gives the IDs', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create(['type' => SectionType::Channel]);
     $widget = new QuickPost(['section' => (string) $section->id, 'entryType' => $entryType->id]);

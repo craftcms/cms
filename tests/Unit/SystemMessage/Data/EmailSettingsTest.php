@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Email\Data\EmailSettings;
 use CraftCms\Cms\Email\Data\MailSettings;
 
-test('constructs with defaults', function () {
+test('constructs with defaults', function (): void {
     $settings = new EmailSettings;
 
     expect($settings->fromEmail)->toBeNull()
@@ -16,7 +16,7 @@ test('constructs with defaults', function () {
         ->and($settings->siteOverrides)->toBe([]);
 });
 
-test('constructs with all values', function () {
+test('constructs with all values', function (): void {
     $override = new MailSettings(fromEmail: 'site@example.com');
 
     $settings = new EmailSettings(
@@ -36,7 +36,7 @@ test('constructs with all values', function () {
         ->and($settings->siteOverrides)->toHaveKey('site-uid-1');
 });
 
-test('creates from project config array', function () {
+test('creates from project config array', function (): void {
     $config = [
         'fromEmail' => 'config@example.com',
         'fromName' => 'Config Sender',
@@ -65,7 +65,7 @@ test('creates from project config array', function () {
         ->and($settings->siteOverrides['uid-abc']->template)->toBe('_emails/site-a-layout');
 });
 
-test('creates from empty project config', function () {
+test('creates from empty project config', function (): void {
     $settings = EmailSettings::fromProjectConfig([]);
 
     expect($settings->fromEmail)->toBeNull()
@@ -73,7 +73,7 @@ test('creates from empty project config', function () {
         ->and($settings->siteOverrides)->toBe([]);
 });
 
-test('resolves settings without site returns defaults with env fallback', function () {
+test('resolves settings without site returns defaults with env fallback', function (): void {
     config()->set('mail.from.address', 'env@example.com');
     config()->set('mail.from.name', 'Env Sender');
 
@@ -86,7 +86,7 @@ test('resolves settings without site returns defaults with env fallback', functi
         ->and($resolved->mailer)->toBeNull();
 });
 
-test('resolves settings with project config values overriding env', function () {
+test('resolves settings with project config values overriding env', function (): void {
     config()->set('mail.from.address', 'env@example.com');
     config()->set('mail.from.name', 'Env Sender');
 
@@ -101,7 +101,7 @@ test('resolves settings with project config values overriding env', function () 
         ->and($resolved->fromName)->toBe('PC Sender');
 });
 
-test('converts to array filtering empty values', function () {
+test('converts to array filtering empty values', function (): void {
     $settings = new EmailSettings(
         fromEmail: 'test@example.com',
         fromName: 'Test',
@@ -124,7 +124,7 @@ test('converts to array filtering empty values', function () {
     ]);
 });
 
-test('converts to array without site overrides when all are empty', function () {
+test('converts to array without site overrides when all are empty', function (): void {
     $settings = new EmailSettings(
         fromEmail: 'test@example.com',
     );
@@ -137,7 +137,7 @@ test('converts to array without site overrides when all are empty', function () 
         ->and($array)->not->toHaveKey('siteOverrides');
 });
 
-test('resolves env variable references in values', function () {
+test('resolves env variable references in values', function (): void {
     putenv('TEST_PC_EMAIL=resolved@example.com');
     putenv('TEST_PC_NAME=Resolved Sender');
 
@@ -153,7 +153,7 @@ test('resolves env variable references in values', function () {
     putenv('TEST_PC_NAME');
 });
 
-test('resolves template from email settings', function () {
+test('resolves template from email settings', function (): void {
     config()->set('mail.from.address', 'env@example.com');
     config()->set('mail.from.name', 'Env Sender');
 
@@ -168,7 +168,7 @@ test('resolves template from email settings', function () {
     expect($resolved->template)->toBe('_emails/layout');
 });
 
-test('resolves template as null when not set', function () {
+test('resolves template as null when not set', function (): void {
     config()->set('mail.from.address', 'env@example.com');
     config()->set('mail.from.name', 'Env Sender');
 
@@ -182,7 +182,7 @@ test('resolves template as null when not set', function () {
     expect($resolved->template)->toBeNull();
 });
 
-test('resolves env variable in template', function () {
+test('resolves env variable in template', function (): void {
     putenv('TEST_TEMPLATE=_emails/from-env');
 
     $settings = new EmailSettings(
@@ -194,7 +194,7 @@ test('resolves env variable in template', function () {
     putenv('TEST_TEMPLATE');
 });
 
-test('site override template resolves env variables', function () {
+test('site override template resolves env variables', function (): void {
     putenv('TEST_SITE_TEMPLATE=_emails/site-env');
 
     $override = new MailSettings(
@@ -206,7 +206,7 @@ test('site override template resolves env variables', function () {
     putenv('TEST_SITE_TEMPLATE');
 });
 
-test('site override includes template in toArray', function () {
+test('site override includes template in toArray', function (): void {
     $override = new MailSettings(
         fromEmail: 'site@example.com',
         template: '_emails/site-layout',
@@ -218,7 +218,7 @@ test('site override includes template in toArray', function () {
     ]);
 });
 
-test('site override excludes template from toArray when null', function () {
+test('site override excludes template from toArray when null', function (): void {
     $override = new MailSettings(
         fromEmail: 'site@example.com',
     );

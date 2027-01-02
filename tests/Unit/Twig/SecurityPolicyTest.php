@@ -86,19 +86,19 @@ class AllowedSandboxPropertyTarget
     public string $blockedProperty = 'blocked';
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = new SecurityPolicy;
 });
 
-describe('AllowedInSandbox attribute', function () {
-    it('allows method access when the class is marked with the attribute', function () {
+describe('AllowedInSandbox attribute', function (): void {
+    it('allows method access when the class is marked with the attribute', function (): void {
         $target = new AllowedSandboxClassTarget;
 
         expect(fn () => $this->policy->checkMethodAllowed($target, 'anyMethod'))
             ->not->toThrow(SecurityNotAllowedMethodError::class);
     });
 
-    it('blocks dynamic macro methods when the class is marked with the attribute', function () {
+    it('blocks dynamic macro methods when the class is marked with the attribute', function (): void {
         AllowedSandboxMacroTarget::macro('dynamicMethod', fn () => 'dynamic');
 
         try {
@@ -109,35 +109,35 @@ describe('AllowedInSandbox attribute', function () {
         }
     });
 
-    it('allows property access when the class is marked with the attribute', function () {
+    it('allows property access when the class is marked with the attribute', function (): void {
         $target = new AllowedSandboxClassTarget;
 
         expect(fn () => $this->policy->checkPropertyAllowed($target, 'anyProperty'))
             ->not->toThrow(SecurityNotAllowedPropertyError::class);
     });
 
-    it('allows access to a method marked with the attribute', function () {
+    it('allows access to a method marked with the attribute', function (): void {
         $target = new AllowedSandboxMethodTarget;
 
         expect(fn () => $this->policy->checkMethodAllowed($target, 'allowedMethod'))
             ->not->toThrow(SecurityNotAllowedMethodError::class);
     });
 
-    it('blocks access to methods without the attribute', function () {
+    it('blocks access to methods without the attribute', function (): void {
         $target = new AllowedSandboxMethodTarget;
 
         expect(fn () => $this->policy->checkMethodAllowed($target, 'blockedMethod'))
             ->toThrow(SecurityNotAllowedMethodError::class);
     });
 
-    it('allows access to a property marked with the attribute', function () {
+    it('allows access to a property marked with the attribute', function (): void {
         $target = new AllowedSandboxPropertyTarget;
 
         expect(fn () => $this->policy->checkPropertyAllowed($target, 'allowedProperty'))
             ->not->toThrow(SecurityNotAllowedPropertyError::class);
     });
 
-    it('blocks access to properties without the attribute', function () {
+    it('blocks access to properties without the attribute', function (): void {
         $target = new AllowedSandboxPropertyTarget;
 
         expect(fn () => $this->policy->checkPropertyAllowed($target, 'blockedProperty'))
@@ -145,11 +145,11 @@ describe('AllowedInSandbox attribute', function () {
     });
 });
 
-it('rejects historically allowed functions', function (string $function) {
+it('rejects historically allowed functions', function (string $function): void {
     $this->policy->checkSecurity([], [], [$function]);
 })->throws(SecurityNotAllowedFunctionError::class)->with(['parent', 'block', 'attribute']);
 
-it('doesn’t let sandboxed templates replace the content of safe strings', function (object $safe, string $template) {
+it('doesn’t let sandboxed templates replace the content of safe strings', function (object $safe, string $template): void {
     expect(fn () => Template::renderSandboxedString($template, ['safe' => $safe]))
         ->toThrow(SecurityNotAllowedMethodError::class);
 })->with([
@@ -158,7 +158,7 @@ it('doesn’t let sandboxed templates replace the content of safe strings', func
     'HtmlString constructor' => [new HtmlString('original'), '{% set x = safe.__construct("<script>") %}{{ safe }}'],
 ]);
 
-it('keeps the sandbox enabled for a sandboxed render while another one finishes', function () {
+it('keeps the sandbox enabled for a sandboxed render while another one finishes', function (): void {
     $vars = ['pause' => new SandboxFiberPause, 'target' => new AllowedSandboxMethodTarget];
     $first = new Fiber(fn () => Template::renderSandboxedString('{{ pause.pause() }}', $vars));
     $second = new Fiber(fn () => Template::renderSandboxedString('{{ pause.pause() }}{{ target.blockedMethod() }}', $vars));
@@ -179,7 +179,7 @@ it('keeps the sandbox enabled for a sandboxed render while another one finishes'
     }
 });
 
-it('lets sandboxed templates test values without converting them to strings', function (string $template, string $expected) {
+it('lets sandboxed templates test values without converting them to strings', function (string $template, string $expected): void {
     $vars = [
         'stringable' => new class implements Stringable
         {
@@ -200,7 +200,7 @@ it('lets sandboxed templates test values without converting them to strings', fu
     ['{{ [entry] is empty ? "y" : "n" }}', 'n'],
 ]);
 
-it('checks the __toString() method of values that the empty test converts to strings', function () {
+it('checks the __toString() method of values that the empty test converts to strings', function (): void {
     $stringable = new class implements Stringable
     {
         public function __toString(): string
@@ -219,7 +219,7 @@ it('checks the __toString() method of values that the empty test converts to str
  * access), nor by returning different results depending on it. Filters and functions are covered as soon as they’re
  * added to the sandbox config.
  */
-it('doesn’t let allowed filters and functions expose object data the sandbox doesn’t allow', function () {
+it('doesn’t let allowed filters and functions expose object data the sandbox doesn’t allow', function (): void {
     $twig = app(Twig::class)->get(TemplateMode::Site);
     $config = config('craft.twig-sandbox');
     $obj = new SandboxSecretsTarget;

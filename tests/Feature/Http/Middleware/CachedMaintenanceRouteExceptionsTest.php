@@ -9,16 +9,16 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->setUpWithCachedRoutes();
     $this->restoreCachedMaintenanceRouteExceptions();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     CachedState::$cachedRoutes = null;
 });
 
-it('restores maintenance exceptions without enumerating routes and preserves host exceptions', function () {
+it('restores maintenance exceptions without enumerating routes and preserves host exceptions', function (): void {
     $middleware = app(PreventRequestsDuringMaintenance::class);
     $paths = $middleware->getExcludedPaths();
 
@@ -32,7 +32,7 @@ it('restores maintenance exceptions without enumerating routes and preserves hos
         ->and($middleware->getExcludedPaths())->toBe(['host-health', ...$paths]);
 });
 
-it('rebuilds maintenance exception paths when a trigger changes', function (string $setting, string $suffix) {
+it('rebuilds maintenance exception paths when a trigger changes', function (string $setting, string $suffix): void {
     $original = Cms::config()->{$setting};
     $middleware = app(PreventRequestsDuringMaintenance::class);
     $paths = $middleware->getExcludedPaths();
@@ -55,7 +55,7 @@ it('rebuilds maintenance exception paths when a trigger changes', function (stri
     'action trigger' => ['actionTrigger', 'users/login'],
 ]);
 
-it('restores Craft exception tracking so cached paths do not bypass host route maintenance', function () {
+it('restores Craft exception tracking so cached paths do not bypass host route maintenance', function (): void {
     $routes = Route::getRoutes();
     Route::setRoutes(new RouteCollection);
     PreventRequestsDuringMaintenance::registerRouteExceptions();
@@ -72,7 +72,7 @@ it('restores Craft exception tracking so cached paths do not bypass host route m
     $this->get($path)->assertServiceUnavailable();
 });
 
-it('rebuilds maintenance exceptions when the route cache is invalidated', function () {
+it('rebuilds maintenance exceptions when the route cache is invalidated', function (): void {
     Route::allowDuringMaintenance()->get('new-maintenance-exception', fn () => 'ok');
     CachedState::$cachedRoutes = null;
     $this->setUpWithCachedRoutes();

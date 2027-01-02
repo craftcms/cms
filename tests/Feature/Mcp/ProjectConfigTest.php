@@ -6,7 +6,7 @@ use CraftCms\Cms\Mcp\Capabilities\ProjectConfig as ProjectConfigCapability;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Json;
 
-it('reads and writes project config through MCP', function () {
+it('reads and writes project config through MCP', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set('mcpTest', ['value' => 'configured']);
 
@@ -32,7 +32,7 @@ it('reads and writes project config through MCP', function () {
         ]);
 });
 
-it('redacts credentials, including environment variable references', function () {
+it('redacts credentials, including environment variable references', function (): void {
     app(ProjectConfig::class)->set('plugins.mcpTest', [
         'licenseKey' => 'ABCD-1234',
         'settings' => ['apiKey' => 'sk_live_123', 'secretToken' => '$MCP_TEST_TOKEN', 'region' => 'us-east-1'],

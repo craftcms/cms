@@ -25,7 +25,7 @@ use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 
-test('session info saves a new session for the csrf token it returns', function () {
+test('session info saves a new session for the csrf token it returns', function (): void {
     $response = getJson(action([SessionInfoController::class, 'show']));
 
     $response
@@ -42,7 +42,7 @@ test('session info saves a new session for the csrf token it returns', function 
         ->and($saved['_token'] ?? null)->toBe($response->json('csrfTokenValue'));
 });
 
-test('elevated session timeout does not extend the session', function () {
+test('elevated session timeout does not extend the session', function (): void {
     $response = getJson(action([SessionInfoController::class, 'confirmTimeout']));
 
     $response
@@ -54,12 +54,12 @@ test('elevated session timeout does not extend the session', function () {
         ]);
 });
 
-test('password confirmation requires authentication', function () {
+test('password confirmation requires authentication', function (): void {
     postJson(action([SessionInfoController::class, 'confirmPassword']))
         ->assertUnauthorized();
 });
 
-test('site actions only send guests to the site’s login page', function () {
+test('site actions only send guests to the site’s login page', function (): void {
     $url = '/'.app(Routes::class)->actionTriggerUriPrefix().'/users/confirm-password';
 
     post($url)->assertUnauthorized()->assertHeaderMissing('Location');
@@ -69,7 +69,7 @@ test('site actions only send guests to the site’s login page', function () {
     post($url)->assertRedirect(site_url('account/login'));
 });
 
-test('password confirmation requires control panel access', function () {
+test('password confirmation requires control panel access', function (): void {
     $user = UserModel::factory()->active()->create();
     actingAs($user);
 
@@ -77,7 +77,7 @@ test('password confirmation requires control panel access', function () {
         ->assertForbidden();
 });
 
-test('password confirmation reports a sufficient confirmation', function () {
+test('password confirmation reports a sufficient confirmation', function (): void {
     Date::setTestNow(now());
     actingAs(User::findOne());
     Session::passwordConfirmed();
@@ -91,7 +91,7 @@ test('password confirmation reports a sufficient confirmation', function () {
     ]);
 });
 
-test('password confirmation invalidates an insufficient confirmation', function () {
+test('password confirmation invalidates an insufficient confirmation', function (): void {
     Date::setTestNow(now());
     actingAs(User::findOne());
     Session::passwordConfirmed();
@@ -108,7 +108,7 @@ test('password confirmation invalidates an insufficient confirmation', function 
     expect(Session::has('auth.password_confirmed_at'))->toBeFalse();
 });
 
-test('password confirmation can be forced', function () {
+test('password confirmation can be forced', function (): void {
     actingAs(User::findOne());
     Session::passwordConfirmed();
 
@@ -119,7 +119,7 @@ test('password confirmation can be forced', function () {
     expect(Session::has('auth.password_confirmed_at'))->toBeFalse();
 });
 
-test('password confirmation remains confirmed when disabled', function () {
+test('password confirmation remains confirmed when disabled', function (): void {
     config()->set('auth.password_timeout', -1);
     actingAs(User::findOne());
 
@@ -131,7 +131,7 @@ test('password confirmation remains confirmed when disabled', function () {
     ]);
 });
 
-test('password confirmation uses the impersonator login name', function () {
+test('password confirmation uses the impersonator login name', function (): void {
     $impersonator = UserModel::factory()->admin()->createElement([
         'email' => 'impersonator@example.com',
     ]);
@@ -148,7 +148,7 @@ test('password confirmation uses the impersonator login name', function () {
         ->assertJsonPath('loginName', 'impersonator@example.com');
 });
 
-test('password confirmation captures alternative login methods and assets', function () {
+test('password confirmation captures alternative login methods and assets', function (): void {
     actingAs(User::findOne());
     app(TemplateHooks::class)->register('cp.login.alternative-login-methods', function (array &$context): string {
         expect($context['forElevatedSession'])->toBeTrue()
@@ -168,7 +168,7 @@ test('password confirmation captures alternative login methods and assets', func
         ->assertJsonPath('alternativeLoginMethods.bodyHtml', fn (string $html): bool => str_contains($html, 'window.alternativeLoginReady = true'));
 });
 
-test('password confirmation includes configured OAuth buttons', function () {
+test('password confirmation includes configured OAuth buttons', function (): void {
     Edition::set(Edition::Pro);
     actingAs(User::findOne());
     app(GeneralConfig::class)->users->oauthProviders([
@@ -186,7 +186,7 @@ test('password confirmation includes configured OAuth buttons', function () {
             str_contains($html, cp_url('oauth/test/redirect')));
 });
 
-test('password confirmation validates its options', function () {
+test('password confirmation validates its options', function (): void {
     actingAs(User::findOne());
 
     postJson(action([SessionInfoController::class, 'confirmPassword']), [
@@ -195,7 +195,7 @@ test('password confirmation validates its options', function () {
     ])->assertJsonValidationErrors(['minimumRemainingSeconds', 'force']);
 });
 
-test('login methods are available to a signed-out user', function () {
+test('login methods are available to a signed-out user', function (): void {
     Edition::set(Edition::Pro);
     app(GeneralConfig::class)->users->oauthProviders([
         'test' => [
@@ -211,12 +211,12 @@ test('login methods are available to a signed-out user', function () {
         ->assertJsonPath('alternativeLoginMethods.html', fn (string $html): bool => str_contains($html, 'Continue with Test OAuth'));
 });
 
-test('login methods require a login name', function () {
+test('login methods require a login name', function (): void {
     getJson(action([SessionInfoController::class, 'loginMethods']))
         ->assertJsonValidationErrors(['loginName']);
 });
 
-test('front-end users can confirm their password through the site action URL, without control panel URLs', function () {
+test('front-end users can confirm their password through the site action URL, without control panel URLs', function (): void {
     Edition::set(Edition::Pro);
     actingAs(UserModel::factory()->active()->create());
     app(GeneralConfig::class)->users->oauthProviders([

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Operations\ElementPlaceholders;
 
-it('stores placeholder elements by canonical id site id and uri', function () {
+it('stores placeholder elements by canonical id site id and uri', function (): void {
     $placeholders = new ElementPlaceholders;
 
     $canonical = placeholderElement(id: 100, canonicalId: 100, siteId: 1, uri: 'news/example');
@@ -21,7 +21,7 @@ it('stores placeholder elements by canonical id site id and uri', function () {
         ->and($placeholders->getPlaceholderElements())->toEqualCanonicalizing([$canonical, $derivative]);
 });
 
-it('returns null or an empty list when no matching placeholder exists', function () {
+it('returns null or an empty list when no matching placeholder exists', function (): void {
     $placeholders = new ElementPlaceholders;
 
     expect($placeholders->getPlaceholderElements())->toBe([])
@@ -29,7 +29,7 @@ it('returns null or an empty list when no matching placeholder exists', function
         ->and($placeholders->getPlaceholderByUri('missing', 1))->toBeNull();
 });
 
-it('throws when storing a placeholder without an id or site id', function () {
+it('throws when storing a placeholder without an id or site id', function (): void {
     $placeholders = new ElementPlaceholders;
 
     expect(fn () => $placeholders->setPlaceholderElement(placeholderElement(id: null, siteId: 1)))

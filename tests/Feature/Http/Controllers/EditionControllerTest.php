@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\Cache;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('requires authentication', function () {
+test('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action([EditionController::class, 'tryEdition']), [
@@ -27,18 +27,18 @@ test('requires authentication', function () {
         ->assertUnauthorized();
 });
 
-test('tryEdition validates required edition', function () {
+test('tryEdition validates required edition', function (): void {
     postJson(action([EditionController::class, 'tryEdition']), [])
         ->assertJsonValidationErrors(['edition']);
 });
 
-test('tryEdition rejects invalid edition', function () {
+test('tryEdition rejects invalid edition', function (): void {
     postJson(action([EditionController::class, 'tryEdition']), [
         'edition' => 'invalid-edition',
     ])->assertBadRequest();
 });
 
-test('tryEdition sets the edition', function () {
+test('tryEdition sets the edition', function (): void {
     $originalEdition = Edition::get();
 
     postJson(action([EditionController::class, 'tryEdition']), [
@@ -50,7 +50,7 @@ test('tryEdition sets the edition', function () {
     Edition::set($originalEdition);
 });
 
-test('tryEdition allows downgrading edition', function () {
+test('tryEdition allows downgrading edition', function (): void {
     Edition::set(Edition::Pro);
 
     postJson(action([EditionController::class, 'tryEdition']), [
@@ -62,7 +62,7 @@ test('tryEdition allows downgrading edition', function () {
     Edition::set(Edition::Solo);
 });
 
-test('switchToLicensedEdition returns success even when edition is correct', function () {
+test('switchToLicensedEdition returns success even when edition is correct', function (): void {
     Edition::set(Edition::Solo);
 
     postJson(action([EditionController::class, 'switchToLicensedEdition']))
@@ -71,7 +71,7 @@ test('switchToLicensedEdition returns success even when edition is correct', fun
     expect(Edition::get())->toBe(Edition::Solo);
 });
 
-test('switchToLicensedEdition switches to licensed edition when wrong', function () {
+test('switchToLicensedEdition switches to licensed edition when wrong', function (): void {
     Edition::set(Edition::Pro);
     Cache::put(License::CACHE_KEY_LICENSE_INFO, ['craft' => ['edition' => 'solo']]);
     Cache::put('editionTestableDomain@localhost', false);

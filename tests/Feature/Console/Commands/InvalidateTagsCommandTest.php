@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\artisan;
 
-it('clears the caches tagged with the tag and fires CacheTagsInvalidated', function () {
+it('clears the caches tagged with the tag and fires CacheTagsInvalidated', function (): void {
     Event::fake([CacheTagsInvalidated::class]);
     DependencyCache::put('tagged', 'value', null, new TagDependency(['template']));
     DependencyCache::put('untagged', 'value', null, new TagDependency(['other']));
@@ -22,7 +22,7 @@ it('clears the caches tagged with the tag and fires CacheTagsInvalidated', funct
     Event::assertDispatched(fn (CacheTagsInvalidated $event) => $event->tags === ['template']);
 });
 
-it('invalidates every tag option with all', function () {
+it('invalidates every tag option with all', function (): void {
     Event::fake([CacheTagsInvalidated::class]);
 
     artisan('craft:invalidate-tags:all')->assertSuccessful();
@@ -36,7 +36,7 @@ it('invalidates every tag option with all', function () {
     }
 });
 
-it('fails when the cache store fails', function () {
+it('fails when the cache store fails', function (): void {
     failCacheStore();
 
     artisan('craft:invalidate-tags:template')->assertFailed();

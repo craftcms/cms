@@ -9,14 +9,14 @@ use Illuminate\Support\ServiceProvider;
 
 const PLUGIN_BASE_PATH = __DIR__.'/../../../TestClasses/TestPlugin/src';
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetInstance(TestPlugin::class);
 
     ServiceProvider::$publishes = [];
     ServiceProvider::$publishGroups = [];
 });
 
-it('registers publish paths without merging plugin config', function () {
+it('registers publish paths without merging plugin config', function (): void {
     Config::set('craft.test-plugin', [
         'shared' => 'app',
     ]);
@@ -39,7 +39,7 @@ it('registers publish paths without merging plugin config', function () {
     ]);
 });
 
-it('does not register config when disabled', function () {
+it('does not register config when disabled', function (): void {
     Config::set('craft.test-plugin', [
         'shared' => 'app',
     ]);
@@ -61,7 +61,7 @@ it('does not register config when disabled', function () {
     expect(ServiceProvider::pathsToPublish(TestPlugin::class))->toBe([]);
 });
 
-it('does not register config when the plugin config file is missing', function () {
+it('does not register config when the plugin config file is missing', function (): void {
     /** @var TestPlugin $plugin */
     $plugin = TestPlugin::create([
         'handle' => 'missing-plugin',

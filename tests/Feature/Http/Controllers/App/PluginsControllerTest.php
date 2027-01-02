@@ -11,13 +11,13 @@ use CraftCms\Cms\User\Elements\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     loadTestPlugin();
 });
 
-test('get plugin license info validates and sorts plugin results', function () {
+test('get plugin license info validates and sorts plugin results', function (): void {
     $api = Mockery::mock(Api::class);
     $api->shouldReceive('getLicenseInfo')
         ->once()
@@ -64,12 +64,12 @@ test('get plugin license info validates and sorts plugin results', function () {
         ->assertJsonPath('zebra-plugin.licenseKeyStatus', LicenseKeyStatus::Valid->value);
 });
 
-test('update plugin license validates required handle', function () {
+test('update plugin license validates required handle', function (): void {
     postJson(action([PluginsController::class, 'updateLicense']))
         ->assertJsonValidationErrors(['handle']);
 });
 
-test('update plugin license stores the normalized key', function () {
+test('update plugin license stores the normalized key', function (): void {
     $response = postJson(action([PluginsController::class, 'updateLicense']), [
         'handle' => 'test-plugin',
         'key' => 'abc-123-abc-123-abc-123-abc-123',

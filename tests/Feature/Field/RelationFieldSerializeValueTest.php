@@ -15,7 +15,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Structures;
 
-test('relation fields with maintainHierarchy can serialize an ElementCollection value directly', function () {
+test('relation fields with maintainHierarchy can serialize an ElementCollection value directly', function (): void {
     $relatedModel = EntryModel::factory()->create();
     $relatedEntry = EntryElement::find()->id($relatedModel->id)->one();
 
@@ -30,7 +30,7 @@ test('relation fields with maintainHierarchy can serialize an ElementCollection 
     expect($serialized)->toBe([$relatedEntry->id]);
 });
 
-test('eager-loading relation fields with maintainHierarchy does not log deprecations', function () {
+test('eager-loading relation fields with maintainHierarchy does not log deprecations', function (): void {
     $relatedModel = EntryModel::factory()->create();
 
     $result = EntryModel::factory()
@@ -45,7 +45,7 @@ test('eager-loading relation fields with maintainHierarchy does not log deprecat
             ->all())->toBe([]);
 });
 
-test('relation fields with maintainHierarchy relate and show the missing ancestors of selected elements', function () {
+test('relation fields with maintainHierarchy relate and show the missing ancestors of selected elements', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,

@@ -8,7 +8,7 @@ use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedStructureElements;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 
-it('deletes orphaned data', function () {
+it('deletes orphaned data', function (): void {
     $element = Element::factory()->create();
 
     $structureId = DB::table(Table::STRUCTURES)->insertGetId([

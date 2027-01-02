@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Field\Matrix;
 
-it('names the entry URI format in its errors', function () {
+it('names the entry URI format in its errors', function (): void {
     $field = new Matrix([
         'name' => 'Blocks',
         'handle' => 'blocks',

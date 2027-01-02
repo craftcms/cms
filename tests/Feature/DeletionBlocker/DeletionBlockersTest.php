@@ -47,7 +47,7 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -91,7 +91,7 @@ function deletionBlockerEntry(SectionModel $section, EntryTypeModel $entryType, 
     return $entry;
 }
 
-it('counts canonical elements with a value for the field in each layout', function () {
+it('counts canonical elements with a value for the field in each layout', function (): void {
     $field = Fields::createField(['type' => PlainText::class, 'name' => 'Summary', 'handle' => 'summary']);
     Fields::saveField($field);
 
@@ -119,14 +119,14 @@ it('counts canonical elements with a value for the field in each layout', functi
         ->and($blocker->getSummary())->toBe('The field is included in 2 field layouts.');
 });
 
-it('has no active blockers for an unused field', function () {
+it('has no active blockers for an unused field', function (): void {
     $field = Fields::createField(['type' => PlainText::class, 'name' => 'Unused', 'handle' => 'unused']);
     Fields::saveField($field);
 
     expect(activeDeletionBlockers(app(BlockerRegistry::class)->blockers('field', $field)))->toBe([]);
 });
 
-it('lists the sections that use an entry type and the entries the deletion trashes', function () {
+it('lists the sections that use an entry type and the entries the deletion trashes', function (): void {
     $entryType = EntryTypeModel::factory()->create();
     $blog = SectionModel::factory()->withEntryTypes($entryType)->create(['name' => 'Blog']);
     $pages = SectionModel::factory()->withEntryTypes($entryType)->create(['name' => 'Pages']);
@@ -145,7 +145,7 @@ it('lists the sections that use an entry type and the entries the deletion trash
         ->toBe('3 entries use the entry type.');
 });
 
-it('lists the relation fields that offer a section and the entries the deletion trashes', function () {
+it('lists the relation fields that offer a section and the entries the deletion trashes', function (): void {
     $entryType = EntryTypeModel::factory()->create();
     $blog = SectionModel::factory()->withEntryTypes($entryType)->create(['name' => 'Blog']);
     $other = SectionModel::factory()->withEntryTypes($entryType)->create(['name' => 'Other']);
@@ -186,7 +186,7 @@ it('lists the relation fields that offer a section and the entries the deletion 
         ->toBe('The section contains 1 entry.');
 });
 
-it('offers to move a section’s entries only when another section accepts their types', function () {
+it('offers to move a section’s entries only when another section accepts their types', function (): void {
     $shared = EntryTypeModel::factory()->create();
     $own = EntryTypeModel::factory()->create();
     $blog = SectionModel::factory()->withEntryTypes($shared, $own)->create();
@@ -250,7 +250,7 @@ function conditionReferenceDescriptions(string $type, mixed $subject): array
     return array_column(activeDeletionBlocker($type, $subject, ConditionReferencesBlocker::class)->getItems(), 'description', 'label');
 }
 
-it('describes what conditions that refer to deleted configuration will do', function () {
+it('describes what conditions that refer to deleted configuration will do', function (): void {
     $group = new UserGroup(['name' => 'Blocker Group', 'handle' => 'blockerGroup']);
     $otherGroup = new UserGroup(['name' => 'Other Group', 'handle' => 'otherGroup']);
     expect(UserGroups::saveGroup($group))->toBeTrue()
@@ -324,7 +324,7 @@ it('describes what conditions that refer to deleted configuration will do', func
         ->and($hasConditionBlocker('section', Sections::getSectionById($unused->id)))->toBeFalse();
 });
 
-it('accounts for earlier deletions, “any” groups, and rules Craft can’t load in conditions', function () {
+it('accounts for earlier deletions, “any” groups, and rules Craft can’t load in conditions', function (): void {
     expect(UserGroups::getAllGroups())->toBeEmpty();
     $group = new UserGroup(['name' => 'Blocker Group', 'handle' => 'blockerGroup']);
     expect(UserGroups::saveGroup($group))->toBeTrue();
@@ -369,7 +369,7 @@ it('accounts for earlier deletions, “any” groups, and rules Craft can’t lo
         ]);
 });
 
-it('reports the users in a user group and whether new users join it', function () {
+it('reports the users in a user group and whether new users join it', function (): void {
     $groupModel = UserGroupModel::factory()->create();
     $group = UserGroups::getGroupById($groupModel->id);
 
@@ -384,7 +384,7 @@ it('reports the users in a user group and whether new users join it', function (
         ->toBe('1 user is in the group.');
 });
 
-it('lets plugins register subject types and add blockers to any type', function () {
+it('lets plugins register subject types and add blockers to any type', function (): void {
     $subjectTypes = app(SubjectTypeRegistry::class);
     $blockerRegistry = app(BlockerRegistry::class);
     $thing = (object) ['name' => 'Plugin thing'];
@@ -431,7 +431,7 @@ it('lets plugins register subject types and add blockers to any type', function 
         ->and(fn () => $blockerRegistry->register('nonexistent', fn () => []))->toThrow(InvalidArgumentException::class);
 });
 
-it('returns a subject’s active blockers to admins', function () {
+it('returns a subject’s active blockers to admins', function (): void {
     $entryType = EntryTypeModel::factory()->create();
     $section = SectionModel::factory()->withEntryTypes($entryType)->create(['name' => 'Blog']);
     EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();

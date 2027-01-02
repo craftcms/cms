@@ -43,8 +43,8 @@ class TestEntryWithoutStatuses extends Entry
     }
 }
 
-describe('tableAttributes', function () {
-    test('returns default table attributes', function () {
+describe('tableAttributes', function (): void {
+    test('returns default table attributes', function (): void {
         $attributes = Entry::tableAttributes();
         expect($attributes)->toBeArray();
         expect($attributes)->toHaveKey('dateCreated');
@@ -53,7 +53,7 @@ describe('tableAttributes', function () {
         expect($attributes)->toHaveKey('uid');
     });
 
-    test('includes URI-related attributes when hasUris returns true', function () {
+    test('includes URI-related attributes when hasUris returns true', function (): void {
         $attributes = Entry::tableAttributes();
         expect($attributes)->toHaveKey('link');
         expect($attributes)->toHaveKey('slug');
@@ -61,24 +61,24 @@ describe('tableAttributes', function () {
         expect($attributes['link'])->toHaveKey('icon');
     });
 
-    test('excludes URI-related attributes when hasUris returns false', function () {
+    test('excludes URI-related attributes when hasUris returns false', function (): void {
         $attributes = TestEntryWithoutUris::tableAttributes();
         expect($attributes)->not->toHaveKey('link');
         expect($attributes)->not->toHaveKey('slug');
         expect($attributes)->not->toHaveKey('uri');
     });
 
-    test('includes status attribute when hasStatuses returns true', function () {
+    test('includes status attribute when hasStatuses returns true', function (): void {
         $attributes = Entry::tableAttributes();
         expect($attributes)->toHaveKey('status');
     });
 
-    test('excludes status attribute when hasStatuses returns false', function () {
+    test('excludes status attribute when hasStatuses returns false', function (): void {
         $attributes = TestEntryWithoutStatuses::tableAttributes();
         expect($attributes)->not->toHaveKey('status');
     });
 
-    test('includes entry-specific attributes', function () {
+    test('includes entry-specific attributes', function (): void {
         $attributes = Entry::tableAttributes();
         expect($attributes)->toHaveKey('section');
         expect($attributes)->toHaveKey('type');
@@ -93,8 +93,8 @@ describe('tableAttributes', function () {
     });
 });
 
-describe('defaultTableAttributes', function () {
-    test('returns default attributes for all entries source', function () {
+describe('defaultTableAttributes', function (): void {
+    test('returns default attributes for all entries source', function (): void {
         $attributes = Entry::defaultTableAttributes('*');
         expect($attributes)->toBeArray();
         expect($attributes)->toContain('status');
@@ -105,7 +105,7 @@ describe('defaultTableAttributes', function () {
         expect($attributes)->toContain('link');
     });
 
-    test('returns default attributes for a single’s source', function () {
+    test('returns default attributes for a single’s source', function (): void {
         $single = Section::factory()->create(['type' => SectionType::Single]);
         $attributes = Entry::defaultTableAttributes("section:$single->uid");
         expect($attributes)->toBeArray();
@@ -117,27 +117,27 @@ describe('defaultTableAttributes', function () {
         expect($attributes)->toContain('link');
     });
 
-    test('returns default attributes for a section source', function () {
+    test('returns default attributes for a section source', function (): void {
         $attributes = Entry::defaultTableAttributes('section:blog');
         expect($attributes)->toBe(['status', 'postDate', 'expiryDate', 'authors', 'link']);
     });
 });
 
-describe('sortOptions', function () {
-    test('returns sort options with ID first', function () {
+describe('sortOptions', function (): void {
+    test('returns sort options with ID first', function (): void {
         $options = Entry::sortOptions();
         expect($options)->toBeArray();
         expect(array_key_first($options))->toBe('id');
     });
 
-    test('includes basic sort options', function () {
+    test('includes basic sort options', function (): void {
         $options = Entry::sortOptions();
         expect($options)->toHaveKey('title');
         expect($options)->toHaveKey('slug');
         expect($options)->toHaveKey('uri');
     });
 
-    test('includes complex sort options with orderBy callbacks', function () {
+    test('includes complex sort options with orderBy callbacks', function (): void {
         $options = Entry::sortOptions();
         // Complex options are indexed arrays - some have 'attribute' key, some don't
         $complexOptions = array_filter($options, is_array(...));
@@ -148,7 +148,7 @@ describe('sortOptions', function () {
         expect($attributes)->toContain('postDate');
     });
 
-    test('complex sort options have proper structure', function () {
+    test('complex sort options have proper structure', function (): void {
         $options = Entry::sortOptions();
         $complexOptions = array_filter($options, is_array(...));
 
@@ -159,7 +159,7 @@ describe('sortOptions', function () {
         expect($firstComplex)->toHaveKey('orderBy');
     });
 
-    test('section sort option has callable orderBy', function () {
+    test('section sort option has callable orderBy', function (): void {
         $options = Entry::sortOptions();
         $sectionOption = Arr::first(array_filter($options, fn ($opt) => is_array($opt) && ($opt['attribute'] ?? null) === 'section')) ?? null;
 
@@ -167,7 +167,7 @@ describe('sortOptions', function () {
         expect($sectionOption['orderBy'])->toBeCallable();
     });
 
-    test('entry type sort option has callable orderBy with database connection parameter', function () {
+    test('entry type sort option has callable orderBy with database connection parameter', function (): void {
         $options = Entry::sortOptions();
         $typeOption = Arr::first(array_filter($options, fn ($opt) => is_array($opt) && ($opt['attribute'] ?? null) === 'type')) ?? null;
 
@@ -176,8 +176,8 @@ describe('sortOptions', function () {
     });
 });
 
-describe('indexViewModes', function () {
-    test('returns available view modes', function () {
+describe('indexViewModes', function (): void {
+    test('returns available view modes', function (): void {
         $viewModes = Entry::indexViewModes();
         expect($viewModes)->toBeArray();
 
@@ -191,8 +191,8 @@ describe('indexViewModes', function () {
     });
 });
 
-describe('cardAttributes', function () {
-    test('returns card attributes', function () {
+describe('cardAttributes', function (): void {
+    test('returns card attributes', function (): void {
         $attributes = Entry::cardAttributes();
         expect($attributes)->toBeArray();
         expect($attributes)->toHaveKey('dateCreated');
@@ -201,7 +201,7 @@ describe('cardAttributes', function () {
         expect($attributes)->toHaveKey('uid');
     });
 
-    test('includes URI-related card attributes when hasUris returns true', function () {
+    test('includes URI-related card attributes when hasUris returns true', function (): void {
         $attributes = Entry::cardAttributes();
         expect($attributes)->toHaveKey('link');
         expect($attributes)->toHaveKey('slug');
@@ -210,14 +210,14 @@ describe('cardAttributes', function () {
         expect($attributes['link']['placeholder'])->toBeCallable();
     });
 
-    test('excludes URI-related card attributes when hasUris returns false', function () {
+    test('excludes URI-related card attributes when hasUris returns false', function (): void {
         $attributes = TestEntryWithoutUris::cardAttributes();
         expect($attributes)->not->toHaveKey('link');
         expect($attributes)->not->toHaveKey('slug');
         expect($attributes)->not->toHaveKey('uri');
     });
 
-    test('card attributes have placeholder callbacks', function () {
+    test('card attributes have placeholder callbacks', function (): void {
         $attributes = Entry::cardAttributes();
         expect($attributes['dateCreated'])->toHaveKey('placeholder');
         expect($attributes['dateCreated']['placeholder'])->toBeCallable();
@@ -226,8 +226,8 @@ describe('cardAttributes', function () {
     });
 });
 
-describe('entry cardAttributes', function () {
-    test('returns entry-specific card attributes', function () {
+describe('entry cardAttributes', function (): void {
+    test('returns entry-specific card attributes', function (): void {
         $attributes = Entry::cardAttributes();
         expect($attributes)->toBeArray();
         expect($attributes)->toHaveKey('section');
@@ -241,7 +241,7 @@ describe('entry cardAttributes', function () {
         expect($attributes)->toHaveKey('drafts');
     });
 
-    test('entry card attributes have placeholder callbacks', function () {
+    test('entry card attributes have placeholder callbacks', function (): void {
         $attributes = Entry::cardAttributes();
         expect($attributes['section']['placeholder'])->toBeCallable();
         expect($attributes['type']['placeholder'])->toBeCallable();
@@ -251,7 +251,7 @@ describe('entry cardAttributes', function () {
         expect($attributes['expiryDate']['placeholder'])->toBeCallable();
     });
 
-    test('parent attribute placeholder returns HTML string', function () {
+    test('parent attribute placeholder returns HTML string', function (): void {
         $attributes = Entry::cardAttributes();
         $placeholder = $attributes['parent']['placeholder'];
         $result = $placeholder();
@@ -260,14 +260,14 @@ describe('entry cardAttributes', function () {
     });
 });
 
-describe('defaultCardAttributes', function () {
-    test('returns no default card attributes for entries', function () {
+describe('defaultCardAttributes', function (): void {
+    test('returns no default card attributes for entries', function (): void {
         expect(Entry::defaultCardAttributes())->toBe([]);
     });
 });
 
-describe('baseBulkDuplicateAttributes', function () {
-    test('returns attributes to exclude from duplication', function () {
+describe('baseBulkDuplicateAttributes', function (): void {
+    test('returns attributes to exclude from duplication', function (): void {
         $attributes = Entry::baseBulkDuplicateAttributes();
         expect($attributes)->toBeArray();
         expect($attributes)->toHaveKey('structureId');
@@ -277,15 +277,15 @@ describe('baseBulkDuplicateAttributes', function () {
         expect($attributes)->toHaveKey('level');
     });
 
-    test('includes entry-specific duplicate attributes', function () {
+    test('includes entry-specific duplicate attributes', function (): void {
         $attributes = Entry::baseBulkDuplicateAttributes();
         expect($attributes)->toHaveKey('sectionId');
         expect($attributes['sectionId'])->toBeNull();
     });
 });
 
-describe('attributePreviewHtml', function () {
-    test('returns preview HTML for attribute', function () {
+describe('attributePreviewHtml', function (): void {
+    test('returns preview HTML for attribute', function (): void {
         $attribute = [
             'value' => 'dateCreated',
             'label' => 'Date Created',
@@ -296,7 +296,7 @@ describe('attributePreviewHtml', function () {
         expect($html)->toBeString();
     });
 
-    test('returns placeholder for link attribute', function () {
+    test('returns placeholder for link attribute', function (): void {
         $attribute = [
             'value' => 'link',
             'placeholder' => '<a href="#">Link</a>',
@@ -306,7 +306,7 @@ describe('attributePreviewHtml', function () {
         expect($html)->toBe('<a href="#">Link</a>');
     });
 
-    test('returns placeholder for authors attribute', function () {
+    test('returns placeholder for authors attribute', function (): void {
         $attribute = [
             'value' => 'authors',
             'placeholder' => '<span>Author</span>',
@@ -316,7 +316,7 @@ describe('attributePreviewHtml', function () {
         expect($html)->toBe('<span>Author</span>');
     });
 
-    test('returns placeholder for parent attribute', function () {
+    test('returns placeholder for parent attribute', function (): void {
         $attribute = [
             'value' => 'parent',
             'placeholder' => '<span>Parent</span>',
@@ -327,13 +327,13 @@ describe('attributePreviewHtml', function () {
     });
 });
 
-describe('searchableAttributes', function () {
-    test('returns the attributes the element type defines', function () {
+describe('searchableAttributes', function (): void {
+    test('returns the attributes the element type defines', function (): void {
         expect(User::searchableAttributes())->toBe(['username', 'fullName', 'firstName', 'lastName', 'email']);
     });
 
-    test('ElementSearchableAttributesResolving listeners can modify the attributes', function () {
-        Event::listen(function (ElementSearchableAttributesResolving $event) {
+    test('ElementSearchableAttributesResolving listeners can modify the attributes', function (): void {
+        Event::listen(function (ElementSearchableAttributesResolving $event): void {
             if ($event->elementType === User::class) {
                 $event->attributes = [...array_diff($event->attributes, ['email']), 'affiliatedSite'];
             }
@@ -343,15 +343,15 @@ describe('searchableAttributes', function () {
     });
 });
 
-describe('indexElementCount', function () {
-    test('returns zero for empty query', function () {
+describe('indexElementCount', function (): void {
+    test('returns zero for empty query', function (): void {
         $query = entryQuery();
         $count = Entry::indexElementCount($query, null);
         expect($count)->toBeInt();
         expect($count)->toBe(0);
     });
 
-    test('returns correct count for entries query', function () {
+    test('returns correct count for entries query', function (): void {
         $entries = EntryModel::factory()->count(5)->create();
         expect($entries)->toHaveCount(5);
 
@@ -360,7 +360,7 @@ describe('indexElementCount', function () {
         expect($count)->toBe(5);
     });
 
-    test('returns correct count with filtered query', function () {
+    test('returns correct count with filtered query', function (): void {
         $entry1 = EntryModel::factory()->create();
         $entry2 = EntryModel::factory()->create();
         $entry3 = EntryModel::factory()->create();
@@ -371,8 +371,8 @@ describe('indexElementCount', function () {
     });
 });
 
-describe('prepElementQueryForTableAttribute', function () {
-    test('eager-loads what table columns need', function (string $attribute, ?array $expectedWith) {
+describe('prepElementQueryForTableAttribute', function (): void {
+    test('eager-loads what table columns need', function (string $attribute, ?array $expectedWith): void {
         actingAs(User::findOne());
 
         $query = entryQuery();
@@ -391,15 +391,15 @@ describe('prepElementQueryForTableAttribute', function () {
     ]);
 });
 
-describe('indexElements', function () {
-    test('returns empty array for empty query', function () {
+describe('indexElements', function (): void {
+    test('returns empty array for empty query', function (): void {
         $query = entryQuery();
         $elements = Entry::indexElements($query, null);
         expect($elements)->toBeArray();
         expect($elements)->toBeEmpty();
     });
 
-    test('returns elements from query', function () {
+    test('returns elements from query', function (): void {
         EntryModel::factory()->count(3)->create();
 
         $query = entryQuery();
@@ -409,7 +409,7 @@ describe('indexElements', function () {
         expect($elements[0])->toBeInstanceOf(Entry::class);
     });
 
-    test('respects query limits', function () {
+    test('respects query limits', function (): void {
         EntryModel::factory()->count(5)->create();
 
         $query = entryQuery()->limit(2);
@@ -417,7 +417,7 @@ describe('indexElements', function () {
         expect($elements)->toHaveCount(2);
     });
 
-    test('accepts source key parameter', function () {
+    test('accepts source key parameter', function (): void {
         EntryModel::factory()->count(2)->create();
 
         $query = entryQuery();
@@ -426,7 +426,7 @@ describe('indexElements', function () {
         expect($elements)->toHaveCount(2);
     });
 
-    test('removes exclude descendant ids expressions from subquery wheres', function () {
+    test('removes exclude descendant ids expressions from subquery wheres', function (): void {
         $query = entryQuery();
         $excludeDescendantIdsExpression = new ExcludeDescendantIdsExpression([10, 11]);
 
@@ -443,8 +443,8 @@ describe('indexElements', function () {
     });
 });
 
-describe('indexHtml', function () {
-    test('leaves inline inputs out of trashed table rows', function () {
+describe('indexHtml', function (): void {
+    test('leaves inline inputs out of trashed table rows', function (): void {
         actingAs(User::find()->admin()->one());
         $entry = EntryModel::factory()->title('Theories of life')->createElement();
         $table = fn (bool $trashed): string => (string) Entry::indexHtml(
@@ -467,12 +467,12 @@ describe('indexHtml', function () {
     });
 });
 
-describe('events', function () {
-    test('registerTableAttributes event is triggered', function () {
+describe('events', function (): void {
+    test('registerTableAttributes event is triggered', function (): void {
         $eventTriggered = false;
         $capturedAttributes = null;
 
-        Event::listen(function (ElementTableAttributesResolving $event) use (&$eventTriggered, &$capturedAttributes) {
+        Event::listen(function (ElementTableAttributesResolving $event) use (&$eventTriggered, &$capturedAttributes): void {
             if ($event->elementType !== Entry::class) {
                 return;
             }
@@ -487,10 +487,10 @@ describe('events', function () {
         expect($capturedAttributes)->toEqual($attributes);
     });
 
-    test('registerSortOptions event is triggered', function () {
+    test('registerSortOptions event is triggered', function (): void {
         $eventTriggered = false;
 
-        Event::listen(function (ElementSortOptionsResolving $event) use (&$eventTriggered) {
+        Event::listen(function (ElementSortOptionsResolving $event) use (&$eventTriggered): void {
             if ($event->elementType !== Entry::class) {
                 return;
             }
@@ -502,11 +502,11 @@ describe('events', function () {
         expect($eventTriggered)->toBeTrue();
     });
 
-    test('registerDefaultTableAttributes event is triggered', function () {
+    test('registerDefaultTableAttributes event is triggered', function (): void {
         $eventTriggered = false;
         $capturedSource = null;
 
-        Event::listen(function (ElementDefaultTableAttributesResolving $event) use (&$eventTriggered, &$capturedSource) {
+        Event::listen(function (ElementDefaultTableAttributesResolving $event) use (&$eventTriggered, &$capturedSource): void {
             if ($event->elementType !== Entry::class) {
                 return;
             }
@@ -520,10 +520,10 @@ describe('events', function () {
         expect($capturedSource)->toBe('*');
     });
 
-    test('registerDefaultCardAttributes event is triggered', function () {
+    test('registerDefaultCardAttributes event is triggered', function (): void {
         $eventTriggered = false;
 
-        Event::listen(function (ElementDefaultCardAttributesResolving $event) use (&$eventTriggered) {
+        Event::listen(function (ElementDefaultCardAttributesResolving $event) use (&$eventTriggered): void {
             if ($event->elementType !== Entry::class) {
                 return;
             }

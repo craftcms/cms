@@ -5,11 +5,11 @@ declare(strict_types=1);
 use CraftCms\Cms\Deprecator\Deprecator;
 use CraftCms\Cms\View\TemplateManager;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->manager = app(TemplateManager::class);
 });
 
-it('logs a deprecation warning and continues rendering', function () {
+it('logs a deprecation warning and continues rendering', function (): void {
     $logged = false;
 
     $mock = Mockery::mock(Deprecator::class);
@@ -31,7 +31,7 @@ it('logs a deprecation warning and continues rendering', function () {
     expect(trim((string) $result))->toBe('Still renders');
 });
 
-it('continues rendering after the deprecation tag', function () {
+it('continues rendering after the deprecation tag', function (): void {
     // Suppress the deprecation log by using a no-op mock
     $mock = Mockery::mock(Deprecator::class);
     $mock->shouldReceive('log');

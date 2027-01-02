@@ -8,7 +8,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\ConstantExpression;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new RequireEditionNode(
         ['editionName' => new ConstantExpression('pro', 1)],
         [],

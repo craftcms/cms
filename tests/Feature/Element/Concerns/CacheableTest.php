@@ -33,24 +33,24 @@ class TestCacheableElement extends Element
     }
 }
 
-describe('getCacheTags', function () {
-    test('returns empty array by default', function () {
+describe('getCacheTags', function (): void {
+    test('returns empty array by default', function (): void {
         $element = new TestCacheableElement;
         expect($element->getCacheTags())->toBe([]);
     });
 
-    test('returns custom cache tags from cacheTags method', function () {
+    test('returns custom cache tags from cacheTags method', function (): void {
         $element = new TestCacheableElement;
         $element->setCustomCacheTags(['tag1', 'tag2']);
 
         expect($element->getCacheTags())->toBe(['tag1', 'tag2']);
     });
 
-    test('EVENT_DEFINE_CACHE_TAGS event can modify cache tags', function () {
+    test('EVENT_DEFINE_CACHE_TAGS event can modify cache tags', function (): void {
         $element = new TestCacheableElement;
         $element->setCustomCacheTags(['original']);
 
-        Event::listen(function (ElementCacheTagsResolving $event) {
+        Event::listen(function (ElementCacheTagsResolving $event): void {
             $event->tags = array_merge($event->tags, ['added-by-event']);
         });
 
@@ -60,7 +60,7 @@ describe('getCacheTags', function () {
         expect($tags)->toContain('added-by-event');
     });
 
-    test('works with real Entry element', function () {
+    test('works with real Entry element', function (): void {
         actingAs(User::findOne());
         $entryModel = EntryModel::factory()->create();
         $entry = Entry::find()->id($entryModel->id)->one();

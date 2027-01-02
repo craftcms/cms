@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Validation\Rules\HandleRule;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->reservedWords = ['bird', 'is', 'the', 'word'];
     $this->rule = new HandleRule($this->reservedWords);
 });
 
-it('can set reserved words', function () {
+it('can set reserved words', function (): void {
     foreach ($this->reservedWords as $reservedWord) {
         $valid = true;
 
-        $this->rule->validate('handle', $reservedWord, function () use (&$valid) {
+        $this->rule->validate('handle', $reservedWord, function () use (&$valid): void {
             $valid = false;
         });
 
@@ -21,10 +21,10 @@ it('can set reserved words', function () {
     }
 });
 
-it('validates handles', function (string $input, bool $expected) {
+it('validates handles', function (string $input, bool $expected): void {
     $valid = true;
 
-    $this->rule->validate('handle', $input, function () use (&$valid) {
+    $this->rule->validate('handle', $input, function () use (&$valid): void {
         $valid = false;
     });
 

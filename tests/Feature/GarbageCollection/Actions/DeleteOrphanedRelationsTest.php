@@ -8,7 +8,7 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedRelations;
 use Illuminate\Support\Facades\DB;
 
-it('deletes orphaned data', function () {
+it('deletes orphaned data', function (): void {
     $element = Element::factory()->create();
     $field = Field::factory()->create();
 

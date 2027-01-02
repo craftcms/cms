@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->matches = fn (Entry $entry, string $operator, array $criteria = [], array $payload = []) => postJson(
@@ -43,35 +43,35 @@ beforeEach(function () {
     )->assertOk()->json('matches');
 });
 
-it('tells whether an element meets the selection condition', function () {
+it('tells whether an element meets the selection condition', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     expect(($this->matches)($entry, 'in'))->toBeTrue()
         ->and(($this->matches)($entry, 'ni'))->toBeFalse();
 });
 
-it('counts disabled elements, which selector modals list', function () {
+it('counts disabled elements, which selector modals list', function (): void {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ELEMENTS)->where('id', $entry->id)->update(['enabled' => false]);
 
     expect(($this->matches)($entry, 'in'))->toBeTrue();
 });
 
-it('counts saved unpublished drafts, which selector modals list', function () {
+it('counts saved unpublished drafts, which selector modals list', function (): void {
     $entry = EntryModel::factory()->createElement();
     expect(app(Drafts::class)->saveElementAsDraft($entry, User::findOne()->id))->toBeTrue();
 
     expect(($this->matches)($entry, 'in'))->toBeTrue();
 });
 
-it('holds elements to the selector’s criteria too', function () {
+it('holds elements to the selector’s criteria too', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     expect(($this->matches)($entry, 'in', ['slug' => 'something-else']))->toBeFalse()
         ->and(($this->matches)($entry, 'in', ['id' => ['not', $entry->id]]))->toBeFalse();
 });
 
-it('holds elements to the selector’s sources', function () {
+it('holds elements to the selector’s sources', function (): void {
     $allowed = Section::factory()->withEntryTypes($entryType = EntryType::factory()->create())->create();
     $other = Section::factory()->withEntryTypes($otherType = EntryType::factory()->create())->create();
     Sections::refreshSections();

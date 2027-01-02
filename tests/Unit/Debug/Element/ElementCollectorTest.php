@@ -14,7 +14,7 @@ use Fruitcake\LaravelDebugbar\LaravelDebugbar;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
-it('does not register when debugbar is unavailable', function () {
+it('does not register when debugbar is unavailable', function (): void {
     $app = new Application;
 
     new DebugServiceProvider($app)->boot();
@@ -22,7 +22,7 @@ it('does not register when debugbar is unavailable', function () {
     expect($app->bound('debugbar'))->toBeFalse();
 });
 
-it('does not register duplicate collectors', function () {
+it('does not register duplicate collectors', function (): void {
     $debugbar = new LaravelDebugbar(app(), request());
     $debugbar->addCollector(new ElementCollector);
 
@@ -33,7 +33,7 @@ it('does not register duplicate collectors', function () {
     expect($debugbar->getCollectors())->toHaveCount(1);
 });
 
-it('registers the collector when debugbar resolves later', function () {
+it('registers the collector when debugbar resolves later', function (): void {
     $debugbar = new LaravelDebugbar(app(), request());
 
     app()->forgetInstance('debugbar');
@@ -50,7 +50,7 @@ it('registers the collector when debugbar resolves later', function () {
     expect($debugbar->hasCollector(ElementCollector::NAME))->toBeTrue();
 });
 
-it('counts element lifecycle events by class', function () {
+it('counts element lifecycle events by class', function (): void {
     $debugbar = new LaravelDebugbar(app(), Request::create('/'));
 
     app()->instance(LaravelDebugbar::class, $debugbar);

@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Auth;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->entryType = EntryTypeModel::factory()
         ->withFieldLayout()
         ->create([
@@ -44,7 +44,7 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action(SearchController::class), [
@@ -53,13 +53,13 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('validates the required payload', function () {
+it('validates the required payload', function (): void {
     postJson(action(SearchController::class), [])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['search']);
 });
 
-it('validates invalid request payloads', function (array $payload, array $errors) {
+it('validates invalid request payloads', function (array $payload, array $errors): void {
     postJson(action(SearchController::class), $payload)
         ->assertUnprocessable()
         ->assertJsonValidationErrors($errors);
@@ -97,7 +97,7 @@ it('validates invalid request payloads', function (array $payload, array $errors
     ], ['referenceElementId', 'referenceElementOwnerId', 'referenceElementSiteId']],
 ]);
 
-it('returns an empty result set when nothing matches', function () {
+it('returns an empty result set when nothing matches', function (): void {
     $entry = EntryModel::factory()
         ->indexed()
         ->forSection($this->section)
@@ -115,7 +115,7 @@ it('returns an empty result set when nothing matches', function () {
         ]);
 });
 
-it('applies sanitized criteria to the query', function () {
+it('applies sanitized criteria to the query', function (): void {
     $matchingEntry = EntryModel::factory()
         ->indexed()
         ->forSection($this->section)
@@ -145,7 +145,7 @@ it('applies sanitized criteria to the query', function () {
         ->and($response->json('exactMatch'))->toBeTrue();
 });
 
-it('marks exact matches and sorts excluded results last', function () {
+it('marks exact matches and sorts excluded results last', function (): void {
     $exactIncluded = EntryModel::factory()
         ->indexed()
         ->forSection($this->section)
@@ -180,7 +180,7 @@ it('marks exact matches and sorts excluded results last', function () {
         ->and($response->json('exactMatch'))->toBeTrue();
 });
 
-it('applies element conditions to the query', function () {
+it('applies element conditions to the query', function (): void {
     $matchingEntry = EntryModel::factory()
         ->indexed()
         ->forSection($this->section)
@@ -213,7 +213,7 @@ it('applies element conditions to the query', function () {
         ->and($response->json('exactMatch'))->toBeTrue();
 });
 
-it('ignores non-element conditions', function () {
+it('ignores non-element conditions', function (): void {
     $state = new stdClass;
 
     app()->instance(Conditions::class, new readonly class($state) extends Conditions
@@ -265,7 +265,7 @@ it('ignores non-element conditions', function () {
         ->and($state->config)->toBe('ignored-condition');
 });
 
-it('passes the reference element context into element conditions', function () {
+it('passes the reference element context into element conditions', function (): void {
     $referenceEntry = EntryModel::factory()
         ->indexed()
         ->forSection($this->section)
@@ -366,7 +366,7 @@ it('passes the reference element context into element conditions', function () {
         ->and($elements->requestedCriteria)->toBe(['ownerId' => 123]);
 });
 
-it('requires view access to the reference element', function () {
+it('requires view access to the reference element', function (): void {
     $referenceEntry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -383,7 +383,7 @@ it('requires view access to the reference element', function () {
     ])->assertForbidden();
 });
 
-it('rejects unsigned element ID templates in posted conditions', function () {
+it('rejects unsigned element ID templates in posted conditions', function (): void {
     postJson(action(SearchController::class), [
         'elementType' => Entry::class,
         'search' => 'Anything',
@@ -398,7 +398,7 @@ it('rejects unsigned element ID templates in posted conditions', function () {
         ->assertJsonValidationErrors(['condition']);
 });
 
-it('accepts element ID templates in signed conditions', function () {
+it('accepts element ID templates in signed conditions', function (): void {
     $conditions = app(Conditions::class);
     $condition = $conditions->createCondition([
         'class' => EntryCondition::class,

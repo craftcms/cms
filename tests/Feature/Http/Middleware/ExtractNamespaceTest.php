@@ -5,11 +5,11 @@ declare(strict_types=1);
 use CraftCms\Cms\Http\Middleware\ExtractNamespace;
 use Illuminate\Http\Request;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->middleware = app(ExtractNamespace::class);
 });
 
-it('does nothing if there is no namespace header', function () {
+it('does nothing if there is no namespace header', function (): void {
     $request = Request::create('foo', 'POST', [
         'foo' => [
             'title' => 'Namespaced Title',
@@ -21,7 +21,7 @@ it('does nothing if there is no namespace header', function () {
     expect($request->input('title'))->toBeNull();
 });
 
-it('merges input from a simple namespace', function () {
+it('merges input from a simple namespace', function (): void {
     $request = Request::create('foo', 'POST', [
         'foo' => [
             'title' => 'Namespaced Title',
@@ -35,7 +35,7 @@ it('merges input from a simple namespace', function () {
     expect($request->input('title'))->toBe('Namespaced Title');
 });
 
-it('merges input from a bracketed namespace', function () {
+it('merges input from a bracketed namespace', function (): void {
     $request = Request::create('foo', 'POST', [
         'fields' => [
             'body' => [
@@ -57,7 +57,7 @@ it('merges input from a bracketed namespace', function () {
         ->and($request->boolean('enabled'))->toBeTrue();
 });
 
-it('ignores namespaces that do not resolve to an array', function () {
+it('ignores namespaces that do not resolve to an array', function (): void {
     $request = Request::create('foo', 'POST', [
         'foo' => 'bar',
     ], server: [

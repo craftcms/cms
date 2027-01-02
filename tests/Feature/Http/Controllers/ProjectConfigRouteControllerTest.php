@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 
-it('renders Settings → Routes Blade templates as Craft page templates', function () {
+it('renders Settings → Routes Blade templates as Craft page templates', function (): void {
     $templates = dirname(__DIR__, 3).'/Support/templates';
     TemplateMode::set(TemplateMode::Site);
     Aliases::set('@templates', $templates);
@@ -23,7 +23,7 @@ it('renders Settings → Routes Blade templates as Craft page templates', functi
     app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: ['greetings/', ['slug', '[^\\/]+']], template: 'site-routes/_page'));
     app(ProjectConfigRoutes::class)->register();
 
-    Event::listen(function (PageTemplateRendering $event) {
+    Event::listen(function (PageTemplateRendering $event): void {
         $event->variables['greeting'] = "Hello from {$event->template}";
     });
 
@@ -32,7 +32,7 @@ it('renders Settings → Routes Blade templates as Craft page templates', functi
         ->assertSeeText('Hello from site-routes/_page bonjour');
 });
 
-it('creates no cached routes to register, refresh, and match Settings → Routes routes', function () {
+it('creates no cached routes to register, refresh, and match Settings → Routes routes', function (): void {
     $counter = cacheRoutes();
     app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: [['slug', '[^\\/]+']], template: 'catch-all'));
 

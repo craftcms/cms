@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
-it('uses the volume’s transformer, then the configured default, then craft', function () {
+it('uses the volume’s transformer, then the configured default, then craft', function (): void {
     $volumeDriver = registerDriver('volume-driver');
     $defaultDriver = registerDriver('default-driver');
     putenv('CRAFT_TEST_ASSET_TRANSFORMER=volume-driver');
@@ -66,7 +66,7 @@ it('uses the volume’s transformer, then the configured default, then craft', f
     }
 });
 
-it('builds each transformer from its own entry, so two can share a driver', function () {
+it('builds each transformer from its own entry, so two can share a driver', function (): void {
     $received = [];
     app(AssetTransformers::class)->extend('remote', function ($app, array $config) use (&$received): TestAssetTransformDriver {
         $received[] = $config;
@@ -88,7 +88,7 @@ it('builds each transformer from its own entry, so two can share a driver', func
         ->and($transformers->forVolume($second->getVolume())->name)->toBe('remote-v2');
 });
 
-it('reports and skips a transformer that can’t be built when listing definitions', function () {
+it('reports and skips a transformer that can’t be built when listing definitions', function (): void {
     Exceptions::fake();
     app(AssetTransformers::class)->extend('imgix', fn ($app, array $config) => isset($config['domain'])
         ? new TestAssetTransformDriver
@@ -101,7 +101,7 @@ it('reports and skips a transformer that can’t be built when listing definitio
     Exceptions::assertReported(fn (InvalidAssetTransformException $e) => $e->getMessage() === 'The imgix driver needs a domain.');
 });
 
-it('builds the craft driver from its settings', function () {
+it('builds the craft driver from its settings', function (): void {
     // has_urls only applies through a disk's deprecated asset_transformer key
     configureCraftTransformer(['outputDisk' => 'transforms', 'generateTransformsBeforePageLoad' => true, 'has_urls' => false]);
     $driver = app(AssetTransformers::class)->transformer('craft');
@@ -112,21 +112,21 @@ it('builds the craft driver from its settings', function () {
         ->and($driver->hasUrls)->toBeNull();
 });
 
-it('reserves the craft driver name', function () {
+it('reserves the craft driver name', function (): void {
     expect(fn () => app(AssetTransformers::class)->extend('craft', fn () => new TestAssetTransformDriver))
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('dispatches transform events around any driver', function () {
+it('dispatches transform events around any driver', function (): void {
     $diskDriver = registerDriver('disk-driver');
     $asset = assetOnVolume('transformer-source', ['assetTransformer' => 'disk-driver']);
     $generated = [];
-    Event::listen(TransformGenerating::class, function (TransformGenerating $event) {
+    Event::listen(TransformGenerating::class, function (TransformGenerating $event): void {
         if ($event->transform->width === 50) {
             $event->url = '/cdn/my image.png';
         }
     });
-    Event::listen(TransformGenerated::class, function (TransformGenerated $event) use (&$generated) {
+    Event::listen(TransformGenerated::class, function (TransformGenerated $event) use (&$generated): void {
         $generated[] = [$event->transform->width, $event->url];
     });
 
@@ -140,14 +140,14 @@ it('dispatches transform events around any driver', function () {
         ->and($generated)->toBe([[100, '/transforms/hero.webp']]);
 });
 
-it('gives listener-provided transform URLs the transform’s dimensions and format', function () {
+it('gives listener-provided transform URLs the transform’s dimensions and format', function (): void {
     registerDriver('disk-driver');
     $asset = assetOnVolume('transformer-source', ['assetTransformer' => 'disk-driver'], [
         'filename' => 'photo.jpg',
         'width' => 800,
         'height' => 400,
     ]);
-    Event::listen(TransformGenerating::class, function (TransformGenerating $event) {
+    Event::listen(TransformGenerating::class, function (TransformGenerating $event): void {
         $event->url = 'https://cdn.example.com/photo.jpg?w=100&fm=webp';
     });
 
@@ -158,7 +158,7 @@ it('gives listener-provided transform URLs the transform’s dimensions and form
         ->and($result->mimeType)->toBe('image/webp');
 });
 
-it('gives transform event listeners the driver’s named transform parameters without letting them change the result', function () {
+it('gives transform event listeners the driver’s named transform parameters without letting them change the result', function (): void {
     registerDriver('disk-driver', parameterRules: ['width' => ['integer']]);
     app(ImageTransforms::class)->saveTransform(new ImageTransform([
         'name' => 'Card',
@@ -172,7 +172,7 @@ it('gives transform event listeners the driver’s named transform parameters wi
         'height' => 400,
     ]);
     $seen = [];
-    Event::listen(TransformGenerating::class, function (TransformGenerating $event) use (&$seen) {
+    Event::listen(TransformGenerating::class, function (TransformGenerating $event) use (&$seen): void {
         $seen = [$event->transform->handle, $event->transform->width];
         $event->transform->width = 50;
         $event->transform->format = 'png';
@@ -187,17 +187,17 @@ it('gives transform event listeners the driver’s named transform parameters wi
         ->and($result->mimeType)->toBe('image/jpeg');
 });
 
-it('gives listener-provided transform URLs without a format the source file’s MIME type', function () {
+it('gives listener-provided transform URLs without a format the source file’s MIME type', function (): void {
     registerDriver('disk-driver');
     $asset = assetOnVolume('transformer-source', ['assetTransformer' => 'disk-driver'], ['filename' => 'brochure.pdf']);
-    Event::listen(TransformGenerating::class, function (TransformGenerating $event) {
+    Event::listen(TransformGenerating::class, function (TransformGenerating $event): void {
         $event->url = 'https://cdn.example.com/brochure.png?page=1';
     });
 
     expect(app(AssetTransformers::class)->transform($asset, ['width' => 100])->mimeType)->toBe('application/pdf');
 });
 
-it('doesn’t let transform event listeners change named transforms', function () {
+it('doesn’t let transform event listeners change named transforms', function (): void {
     registerDriver('disk-driver');
     app(ImageTransforms::class)->saveTransform(new ImageTransform([
         'name' => 'Card',
@@ -205,7 +205,7 @@ it('doesn’t let transform event listeners change named transforms', function (
         'width' => 400,
     ]));
     $asset = assetOnVolume('transformer-source', ['assetTransformer' => 'disk-driver']);
-    Event::listen(TransformGenerating::class, function (TransformGenerating $event) {
+    Event::listen(TransformGenerating::class, function (TransformGenerating $event): void {
         $event->transform->width = 50;
     });
 
@@ -214,7 +214,7 @@ it('doesn’t let transform event listeners change named transforms', function (
     expect(app(ImageTransforms::class)->getTransformByHandle('card')->width)->toBe(400);
 });
 
-it('resolves asset reference tags with a transform to the transform’s URL', function () {
+it('resolves asset reference tags with a transform to the transform’s URL', function (): void {
     registerDriver('disk-driver');
     app(ImageTransforms::class)->saveTransform(new ImageTransform([
         'name' => 'Card',
@@ -229,11 +229,11 @@ it('resolves asset reference tags with a transform to the transform’s URL', fu
         ->toBe('/original.jpg');
 });
 
-it('still dispatches the deprecated AfterGenerateTransform event to its listeners', function () {
+it('still dispatches the deprecated AfterGenerateTransform event to its listeners', function (): void {
     registerDriver('disk-driver');
     $asset = assetOnVolume('transformer-source', ['assetTransformer' => 'disk-driver']);
     $urls = [];
-    Event::listen(function (AfterGenerateTransform $event) use (&$urls) {
+    Event::listen(function (AfterGenerateTransform $event) use (&$urls): void {
         $urls[] = $event->url;
     });
     Deprecator::shouldReceive('log')->once();
@@ -243,11 +243,11 @@ it('still dispatches the deprecated AfterGenerateTransform event to its listener
     expect($urls)->toBe(['/transforms/hero.webp']);
 });
 
-it('doesn’t dispatch the deprecated AfterGenerateTransform event for wildcard listeners', function () {
+it('doesn’t dispatch the deprecated AfterGenerateTransform event for wildcard listeners', function (): void {
     registerDriver('disk-driver');
     $asset = assetOnVolume('transformer-source', ['assetTransformer' => 'disk-driver']);
     $dispatched = [];
-    Event::listen('*', function (string $name) use (&$dispatched) {
+    Event::listen('*', function (string $name) use (&$dispatched): void {
         $dispatched[] = $name;
     });
     Deprecator::shouldReceive('log')->never();
@@ -258,7 +258,7 @@ it('doesn’t dispatch the deprecated AfterGenerateTransform event for wildcard 
         ->not->toContain(AfterGenerateTransform::class);
 });
 
-it('throws for invalid transformer config with debug mode on', function (string $value) {
+it('throws for invalid transformer config with debug mode on', function (string $value): void {
     config()->set('app.debug', true);
     defineAssetTransformer('unregistered', ['driver' => 'missing']);
     defineAssetTransformer('case-variant', ['driver' => 'CRAFT']);
@@ -277,7 +277,7 @@ it('throws for invalid transformer config with debug mode on', function (string 
     'a name with no letters' => '-',
 ]);
 
-it('logs invalid transformer config once and falls back to craft with debug mode off', function () {
+it('logs invalid transformer config once and falls back to craft with debug mode off', function (): void {
     config()->set('app.debug', false);
     $volume = assetOnVolume('broken-source', ['handle' => 'broken', 'assetTransformer' => 'missing'])->getVolume();
     Log::shouldReceive('warning')
@@ -289,7 +289,7 @@ it('logs invalid transformer config once and falls back to craft with debug mode
         ->and($transformers->forVolume($volume))->toEqual(new AssetTransformer('craft'));
 });
 
-it('falls back to craft with debug mode off when a transformer can’t be built', function () {
+it('falls back to craft with debug mode off when a transformer can’t be built', function (): void {
     config()->set('app.debug', false);
     app(AssetTransformers::class)->extend('imgix', fn () => throw new InvalidAssetTransformException('The imgix driver needs a domain.'));
     defineAssetTransformer('imgix');
@@ -301,7 +301,7 @@ it('falls back to craft with debug mode off when a transformer can’t be built'
     expect(app(AssetTransformers::class)->forVolume($volume))->toEqual(new AssetTransformer('craft'));
 });
 
-it('still reads a disk’s deprecated asset_transformer key, with a deprecation warning', function () {
+it('still reads a disk’s deprecated asset_transformer key, with a deprecation warning', function (): void {
     // Only the driver is registered, as in beta.1, so there's no transformer with its name
     $imgix = new TestAssetTransformDriver;
     app(AssetTransformers::class)->extend('imgix', fn () => $imgix);
@@ -346,7 +346,7 @@ it('still reads a disk’s deprecated asset_transformer key, with a deprecation 
         );
 });
 
-it('keeps getUrl transform arguments with a deprecation warning', function () {
+it('keeps getUrl transform arguments with a deprecation warning', function (): void {
     $driver = registerDriver('remote');
     useAssetTransformer('remote');
     $asset = Asset::factory()->createElement();
@@ -360,7 +360,7 @@ it('keeps getUrl transform arguments with a deprecation warning', function () {
         ->and($deprecation?->message)->toBe('Passing transform arguments to `Asset::getUrl()` is deprecated. Use `Asset::transform()->url` instead.');
 });
 
-it('returns the source values for assets the transformer can’t transform', function () {
+it('returns the source values for assets the transformer can’t transform', function (): void {
     Exceptions::fake();
     config()->set('filesystems.disks.uploads', [
         'driver' => 'local',
@@ -388,7 +388,7 @@ it('returns the source values for assets the transformer can’t transform', fun
     Exceptions::assertNothingReported();
 });
 
-it('lets the Craft driver control immediate generation', function () {
+it('lets the Craft driver control immediate generation', function (): void {
     $immediateValues = [];
     $imageTransformer = Mockery::mock(ImageTransformer::class);
     $imageTransformer->shouldReceive('getTransformUrl')
@@ -421,7 +421,7 @@ it('lets the Craft driver control immediate generation', function () {
     expect($immediateValues)->toBe([false, true, false, true, false]);
 });
 
-it('passes immediate generation requests to drivers', function () {
+it('passes immediate generation requests to drivers', function (): void {
     $driver = registerDriver('remote');
     useAssetTransformer('remote');
     $asset = Asset::factory()->createElement();
@@ -441,7 +441,7 @@ it('passes immediate generation requests to drivers', function () {
         )))->toBeFalse();
 });
 
-it('uses driver-specific named parameters', function () {
+it('uses driver-specific named parameters', function (): void {
     $first = registerDriver('first', parameterRules: ['blur' => ['integer']]);
     $second = registerDriver('second', parameterRules: ['sharpen' => ['integer']]);
     $transform = new ImageTransform([
@@ -466,7 +466,7 @@ it('uses driver-specific named parameters', function () {
         ->and($second->request->parameters)->not->toHaveKey('blur');
 });
 
-it('passes undeclared parameters without validating them', function () {
+it('passes undeclared parameters without validating them', function (): void {
     $driver = registerDriver('remote', parameterRules: ['blur' => ['integer']]);
     useAssetTransformer('remote');
 
@@ -481,7 +481,7 @@ it('passes undeclared parameters without validating them', function () {
     ]);
 });
 
-it('uses driver rules in place of conflicting core rules', function () {
+it('uses driver rules in place of conflicting core rules', function (): void {
     $driver = registerDriver('remote', parameterRules: [
         'quality' => [Rule::in([...range(1, 100), 'high', 'medium-high', 'medium-low', 'low'])],
     ]);
@@ -497,7 +497,7 @@ it('uses driver rules in place of conflicting core rules', function () {
         ))->toThrow(InvalidAssetTransformException::class);
 });
 
-it('passes complex custom parameters through without serializing or reusing them', function () {
+it('passes complex custom parameters through without serializing or reusing them', function (): void {
     $driver = registerDriver('remote');
     useAssetTransformer('remote');
     $asset = Asset::factory()->createElement();
@@ -512,7 +512,7 @@ it('passes complex custom parameters through without serializing or reusing them
     expect($driver->request->parameters['callback'])->toBe($second);
 });
 
-it('reuses validated Craft transform definitions across assets', function () {
+it('reuses validated Craft transform definitions across assets', function (): void {
     $transformers = app(AssetTransformers::class);
     $assets = [Asset::factory()->createElement(), Asset::factory()->createElement()];
     $driver = Mockery::mock(CraftAssetTransformDriver::class);
@@ -525,7 +525,7 @@ it('reuses validated Craft transform definitions across assets', function () {
     $transformers->transform($assets[1], ['mode' => 'crop', 'height' => 24, 'width' => 24]);
 });
 
-it('validates each normalized definition once across preloading and rendering', function () {
+it('validates each normalized definition once across preloading and rendering', function (): void {
     $driver = new TestPreloadingAssetTransformDriver;
     registerDriver('remote', driver: $driver);
     useAssetTransformer('remote');
@@ -545,7 +545,7 @@ it('validates each normalized definition once across preloading and rendering', 
         ->and($driver->request->parameters)->toBe(['width' => 200]);
 });
 
-it('revalidates definitions after replacing a driver', function () {
+it('revalidates definitions after replacing a driver', function (): void {
     registerDriver('remote');
     useAssetTransformer('remote');
     $asset = Asset::factory()->createElement();
@@ -564,7 +564,7 @@ it('revalidates definitions after replacing a driver', function () {
         ->toThrow(InvalidAssetTransformException::class);
 });
 
-it('preserves parameter rules declared by a custom Craft driver definition', function () {
+it('preserves parameter rules declared by a custom Craft driver definition', function (): void {
     $driver = new class(new ImageTransformer) extends CraftAssetTransformDriver
     {
         public function definition(): AssetTransformDriverDefinition
@@ -584,7 +584,7 @@ it('preserves parameter rules declared by a custom Craft driver definition', fun
         ->toThrow(InvalidAssetTransformException::class);
 });
 
-it('rejects invalid parameters', function () {
+it('rejects invalid parameters', function (): void {
     registerDriver('remote');
     useAssetTransformer('remote');
 
@@ -594,7 +594,7 @@ it('rejects invalid parameters', function () {
     ))->toThrow(InvalidAssetTransformException::class);
 });
 
-it('preloads requests grouped by driver', function (bool $perAsset) {
+it('preloads requests grouped by driver', function (bool $perAsset): void {
     $firstDriver = new TestPreloadingAssetTransformDriver;
     $secondDriver = new TestPreloadingAssetTransformDriver;
     registerDriver('first', driver: $firstDriver);
@@ -622,7 +622,7 @@ it('preloads requests grouped by driver', function (bool $perAsset) {
         ->and($secondDriver->requests[0]->parameters)->toBe(['width' => $perAsset ? 640 : 320]);
 })->with(['shared definitions' => false, 'asset-specific definitions' => true]);
 
-it('preloads withTransforms criteria for eager-loaded assets', function () {
+it('preloads withTransforms criteria for eager-loaded assets', function (): void {
     $driver = new TestPreloadingAssetTransformDriver;
     registerDriver('remote', driver: $driver);
     useAssetTransformer('remote');

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\actingAs;
 
-it('records safe asset file replacement facts', function () {
+it('records safe asset file replacement facts', function (): void {
     actingAs(User::findOne());
 
     $root = storage_path('framework/testing/activity-assets');

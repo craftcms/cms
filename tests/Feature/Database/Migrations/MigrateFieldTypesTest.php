@@ -6,7 +6,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Mockery\MockInterface;
 
-test('restores project config event muting when migration fails', function () {
+test('restores project config event muting when migration fails', function (): void {
     /** @var ProjectConfig&MockInterface $projectConfig */
     $projectConfig = Mockery::mock(app(ProjectConfig::class))->makePartial();
     $projectConfig->muteEvents = false;

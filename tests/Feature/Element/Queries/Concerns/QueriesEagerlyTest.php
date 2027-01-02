@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     request()->attributes->set('isCpRequest', false);
     TemplateMode::set(TemplateMode::Site);
@@ -79,7 +79,7 @@ beforeEach(function () {
     $this->entryModels = $entryModels;
 });
 
-test('with loads relations once when creating results', function (string $mode) {
+test('with loads relations once when creating results', function (string $mode): void {
     $entry = entryQuery()->id($this->entryModels->first()->id)->first();
     expect($entry->entriesField)->toBeInstanceOf(ElementQuery::class);
     $relatedId = $entry->entriesField->ids()[0];
@@ -94,7 +94,7 @@ test('with loads relations once when creating results', function (string $mode) 
 
     Event::fake([ElementsEagerLoading::class]);
     $hydratedRelations = [];
-    Event::listen(ElementsHydrated::class, function (ElementsHydrated $event) use (&$hydratedRelations) {
+    Event::listen(ElementsHydrated::class, function (ElementsHydrated $event) use (&$hydratedRelations): void {
         foreach ($event->elements as $element) {
             if ($element->hasEagerLoadedElements('entriesField')) {
                 $hydratedRelations[$element->id] = $element->entriesField;
@@ -128,7 +128,7 @@ test('with loads relations once when creating results', function (string $mode) 
     }
 })->with(['get', 'getModels', 'hydrate', 'override', 'cursor', 'provisional', 'nested']);
 
-test('with skips eager loading for array and empty results', function (bool $empty) {
+test('with skips eager loading for array and empty results', function (bool $empty): void {
     Event::fake([ElementsEagerLoading::class]);
     $query = entryQuery()->id($empty ? 0 : $this->entryModels->first()->id)->with('entriesField');
 
@@ -136,19 +136,19 @@ test('with skips eager loading for array and empty results', function (bool $emp
     Event::assertNotDispatched(ElementsEagerLoading::class);
 })->with([false, true]);
 
-test('andWith', function () {
+test('andWith', function (): void {
     $result = entryQuery()->id($this->entryModels->first()->id)->andWith('entriesField')->first();
 
     expect($result->entriesField)->toBeInstanceOf(ElementCollection::class);
 });
 
-test('andWith supports criteria tuples', function () {
+test('andWith supports criteria tuples', function (): void {
     $result = entryQuery()->id($this->entryModels->first()->id)->andWith(['entriesField', ['status' => null]])->first();
 
     expect($result->entriesField)->toBeInstanceOf(ElementCollection::class);
 });
 
-test('andWith eager loads entry authors for hydrated query results', function () {
+test('andWith eager loads entry authors for hydrated query results', function (): void {
     $author = CraftCms\Cms\User\Models\User::factory()->createElement(['fullName' => 'Indexed Author']);
     $entry = entryQuery()->id($this->entryModels->first()->id)->firstOrFail();
 
@@ -169,13 +169,13 @@ test('andWith eager loads entry authors for hydrated query results', function ()
         ->and($result->getAuthors()[0]->id)->toBe($author->id);
 });
 
-test('relation queries eagerly load automatically', function () {
+test('relation queries eagerly load automatically', function (): void {
     $results = entryQuery()->section('blog')->get();
 
     $queryCountWithoutAutomaticEagerLoading = 0;
     $queryCountWithAutomaticEagerLoading = 0;
 
-    DB::listen(function ($query) use (&$queryCountWithoutAutomaticEagerLoading, &$queryCountWithAutomaticEagerLoading) {
+    DB::listen(function ($query) use (&$queryCountWithoutAutomaticEagerLoading, &$queryCountWithAutomaticEagerLoading): void {
         $queryCountWithoutAutomaticEagerLoading++;
         $queryCountWithAutomaticEagerLoading++;
     });
@@ -197,13 +197,13 @@ test('relation queries eagerly load automatically', function () {
     expect($queryCountWithAutomaticEagerLoading)->toBeLessThan($queryCountWithoutAutomaticEagerLoadingResults);
 });
 
-test('automatic eager loading can be disabled globally and explicitly enabled per query', function () {
+test('automatic eager loading can be disabled globally and explicitly enabled per query', function (): void {
     Cms::config()->autoEagerLoadElements = false;
 
     try {
         $results = entryQuery()->section('blog')->get();
         $eagerLoadingEvents = 0;
-        Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents) {
+        Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents): void {
             $eagerLoadingEvents++;
         });
 
@@ -225,7 +225,7 @@ test('automatic eager loading can be disabled globally and explicitly enabled pe
     }
 });
 
-test('automatic eager loading is disabled in control panel contexts', function (string $context) {
+test('automatic eager loading is disabled in control panel contexts', function (string $context): void {
     match ($context) {
         'request' => request()->attributes->set('isCpRequest', true),
         'template mode' => TemplateMode::set(TemplateMode::Cp),
@@ -233,7 +233,7 @@ test('automatic eager loading is disabled in control panel contexts', function (
 
     $results = entryQuery()->section('blog')->get();
     $eagerLoadingEvents = 0;
-    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents) {
+    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents): void {
         $eagerLoadingEvents++;
     });
 
@@ -252,7 +252,7 @@ test('automatic eager loading is disabled in control panel contexts', function (
     expect($eagerLoadingEvents)->toBe(1);
 })->with(['request', 'template mode']);
 
-test('automatic eager loading keeps limited and complete results separate', function () {
+test('automatic eager loading keeps limited and complete results separate', function (): void {
     $sourceModels = $this->entryModels->take(2);
 
     foreach ($sourceModels as $sourceModel) {
@@ -278,7 +278,7 @@ test('automatic eager loading keeps limited and complete results separate', func
         ->and($sources[1]->entriesField->all())->toHaveCount(2);
 });
 
-test('automatic eager loading keeps different criteria separate', function () {
+test('automatic eager loading keeps different criteria separate', function (): void {
     $sources = entryQuery()
         ->id($this->entryModels->take(2)->pluck('id')->all())
         ->fixedOrder()
@@ -288,7 +288,7 @@ test('automatic eager loading keeps different criteria separate', function () {
         ->and($sources[1]->entriesField->all())->toHaveCount(1);
 });
 
-test('automatic eager loading falls back for direct query builder changes', function (string $mode) {
+test('automatic eager loading falls back for direct query builder changes', function (string $mode): void {
     $sources = entryQuery()
         ->id($this->entryModels->take(2)->pluck('id')->all())
         ->fixedOrder()
@@ -303,7 +303,7 @@ test('automatic eager loading falls back for direct query builder changes', func
     };
 
     $eagerLoadingEvents = 0;
-    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents) {
+    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents): void {
         $eagerLoadingEvents++;
     });
 
@@ -311,7 +311,7 @@ test('automatic eager loading falls back for direct query builder changes', func
         ->and($eagerLoadingEvents)->toBe(0);
 })->with(['where', 'orderBy', 'limit', 'callback']);
 
-test('automatic eager loading preserves result overrides', function () {
+test('automatic eager loading preserves result overrides', function (): void {
     $sources = entryQuery()
         ->id($this->entryModels->take(2)->pluck('id')->all())
         ->fixedOrder()
@@ -320,7 +320,7 @@ test('automatic eager loading preserves result overrides', function () {
     $related = (clone $query)->eagerly(false)->one();
     $query->setResultOverride([$related]);
     $eagerLoadingEvents = 0;
-    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents) {
+    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents): void {
         $eagerLoadingEvents++;
     });
 
@@ -328,13 +328,13 @@ test('automatic eager loading preserves result overrides', function () {
         ->and($eagerLoadingEvents)->toBe(0);
 });
 
-test('automatic eager loading preserves array results', function () {
+test('automatic eager loading preserves array results', function (): void {
     $sources = entryQuery()
         ->id($this->entryModels->take(2)->pluck('id')->all())
         ->fixedOrder()
         ->all();
     $eagerLoadingEvents = 0;
-    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents) {
+    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents): void {
         $eagerLoadingEvents++;
     });
 
@@ -345,13 +345,13 @@ test('automatic eager loading preserves array results', function () {
         ->and($eagerLoadingEvents)->toBe(0);
 });
 
-test('automatic eager loading preserves custom selected columns', function () {
+test('automatic eager loading preserves custom selected columns', function (): void {
     $sources = entryQuery()
         ->id($this->entryModels->take(2)->pluck('id')->all())
         ->fixedOrder()
         ->all();
     $eagerLoadingEvents = 0;
-    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents) {
+    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents): void {
         $eagerLoadingEvents++;
     });
 
@@ -361,7 +361,7 @@ test('automatic eager loading preserves custom selected columns', function () {
         ->and($eagerLoadingEvents)->toBe(0);
 });
 
-test('automatic eager loading applies after-query callbacks', function () {
+test('automatic eager loading applies after-query callbacks', function (): void {
     $sources = entryQuery()
         ->id($this->entryModels->take(2)->pluck('id')->all())
         ->fixedOrder()
@@ -380,7 +380,7 @@ test('automatic eager loading applies after-query callbacks', function () {
         ->and($afterQueryCalls)->toBe(1);
 });
 
-test('automatic eager loading applies limits to each source', function () {
+test('automatic eager loading applies limits to each source', function (): void {
     $sources = entryQuery()
         ->id($this->entryModels->take(2)->pluck('id')->all())
         ->fixedOrder()
@@ -394,7 +394,7 @@ test('automatic eager loading applies limits to each source', function () {
         ->and(array_unique($relatedIds))->toHaveCount(2);
 });
 
-test('automatic eager loading keeps counts and elements separate', function () {
+test('automatic eager loading keeps counts and elements separate', function (): void {
     $sources = entryQuery()
         ->id($this->entryModels->take(2)->pluck('id')->all())
         ->fixedOrder()
@@ -404,7 +404,7 @@ test('automatic eager loading keeps counts and elements separate', function () {
         ->and($sources[1]->entriesField->all())->toHaveCount(1);
 });
 
-test('automatic eager loading stores empty results for the cohort', function () {
+test('automatic eager loading stores empty results for the cohort', function (): void {
     $sourceModels = $this->entryModels->take(2);
     $sourceWithoutRelations = entryQuery()->id($sourceModels->last()->id)->firstOrFail();
     $sourceWithoutRelations->setFieldValue('entriesField', []);
@@ -416,7 +416,7 @@ test('automatic eager loading stores empty results for the cohort', function () 
         ->fixedOrder()
         ->all();
     $eagerLoadingEvents = 0;
-    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents) {
+    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents): void {
         $eagerLoadingEvents++;
     });
 
@@ -425,10 +425,10 @@ test('automatic eager loading stores empty results for the cohort', function () 
         ->and($eagerLoadingEvents)->toBe(1);
 });
 
-test('automatic eager loading skips single-element cohorts', function () {
+test('automatic eager loading skips single-element cohorts', function (): void {
     $source = entryQuery()->id($this->entryModels->first()->id)->firstOrFail();
     $eagerLoadingEvents = 0;
-    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents) {
+    Event::listen(ElementsEagerLoading::class, function () use (&$eagerLoadingEvents): void {
         $eagerLoadingEvents++;
     });
 
@@ -479,7 +479,7 @@ function eagerlyEntryInAllSites(int $id): array
     return entryQuery()->id($id)->site('*')->orderBy('elements_sites.siteId')->collect()->values()->all();
 }
 
-test('eagerly loads related elements of each source element’s site', function (Closure $modify, array $expected) {
+test('eagerly loads related elements of each source element’s site', function (Closure $modify, array $expected): void {
     [$source, , $secondSite] = eagerlyMultiSiteFixture(entryQuery()->id($this->entryModels->first()->id)->firstOrFail());
     $firstSite = Sites::getSiteById($source->siteId);
     $secondSite = Sites::getSiteById($secondSite->id);
@@ -529,7 +529,7 @@ test('eagerly loads related elements of each source element’s site', function 
     ],
 ]);
 
-test('eagerly counts related elements in each source element’s site', function () {
+test('eagerly counts related elements in each source element’s site', function (): void {
     [$source, $secondSiteRelated] = eagerlyMultiSiteFixture(entryQuery()->id($this->entryModels->first()->id)->firstOrFail());
     $secondSiteRelated->setEnabledForSite(false);
     Elements::saveElement($secondSiteRelated);
@@ -540,7 +540,7 @@ test('eagerly counts related elements in each source element’s site', function
         ->and(array_map(fn (Entry $entry) => $entry->entriesField->eagerly()->exists(), eagerlyEntryInAllSites($source->id)))->toBe([true, false]);
 });
 
-test('eagerly keeps a relation field’s target site for every source element', function () {
+test('eagerly keeps a relation field’s target site for every source element', function (): void {
     [$source, , $secondSite] = eagerlyMultiSiteFixture(entryQuery()->id($this->entryModels->first()->id)->firstOrFail());
     $field = Field::where('handle', 'entriesField')->firstOrFail();
     $field->settings = [...($field->settings ?? []), 'targetSiteId' => $secondSite->uid];
@@ -558,7 +558,7 @@ test('eagerly keeps a relation field’s target site for every source element', 
     expect($titles)->toBe(['Related, second site', 'Related, second site']);
 });
 
-test('eagerly loads nested entries of each owner’s site', function () {
+test('eagerly loads nested entries of each owner’s site', function (): void {
     $blockType = EntryType::factory()->create(['handle' => 'siteBlock', 'hasTitleField' => true]);
     $matrixField = Field::factory()->create([
         'handle' => 'siteMatrix',
@@ -604,7 +604,7 @@ test('eagerly loads nested entries of each owner’s site', function () {
         ->and($titles(false))->toBe(['Nested, first site', 'Nested, second site']);
 });
 
-test('eagerly lazy loads nested entry fields for each owner', function () {
+test('eagerly lazy loads nested entry fields for each owner', function (): void {
     $nestedEntryType = EntryType::factory()
         ->withFieldLayout()
         ->create([
@@ -644,7 +644,7 @@ test('eagerly lazy loads nested entry fields for each owner', function () {
         ->where('id', $secondOwner->id)
         ->update(['fieldLayoutId' => $firstOwner->fieldLayoutId]);
 
-    $createNestedEntry = function (Entry $owner, string $title) use ($field, $nestedEntryType, $section) {
+    $createNestedEntry = function (Entry $owner, string $title) use ($field, $nestedEntryType, $section): void {
         $entry = EntryModel::factory()
             ->forSection($section)
             ->forEntryType($nestedEntryType)

@@ -17,7 +17,7 @@ function createMatrixEmptyValueEntryType(): EntryTypeModel
         ]);
 }
 
-test('an empty request value clears all entries', function () {
+test('an empty request value clears all entries', function (): void {
     $entryType = createMatrixEmptyValueEntryType();
 
     $result = EntryModel::factory()

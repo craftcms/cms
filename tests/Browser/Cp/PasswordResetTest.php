@@ -8,7 +8,7 @@ use CraftCms\Cms\User\Notifications\ResetPasswordNotification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
-it('resets a forgotten password', function () {
+it('resets a forgotten password', function (): void {
     Notification::fake();
     $user = User::factory()->withPermissions(['accessCp'])->create(['username' => 'forgetful', 'email' => 'forgetful@example.com']);
 

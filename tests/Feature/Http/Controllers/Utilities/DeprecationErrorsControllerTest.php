@@ -16,11 +16,11 @@ use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('unauthorized users cannot access deprecation errors utility', function () {
+test('unauthorized users cannot access deprecation errors utility', function (): void {
     Cms::config()->cp->disabledUtilities = [DeprecationErrors::id()];
 
     $logId = DB::table('deprecationerrors')->insertGetId([
@@ -38,12 +38,12 @@ test('unauthorized users cannot access deprecation errors utility', function () 
         ->assertForbidden();
 });
 
-test('get deprecation error traces modal requires valid log id', function () {
+test('get deprecation error traces modal requires valid log id', function (): void {
     getJson(action([DeprecationErrorsController::class, 'show'], ['logId' => 10]))
         ->assertNotFound();
 });
 
-test('shows a deprecation error’s stack trace, latest step first', function () {
+test('shows a deprecation error’s stack trace, latest step first', function (): void {
     $logId = DB::table('deprecationerrors')->insertGetId([
         'key' => 'test-deprecation',
         'message' => 'Use `newThing()` <instead>',
@@ -76,7 +76,7 @@ test('shows a deprecation error’s stack trace, latest step first', function ()
         );
 });
 
-test('delete single deprecation error', function () {
+test('delete single deprecation error', function (): void {
     $logId = DB::table('deprecationerrors')->insertGetId([
         'key' => 'test-deprecation',
         'message' => 'Test deprecation message',
@@ -92,7 +92,7 @@ test('delete single deprecation error', function () {
         ->assertOk();
 });
 
-test('delete all deprecation errors', function () {
+test('delete all deprecation errors', function (): void {
     DB::table('deprecationerrors')->insert([
         'key' => 'test-deprecation',
         'message' => 'Test deprecation message',

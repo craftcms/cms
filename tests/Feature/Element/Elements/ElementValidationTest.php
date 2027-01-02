@@ -9,12 +9,12 @@ use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 });
 
-describe('Site ID validation', function () {
-    test('siteId accepts valid site ID', function () {
+describe('Site ID validation', function (): void {
+    test('siteId accepts valid site ID', function (): void {
         $entry = EntryModel::factory()->createElement();
         $site = Sites::getPrimarySite();
         $entry->siteId = $site->id;
@@ -24,7 +24,7 @@ describe('Site ID validation', function () {
         expect($entry->errors()->has('siteId'))->toBeFalse();
     });
 
-    test('siteId is validated on SCENARIO_LIVE', function () {
+    test('siteId is validated on SCENARIO_LIVE', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
         $site = Sites::getPrimarySite();
@@ -35,7 +35,7 @@ describe('Site ID validation', function () {
         expect($entry->errors()->has('siteId'))->toBeFalse();
     });
 
-    test('siteId is validated on SCENARIO_ESSENTIALS', function () {
+    test('siteId is validated on SCENARIO_ESSENTIALS', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $site = Sites::getPrimarySite();
@@ -47,8 +47,8 @@ describe('Site ID validation', function () {
     });
 });
 
-describe('Title validation', function () {
-    test('title is trimmed of whitespace', function () {
+describe('Title validation', function (): void {
+    test('title is trimmed of whitespace', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->title = '  Test Title  ';
 
@@ -57,7 +57,7 @@ describe('Title validation', function () {
         expect($entry->title)->toBe('Test Title');
     });
 
-    test('title accepts 255 characters', function () {
+    test('title accepts 255 characters', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->title = str_repeat('a', 255);
 
@@ -66,7 +66,7 @@ describe('Title validation', function () {
         expect($entry->errors()->has('title'))->toBeFalse();
     });
 
-    test('title rejects 256+ characters', function () {
+    test('title rejects 256+ characters', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->title = str_repeat('a', 256);
 
@@ -75,7 +75,7 @@ describe('Title validation', function () {
         expect($entry->errors()->has('title'))->toBeTrue();
     });
 
-    test('title rejects 4-byte unicode (mb4) characters', function () {
+    test('title rejects 4-byte unicode (mb4) characters', function (): void {
         $this->markTestSkippedWhen(DB::getDriverName() === 'pgsql', 'PostgreSQL always supports 4-byte unicode characters');
         $this->markTestSkippedWhen(DB::getDriverName() === 'sqlite', 'SQLite always supports 4-byte unicode characters');
 
@@ -89,7 +89,7 @@ describe('Title validation', function () {
         expect($entry->errors()->has('title'))->toBeTrue();
     });
 
-    test('title is required on SCENARIO_LIVE for elements with titles', function () {
+    test('title is required on SCENARIO_LIVE for elements with titles', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
         $entry->title = '';
@@ -100,8 +100,8 @@ describe('Title validation', function () {
     });
 });
 
-describe('Repeated validation', function () {
-    test('validate() checks every attribute against current values after an earlier validation', function (?array $earlierNames) {
+describe('Repeated validation', function (): void {
+    test('validate() checks every attribute against current values after an earlier validation', function (?array $earlierNames): void {
         $entry = EntryModel::factory()->createElement();
         $entry->validate($earlierNames);
         $entry->title = '';
@@ -113,7 +113,7 @@ describe('Repeated validation', function () {
         'after validating all attributes' => [null],
     ]);
 
-    test('a clone validates its own values in its original’s scenario', function () {
+    test('a clone validates its own values in its original’s scenario', function (): void {
         $original = EntryModel::factory()->createElement();
         $original->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
         $original->validate();
@@ -129,8 +129,8 @@ describe('Repeated validation', function () {
     });
 });
 
-describe('Slug validation', function () {
-    test('slug accepts valid characters', function () {
+describe('Slug validation', function (): void {
+    test('slug accepts valid characters', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->slug = 'valid-slug-123';
 
@@ -139,7 +139,7 @@ describe('Slug validation', function () {
         expect($entry->errors()->has('slug'))->toBeFalse();
     });
 
-    test('slug normalizes special characters', function () {
+    test('slug normalizes special characters', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->slug = 'Tëst Slüg';
 
@@ -149,7 +149,7 @@ describe('Slug validation', function () {
         expect($entry->errors()->has('slug'))->toBeFalse();
     });
 
-    test('slug accepts 255 characters', function () {
+    test('slug accepts 255 characters', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->slug = str_repeat('a', 255);
 
@@ -158,7 +158,7 @@ describe('Slug validation', function () {
         expect($entry->errors()->has('slug'))->toBeFalse();
     });
 
-    test('slug rejects 256+ characters', function () {
+    test('slug rejects 256+ characters', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->slug = str_repeat('a', 256);
 
@@ -167,7 +167,7 @@ describe('Slug validation', function () {
         expect($entry->errors()->has('slug'))->toBeTrue();
     });
 
-    test('slug is validated on SCENARIO_ESSENTIALS', function () {
+    test('slug is validated on SCENARIO_ESSENTIALS', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
         $entry->slug = str_repeat('a', 256);
@@ -178,8 +178,8 @@ describe('Slug validation', function () {
     });
 });
 
-describe('URI validation', function () {
-    test('uri passes validation for valid format', function () {
+describe('URI validation', function (): void {
+    test('uri passes validation for valid format', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         $entry->validate(['uri']);
@@ -187,7 +187,7 @@ describe('URI validation', function () {
         expect($entry->errors()->has('uri'))->toBeFalse();
     });
 
-    test('uri is validated on SCENARIO_ESSENTIALS', function () {
+    test('uri is validated on SCENARIO_ESSENTIALS', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
 
@@ -197,8 +197,8 @@ describe('URI validation', function () {
     });
 });
 
-describe('Scenario validation', function () {
-    test('SCENARIO_LIVE validates title when required', function () {
+describe('Scenario validation', function (): void {
+    test('SCENARIO_LIVE validates title when required', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
         $entry->title = '';
@@ -209,8 +209,8 @@ describe('Scenario validation', function () {
     });
 });
 
-describe('Edge cases', function () {
-    test('unicode characters are handled in title', function () {
+describe('Edge cases', function (): void {
+    test('unicode characters are handled in title', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->title = '日本語タイトル';
 
@@ -219,7 +219,7 @@ describe('Edge cases', function () {
         expect($entry->errors()->has('title'))->toBeFalse();
     });
 
-    test('multiple validation errors can be collected', function () {
+    test('multiple validation errors can be collected', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->title = str_repeat('a', 256);
         $entry->slug = str_repeat('b', 256);
@@ -230,7 +230,7 @@ describe('Edge cases', function () {
         expect($entry->errors()->has('slug'))->toBeTrue();
     });
 
-    test('validation with specific attribute names only validates those attributes', function () {
+    test('validation with specific attribute names only validates those attributes', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->title = str_repeat('a', 256); // Invalid
         $entry->slug = 'valid-slug'; // Valid
@@ -241,7 +241,7 @@ describe('Edge cases', function () {
         expect($entry->errors()->has('title'))->toBeFalse(); // Not validated
     });
 
-    test('validation with clearErrors=false preserves existing errors', function () {
+    test('validation with clearErrors=false preserves existing errors', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->errors()->add('title', 'Custom error');
         $entry->slug = 'valid-slug';

@@ -10,7 +10,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders dated cells as readable times and missing dates as empty cells without JavaScript', function () {
+it('renders dated cells as readable times and missing dates as empty cells without JavaScript', function (): void {
     $ui = Ui::make([
         Table::make('tokens')
             ->columns([['key' => 'expires', 'label' => 'Expires']])
@@ -27,7 +27,7 @@ it('renders dated cells as readable times and missing dates as empty cells witho
         ->and($cells->eq(1)->text())->toBe('');
 });
 
-it('renders action cells as forms that post without JavaScript', function () {
+it('renders action cells as forms that post without JavaScript', function (): void {
     $ui = Ui::make([
         Table::make('jobs')
             ->columns([['key' => 'actions', 'label' => 'Actions']])
@@ -55,7 +55,7 @@ it('renders action cells as forms that post without JavaScript', function () {
         ->and($form->filter('button')->attr('aria-label'))->toBe('Release Import assets');
 });
 
-it('serializes keyed rows as a JSON list in their supplied order', function (bool $asCollection) {
+it('serializes keyed rows as a JSON list in their supplied order', function (bool $asCollection): void {
     $rows = [
         'review' => ['id' => 20, 'name' => 'Editorial review'],
         'draft' => ['id' => 10, 'name' => 'Draft preparation'],
@@ -74,7 +74,7 @@ it('serializes keyed rows as a JSON list in their supplied order', function (boo
         ->and(array_column($serializedRows, 'name'))->toBe(['Editorial review', 'Draft preparation']);
 })->with(['array' => false, 'collection' => true]);
 
-it('resolves footer visibility from pagination and bulk actions unless overridden', function (Closure $configure, bool $visible) {
+it('resolves footer visibility from pagination and bulk actions unless overridden', function (Closure $configure, bool $visible): void {
     $table = Table::make('workflows')
         ->columns([['key' => 'name', 'label' => 'Name']])
         ->rows([['id' => 1, 'name' => 'Editorial review']]);
@@ -99,7 +99,7 @@ it('resolves footer visibility from pagination and bulk actions unless overridde
     'returned to static rows' => [fn (Table $table) => $table->dataUrl('/workflows/table-data')->rows([]), false],
 ]);
 
-it('sends its appearance, leaving it to the page when unset', function (Closure $configure, ?string $appearance) {
+it('sends its appearance, leaving it to the page when unset', function (Closure $configure, ?string $appearance): void {
     $table = $configure(Table::make('workflows')->columns([['key' => 'name', 'label' => 'Name']]));
     $payload = app(UiResolver::class)->resolve(Ui::make([$table]), new UiContext);
 
@@ -111,11 +111,11 @@ it('sends its appearance, leaving it to the page when unset', function (Closure 
     'reset' => [fn (Table $table) => $table->appearance('flush')->appearance(null), null],
 ]);
 
-it('rejects an unknown appearance', function () {
+it('rejects an unknown appearance', function (): void {
     Table::make('workflows')->appearance('bordered');
 })->throws(ValueError::class);
 
-it('sends whether its create action opens in a slideout, and how wide', function () {
+it('sends whether its create action opens in a slideout, and how wide', function (): void {
     $props = Table::make('rules')->createAction('New rule', '/rules/new', slideout: true, slideoutWidth: '85vw')->props();
 
     expect($props['createSlideout'])->toBeTrue()
@@ -129,7 +129,7 @@ it('sends whether its create action opens in a slideout, and how wide', function
         ->and($props['createSlideoutWidth'])->toBeNull();
 });
 
-it('renders a row header column’s cells as row headers without JavaScript', function () {
+it('renders a row header column’s cells as row headers without JavaScript', function (): void {
     $ui = Ui::make([
         Table::make('settings')
             ->columns([
@@ -145,7 +145,7 @@ it('renders a row header column’s cells as row headers without JavaScript', fu
         ->and($row->filter('td')->text())->toBe('512M');
 });
 
-it('links to the other pages of a paginated table without JavaScript', function () {
+it('links to the other pages of a paginated table without JavaScript', function (): void {
     $ui = Ui::make([
         Table::make('jobs')
             ->columns([['key' => 'name', 'label' => 'Name']])

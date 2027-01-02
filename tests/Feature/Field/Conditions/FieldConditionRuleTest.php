@@ -9,7 +9,7 @@ use CraftCms\Cms\Field\Conditions\LinkFieldConditionRule;
 use CraftCms\Cms\Field\Country;
 use CraftCms\Cms\Field\Link;
 
-it('filters by link type with one field instance', function (?string $linkType) {
+it('filters by link type with one field instance', function (?string $linkType): void {
     $entry = EntryModel::factory()
         ->withField('link', Link::class, ['types' => ['url', 'email']], value: ['type' => 'url', 'value' => 'https://example.com'])
         ->createElementWithFields()->element;
@@ -31,7 +31,7 @@ it('filters by link type with one field instance', function (?string $linkType) 
     'no type selected' => [null],
 ]);
 
-it('matches a country field by its code', function () {
+it('matches a country field by its code', function (): void {
     $entry = EntryModel::factory()->withField('country', Country::class, value: 'BE')->createElementWithFields()->element;
     $rule = Entry::createCondition()->createConditionRule([
         'class' => CountryFieldConditionRule::class,

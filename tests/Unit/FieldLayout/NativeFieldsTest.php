@@ -7,14 +7,14 @@ use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\NativeFields;
 use CraftCms\Cms\Site\Sites;
 
-it('applies native field providers', function () {
+it('applies native field providers', function (): void {
     $registry = app(NativeFields::class);
     $registry->register('plugin', fn (FieldLayout $layout, array $fields) => [...$fields, EntryTitleField::class]);
 
     expect($registry->apply(new FieldLayout))->toBe([EntryTitleField::class]);
 });
 
-it('resolves provider dependencies from the current scope with contextual arguments', function () {
+it('resolves provider dependencies from the current scope with contextual arguments', function (): void {
     app()->scoped(Sites::class, fn () => Mockery::mock(Sites::class));
 
     $registry = app(NativeFields::class);
@@ -37,7 +37,7 @@ it('resolves provider dependencies from the current scope with contextual argume
     ])->and($first[1])->not()->toBe($second[1]);
 });
 
-it('rejects duplicate provider handles', function () {
+it('rejects duplicate provider handles', function (): void {
     $registry = app(NativeFields::class);
     $registry->register('plugin', fn (FieldLayout $layout, array $fields) => $fields);
 

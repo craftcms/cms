@@ -18,18 +18,18 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->elementActivity = app(ElementActivityService::class);
     $this->drafts = app(Drafts::class);
 });
 
-it('is a singleton and is available via the facade', function () {
+it('is a singleton and is available via the facade', function (): void {
     expect(app(ElementActivityService::class))->toBe(app(ElementActivityService::class));
 
     expect($this->elementActivity)->toBe(ElementActivityFacade::getFacadeRoot());
 });
 
-it('tracks activity for the authenticated user on canonical elements', function () {
+it('tracks activity for the authenticated user on canonical elements', function (): void {
     $user = UserModel::factory()->createElement();
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
 
@@ -46,7 +46,7 @@ it('tracks activity for the authenticated user on canonical elements', function 
         ->and($activity->type)->toBe(ElementActivityType::View->value);
 });
 
-it('tracks draft activity with the draft id for non-provisional drafts', function () {
+it('tracks draft activity with the draft id for non-provisional drafts', function (): void {
     $user = UserModel::factory()->createElement();
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
     $draft = $this->drafts->createDraft($entry, $user->id, name: 'Draft 1');
@@ -60,7 +60,7 @@ it('tracks draft activity with the draft id for non-provisional drafts', functio
         ->and($activity->type)->toBe(ElementActivityType::Edit->value);
 });
 
-it('normalizes provisional draft saves to edit activity', function () {
+it('normalizes provisional draft saves to edit activity', function (): void {
     $user = UserModel::factory()->createElement();
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
     $draft = $this->drafts->createDraft($entry, $user->id, provisional: true);
@@ -74,7 +74,7 @@ it('normalizes provisional draft saves to edit activity', function () {
         ->and($activity->type)->toBe(ElementActivityType::Edit->value);
 });
 
-it('throws when no user is provided and nobody is authenticated', function () {
+it('throws when no user is provided and nobody is authenticated', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
 
     Auth::logout();
@@ -82,13 +82,13 @@ it('throws when no user is provided and nobody is authenticated', function () {
     $this->elementActivity->trackActivity($entry, ElementActivityType::View);
 })->throws(InvalidArgumentException::class, '$user must be set if no user is signed in.');
 
-it('returns an empty array when there is no recent activity', function () {
+it('returns an empty array when there is no recent activity', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
 
     expect($this->elementActivity->getRecentActivity($entry))->toBeEmpty();
 });
 
-it('excludes a provided user id from recent activity results', function () {
+it('excludes a provided user id from recent activity results', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
     $excludedUser = UserModel::factory()->createElement();
     $includedUser = UserModel::factory()->createElement();
@@ -102,7 +102,7 @@ it('excludes a provided user id from recent activity results', function () {
         ->and($activity[0]->user->id)->toBe($includedUser->id);
 });
 
-it('prefers edit activity over a newer view for the same user', function () {
+it('prefers edit activity over a newer view for the same user', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
     $user = UserModel::factory()->createElement();
 
@@ -116,7 +116,7 @@ it('prefers edit activity over a newer view for the same user', function () {
         ->and($activity[0]->type)->toBe(ElementActivityType::Edit);
 });
 
-it('reuses the passed element and loads other related variants', function () {
+it('reuses the passed element and loads other related variants', function (): void {
     $draftUser = UserModel::factory()->createElement();
     $canonicalUser = UserModel::factory()->createElement();
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
@@ -136,7 +136,7 @@ it('reuses the passed element and loads other related variants', function () {
         ->and($canonicalActivity->element->draftId)->toBeNull();
 });
 
-it('skips missing related elements when building recent activity', function () {
+it('skips missing related elements when building recent activity', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Canonical entry']);
     $user = UserModel::factory()->createElement();
     $draft = $this->drafts->createDraft($entry, $user->id, name: 'Draft 1');

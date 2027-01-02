@@ -13,7 +13,7 @@ use Twig\TokenParser\AbstractTokenParser;
 
 use function CraftCms\Cms\renderString;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Deprecator::$logTarget = 'db';
     Deprecator::$throwExceptions = false;
 });
@@ -34,7 +34,7 @@ function twigDeprecationLogs(): array
         ->all();
 }
 
-it('logs Twig deprecations with the template line', function () {
+it('logs Twig deprecations with the template line', function (): void {
     expect(renderString("\n\n{{ '42' ~ 1 + 41 }}".uniqueTwigComment()))->toBe("\n\n462");
 
     expect(twigDeprecationLogs())->toBe([[
@@ -43,7 +43,7 @@ it('logs Twig deprecations with the template line', function () {
     ]]);
 });
 
-it('logs extensions, token parsers, and nodes that Twig 4 will reject', function () {
+it('logs extensions, token parsers, and nodes that Twig 4 will reject', function (): void {
     $node = new class(['body' => new TextNode('hi', 1)], [], 1) extends Node
     {
         public function compile(Compiler $compiler)
@@ -102,7 +102,7 @@ it('logs extensions, token parsers, and nodes that Twig 4 will reject', function
         ->toContain('twig4-return-type:'.str_replace("\0", '', $node::class).'::compile');
 });
 
-it('logs duplicate macros with their template line', function () {
+it('logs duplicate macros with their template line', function (): void {
     renderString("{% macro a() %}{% endmacro %}\n{% macro a() %}{% endmacro %}".uniqueTwigComment());
 
     $log = collect(app(Deprecator::class)->getRequestLogs())
@@ -112,14 +112,14 @@ it('logs duplicate macros with their template line', function () {
         ->and($log->line)->toBe(2);
 });
 
-it('keeps the names of templates that Craft can’t resolve', function () {
+it('keeps the names of templates that Craft can’t resolve', function (): void {
     $template = Twig::get()->createTemplate("{{ '42' ~ 1 + 41 }}".uniqueTwigComment(), '../preview');
 
     expect($template->render())->toBe('462')
         ->and(collect(app(Deprecator::class)->getRequestLogs())->pluck('file'))->toContain('../preview');
 });
 
-it('doesn’t mistake strings and methods named `ob_start` for output buffering', function () {
+it('doesn’t mistake strings and methods named `ob_start` for output buffering', function (): void {
     $node = new class([], [], 1) extends Node
     {
         public function compile(Compiler $compiler): void
@@ -157,7 +157,7 @@ it('doesn’t mistake strings and methods named `ob_start` for output buffering'
         ->and(collect(app(Deprecator::class)->getRequestLogs())->pluck('key')->filter(fn (string $key) => str_starts_with($key, 'twig4-ob-start:')))->toBeEmpty();
 });
 
-it('attributes deprecations to unquoted template names that contain spaces', function () {
+it('attributes deprecations to unquoted template names that contain spaces', function (): void {
     app(Deprecator::class)->logTwigDeprecation('Since twig/twig 3.0: Twig Filter "split in two" is deprecated in my templates/page at line 3.', []);
 
     $log = collect(app(Deprecator::class)->getRequestLogs())->last();

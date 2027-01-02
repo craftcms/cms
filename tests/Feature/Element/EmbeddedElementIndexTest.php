@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\Gate;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->postEmbedded = fn (array $payload = []) => postJson(
@@ -69,7 +69,7 @@ beforeEach(function () {
     );
 });
 
-it('lists only the elements matching the definition criteria', function () {
+it('lists only the elements matching the definition criteria', function (): void {
     $entries = EntryModel::factory()->count(3)->create();
     $index = EmbeddedElementIndex::make(Entry::class)
         ->criteria(['id' => [$entries[0]->id, $entries[1]->id]])
@@ -85,7 +85,7 @@ it('lists only the elements matching the definition criteria', function () {
         ->and($payload['viewState']['mode'])->toBe('table');
 });
 
-it('keeps the definition criteria when the request posts its own', function () {
+it('keeps the definition criteria when the request posts its own', function (): void {
     $entries = EntryModel::factory()->count(2)->create();
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entries[0]->id]);
 
@@ -98,7 +98,7 @@ it('keeps the definition criteria when the request posts its own', function () {
     expect(collect($payload['data'])->pluck('id')->all())->toBe([$entries[0]->id]);
 });
 
-it('applies a status in the definition criteria', function () {
+it('applies a status in the definition criteria', function (): void {
     $entries = EntryModel::factory()->count(2)->create();
     $disabled = Entry::find()->id($entries[1]->id)->one();
     $disabled->enabled = false;
@@ -114,7 +114,7 @@ it('applies a status in the definition criteria', function () {
     expect(collect($payload['data'])->pluck('id')->all())->toBe([$entries[1]->id]);
 });
 
-it('rejects tokens that are tampered with, for another element type, or for another user', function () {
+it('rejects tokens that are tampered with, for another element type, or for another user', function (): void {
     $index = EmbeddedElementIndex::make(Entry::class);
 
     ($this->postEmbedded)(['embeddedIndexToken' => 'garbage'])->assertStatus(400);
@@ -131,7 +131,7 @@ it('rejects tokens that are tampered with, for another element type, or for anot
     ($this->postEmbedded)(['embeddedIndexToken' => $token])->assertStatus(400);
 });
 
-it('leaves nested element actions out of its card menus', function () {
+it('leaves nested element actions out of its card menus', function (): void {
     $entry = EntryModel::factory()->create();
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id]);
 
@@ -146,7 +146,7 @@ it('leaves nested element actions out of its card menus', function () {
         ->and(collect($items)->pluck('label')->all())->not->toContain('Duplicate', 'Delete entry');
 });
 
-it('builds the initial payload without a request or owner', function () {
+it('builds the initial payload without a request or owner', function (): void {
     EntryModel::factory()->count(2)->create();
 
     $payload = EmbeddedIndexViewModel::forDefinition(
@@ -159,7 +159,7 @@ it('builds the initial payload without a request or owner', function () {
         ->and($payload['sort'])->toBe([['field' => 'dateCreated', 'direction' => 'desc']]);
 });
 
-it('resolves a Ui node carrying the token and initial payload', function () {
+it('resolves a Ui node carrying the token and initial payload', function (): void {
     $node = EmbeddedElementIndex::make(Entry::class)
         ->storageKey('test:entries')
         ->uiNode('entries');
@@ -174,7 +174,7 @@ it('resolves a Ui node carrying the token and initial payload', function () {
         ->and($props['initial'])->toHaveKey('data');
 });
 
-it('resolves as a Ui node when the element type has custom fields', function () {
+it('resolves as a Ui node when the element type has custom fields', function (): void {
     $field = Field::factory()->create(['type' => PlainText::class, 'name' => 'Tracking Number', 'handle' => 'trackingNumber']);
     FieldLayoutModel::factory()->forField($field)->create(['type' => User::class]);
     Fields::refreshFields();
@@ -186,7 +186,7 @@ it('resolves as a Ui node when the element type has custom fields', function () 
     expect(Json::encode($payload))->toContain('craft:element-index');
 });
 
-it('lists one site at a time when the criteria allow every site', function () {
+it('lists one site at a time when the criteria allow every site', function (): void {
     [$entry, $otherSite] = embeddedIndexEntryInTwoSites();
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id, 'siteId' => '*']);
 
@@ -199,7 +199,7 @@ it('lists one site at a time when the criteria allow every site', function () {
         ->and(collect($payload['sites'])->pluck('id')->all())->toContain($entry->siteId, $otherSite->id);
 });
 
-it('counts the unfiltered total in the site it lists', function (bool $excludeListedSite, int $total) {
+it('counts the unfiltered total in the site it lists', function (bool $excludeListedSite, int $total): void {
     [$entry, $otherSite] = embeddedIndexEntryInTwoSites();
     $index = EmbeddedElementIndex::make(Entry::class)
         ->criteria(['id' => $entry->id, 'siteId' => $excludeListedSite ? ['not', $otherSite->id] : '*']);
@@ -214,7 +214,7 @@ it('counts the unfiltered total in the site it lists', function (bool $excludeLi
     'every site but the listed one' => [true, 0],
 ]);
 
-it('offers only the sites the criteria list, and lists the menu’s first when another is requested', function () {
+it('offers only the sites the criteria list, and lists the menu’s first when another is requested', function (): void {
     [$entry, $otherSite] = embeddedIndexEntryInTwoSites();
     $unlistedSite = SiteModel::factory()->create();
     app(Sites::class)->refreshSites();
@@ -231,7 +231,7 @@ it('offers only the sites the criteria list, and lists the menu’s first when a
         ->and(collect($payload['data'])->pluck('id')->all())->toBe([$entry->id]);
 });
 
-it('saves inline edits only to the site it lists when the criteria allow every site', function () {
+it('saves inline edits only to the site it lists when the criteria allow every site', function (): void {
     [$entry, $otherSite] = embeddedIndexEntryInTwoSites();
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id, 'siteId' => '*']);
 
@@ -246,7 +246,7 @@ it('saves inline edits only to the site it lists when the criteria allow every s
         ->and(Entry::find()->id($entry->id)->siteId($entry->siteId)->status(null)->one()->title)->toBe('Original');
 });
 
-it('lists the elements matching criteria posted without a token', function () {
+it('lists the elements matching criteria posted without a token', function (): void {
     $entries = EntryModel::factory()->count(3)->create();
 
     $payload = ($this->postEmbedded)(['embeddedCriteria' => ['id' => [$entries[0]->id, $entries[2]->id]]])
@@ -257,7 +257,7 @@ it('lists the elements matching criteria posted without a token', function () {
         ->toBe([$entries[0]->id, $entries[2]->id]);
 });
 
-it('lists assets from any volume', function () {
+it('lists assets from any volume', function (): void {
     AssetModel::factory()->createElement();
     $asset = AssetModel::factory()->createElement();
 
@@ -268,7 +268,7 @@ it('lists assets from any volume', function () {
     expect(collect($payload['data'])->pluck('id')->all())->toBe([$asset->id]);
 });
 
-it('lists the site the index requests', function () {
+it('lists the site the index requests', function (): void {
     $site = SiteModel::factory()->create();
     app(Sites::class)->refreshSites();
 
@@ -280,7 +280,7 @@ it('lists the site the index requests', function () {
     expect($payload['siteId'])->toBe($site->id);
 });
 
-it('carries elements in the criteria as their IDs', function () {
+it('carries elements in the criteria as their IDs', function (): void {
     $entries = EntryModel::factory()->count(2)->create();
     $index = EmbeddedElementIndex::make(Entry::class)
         ->criteria(['id' => [Entry::find()->id($entries[0]->id)->one()]]);
@@ -292,14 +292,14 @@ it('carries elements in the criteria as their IDs', function () {
     expect(collect($payload['data'])->pluck('id')->all())->toBe([$entries[0]->id]);
 });
 
-it('rejects criteria and field layouts the token can’t carry', function () {
+it('rejects criteria and field layouts the token can’t carry', function (): void {
     expect(fn () => EmbeddedElementIndex::make(Entry::class)->criteria(['id' => new stdClass]))
         ->toThrow(InvalidArgumentException::class, 'id')
         ->and(fn () => EmbeddedElementIndex::make(Entry::class)->fieldLayouts([new FieldLayout(['type' => Entry::class])]))
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('offers the custom fields of the given field layouts as columns', function () {
+it('offers the custom fields of the given field layouts as columns', function (): void {
     $field = Field::factory()->create(['type' => PlainText::class, 'name' => 'Tracking Number', 'handle' => 'trackingNumber']);
     $layoutModel = FieldLayoutModel::factory()->forField($field)->create();
     Fields::refreshFields();
@@ -312,7 +312,7 @@ it('offers the custom fields of the given field layouts as columns', function ()
     expect(collect($payload['tableColumns'])->pluck('label')->all())->toContain('Tracking Number');
 });
 
-it('offers the custom fields of the element type’s field layouts when none are given', function () {
+it('offers the custom fields of the element type’s field layouts when none are given', function (): void {
     $field = Field::factory()->create(['type' => PlainText::class, 'name' => 'Tracking Number', 'handle' => 'trackingNumber']);
     FieldLayoutModel::factory()->forField($field)->create(['type' => User::class]);
     Fields::refreshFields();
@@ -323,13 +323,13 @@ it('offers the custom fields of the element type’s field layouts when none are
         ->and(collect($payload['sortOptions'])->pluck('label')->all())->toContain('Tracking Number');
 });
 
-it('defaults to the element type’s table columns', function () {
+it('defaults to the element type’s table columns', function (): void {
     $payload = EmbeddedIndexViewModel::forDefinition(EmbeddedElementIndex::make(User::class))->payload();
 
     expect($payload['defaultTableColumns'])->toBe(['status', 'fullName', 'email', 'dateCreated', 'lastLoginDate']);
 });
 
-it('offers element actions unless it’s read-only', function () {
+it('offers element actions unless it’s read-only', function (): void {
     $editable = EmbeddedIndexViewModel::forDefinition(EmbeddedElementIndex::make(Entry::class))->payload(false);
     $readOnly = EmbeddedIndexViewModel::forDefinition(EmbeddedElementIndex::make(Entry::class)->readOnly())->payload(false);
 
@@ -339,7 +339,7 @@ it('offers element actions unless it’s read-only', function () {
         ->and($readOnly['actions'])->toBeEmpty();
 });
 
-it('leaves inline editing off its rows when it’s read-only', function (bool $readOnly) {
+it('leaves inline editing off its rows when it’s read-only', function (bool $readOnly): void {
     $entry = EntryModel::factory()->createElement();
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id])->readOnly($readOnly);
 
@@ -354,7 +354,7 @@ it('leaves inline editing off its rows when it’s read-only', function (bool $r
         ->and(array_key_exists('inlineInputHtml', $row))->toBe(! $readOnly);
 })->with(['read-only' => true, 'editable' => false]);
 
-it('keeps a draft’s own ID as its row ID when the ID column shows its canonical ID', function () {
+it('keeps a draft’s own ID as its row ID when the ID column shows its canonical ID', function (): void {
     $entry = EntryModel::factory()->createElement();
     $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
     $index = EmbeddedElementIndex::make(Entry::class)
@@ -368,7 +368,7 @@ it('keeps a draft’s own ID as its row ID when the ID column shows its canonica
         ->and($row['cells']['id'])->toBe((string) $entry->id);
 });
 
-it('resolves element actions against the site it lists', function () {
+it('resolves element actions against the site it lists', function (): void {
     [$entry, $otherSite] = embeddedIndexEntryInTwoSites();
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id, 'siteId' => $otherSite->id]);
     $requestedSiteIds = [];
@@ -387,7 +387,7 @@ it('resolves element actions against the site it lists', function () {
         ->and(app(RequestedSite::class)->get()->id)->toBe(app(Sites::class)->getPrimarySite()->id);
 });
 
-it('runs element actions only on the elements it lists', function () {
+it('runs element actions only on the elements it lists', function (): void {
     [$listed, $unlisted] = EntryModel::factory()->count(2)->create();
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $listed->id]);
 
@@ -401,7 +401,7 @@ it('runs element actions only on the elements it lists', function () {
         ->and(Entry::find()->id($unlisted->id)->status(null)->one()->enabled)->toBeTrue();
 });
 
-it('runs element actions on the trashed elements it lists', function () {
+it('runs element actions on the trashed elements it lists', function (): void {
     $entry = EntryModel::factory()->createElement();
     Elements::deleteElement($entry);
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id]);
@@ -415,7 +415,7 @@ it('runs element actions on the trashed elements it lists', function () {
     expect(Entry::find()->id($entry->id)->status(null)->exists())->toBeTrue();
 });
 
-it('saves inline edits to the elements it lists', function () {
+it('saves inline edits to the elements it lists', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Before']);
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id]);
 
@@ -428,7 +428,7 @@ it('saves inline edits to the elements it lists', function () {
     expect(Entry::find()->id($entry->id)->status(null)->one()->title)->toBe('After');
 });
 
-it('exports the elements it lists', function () {
+it('exports the elements it lists', function (): void {
     [$listed] = EntryModel::factory()->count(2)->create();
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $listed->id]);
 
@@ -440,7 +440,7 @@ it('exports the elements it lists', function () {
     expect(collect($payload)->pluck('id')->all())->toBe([$listed->id]);
 });
 
-it('rejects element actions and inline edits but allows exports when it’s read-only', function () {
+it('rejects element actions and inline edits but allows exports when it’s read-only', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Before']);
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id])->readOnly();
 
@@ -466,7 +466,7 @@ it('rejects element actions and inline edits but allows exports when it’s read
         ->and(collect($exported)->pluck('id')->all())->toBe([$entry->id]);
 });
 
-it('keeps the definition status when the request picks another one', function () {
+it('keeps the definition status when the request picks another one', function (): void {
     [$enabled, $disabled] = EntryModel::factory()->count(2)->create();
     $element = Entry::find()->id($disabled->id)->one();
     $element->enabled = false;
@@ -483,7 +483,7 @@ it('keeps the definition status when the request picks another one', function ()
     }
 });
 
-it('keeps the definition status for the site it lists', function () {
+it('keeps the definition status for the site it lists', function (): void {
     $otherSite = SiteModel::factory()->create();
     app(Sites::class)->refreshSites();
     $entryType = EntryTypeModel::factory()->create();
@@ -504,7 +504,7 @@ it('keeps the definition status for the site it lists', function () {
         ->and($listed(app(Sites::class)->getPrimarySite()->handle))->toBe([]);
 });
 
-it('exports only the elements matching the definition status', function () {
+it('exports only the elements matching the definition status', function (): void {
     [$enabled, $disabled] = EntryModel::factory()->count(2)->create();
     $element = Entry::find()->id($disabled->id)->one();
     $element->enabled = false;
@@ -527,7 +527,7 @@ it('exports only the elements matching the definition status', function () {
         ->and($byId)->toBe([]);
 });
 
-it('runs element actions only on the elements matching the definition status', function () {
+it('runs element actions only on the elements matching the definition status', function (): void {
     [$enabled, $disabled] = EntryModel::factory()->count(2)->create();
     $element = Entry::find()->id($disabled->id)->one();
     $element->enabled = false;
@@ -550,7 +550,7 @@ it('runs element actions only on the elements matching the definition status', f
         ->and(Entry::find()->id($disabled->id)->status(null)->one()->enabled)->toBeTrue();
 });
 
-it('saves inline edits only to the elements matching the definition status', function () {
+it('saves inline edits only to the elements matching the definition status', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Before']);
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id, 'status' => 'disabled']);
 
@@ -563,7 +563,7 @@ it('saves inline edits only to the elements matching the definition status', fun
     expect(Entry::find()->id($entry->id)->status(null)->one()->title)->toBe('Before');
 });
 
-it('hides the status menu when the definition sets a status', function () {
+it('hides the status menu when the definition sets a status', function (): void {
     $fixed = EmbeddedIndexViewModel::forDefinition(EmbeddedElementIndex::make(Entry::class)->criteria(['status' => 'disabled']))->payload(false);
     $open = EmbeddedIndexViewModel::forDefinition(EmbeddedElementIndex::make(Entry::class))->payload(false);
 
@@ -571,7 +571,7 @@ it('hides the status menu when the definition sets a status', function () {
         ->and(collect($open['statusOptions'])->pluck('value')->all())->toContain('live', 'disabled');
 });
 
-it('doesn’t let an inline edit redirect the save to another element', function () {
+it('doesn’t let an inline edit redirect the save to another element', function (): void {
     $listed = EntryModel::factory()->createElement(['title' => 'Listed']);
     $other = EntryModel::factory()->createElement(['title' => 'Other']);
     $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $listed->id]);
@@ -586,7 +586,7 @@ it('doesn’t let an inline edit redirect the save to another element', function
         ->and(Entry::find()->id($listed->id)->status(null)->one()->title)->toBe('Listed');
 });
 
-it('applies inline edits to the elements they were posted for, whatever order the index lists them in', function () {
+it('applies inline edits to the elements they were posted for, whatever order the index lists them in', function (): void {
     $entries = collect(['Alpha', 'Bravo', 'Charlie'])
         ->map(fn (string $title) => EntryModel::factory()->createElement(['title' => $title]));
     $index = EmbeddedElementIndex::make(Entry::class)
@@ -603,7 +603,7 @@ it('applies inline edits to the elements they were posted for, whatever order th
         ->toBe(['Alpha saved', 'Bravo saved', 'Charlie saved']);
 });
 
-it('authorizes inline edits after applying them', function () {
+it('authorizes inline edits after applying them', function (): void {
     Edition::set(Edition::Pro);
     $entry = EntryModel::factory()->createElement(['title' => 'Before']);
     $otherSection = EntryModel::factory()->createElement()->getSection();

@@ -46,11 +46,11 @@ use Yiisoft\Translator\IntlMessageFormatter;
 use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->elementSources = app(ElementSources::class);
 });
 
-it('can filter out extra headings from a collection of sources', function () {
+it('can filter out extra headings from a collection of sources', function (): void {
     expect(ElementSources::filterExtraHeadings([
         ['type' => ElementSources::TYPE_NATIVE, 'title' => 'Source 1'],
         ['type' => ElementSources::TYPE_HEADING, 'title' => 'Heading 1'],
@@ -64,16 +64,16 @@ it('can filter out extra headings from a collection of sources', function () {
     ]);
 });
 
-it('can get sources', function () {
+it('can get sources', function (): void {
     expect($this->elementSources->getSources(Entry::class)->count())->toBe(1);
 });
 
-it('can check if a source exists', function () {
+it('can check if a source exists', function (): void {
     expect($this->elementSources->sourceExists(Entry::class, '*'))->toBeTrue();
     expect($this->elementSources->sourceExists(Entry::class, 'foo'))->toBeFalse();
 });
 
-it('can find nested source configs by key path', function () {
+it('can find nested source configs by key path', function (): void {
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
         [
             'type' => ElementSources::TYPE_NATIVE,
@@ -100,7 +100,7 @@ it('can find nested source configs by key path', function () {
     ]);
 });
 
-it('puts sources that aren’t saved on the first page with an enabled source', function () {
+it('puts sources that aren’t saved on the first page with an enabled source', function (): void {
     $channel = Section::factory()->create(['type' => SectionType::Channel]);
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
         ['type' => ElementSources::TYPE_HEADING, 'heading' => 'Archive', 'page' => 'Archive'],
@@ -113,7 +113,7 @@ it('puts sources that aren’t saved on the first page with an enabled source', 
         ->and($this->elementSources->findSource(Entry::class, 'custom:archive', withDisabled: true)['page'])->toBe('Archive');
 });
 
-it('limits sources to their page when the first source is disabled', function () {
+it('limits sources to their page when the first source is disabled', function (): void {
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'News', 'disabled' => true],
         ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:news', 'label' => 'News', 'page' => 'News'],
@@ -124,12 +124,12 @@ it('limits sources to their page when the first source is disabled', function ()
         ->and($this->elementSources->getSources(Entry::class, page: 'News')->pluck('key')->all())->toBe(['custom:news']);
 });
 
-it('can get source sort options', function () {
+it('can get source sort options', function (): void {
     TestElementSourceSortOptionsElement::$requestedSources = [];
     $expressionA = new stdClass;
     $expressionB = new stdClass;
 
-    Event::listen(ElementSourceSortOptionsResolving::class, function (ElementSourceSortOptionsResolving $event) use ($expressionA, $expressionB) {
+    Event::listen(ElementSourceSortOptionsResolving::class, function (ElementSourceSortOptionsResolving $event) use ($expressionA, $expressionB): void {
         $event->sortOptions = collect(match ($event->source) {
             '__IMP__' => [
                 [
@@ -204,12 +204,12 @@ it('can get source sort options', function () {
         ]);
 });
 
-it('can generate a page name id', function () {
+it('can generate a page name id', function (): void {
     expect($this->elementSources->pageNameId('foo'))->toBe('foo');
     expect($this->elementSources->pageNameId('Another page'))->toBe('anotherpage');
 });
 
-it('generates a page slug with the same name id as the page name', function (string $name, string $slug) {
+it('generates a page slug with the same name id as the page name', function (string $name, string $slug): void {
     expect($this->elementSources->pageSlug($name))->toBe($slug)
         ->and($this->elementSources->pageNameId($slug))->toBe($this->elementSources->pageNameId($name));
 })->with([
@@ -255,7 +255,7 @@ class TestElementSourceSortOptionsElement extends Element
     }
 }
 
-it('rejects invalid custom source conditions before writing project config', function () {
+it('rejects invalid custom source conditions before writing project config', function (): void {
     $condition = new ElementCondition(Entry::class);
     $condition->addConditionRule($condition->createConditionRule([
         'class' => TitleConditionRule::class,
@@ -270,7 +270,7 @@ it('rejects invalid custom source conditions before writing project config', fun
     expect(app(ProjectConfig::class)->get($path))->toBe($original);
 });
 
-it('limits a custom source’s field layouts to the ones its section or entry type rule allows', function (string $ruleClass) {
+it('limits a custom source’s field layouts to the ones its section or entry type rule allows', function (string $ruleClass): void {
     $includedType = EntryType::factory()->withFieldLayout()->create();
     $otherType = EntryType::factory()->withFieldLayout()->create();
     $includedSection = Section::factory()->withEntryTypes($includedType)->create();
@@ -292,7 +292,7 @@ it('limits a custom source’s field layouts to the ones its section or entry ty
     'entry type rule' => TypeConditionRule::class,
 ]);
 
-it('limits a custom source’s field layouts to the ones all of its section and entry type rules allow', function (bool $typeRule) {
+it('limits a custom source’s field layouts to the ones all of its section and entry type rules allow', function (bool $typeRule): void {
     $includedType = EntryType::factory()->withFieldLayout()->create();
     $excludedType = EntryType::factory()->withFieldLayout()->create();
     $otherType = EntryType::factory()->withFieldLayout()->create();
@@ -322,7 +322,7 @@ it('limits a custom source’s field layouts to the ones all of its section and 
     'two section rules' => false,
 ]);
 
-it('offers no field layouts to a custom source whose rule excludes every section or entry type', function (string $ruleClass) {
+it('offers no field layouts to a custom source whose rule excludes every section or entry type', function (string $ruleClass): void {
     $entryType = EntryType::factory()->withFieldLayout()->create();
     Section::factory()->withEntryTypes($entryType)->create();
     // Saving an entry type through its service clears the memoized layouts; the factory doesn't
@@ -346,7 +346,7 @@ it('offers no field layouts to a custom source whose rule excludes every section
     'entry type rule' => TypeConditionRule::class,
 ]);
 
-it('keeps the field layouts of every branch of an “or” group in a custom source', function () {
+it('keeps the field layouts of every branch of an “or” group in a custom source', function (): void {
     $includedType = EntryType::factory()->withFieldLayout()->create();
     $siblingType = EntryType::factory()->withFieldLayout()->create();
     $otherType = EntryType::factory()->withFieldLayout()->create();
@@ -386,10 +386,10 @@ it('keeps the field layouts of every branch of an “or” group in a custom sou
         ->toContain($includedType->fieldLayoutId, $siblingType->fieldLayoutId, $otherType->fieldLayoutId);
 });
 
-it('rebuilds source columns after forgetting the source', function () {
+it('rebuilds source columns after forgetting the source', function (): void {
     $sources = app(ElementSources::class);
     $layout = FieldLayout::make(Entry::class);
-    Event::listen(ElementFieldLayoutsResolving::class, function (ElementFieldLayoutsResolving $event) use ($layout) {
+    Event::listen(ElementFieldLayoutsResolving::class, function (ElementFieldLayoutsResolving $event) use ($layout): void {
         $event->fieldLayouts = [$layout];
     });
 
@@ -402,8 +402,8 @@ it('rebuilds source columns after forgetting the source', function () {
         ->toHaveKey('generatedField:label');
 });
 
-it('lets listeners change source columns independently on each lookup', function () {
-    Event::listen(ElementSourceTableAttributesResolving::class, function (ElementSourceTableAttributesResolving $event) {
+it('lets listeners change source columns independently on each lookup', function (): void {
+    Event::listen(ElementSourceTableAttributesResolving::class, function (ElementSourceTableAttributesResolving $event): void {
         $event->attributes->put('summary', ['label' => 'Summary']);
     });
 
@@ -413,7 +413,7 @@ it('lets listeners change source columns independently on each lookup', function
     expect($columns()->has('summary'))->toBeFalse();
 });
 
-it('hides a source column as soon as the user stops matching its condition', function () {
+it('hides a source column as soon as the user stops matching its condition', function (): void {
     $user = User::findOne();
     $user->admin = false;
     actingAs($user);
@@ -424,7 +424,7 @@ it('hides a source column as soon as the user stops matching its condition', fun
         'conditionRules' => [['class' => EmailConditionRule::class, 'operator' => '=', 'value' => $user->email]],
     ]);
     $layout = FieldLayout::make(Entry::class)->tab('Content', fn (FieldLayoutTab $tab) => $tab->add($element));
-    Event::listen(ElementFieldLayoutsResolving::class, function (ElementFieldLayoutsResolving $event) use ($layout) {
+    Event::listen(ElementFieldLayoutsResolving::class, function (ElementFieldLayoutsResolving $event) use ($layout): void {
         $event->fieldLayouts = [$layout];
     });
 
@@ -434,7 +434,7 @@ it('hides a source column as soon as the user stops matching its condition', fun
     expect($columns()->has('field:notes'))->toBeFalse();
 });
 
-it('offers named generated fields as table columns', function () {
+it('offers named generated fields as table columns', function (): void {
     $layout = FieldLayout::createFromConfig(['type' => Entry::class])->generatedFields([
         ['uid' => 'generated-named', 'name' => 'Status label', 'handle' => 'statusLabel', 'template' => '{title|upper}'],
         ['uid' => 'generated-unnamed', 'name' => '', 'handle' => 'unnamed', 'template' => '{title}'],
@@ -453,7 +453,7 @@ it('offers named generated fields as table columns', function () {
     ]);
 });
 
-it('aligns field columns to the end for quantities', function () {
+it('aligns field columns to the end for quantities', function (): void {
     $fields = collect([
         'plainText' => [PlainText::class, []],
         'quantity' => [Number::class, []],
@@ -495,7 +495,7 @@ it('aligns field columns to the end for quantities', function () {
     ]);
 });
 
-it('sorts by a field placed in several field layouts using each layout’s value', function () {
+it('sorts by a field placed in several field layouts using each layout’s value', function (): void {
     $field = Field::factory()->create(['handle' => 'sortText', 'type' => PlainText::class]);
     Fields::refreshFields();
     $firstType = EntryType::factory()->withField($field)->create();
@@ -519,7 +519,7 @@ it('sorts by a field placed in several field layouts using each layout’s value
         ->toBe([$ids['a'], $ids['b'], $ids['c']]);
 });
 
-it('offers one column for a renamed field instance placed in several field layouts', function () {
+it('offers one column for a renamed field instance placed in several field layouts', function (): void {
     $field = Field::factory()->create(['handle' => 'plainText', 'name' => 'Plain Text', 'type' => PlainText::class]);
     Fields::refreshFields();
 
@@ -537,7 +537,7 @@ it('offers one column for a renamed field instance placed in several field layou
     expect($attributes->pluck('label')->all())->toEqualCanonicalizing(['Plain Text', 'Plain Text 2', 'Other Text']);
 });
 
-it('keeps renamed field instances apart when their labels translate to the same text', function () {
+it('keeps renamed field instances apart when their labels translate to the same text', function (): void {
     $field = Field::factory()->create(['handle' => 'plainText', 'name' => 'Plain Text', 'type' => PlainText::class]);
     Fields::refreshFields();
     $messages = new InMemoryMessageSource;

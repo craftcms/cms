@@ -19,7 +19,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->hashedData = Crypt::encrypt(Json::encode([
@@ -44,13 +44,13 @@ dataset('routes', [
     'updateLicenseInfo',
 ]);
 
-it('aborts when allow updates is false', function () {
+it('aborts when allow updates is false', function (): void {
     Cms::config()->allowUpdates(false);
 
     postJson(action([InstallController::class, 'index']))->assertForbidden();
 });
 
-it('requires authentication, adminChanges and admin for all routes', function (string $action) {
+it('requires authentication, adminChanges and admin for all routes', function (string $action): void {
     auth()->logout();
 
     postJson(action([InstallController::class, $action]))->assertUnauthorized();
@@ -68,7 +68,7 @@ it('requires authentication, adminChanges and admin for all routes', function (s
     postJson(action([InstallController::class, $action]))->assertForbidden();
 })->with('routes');
 
-test('all routes validate data', function (string $action) {
+test('all routes validate data', function (string $action): void {
     if ($action === 'index') {
         postJson(action([InstallController::class, $action]))
             ->assertJsonValidationErrors([
@@ -88,7 +88,7 @@ test('all routes validate data', function (string $action) {
     ]);
 })->with('routes');
 
-test('index', function () {
+test('index', function (): void {
     postJson(action([InstallController::class, 'index']), [
         'packageName' => 'craftcms/test-plugin',
         'handle' => 'test-plugin',
@@ -103,7 +103,7 @@ test('index', function () {
         );
 });
 
-test('missing Composer prevents the installation workflow from starting', function () {
+test('missing Composer prevents the installation workflow from starting', function (): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
 
     $state = postJson(action([InstallController::class, 'index']), [
@@ -117,7 +117,7 @@ test('missing Composer prevents the installation workflow from starting', functi
         ->and($state)->not->toHaveKey('nextUrl');
 });
 
-test('index requires the Yii2 adapter alongside plugins that need it', function (array $input, array $composerRequire, array $requirements) {
+test('index requires the Yii2 adapter alongside plugins that need it', function (array $input, array $composerRequire, array $requirements): void {
     $composer = $this->partialMock(Composer::class);
     $composer->shouldReceive('getConfig')->andReturn(['require' => $composerRequire]);
     $composer->shouldReceive('install')->once()->with($requirements, Mockery::any());
@@ -139,7 +139,7 @@ test('index requires the Yii2 adapter alongside plugins that need it', function 
     'not required' => [[], [], ['craftcms/test-plugin' => '^1.0.0']],
 ]);
 
-test('craftInstall preserves cleanup options when Composer is unavailable', function () {
+test('craftInstall preserves cleanup options when Composer is unavailable', function (): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
     $plugins = $this->partialMock(Plugins::class);
     $plugins->shouldReceive('installPlugin')->once()->with('test-plugin', 'standard')
@@ -155,7 +155,7 @@ test('craftInstall preserves cleanup options when Composer is unavailable', func
         ->assertSee('Troubleshoot');
 });
 
-test('enable', function () {
+test('enable', function (): void {
     loadTestPlugin();
 
     postJson(action([InstallController::class, 'enable']), [
@@ -166,7 +166,7 @@ test('enable', function () {
     ]);
 });
 
-test('migrate', function () {
+test('migrate', function (): void {
     loadTestPlugin();
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
 
@@ -195,7 +195,7 @@ test('migrate', function () {
     Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
-test('a failed license info update still finishes the install', function () {
+test('a failed license info update still finishes the install', function (): void {
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response([], 500)]);
 
     postJson(action([InstallController::class, 'updateLicenseInfo']), [
@@ -206,7 +206,7 @@ test('a failed license info update still finishes the install', function () {
     ]);
 });
 
-test('finish', function () {
+test('finish', function (): void {
     postJson(action([InstallController::class, 'finish']), [
         'data' => $this->hashedData,
     ])->assertJsonFragment([

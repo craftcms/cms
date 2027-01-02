@@ -6,7 +6,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Checkboxes;
 use CraftCms\Cms\Field\RadioButtons;
 
-test('option fields accept valid options', function (string $handle, string $fieldType, mixed $value) {
+test('option fields accept valid options', function (string $handle, string $fieldType, mixed $value): void {
     $result = EntryModel::factory()
         ->withField($handle, $fieldType, [
             'customOptions' => true,
@@ -24,7 +24,7 @@ test('option fields accept valid options', function (string $handle, string $fie
     ['checkboxesField', Checkboxes::class, ['a']],
 ]);
 
-test('option fields reject values that aren’t options without custom options', function (string $handle, string $fieldType, mixed $value) {
+test('option fields reject values that aren’t options without custom options', function (string $handle, string $fieldType, mixed $value): void {
     $result = EntryModel::factory()
         ->withField($handle, $fieldType, [
             'customOptions' => false,
@@ -42,7 +42,7 @@ test('option fields reject values that aren’t options without custom options',
     ['checkboxesField', Checkboxes::class, ['b']],
 ]);
 
-test('option fields accept custom values with custom options', function (string $handle, string $fieldType, mixed $value) {
+test('option fields accept custom values with custom options', function (string $handle, string $fieldType, mixed $value): void {
     $result = EntryModel::factory()
         ->withField($handle, $fieldType, [
             'customOptions' => true,

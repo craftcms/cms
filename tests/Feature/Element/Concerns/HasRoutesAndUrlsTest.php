@@ -50,17 +50,17 @@ class TestRoutableElement extends Element
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->primarySiteId = Sites::getPrimarySite()->id;
 });
 
-describe('getUriFormat', function () {
-    test('returns null by default', function () {
+describe('getUriFormat', function (): void {
+    test('returns null by default', function (): void {
         $element = new TestRoutableElement;
         expect($element->getUriFormat())->toBeNull();
     });
 
-    test('returns custom URI format when set', function () {
+    test('returns custom URI format when set', function (): void {
         $element = new TestRoutableElement;
         $element->setCustomUriFormat('blog/{slug}');
 
@@ -68,35 +68,35 @@ describe('getUriFormat', function () {
     });
 });
 
-describe('getRoute', function () {
-    test('returns null by default', function () {
+describe('getRoute', function (): void {
+    test('returns null by default', function (): void {
         $element = new TestRoutableElement;
         expect($element->getRoute())->toBeNull();
     });
 
-    test('returns custom route from route method', function () {
+    test('returns custom route from route method', function (): void {
         $element = new TestRoutableElement;
         $element->setCustomRoute('my/custom/route');
 
         expect($element->getRoute())->toBe('my/custom/route');
     });
 
-    test('SetRoute event can override route', function () {
+    test('SetRoute event can override route', function (): void {
         $element = new TestRoutableElement;
         $element->setCustomRoute('original-route');
 
-        Event::listen(function (SetRoute $event) {
+        Event::listen(function (SetRoute $event): void {
             $event->route = 'event-override-route';
         });
 
         expect($element->getRoute())->toBe('event-override-route');
     });
 
-    test('SetRoute event can return null with handled flag', function () {
+    test('SetRoute event can return null with handled flag', function (): void {
         $element = new TestRoutableElement;
         $element->setCustomRoute('original-route');
 
-        Event::listen(function (SetRoute $event) {
+        Event::listen(function (SetRoute $event): void {
             $event->route = null;
             $event->handled = true;
         });
@@ -105,15 +105,15 @@ describe('getRoute', function () {
     });
 });
 
-describe('getIsHomepage', function () {
-    test('returns false when uri is not homepage', function () {
+describe('getIsHomepage', function (): void {
+    test('returns false when uri is not homepage', function (): void {
         $element = new TestRoutableElement;
         $element->uri = 'some/path';
 
         expect($element->getIsHomepage())->toBeFalse();
     });
 
-    test('returns true when uri is HOMEPAGE_URI', function () {
+    test('returns true when uri is HOMEPAGE_URI', function (): void {
         $element = new TestRoutableElement;
         $element->uri = Element::HOMEPAGE_URI;
 
@@ -121,13 +121,13 @@ describe('getIsHomepage', function () {
     });
 });
 
-describe('getUrl', function () {
-    test('returns null when no uri is set', function () {
+describe('getUrl', function (): void {
+    test('returns null when no uri is set', function (): void {
         $element = new TestRoutableElement;
         expect($element->getUrl())->toBeNull();
     });
 
-    test('returns site URL when uri is set', function () {
+    test('returns site URL when uri is set', function (): void {
         $element = new TestRoutableElement;
         $element->siteId = $this->primarySiteId;
         $element->uri = 'test-path';
@@ -137,7 +137,7 @@ describe('getUrl', function () {
         expect($url)->toContain('test-path');
     });
 
-    test('returns site root when uri is homepage', function () {
+    test('returns site root when uri is homepage', function (): void {
         $element = new TestRoutableElement;
         $element->siteId = $this->primarySiteId;
         $element->uri = Element::HOMEPAGE_URI;
@@ -146,24 +146,24 @@ describe('getUrl', function () {
         expect($element->getUrl())->toBe('https://localhost');
     });
 
-    test('ElementUrlResolving event can set custom URL', function () {
+    test('ElementUrlResolving event can set custom URL', function (): void {
         $element = new TestRoutableElement;
         $element->siteId = $this->primarySiteId;
         $element->uri = 'test-path';
 
-        Event::listen(function (ElementUrlResolving $event) {
+        Event::listen(function (ElementUrlResolving $event): void {
             $event->url = 'https://custom-url.com/path';
         });
 
         expect($element->getUrl())->toBe('https://custom-url.com/path');
     });
 
-    test('ElementUrlResolved event can modify URL', function () {
+    test('ElementUrlResolved event can modify URL', function (): void {
         $element = new TestRoutableElement;
         $element->siteId = $this->primarySiteId;
         $element->uri = 'test-path';
 
-        Event::listen(function (ElementUrlResolved $event) {
+        Event::listen(function (ElementUrlResolved $event): void {
             $event->url = $event->url.'?modified=true';
         });
 
@@ -173,13 +173,13 @@ describe('getUrl', function () {
     });
 });
 
-describe('getLink', function () {
-    test('returns null when no URL', function () {
+describe('getLink', function (): void {
+    test('returns null when no URL', function (): void {
         $element = new TestRoutableElement;
         expect($element->getLink())->toBeNull();
     });
 
-    test('returns Markup with anchor tag when URL exists', function () {
+    test('returns Markup with anchor tag when URL exists', function (): void {
         $element = new TestRoutableElement;
         $element->siteId = $this->primarySiteId;
         $element->uri = 'test-path';
@@ -192,8 +192,8 @@ describe('getLink', function () {
     });
 });
 
-describe('integration with Entry element', function () {
-    test('Entry getUrl returns proper URL with URI', function () {
+describe('integration with Entry element', function (): void {
+    test('Entry getUrl returns proper URL with URI', function (): void {
         actingAs(User::findOne());
         $entryModel = EntryModel::factory()->create();
         $entry = Entry::find()->id($entryModel->id)->one();
@@ -206,7 +206,7 @@ describe('integration with Entry element', function () {
         expect($url)->toContain('my-entry-slug');
     });
 
-    test('Entry getIsHomepage returns false for regular entries', function () {
+    test('Entry getIsHomepage returns false for regular entries', function (): void {
         actingAs(User::findOne());
         $entryModel = EntryModel::factory()->create();
         $entry = Entry::find()->id($entryModel->id)->one();

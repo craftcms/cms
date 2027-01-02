@@ -39,7 +39,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     config()->set('filesystems.disks.test-disk', [
@@ -48,7 +48,7 @@ beforeEach(function () {
     ]);
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
 
     $cpTrigger = Cms::config()->routing->cpTrigger;
@@ -57,14 +57,14 @@ it('requires authentication', function () {
         ->assertRedirect();
 });
 
-it('renders the assets index page', function () {
+it('renders the assets index page', function (): void {
     $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets")
         ->assertOk();
 });
 
-it('sets the CP-relative path for legacy URL generation', function () {
+it('sets the CP-relative path for legacy URL generation', function (): void {
     $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets")
@@ -73,7 +73,7 @@ it('sets the CP-relative path for legacy URL generation', function () {
         ->assertDontSee(sprintf('"path":"%s/assets"', $cpTrigger), false);
 });
 
-it('renders with a default source', function () {
+it('renders with a default source', function (): void {
     $volume = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -84,7 +84,7 @@ it('renders with a default source', function () {
     get("/{$cpTrigger}/assets?defaultSource={$volume->handle}")->assertOk();
 });
 
-it('sends the bare index to the first source it lists', function () {
+it('sends the bare index to the first source it lists', function (): void {
     $volume = Volume::factory()->create([
         'disk' => 'disk:test-disk',
         'handle' => 'firstvolume',
@@ -97,7 +97,7 @@ it('sends the bare index to the first source it lists', function () {
         ->assertRedirectContains('search=cat');
 });
 
-it('leaves an index that names its source where it is', function () {
+it('leaves an index that names its source where it is', function (): void {
     Volume::factory()->create([
         'disk' => 'disk:test-disk',
         'handle' => 'firstvolume',
@@ -108,7 +108,7 @@ it('leaves an index that names its source where it is', function () {
     get("/{$cpTrigger}/assets?source=temp")->assertOk();
 });
 
-it('preloads existing thumbnail indexes for the displayed assets', function (int $sourceWidth, int $sourceHeight, array $transforms) {
+it('preloads existing thumbnail indexes for the displayed assets', function (int $sourceWidth, int $sourceHeight, array $transforms): void {
     Queue::fake();
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = Folders::getRootFolderByVolumeId($volume->id);
@@ -165,7 +165,7 @@ it('preloads existing thumbnail indexes for the displayed assets', function (int
     'square' => [600, 600, [[30, 30], [60, 60]]],
 ]);
 
-it('preloads thumbnail indexes for the assets that no ThumbUrlResolving listener handles', function () {
+it('preloads thumbnail indexes for the assets that no ThumbUrlResolving listener handles', function (): void {
     Queue::fake();
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = Folders::getRootFolderByVolumeId($volume->id);
@@ -227,7 +227,7 @@ it('preloads thumbnail indexes for the assets that no ThumbUrlResolving listener
         ]);
 });
 
-it('preserves custom thumbnail URLs without resolving the configured transformer', function () {
+it('preserves custom thumbnail URLs without resolving the configured transformer', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $asset = Asset::factory()->createElement([
         'volumeId' => $volume->id,
@@ -251,7 +251,7 @@ it('preserves custom thumbnail URLs without resolving the configured transformer
     expect($requests)->toBe([[$asset->id, 30, 30], [$asset->id, 60, 60]]);
 });
 
-it('preserves thumbnail overrides on asset subclasses', function () {
+it('preserves thumbnail overrides on asset subclasses', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     Asset::factory()->createElement([
         'volumeId' => $volume->id,
@@ -274,7 +274,7 @@ it('preserves thumbnail overrides on asset subclasses', function () {
         ->assertJsonPath('props.data.0.title', fn (string $html): bool => str_contains($html, 'https://example.test/subclass-thumbnail.jpg'));
 });
 
-it('reports thumbnail jobs created while rendering the requested page data', function (bool $inertia, bool $queueOnly) {
+it('reports thumbnail jobs created while rendering the requested page data', function (bool $inertia, bool $queueOnly): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     Asset::factory()->createElement([
         'volumeId' => $volume->id,
@@ -329,7 +329,7 @@ it('reports thumbnail jobs created while rendering the requested page data', fun
     'queue only' => [true, true],
 ]);
 
-it('includes a volume’s subfolders in the index results', function () {
+it('includes a volume’s subfolders in the index results', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -356,7 +356,7 @@ it('includes a volume’s subfolders in the index results', function () {
         );
 });
 
-it('lists folders by name ahead of assets in the source’s default sort', function (?string $attribute, string $direction, array $expectedFolders, array $expectedFilenames) {
+it('lists folders by name ahead of assets in the source’s default sort', function (?string $attribute, string $direction, array $expectedFolders, array $expectedFilenames): void {
     $field = Field::factory()->create(['handle' => 'body', 'type' => PlainText::class]);
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
@@ -403,7 +403,7 @@ it('lists folders by name ahead of assets in the source’s default sort', funct
     'filename descending' => ['filename', 'desc', ['zeta', 'alpha'], ['c.txt', 'b.txt', 'a.txt']],
 ]);
 
-it('links folder labels in the card and thumb views', function () {
+it('links folder labels in the card and thumb views', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -427,7 +427,7 @@ it('links folder labels in the card and thumb views', function () {
         );
 });
 
-it('scopes the results to the subfolder named in the path', function () {
+it('scopes the results to the subfolder named in the path', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -452,7 +452,7 @@ it('scopes the results to the subfolder named in the path', function () {
         );
 });
 
-it('passes the route path segment through as defaultSource', function () {
+it('passes the route path segment through as defaultSource', function (): void {
     $volume = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -471,7 +471,7 @@ it('passes the route path segment through as defaultSource', function () {
         );
 });
 
-it('shows the volume breadcrumb when selecting a source from the sidebar', function () {
+it('shows the volume breadcrumb when selecting a source from the sidebar', function (): void {
     $volume = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -487,7 +487,7 @@ it('shows the volume breadcrumb when selecting a source from the sidebar', funct
         );
 });
 
-it('sends breadcrumb labels as plain text, for the page to escape', function () {
+it('sends breadcrumb labels as plain text, for the page to escape', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -503,7 +503,7 @@ it('sends breadcrumb labels as plain text, for the page to escape', function () 
         );
 });
 
-it('provides current-folder actions and moves relative to its parent', function () {
+it('provides current-folder actions and moves relative to its parent', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -536,7 +536,7 @@ it('provides current-folder actions and moves relative to its parent', function 
         }));
 });
 
-it('runs element actions on the assets in the subfolder on screen', function (bool $selectAll) {
+it('runs element actions on the assets in the subfolder on screen', function (bool $selectAll): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -574,7 +574,7 @@ it('runs element actions on the assets in the subfolder on screen', function (bo
     'every asset' => true,
 ]);
 
-it('runs element actions on the descendant assets a subfolder search lists', function (bool $selectAll) {
+it('runs element actions on the descendant assets a subfolder search lists', function (bool $selectAll): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -615,7 +615,7 @@ it('runs element actions on the descendant assets a subfolder search lists', fun
     'every asset' => true,
 ]);
 
-it('optionally searches the current folder’s descendants', function () {
+it('optionally searches the current folder’s descendants', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -649,7 +649,7 @@ it('optionally searches the current folder’s descendants', function () {
         ->assertJsonFragment(['id' => $nestedAsset->id]);
 });
 
-it('optionally filters the current folder’s descendants, listing only the matching files', function () {
+it('optionally filters the current folder’s descendants, listing only the matching files', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -704,7 +704,7 @@ it('optionally filters the current folder’s descendants, listing only the matc
     expect($response->json('props.data.*.id'))->toBe([$match->id]);
 });
 
-it('offers descendant search after redirecting to the implicitly selected default volume', function () {
+it('offers descendant search after redirecting to the implicitly selected default volume', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -720,14 +720,14 @@ it('offers descendant search after redirecting to the implicitly selected defaul
         ->assertJsonPath('props.canSearchSubfolders', true);
 });
 
-it('lets plugins add buttons for the folder on screen', function () {
+it('lets plugins add buttons for the folder on screen', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
     ]);
     $folder = Folders::ensureFolderByFullPathAndVolume('parent', Volumes::getVolumeById($volumeModel->id));
 
-    Event::listen(function (FolderActionsResolving $event) {
+    Event::listen(function (FolderActionsResolving $event): void {
         $event->actions[] = [
             'label' => "Generate in {$event->folder->name} ({$event->context})",
             'action' => ['type' => 'event', 'name' => 'my-plugin:generate', 'detail' => ['folderId' => $event->folder->id]],
@@ -744,7 +744,7 @@ it('lets plugins add buttons for the folder on screen', function () {
         );
 });
 
-it('provides folder actions separately from element actions', function () {
+it('provides folder actions separately from element actions', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -766,7 +766,7 @@ it('provides folder actions separately from element actions', function () {
         );
 });
 
-it('limits the Move folder picker to volumes folders can move into', function () {
+it('limits the Move folder picker to volumes folders can move into', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -785,7 +785,7 @@ it('limits the Move folder picker to volumes folders can move into', function ()
         );
 });
 
-it('hands asset file actions to the page as client events', function () {
+it('hands asset file actions to the page as client events', function (): void {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -811,7 +811,7 @@ it('hands asset file actions to the page as client events', function () {
         );
 });
 
-it('offers Show in folder only when searching or filtering subfolders', function (array $query, bool $offered) {
+it('offers Show in folder only when searching or filtering subfolders', function (array $query, bool $offered): void {
     Volume::factory()->create([
         'disk' => 'test-disk',
         'handle' => 'testvolume',
@@ -830,7 +830,7 @@ it('offers Show in folder only when searching or filtering subfolders', function
     'filtering subfolders' => [['condition' => ['class' => AssetCondition::class, 'conditionRules' => [['class' => FilenameConditionRule::class, 'operator' => 'bw', 'value' => 'photo']]], 'includeSubfolders' => 1], true],
 ]);
 
-it('gives asset rows what their file actions need', function () {
+it('gives asset rows what their file actions need', function (): void {
     Queue::fake();
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
@@ -868,7 +868,7 @@ class CustomThumbnailIndexAsset extends AssetElement
     }
 }
 
-it('gives the index a header trail like every other index has', function () {
+it('gives the index a header trail like every other index has', function (): void {
     $volume = Volume::factory()->create([
         'disk' => 'disk:test-disk',
         'handle' => 'testvolume',
@@ -892,7 +892,7 @@ it('gives the index a header trail like every other index has', function () {
         );
 });
 
-it('leaves the bare index a single crumb', function () {
+it('leaves the bare index a single crumb', function (): void {
     $cpTrigger = Cms::config()->routing->cpTrigger;
 
     get("/{$cpTrigger}/assets")

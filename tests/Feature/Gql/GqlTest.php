@@ -53,23 +53,23 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\travelTo;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(Gql::class)->flushCaches();
     app(Gql::class)->setActiveSchema(new GqlSchema);
     Cms::config()->gql->enableCaching = false;
 });
 
-it('creates a schema definition', function () {
+it('creates a schema definition', function (): void {
     expect(app(Gql::class)->getSchemaDef())->toBeInstanceOf(Schema::class);
 });
 
-it('throws when no active schema is set', function () {
+it('throws when no active schema is set', function (): void {
     app(Gql::class)->setActiveSchema();
 
     app(Gql::class)->getActiveSchema();
 })->throws(GqlException::class, 'No schema is active.');
 
-it('uses registered query providers', function () {
+it('uses registered query providers', function (): void {
     app(GqlQueries::class)->register(MockQuery::class);
 
     $queries = app(Gql::class)->getSchemaDef()->getQueryType()->getFields();
@@ -77,7 +77,7 @@ it('uses registered query providers', function () {
     expect($queries)->toHaveKey('mockQuery');
 });
 
-it('uses registered mutation providers', function () {
+it('uses registered mutation providers', function (): void {
     app(GqlMutations::class)->register(MockMutation::class);
 
     $mutations = app(Gql::class)->getSchemaDef()->getMutationType()->getFields();
@@ -85,7 +85,7 @@ it('uses registered mutation providers', function () {
     expect($mutations)->toHaveKey('mockMutation');
 });
 
-it('uses currently registered directives', function () {
+it('uses currently registered directives', function (): void {
     $registry = app(GqlDirectives::class);
     $registry->register(MockDirective::class);
 
@@ -106,7 +106,7 @@ it('uses currently registered directives', function () {
         ->and($schema->getDirective('transform'))->not->toBeNull();
 });
 
-it('coerces custom scalar directive arguments', function () {
+it('coerces custom scalar directive arguments', function (): void {
     $registry = app(GqlDirectives::class);
     $registry->register(MockDirective::class);
     app(GqlQueries::class)->register(MockQuery::class);
@@ -119,7 +119,7 @@ it('coerces custom scalar directive arguments', function () {
     expect($result)->toBe(['data' => ['mockQuery' => 'mockmocked']]);
 });
 
-it('uses registered types', function () {
+it('uses registered types', function (): void {
     app(GqlTypes::class)->register(MockType::class);
 
     MockType::getType();
@@ -129,8 +129,8 @@ it('uses registered types', function () {
     expect($schema->getType(MockType::getName()))->not->toBeNull();
 });
 
-it('dispatches schema component registration events', function () {
-    Event::listen(GqlSchemaComponentsResolving::class, function (GqlSchemaComponentsResolving $event) {
+it('dispatches schema component registration events', function (): void {
+    Event::listen(GqlSchemaComponentsResolving::class, function (GqlSchemaComponentsResolving $event): void {
         $event->queries['Custom'] = [
             'custom.permission:read' => ['label' => 'Query custom data'],
         ];
@@ -141,28 +141,28 @@ it('dispatches schema component registration events', function () {
     expect($components['queries'])->toHaveKey('Custom');
 });
 
-it('dispatches validation rule events', function () {
-    Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event) {
+it('dispatches validation rule events', function (): void {
+    Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event): void {
         $event->validationRules = [];
     });
 
     expect(app(Gql::class)->getValidationRules())->toBe([]);
 });
 
-it('validates schemas when a registered field definition is invalid', function () {
+it('validates schemas when a registered field definition is invalid', function (): void {
     app(GqlQueries::class)->register(InvalidMockQuery::class);
 
     app(Gql::class)->getSchemaDef(null, true);
 })->throws(GqlException::class);
 
-it('executes a query through the new service', function () {
+it('executes a query through the new service', function (): void {
     $schema = app(Gql::class)->getPublicSchema();
 
     expect(app(Gql::class)->executeQuery($schema, '{ping}'))
         ->toBe(['data' => ['ping' => 'pong']]);
 });
 
-it('stops collecting dependencies when GraphQL validation setup throws', function () {
+it('stops collecting dependencies when GraphQL validation setup throws', function (): void {
     $gql = app(Gql::class);
     $schema = $gql->getPublicSchema();
     Event::listen(GqlValidationRulesResolving::class, fn () => throw new RuntimeException('Invalid rules'));
@@ -171,7 +171,7 @@ it('stops collecting dependencies when GraphQL validation setup throws', functio
         ->and(app(CacheDependencyCollector::class)->isCollecting())->toBeFalse();
 });
 
-it('shows resolver error details only when debug mode is enabled', function () {
+it('shows resolver error details only when debug mode is enabled', function (): void {
     Cms::config()->devMode = false;
     app(GqlQueries::class)->register(ThrowingMockQuery::class);
     $firstError = fn (bool $debug) => app(Gql::class)->executeQuery(
@@ -189,27 +189,27 @@ it('shows resolver error details only when debug mode is enabled', function () {
         ->not->toHaveKey('extensions.debugMessage');
 });
 
-it('allows pre-execution listeners to short-circuit query execution', function () {
+it('allows pre-execution listeners to short-circuit query execution', function (): void {
     $schema = app(Gql::class)->getPublicSchema();
 
-    Event::listen(GqlQueryExecuting::class, function (GqlQueryExecuting $event) {
+    Event::listen(GqlQueryExecuting::class, function (GqlQueryExecuting $event): void {
         $event->result = ['data' => 'override'];
     });
 
     expect(app(Gql::class)->executeQuery($schema, '{ping}'))->toBe(['data' => 'override']);
 });
 
-it('allows post-execution listeners to replace the result', function () {
+it('allows post-execution listeners to replace the result', function (): void {
     $schema = app(Gql::class)->getPublicSchema();
 
-    Event::listen(ExecutedGqlQuery::class, function (ExecutedGqlQuery $event) {
+    Event::listen(ExecutedGqlQuery::class, function (ExecutedGqlQuery $event): void {
         $event->result = ['data' => 'different override'];
     });
 
     expect(app(Gql::class)->executeQuery($schema, '{ping}'))->toBe(['data' => 'different override']);
 });
 
-it('rejects cached introspection queries after introspection is disabled', function () {
+it('rejects cached introspection queries after introspection is disabled', function (): void {
     Cms::config()->gql->enableCaching = true;
     $gql = app(Gql::class);
     $schema = $gql->getPublicSchema();
@@ -224,7 +224,7 @@ it('rejects cached introspection queries after introspection is disabled', funct
         ->and($result['errors'][0]['message'])->toContain('introspection is not allowed');
 });
 
-it('fills the cache when querying through the new service', function () {
+it('fills the cache when querying through the new service', function (): void {
     Cms::config()->gql->enableCaching = true;
 
     $gql = app(Gql::class);
@@ -248,12 +248,12 @@ it('fills the cache when querying through the new service', function () {
     expect($gql->getCachedResult($cacheKey))->toBeNull();
 });
 
-it('invalidates cached queries by tags added through the legacy collection guard', function () {
+it('invalidates cached queries by tags added through the legacy collection guard', function (): void {
     Cms::config()->gql->enableCaching = true;
     $gql = app(Gql::class);
     $schema = $gql->getPublicSchema();
     $executions = 0;
-    Event::listen(GqlValidationRulesResolving::class, function () use (&$executions) {
+    Event::listen(GqlValidationRulesResolving::class, function () use (&$executions): void {
         $executions++;
         if (ElementCaches::isCollectingCacheInfo()) {
             ElementCaches::collectCacheTags(['plugin:ping']);
@@ -269,7 +269,7 @@ it('invalidates cached queries by tags added through the legacy collection guard
     expect($executions)->toBe(2);
 });
 
-it('does not create cache keys for mutations', function (string $query, ?string $operationName) {
+it('does not create cache keys for mutations', function (string $query, ?string $operationName): void {
     Cms::config()->gql->enableCaching = true;
 
     $gql = app(Gql::class);
@@ -284,13 +284,13 @@ it('does not create cache keys for mutations', function (string $query, ?string 
     'named mutation after a query' => ['query Read { ping } mutation Write { bogus }', 'Write'],
 ]);
 
-it('does not cache results for session schemas', function () {
+it('does not cache results for session schemas', function (): void {
     Cms::config()->gql->enableCaching = true;
     $gql = app(Gql::class);
     $schema = clone $gql->getPublicSchema();
     $schema->session = true;
     $executions = 0;
-    Event::listen(GqlValidationRulesResolving::class, function () use (&$executions) {
+    Event::listen(GqlValidationRulesResolving::class, function () use (&$executions): void {
         $executions++;
     });
 
@@ -304,7 +304,7 @@ it('does not cache results for session schemas', function () {
     expect($executions)->toBe(3);
 });
 
-it('flushes graphql registries and loaders', function () {
+it('flushes graphql registries and loaders', function (): void {
     UserInterface::getType();
     $typeName = User::GQL_TYPE_NAME;
 
@@ -317,7 +317,7 @@ it('flushes graphql registries and loaders', function () {
         ->and(fn () => TypeLoader::loadType($typeName))->toThrow(GqlException::class);
 });
 
-it('changes schema definitions when token scope changes', function (bool $newScope) {
+it('changes schema definitions when token scope changes', function (bool $newScope): void {
     $gql = app(Gql::class);
     $schema = new GqlSchema;
     app(GqlQueries::class)->register(MockQuery::class);
@@ -335,7 +335,7 @@ it('changes schema definitions when token scope changes', function (bool $newSco
     }
 })->with(['same service' => false, 'new scoped service' => true]);
 
-it('resets cached field arguments when the active schema changes', function () {
+it('resets cached field arguments when the active schema changes', function (): void {
     $gql = app(Gql::class);
     $layout = new FieldLayout(['type' => User::class]);
     $layout->setGeneratedFields([['handle' => 'oldField']]);
@@ -347,7 +347,7 @@ it('resets cached field arguments when the active schema changes', function () {
     expect($gql->getFieldLayoutArguments($layout))->toHaveKey('newField')->not->toHaveKey('oldField');
 });
 
-it('generates the expected permission list through the new service', function () {
+it('generates the expected permission list through the new service', function (): void {
     $typeA = new EntryType([
         'id' => 1,
         'uid' => 'entryTypeUid',
@@ -406,7 +406,7 @@ it('generates the expected permission list through the new service', function ()
     }
 });
 
-it('invalidates cached results when schemas change', function () {
+it('invalidates cached results when schemas change', function (): void {
     $gql = app(Gql::class);
     $gql->invalidateCaches();
 
@@ -428,7 +428,7 @@ it('invalidates cached results when schemas change', function () {
     $gql->deleteSchemaById($schema->id);
 });
 
-it('preserves cache dependencies when a result is served from cache', function () {
+it('preserves cache dependencies when a result is served from cache', function (): void {
     $this->freezeSecond();
     $gql = app(Gql::class);
     $cacheKey = 'testCachedResultCollectsTags';
@@ -449,7 +449,7 @@ it('preserves cache dependencies when a result is served from cache', function (
         ->and($duration)->toBe(43);
 });
 
-it('keeps an expired GraphQL dependency from extending the enclosing cache lifetime', function () {
+it('keeps an expired GraphQL dependency from extending the enclosing cache lifetime', function (): void {
     $this->freezeSecond();
     $expiry = now()->subSecond();
     DependencyCache::put('expired-dependency', [
@@ -466,7 +466,7 @@ it('keeps an expired GraphQL dependency from extending the enclosing cache lifet
         ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe($expiry->getTimestamp());
 });
 
-it('supports token operations through the new service', function () {
+it('supports token operations through the new service', function (): void {
     $gql = app(Gql::class);
 
     DB::table(Table::GQLTOKENS)->truncate();
@@ -490,7 +490,7 @@ it('supports token operations through the new service', function () {
     expect($gql->getTokenById($token->id))->toBeNull();
 });
 
-it('saves, queries, and deletes schemas through the new service', function () {
+it('saves, queries, and deletes schemas through the new service', function (): void {
     $gql = app(Gql::class);
     $gql->invalidateCaches();
 
@@ -552,7 +552,7 @@ class MockMutation extends BaseMutation
     }
 }
 
-it('exposes the expected element arguments and fields', function () {
+it('exposes the expected element arguments and fields', function (): void {
     CraftCms\Cms\Section\Models\Section::factory()
         ->withEntryTypes(CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']))
         ->create(['handle' => 'news', 'type' => SectionType::Channel->value]);
@@ -583,7 +583,7 @@ it('exposes the expected element arguments and fields', function () {
     expect(json_encode($snapshot, JSON_PRETTY_PRINT))->toMatchSnapshot();
 });
 
-it('only offers the ref argument to element queries that can narrow by it', function () {
+it('only offers the ref argument to element queries that can narrow by it', function (): void {
     $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
     $section = CraftCms\Cms\Section\Models\Section::factory()
         ->withEntryTypes($entryType)
@@ -603,7 +603,7 @@ it('only offers the ref argument to element queries that can narrow by it', func
     }
 });
 
-it('reverses each order column with inReverse', function () {
+it('reverses each order column with inReverse', function (): void {
     $structure = Structure::factory()->create();
     $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'page']);
     $section = CraftCms\Cms\Section\Models\Section::factory()
@@ -639,14 +639,14 @@ class ThrowingMockQuery extends BaseQuery
     }
 }
 
-it('does not read or write cached results with pending invalidations', function () {
+it('does not read or write cached results with pending invalidations', function (): void {
     $gql = app(Gql::class);
     $tag = 'element::'.EntryElement::class;
     $gql->setCachedResult('pendingInvalidationResult', ['data' => 'cached'], new TagDependency([$tag]));
 
     expect($gql->getCachedResult('pendingInvalidationResult'))->toBe(['data' => 'cached']);
 
-    app(CacheInvalidator::class)->deferInvalidations(function () use ($gql, $tag) {
+    app(CacheInvalidator::class)->deferInvalidations(function () use ($gql, $tag): void {
         ElementCaches::invalidateForElementType(EntryElement::class);
 
         expect($gql->getCachedResult('pendingInvalidationResult'))->toBeNull();
@@ -657,7 +657,7 @@ it('does not read or write cached results with pending invalidations', function 
     });
 });
 
-it('refreshes cached results when a pending entry goes live', function () {
+it('refreshes cached results when a pending entry goes live', function (): void {
     Cms::config()->gql->enableCaching = true;
     travelTo(Date::parse('2026-01-01 09:30:00'));
 
@@ -684,7 +684,7 @@ it('refreshes cached results when a pending entry goes live', function () {
     expect($gql->executeQuery($schema, $query)['data']['entryCount'])->toBe(1);
 });
 
-it('only looks up when entries go live when results are cached', function (bool $caching, ?int $cacheDuration) {
+it('only looks up when entries go live when results are cached', function (bool $caching, ?int $cacheDuration): void {
     Cms::config()->gql->enableCaching = $caching;
     travelTo(Date::parse('2026-01-01 09:30:00'));
 
@@ -697,7 +697,7 @@ it('only looks up when entries go live when results are cached', function (bool 
     ]);
     $gql = app(Gql::class);
     $gql->flushCaches();
-    Event::listen(ExecutedGqlQuery::class, function (ExecutedGqlQuery $event) {
+    Event::listen(ExecutedGqlQuery::class, function (ExecutedGqlQuery $event): void {
         $this->executed = $event;
     });
 
@@ -710,7 +710,7 @@ it('only looks up when entries go live when results are cached', function (bool 
     'caching disabled' => [false, null],
 ]);
 
-it('looks up when entries go live for an enclosing cache when results are not cached', function () {
+it('looks up when entries go live for an enclosing cache when results are not cached', function (): void {
     Cms::config()->gql->enableCaching = false;
     travelTo(Date::parse('2026-01-01 09:30:00'));
 

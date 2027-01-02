@@ -72,7 +72,7 @@ function createContentBlockEntry(Section $section, EntryType $entryType, string 
     return $entry;
 }
 
-it('loads the content block for a clone of an entry from a multi-result query', function () {
+it('loads the content block for a clone of an entry from a multi-result query', function (): void {
     [$section, $entryType] = createContentBlockSection();
     $entryIds = array_map(
         fn (string $text) => createContentBlockEntry($section, $entryType, $text)->id,
@@ -88,7 +88,7 @@ it('loads the content block for a clone of an entry from a multi-result query', 
         ->and($contentBlock->getFieldValue('blockText'))->toBe('first');
 });
 
-it('loads the content block for a revision queried on its own', function () {
+it('loads the content block for a revision queried on its own', function (): void {
     [$section, $entryType] = createContentBlockSection();
     $entry = createContentBlockEntry($section, $entryType, 'first');
     $revisionId = app(Revisions::class)->createRevision($entry, force: true);
@@ -103,7 +103,7 @@ it('loads the content block for a revision queried on its own', function () {
         ->and($contentBlock->getFieldValue('blockText'))->toBe('first');
 });
 
-it('preserves content blocks when resaving entries with their revisions', function () {
+it('preserves content blocks when resaving entries with their revisions', function (): void {
     [$section, $entryType] = createContentBlockSection();
     $expected = [];
     foreach (['first', 'second'] as $text) {
@@ -127,7 +127,7 @@ it('preserves content blocks when resaving entries with their revisions', functi
     }
 });
 
-it('lazy-loads content blocks for a query result without querying their owners', function () {
+it('lazy-loads content blocks for a query result without querying their owners', function (): void {
     [$section, $entryType] = createContentBlockSection();
     $entryIds = array_map(
         fn (string $text) => createContentBlockEntry($section, $entryType, $text)->id,
@@ -137,7 +137,7 @@ it('lazy-loads content blocks for a query result without querying their owners',
     $entries = EntryElement::find()->id($entryIds)->fixedOrder()->status(null)->all();
 
     $entryQueries = 0;
-    DB::listen(function (QueryExecuted $query) use (&$entryQueries) {
+    DB::listen(function (QueryExecuted $query) use (&$entryQueries): void {
         if (preg_match('/from ["`]?(\w+_)?entries["`]?/i', $query->sql)) {
             $entryQueries++;
         }
@@ -154,7 +154,7 @@ it('lazy-loads content blocks for a query result without querying their owners',
     expect($entryQueries)->toBe(0);
 });
 
-it('gives content blocks queried for several sites the owner from their own site', function () {
+it('gives content blocks queried for several sites the owner from their own site', function (): void {
     $otherSite = Site::factory()->create();
     [$section, $entryType, $contentBlockField] = createContentBlockSection();
     SectionSiteSettings::factory()->create(['sectionId' => $section->id, 'siteId' => $otherSite->id]);
@@ -220,7 +220,7 @@ function setContentBlockRequestContext(string $context): void
     TemplateMode::set($context === 'control panel' ? TemplateMode::Cp : TemplateMode::Site);
 }
 
-it('loads the content block of each owner’s own site', function (string $context, Closure $owners, array $expected) {
+it('loads the content block of each owner’s own site', function (string $context, Closure $owners, array $expected): void {
     ['ids' => $ids, 'secondSite' => $secondSite] = createMultiSiteContentBlockEntries();
     setContentBlockRequestContext($context);
 
@@ -253,14 +253,14 @@ it('loads the content block of each owner’s own site', function (string $conte
     ],
 ]);
 
-it('loads the content blocks of owners queried in several sites with one query per site', function () {
+it('loads the content blocks of owners queried in several sites with one query per site', function (): void {
     ['ids' => $ids] = createMultiSiteContentBlockEntries();
     setContentBlockRequestContext('site request');
 
     $owners = EntryElement::find()->id([$ids['a'], $ids['b']])->site('*')->status(null)->all();
 
     $contentBlockQueries = 0;
-    DB::listen(function (QueryExecuted $query) use (&$contentBlockQueries) {
+    DB::listen(function (QueryExecuted $query) use (&$contentBlockQueries): void {
         if (preg_match('/from ["`]?(\w+_)?contentblocks["`]?/i', $query->sql)) {
             $contentBlockQueries++;
         }
@@ -273,7 +273,7 @@ it('loads the content blocks of owners queried in several sites with one query p
     expect($contentBlockQueries)->toBe(2);
 });
 
-it('keeps each site’s content block when saving an owner queried in several sites', function (string $context) {
+it('keeps each site’s content block when saving an owner queried in several sites', function (string $context): void {
     ['ids' => $ids, 'secondSite' => $secondSite, 'field' => $field] = createMultiSiteContentBlockEntries();
     $blockIds = fn () => ContentBlockElement::find()->fieldId($field->id)->ownerId($ids['a'])->site('*')->status(null)->orderBy('elements_sites.siteId')->ids();
     $originalBlockIds = $blockIds();
@@ -293,7 +293,7 @@ it('keeps each site’s content block when saving an owner queried in several si
         ->and($blockIds())->toBe($originalBlockIds);
 })->with(['site request', 'control panel']);
 
-it('matches empty and non-empty content blocks with empty params', function () {
+it('matches empty and non-empty content blocks with empty params', function (): void {
     [$section, $entryType] = createContentBlockSection();
     $filledId = createContentBlockEntry($section, $entryType, 'filled')->id;
     $emptyId = createContentBlockEntry($section, $entryType, '')->id;
@@ -307,7 +307,7 @@ it('matches empty and non-empty content blocks with empty params', function () {
         ->and($ids([':empty:']))->toBe([$emptyId]);
 });
 
-it('ignores unpublished drafts of content blocks for empty params', function () {
+it('ignores unpublished drafts of content blocks for empty params', function (): void {
     [$section, $entryType] = createContentBlockSection();
     $entry = createContentBlockEntry($section, $entryType, '');
 
@@ -321,7 +321,7 @@ it('ignores unpublished drafts of content blocks for empty params', function () 
         ->and($ids(':empty:'))->toBe([$entry->id]);
 });
 
-it('counts trashed content blocks that revisions still read for empty params', function () {
+it('counts trashed content blocks that revisions still read for empty params', function (): void {
     [$section, $entryType] = createContentBlockSection();
     $entry = createContentBlockEntry($section, $entryType, 'Text');
 

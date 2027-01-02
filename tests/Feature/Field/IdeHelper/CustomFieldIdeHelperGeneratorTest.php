@@ -28,7 +28,7 @@ use Symfony\Component\Console\Output\NullOutput;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->ideHelperPath = storage_path('framework/testing/ide-helper');
@@ -38,14 +38,14 @@ beforeEach(function () {
     File::cleanDirectory($this->ideHelperPath);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (File::isDirectory($this->ideHelperPath)) {
         File::deleteDirectory($this->ideHelperPath);
     }
 });
 
-describe('CustomFieldIdeHelperGenerator', function () {
-    it('writes the IDE helper file with element field properties', function () {
+describe('CustomFieldIdeHelperGenerator', function (): void {
+    it('writes the IDE helper file with element field properties', function (): void {
         $field = Field::factory()->create([
             'handle' => 'blogContent',
             'type' => PlainText::class,
@@ -67,7 +67,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             ->toContain('$blogContent');
     });
 
-    it('regenerates IDE helper when a field is saved via project config', function () {
+    it('regenerates IDE helper when a field is saved via project config', function (): void {
         $field = Field::factory()->create([
             'handle' => 'testRegenField',
             'type' => PlainText::class,
@@ -100,7 +100,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
         expect($content)->toContain('testRegenField');
     });
 
-    it('includes every content model change made during the same request', function () {
+    it('includes every content model change made during the same request', function (): void {
         $fieldsService = app(Fields::class);
         $field = $fieldsService->createField(['type' => PlainText::class, 'name' => 'Probe field', 'handle' => 'probeField']);
         expect($fieldsService->saveField($field))->toBeTrue();
@@ -122,7 +122,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             ->toContain('class SecondProbe extends Entry');
     });
 
-    it('regenerates IDE helper when an Artisan command that changed the content model finishes', function () {
+    it('regenerates IDE helper when an Artisan command that changed the content model finishes', function (): void {
         $field = Field::factory()->create([
             'handle' => 'commandRegenField',
             'type' => PlainText::class,
@@ -145,7 +145,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
         expect(File::get($helperFile))->toContain('commandRegenField');
     });
 
-    it('normalizes layout handles to StudlyCase', function () {
+    it('normalizes layout handles to StudlyCase', function (): void {
         $generator = app(CustomFieldIdeHelperGenerator::class);
 
         expect($generator->normalizeHandle('blog-posts'))->toBe('BlogPosts')
@@ -153,7 +153,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             ->and($generator->normalizeHandle('simpleHandle'))->toBe('SimpleHandle');
     });
 
-    it('generates entry type classes', function () {
+    it('generates entry type classes', function (): void {
         $field = Field::factory()->create([
             'handle' => 'articleBody',
             'type' => PlainText::class,
@@ -176,7 +176,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             ->toContain('$articleBody');
     });
 
-    it('generates use imports inside namespace blocks for matrix fields', function () {
+    it('generates use imports inside namespace blocks for matrix fields', function (): void {
         $imageEntryType = EntryTypeModel::factory()
             ->withFieldLayout()
             ->create([
@@ -213,7 +213,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             ->toContain('$contentBlocks');
     });
 
-    it('generates volume-specific asset classes', function () {
+    it('generates volume-specific asset classes', function (): void {
         $field = Field::factory()->create([
             'handle' => 'altText',
             'type' => PlainText::class,
@@ -242,7 +242,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             ->toContain('$altText');
     });
 
-    it('generates multiple volume-specific asset classes', function () {
+    it('generates multiple volume-specific asset classes', function (): void {
         $field1 = Field::factory()->create([
             'handle' => 'altText',
             'type' => PlainText::class,
@@ -287,7 +287,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             ->toContain('$caption');
     });
 
-    it('creates a .gitignore in the output directory', function () {
+    it('creates a .gitignore in the output directory', function (): void {
         $generator = app(CustomFieldIdeHelperGenerator::class);
         $generator->generate();
 
@@ -296,7 +296,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             ->and(File::get($gitignore))->toBe('*');
     });
 
-    it('does not overwrite an existing .gitignore', function () {
+    it('does not overwrite an existing .gitignore', function (): void {
         File::put($this->ideHelperPath.'/.gitignore', "custom\n");
 
         $generator = app(CustomFieldIdeHelperGenerator::class);
@@ -305,7 +305,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
         expect(File::get($this->ideHelperPath.'/.gitignore'))->toBe("custom\n");
     });
 
-    it('can be generated via artisan command', function () {
+    it('can be generated via artisan command', function (): void {
         $field = Field::factory()->create([
             'handle' => 'commandTestField',
             'type' => PlainText::class,

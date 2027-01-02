@@ -13,7 +13,7 @@ use CraftCms\Cms\View\TemplateResolver;
 use Illuminate\Support\Facades\File;
 use Twig\Source;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-template-loader-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir);
 
@@ -25,24 +25,24 @@ beforeEach(function () {
     $this->loader = new TemplateLoader($this->resolver);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
-describe('exists', function () {
-    it('returns true when template exists', function () {
+describe('exists', function (): void {
+    it('returns true when template exists', function (): void {
         file_put_contents($this->tempDir.'/page.twig', 'content');
 
         expect($this->loader->exists('page'))->toBeTrue();
     });
 
-    it('returns false when template does not exist', function () {
+    it('returns false when template does not exist', function (): void {
         expect($this->loader->exists('nonexistent'))->toBeFalse();
     });
 });
 
-describe('getSourceContext', function () {
-    it('returns a Source object with template content', function () {
+describe('getSourceContext', function (): void {
+    it('returns a Source object with template content', function (): void {
         file_put_contents($this->tempDir.'/hello.twig', 'Hello {{ name }}');
 
         $source = $this->loader->getSourceContext('hello');
@@ -53,11 +53,11 @@ describe('getSourceContext', function () {
             ->and($source->getPath())->toBe(Path::normalizePath($this->tempDir.'/hello.twig'));
     });
 
-    it('throws TemplateLoaderException when template does not exist', function () {
+    it('throws TemplateLoaderException when template does not exist', function (): void {
         $this->loader->getSourceContext('nonexistent');
     })->throws(TemplateLoaderException::class, 'Unable to find the template');
 
-    it('throws TemplateLoaderException when template is not readable', function () {
+    it('throws TemplateLoaderException when template is not readable', function (): void {
         $path = $this->tempDir.'/unreadable.twig';
         file_put_contents($path, 'content');
         chmod($path, 0000);
@@ -66,7 +66,7 @@ describe('getSourceContext', function () {
     })->throws(TemplateLoaderException::class, 'could not')
         ->skip(PHP_OS_FAMILY === 'Windows', 'chmod() does not affect file readability on Windows.');
 
-    it('includes the template name in TemplateLoaderException', function () {
+    it('includes the template name in TemplateLoaderException', function (): void {
         try {
             $this->loader->getSourceContext('missing-template');
         } catch (TemplateLoaderException $e) {
@@ -79,8 +79,8 @@ describe('getSourceContext', function () {
     });
 });
 
-describe('getCacheKey', function () {
-    it('returns the resolved template path as cache key', function () {
+describe('getCacheKey', function (): void {
+    it('returns the resolved template path as cache key', function (): void {
         file_put_contents($this->tempDir.'/cached.twig', 'content');
 
         $cacheKey = $this->loader->getCacheKey('cached');
@@ -88,13 +88,13 @@ describe('getCacheKey', function () {
         expect($cacheKey)->toBe(Path::normalizePath($this->tempDir.'/cached.twig'));
     });
 
-    it('throws TemplateLoaderException when template does not exist', function () {
+    it('throws TemplateLoaderException when template does not exist', function (): void {
         $this->loader->getCacheKey('nonexistent');
     })->throws(TemplateLoaderException::class, 'Unable to find the template');
 });
 
-describe('isFresh', function () {
-    it('returns true when cached template is newer than source', function () {
+describe('isFresh', function (): void {
+    it('returns true when cached template is newer than source', function (): void {
         $path = $this->tempDir.'/fresh.twig';
         file_put_contents($path, 'content');
 
@@ -102,7 +102,7 @@ describe('isFresh', function () {
         expect($this->loader->isFresh('fresh', time() + 3600))->toBeTrue();
     });
 
-    it('returns false when source is newer than cache', function () {
+    it('returns false when source is newer than cache', function (): void {
         $path = $this->tempDir.'/stale.twig';
         file_put_contents($path, 'content');
 
@@ -110,7 +110,7 @@ describe('isFresh', function () {
         expect($this->loader->isFresh('stale', 0))->toBeFalse();
     });
 
-    it('returns false when a craft update is pending on CP request', function () {
+    it('returns false when a craft update is pending on CP request', function (): void {
         $path = $this->tempDir.'/update-check.twig';
         file_put_contents($path, 'content');
 
@@ -124,7 +124,7 @@ describe('isFresh', function () {
         expect($this->loader->isFresh('update-check', time() + 3600))->toBeFalse();
     });
 
-    it('returns true when no craft update is pending on CP request', function () {
+    it('returns true when no craft update is pending on CP request', function (): void {
         $path = $this->tempDir.'/no-update.twig';
         file_put_contents($path, 'content');
 
@@ -138,7 +138,7 @@ describe('isFresh', function () {
         expect($this->loader->isFresh('no-update', time() + 3600))->toBeTrue();
     });
 
-    it('does not check for updates on site requests', function () {
+    it('does not check for updates on site requests', function (): void {
         $path = $this->tempDir.'/site-fresh.twig';
         file_put_contents($path, 'content');
 
@@ -153,7 +153,7 @@ describe('isFresh', function () {
         expect($this->loader->isFresh('site-fresh', time() + 3600))->toBeTrue();
     });
 
-    it('throws TemplateLoaderException when template does not exist', function () {
+    it('throws TemplateLoaderException when template does not exist', function (): void {
         $this->loader->isFresh('nonexistent', time());
     })->throws(TemplateLoaderException::class, 'Unable to find the template');
 });

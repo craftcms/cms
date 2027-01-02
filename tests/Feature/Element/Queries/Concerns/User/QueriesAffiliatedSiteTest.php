@@ -4,7 +4,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Models\User;
 
-it('can query users by affiliated site', function (mixed $param, int $expectedCount) {
+it('can query users by affiliated site', function (mixed $param, int $expectedCount): void {
     $extraSite = Site::factory()->create(['handle' => 'extraSite']);
 
     Sites::refreshSites();

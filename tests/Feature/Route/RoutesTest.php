@@ -12,7 +12,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Tests\TestClasses\Route\ProjectConfigRouteController;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->routes = app(Routes::class);
     $this->projectConfig = app(ProjectConfig::class);
 
@@ -20,7 +20,7 @@ beforeEach(function () {
     Site::first();
 });
 
-it('can get project config routes', function () {
+it('can get project config routes', function (): void {
     expect($this->routes->getProjectConfigRoutes())->toBeEmpty();
 
     $this->routes->saveRoute(new Route(
@@ -31,7 +31,7 @@ it('can get project config routes', function () {
     expect($this->routes->getProjectConfigRoutes())->not()->toBeEmpty();
 });
 
-it('can save supported routes', function (array $expected, array $uriParts) {
+it('can save supported routes', function (array $expected, array $uriParts): void {
     $uid = $this->routes->saveRoute(new Route(
         uriParts: $uriParts,
         template: '_test',
@@ -68,7 +68,7 @@ it('can save supported routes', function (array $expected, array $uriParts) {
     ],
 ]);
 
-it('normalizes empty URI parts before saving', function () {
+it('normalizes empty URI parts before saving', function (): void {
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['', 'news/', '', ['slug', '[^\\/]+'], ''],
         template: '_test',
@@ -78,7 +78,7 @@ it('normalizes empty URI parts before saving', function () {
         ->toBe(['news/', ['slug', '[^\\/]+']]);
 });
 
-it('rejects invalid routes without changing project config', function (Route $route, string $errorKey) {
+it('rejects invalid routes without changing project config', function (Route $route, string $errorKey): void {
     $configBefore = $this->projectConfig->get(ProjectConfig::PATH_ROUTES);
 
     try {
@@ -140,7 +140,7 @@ it('rejects invalid routes without changing project config', function (Route $ro
     ],
 ]);
 
-it('captures one segment per wildcard in a saved route', function () {
+it('captures one segment per wildcard in a saved route', function (): void {
     $wildcard = ['*', $this->routes->tokens['*']];
     $this->routes->saveRoute(new Route(
         uriParts: ['any/', $wildcard],
@@ -163,7 +163,7 @@ it('captures one segment per wildcard in a saved route', function () {
         ->and(request()->route('any2'))->toBe('file.v1');
 });
 
-it('keeps named route parameters distinct from wildcard captures', function () {
+it('keeps named route parameters distinct from wildcard captures', function (): void {
     $this->routes->saveRoute(new Route(
         uriParts: ['files/', ['any', '[^/]+'], '/', ['*', $this->routes->tokens['*']], '/', ['any2?', '[^/]+']],
         template: '',
@@ -180,7 +180,7 @@ it('keeps named route parameters distinct from wildcard captures', function () {
         ->and(request()->route('any3'))->toBe('annual');
 });
 
-it('calls a route’s controller action with its URI tokens', function () {
+it('calls a route’s controller action with its URI tokens', function (): void {
     $this->routes->saveRoute(new Route(
         uriParts: ['archive/', ['year', '\\d{4}']],
         template: '',
@@ -197,7 +197,7 @@ it('calls a route’s controller action with its URI tokens', function () {
     $this->get('/invokable')->assertOk()->assertExactJson(['path' => 'invokable']);
 });
 
-it('saves a controller route without a template', function () {
+it('saves a controller route without a template', function (): void {
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['archive'],
         template: 'ignored',
@@ -212,7 +212,7 @@ it('saves a controller route without a template', function () {
     ]);
 });
 
-it('can delete a route by uid', function () {
+it('can delete a route by uid', function (): void {
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['foo'],
         template: 'foo',
@@ -225,7 +225,7 @@ it('can delete a route by uid', function () {
     expect($this->routes->getProjectConfigRoutes())->toBeEmpty();
 });
 
-it('returns no project config routes when no current site exists yet', function () {
+it('returns no project config routes when no current site exists yet', function (): void {
     $sites = mock(Sites::class);
     $sites->shouldReceive('getCurrentSite')->andThrow(new SiteNotFoundException('No primary site exists'));
 

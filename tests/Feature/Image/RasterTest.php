@@ -10,7 +10,7 @@ use CraftCms\Cms\Image\Images;
 use CraftCms\Cms\Image\Raster;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->fixturesPath = dirname(__DIR__, 2).'/_data/assets/files';
     $this->sandboxPath = storage_path('framework/testing/raster');
 
@@ -22,7 +22,7 @@ beforeEach(function () {
     }
 });
 
-it('loads raster images with dimensions and extension', function () {
+it('loads raster images with dimensions and extension', function (): void {
     $path = $this->sandboxPath.'/google.png';
     $image = (new Raster)->loadImage($path);
     [$width, $height] = getimagesize($path);
@@ -32,7 +32,7 @@ it('loads raster images with dimensions and extension', function () {
         ->and($image->getExtension())->toBe('png');
 });
 
-it('resizes and saves raster images', function () {
+it('resizes and saves raster images', function (): void {
     $targetPath = $this->sandboxPath.'/resized.png';
     $image = (new Raster)
         ->loadImage($this->sandboxPath.'/google.png')
@@ -47,7 +47,7 @@ it('resizes and saves raster images', function () {
         ->and($height)->toBe(30);
 });
 
-it('saves PNGs with the highest compression level when optimizing file sizes', function (ImageDriver $driver) {
+it('saves PNGs with the highest compression level when optimizing file sizes', function (ImageDriver $driver): void {
     if (! extension_loaded($driver->value)) {
         $this->markTestSkipped("The {$driver->value} extension is not loaded.");
     }
@@ -64,7 +64,7 @@ it('saves PNGs with the highest compression level when optimizing file sizes', f
     expect(ord($png[strpos($png, 'IDAT') + 5]) >> 6)->toBe(3);
 })->with([ImageDriver::Gd, ImageDriver::Imagick]);
 
-it('crops raster images', function () {
+it('crops raster images', function (): void {
     $image = (new Raster)
         ->loadImage($this->sandboxPath.'/google.png')
         ->crop(0, 25, 0, 10);
@@ -73,7 +73,7 @@ it('crops raster images', function () {
         ->and($image->getHeight())->toBe(10);
 });
 
-it('loads raster images from svg when imagick is available', function () {
+it('loads raster images from svg when imagick is available', function (): void {
     if (! app(Images::class)->getCanRasterizeSvg()) {
         $this->markTestSkipped('Raster SVG loading is not supported by the active image driver.');
     }
@@ -87,17 +87,17 @@ it('loads raster images from svg when imagick is available', function () {
         ->and(File::exists($targetPath))->toBeTrue();
 });
 
-it('throws when loading a missing raster image', function () {
+it('throws when loading a missing raster image', function (): void {
     expect(fn () => (new Raster)->loadImage($this->sandboxPath.'/missing.png'))
         ->toThrow(ImageException::class);
 });
 
-it('detects transparent and opaque images', function () {
+it('detects transparent and opaque images', function (): void {
     expect((new Raster)->loadImage($this->sandboxPath.'/example-webp-alpha.webp')->getIsTransparent())->toBeTrue()
         ->and((new Raster)->loadImage($this->sandboxPath.'/google.png')->getIsTransparent())->toBeFalse();
 });
 
-it('preserves PNG channel count', function () {
+it('preserves PNG channel count', function (): void {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Only Imagick preserves PNG channel counts; GD always writes RGBA.');
     }
@@ -111,7 +111,7 @@ it('preserves PNG channel count', function () {
         ->toBe(ImageHelper::pngImageInfo($sourcePath)['channels']);
 });
 
-it('keeps the fill color and bit depth when letterboxing an indexed PNG with Imagick', function () {
+it('keeps the fill color and bit depth when letterboxing an indexed PNG with Imagick', function (): void {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Imagick is required to test its PNG output.');
     }
@@ -142,7 +142,7 @@ it('keeps the fill color and bit depth when letterboxing an indexed PNG with Ima
         ->and(getimagesize($targetPath)['bits'])->toBe(8);
 });
 
-it('rotates by fractional degrees with Imagick', function () {
+it('rotates by fractional degrees with Imagick', function (): void {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Imagick is required.');
     }
@@ -160,7 +160,7 @@ it('rotates by fractional degrees with Imagick', function () {
     expect($image->getHeight())->toBeGreaterThanOrEqual(229)->toBeLessThanOrEqual(234);
 });
 
-it('keeps 16-bit sample precision when letterboxing a PNG with Imagick', function () {
+it('keeps 16-bit sample precision when letterboxing a PNG with Imagick', function (): void {
     if (! extension_loaded('imagick') || Imagick::getQuantumDepth()['quantumDepthLong'] < 16) {
         $this->markTestSkipped('Imagick with at least 16-bit precision is required.');
     }
@@ -184,7 +184,7 @@ it('keeps 16-bit sample precision when letterboxing a PNG with Imagick', functio
         ->toBe([12345, 32768, 54321, 15555, 22222, 11111, 44444, 55555, 6666]);
 });
 
-it('preserves animated GIF frames and timing', function () {
+it('preserves animated GIF frames and timing', function (): void {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Imagick is required to inspect animation metadata.');
     }
@@ -216,7 +216,7 @@ it('preserves animated GIF frames and timing', function () {
         ->and($target->getImagePage())->toMatchArray(['width' => 16, 'height' => 12]);
 });
 
-it('accounts for rotation in text bounds', function () {
+it('accounts for rotation in text bounds', function (): void {
     $image = (new Raster)->loadImage($this->sandboxPath.'/google.png');
     $image->setFontProperties(dirname(__DIR__, 2).'/_data/fonts/Craft.ttf', 20, '#000000');
 
@@ -227,7 +227,7 @@ it('accounts for rotation in text bounds', function () {
         ->and($rotated['height'])->toBe($unrotated['width']);
 });
 
-it('saves supported transform formats', function (string $format) {
+it('saves supported transform formats', function (string $format): void {
     if (! app(Images::class)->supportsFormat($format)) {
         $this->markTestSkipped("The active image driver does not support $format.");
     }
@@ -254,7 +254,7 @@ it('saves supported transform formats', function (string $format) {
     'tiff' => ['tiff'],
 ]);
 
-it('keeps PNGs compressed when cleaning them with GD', function () {
+it('keeps PNGs compressed when cleaning them with GD', function (): void {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Imagick is needed to create the 16-bit PNG.');
     }

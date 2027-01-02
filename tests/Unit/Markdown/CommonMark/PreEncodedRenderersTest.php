@@ -11,7 +11,7 @@ use League\CommonMark\Extension\CommonMark\Node\Inline\Code;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Renderer\ChildNodeRendererInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->childRenderer = new class implements ChildNodeRendererInterface
     {
         public function renderNodes(iterable $nodes): string
@@ -31,8 +31,8 @@ beforeEach(function () {
     };
 });
 
-describe('PreEncoded renderers', function () {
-    it('renders inline code without double-encoding', function () {
+describe('PreEncoded renderers', function (): void {
+    it('renders inline code without double-encoding', function (): void {
         $node = new Code('&lt;b class=&quot;x&quot;&gt;');
         $renderer = new PreEncodedCodeRenderer;
 
@@ -40,7 +40,7 @@ describe('PreEncoded renderers', function () {
             ->toBe('<code>&lt;b class=&quot;x&quot;&gt;</code>');
     });
 
-    it('renders fenced code without double-encoding and preserves language classes', function () {
+    it('renders fenced code without double-encoding and preserves language classes', function (): void {
         $node = new FencedCode(3, '`', 0);
         $node->setInfo('html');
         $node->setLiteral('&lt;b class=&quot;x&quot;&gt;');
@@ -51,7 +51,7 @@ describe('PreEncoded renderers', function () {
             ->toBe('<pre><code class="language-html">&lt;b class=&quot;x&quot;&gt;</code></pre>');
     });
 
-    it('does not duplicate a language prefix for fenced code', function () {
+    it('does not duplicate a language prefix for fenced code', function (): void {
         $node = new FencedCode(3, '`', 0);
         $node->setInfo('language-html');
         $node->setLiteral('&lt;b&gt;');
@@ -62,7 +62,7 @@ describe('PreEncoded renderers', function () {
             ->toBe('<pre><code class="language-html">&lt;b&gt;</code></pre>');
     });
 
-    it('renders indented code without double-encoding', function () {
+    it('renders indented code without double-encoding', function (): void {
         $node = new IndentedCode;
         $node->setLiteral('&lt;b class=&quot;x&quot;&gt;');
 
@@ -72,7 +72,7 @@ describe('PreEncoded renderers', function () {
             ->toBe('<pre><code>&lt;b class=&quot;x&quot;&gt;</code></pre>');
     });
 
-    it('exposes xml metadata for fenced code info strings', function () {
+    it('exposes xml metadata for fenced code info strings', function (): void {
         $node = new FencedCode(3, '`', 0);
         $node->setInfo('html linenums');
         $renderer = new PreEncodedFencedCodeRenderer;
@@ -81,14 +81,14 @@ describe('PreEncoded renderers', function () {
             ->and($renderer->getXmlAttributes($node))->toBe(['info' => 'html linenums']);
     });
 
-    it('returns empty xml attributes for indented code', function () {
+    it('returns empty xml attributes for indented code', function (): void {
         $renderer = new PreEncodedIndentedCodeRenderer;
 
         expect($renderer->getXmlTagName(new IndentedCode))->toBe('code_block')
             ->and($renderer->getXmlAttributes(new IndentedCode))->toBe([]);
     });
 
-    it('rejects unsupported node types', function (object $renderer, Node $node) {
+    it('rejects unsupported node types', function (object $renderer, Node $node): void {
         $renderer->render($node, $this->childRenderer);
     })->with([
         [new PreEncodedCodeRenderer, new IndentedCode],

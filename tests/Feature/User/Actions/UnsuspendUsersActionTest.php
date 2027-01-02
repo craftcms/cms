@@ -11,11 +11,11 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(UserModel::findOrFail(User::findOne()->id));
 });
 
-it('unsuspends users via the Laravel perform-action route', function () {
+it('unsuspends users via the Laravel perform-action route', function (): void {
     $user = UserModel::factory()->createElement(['admin' => false]);
 
     postJson(action(PerformElementActionController::class), [

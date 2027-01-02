@@ -32,16 +32,16 @@ use Illuminate\Support\HtmlString;
 use function CraftCms\Cms\t;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     loadTestPlugin();
     $this->activities = app(Activities::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Date::setTestNow();
 });
 
-it('records durable actor subject site and payload snapshots', function () {
+it('records durable actor subject site and payload snapshots', function (): void {
     $actor = User::factory()->createElement(['fullName' => 'Ada Lovelace']);
     $subject = Entry::factory()->createElement(['title' => 'Release notes']);
     $site = Sites::getSiteById(Site::factory()->create()->id);
@@ -76,7 +76,7 @@ it('records durable actor subject site and payload snapshots', function () {
         ->and($event->data)->toBe(['reason' => 'Published']);
 });
 
-it('distinguishes system anonymous and known user actors and captures impersonation', function () {
+it('distinguishes system anonymous and known user actors and captures impersonation', function (): void {
     $system = $this->activities->record(new TestPluginEntryUpdated(reason: 'System'));
     $anonymous = $this->activities->record(new TestPluginEntryUpdated(
         reason: 'Public form',
@@ -99,7 +99,7 @@ it('distinguishes system anonymous and known user actors and captures impersonat
         ]);
 });
 
-it('accepts plugin-defined actor types', function () {
+it('accepts plugin-defined actor types', function (): void {
     $event = $this->activities->record(new TestPluginEntryUpdated(
         reason: 'Automated',
         actor: new ActivityActor('test-plugin:automation', 'Campaign automation'),
@@ -109,7 +109,7 @@ it('accepts plugin-defined actor types', function () {
         ->and($event->snapshots['actor']['label'])->toBe('Campaign automation');
 });
 
-it('uses the username for unnamed user actors', function () {
+it('uses the username for unnamed user actors', function (): void {
     $actor = User::factory()->createElement([
         'username' => 'editor',
         'email' => 'editor@example.com',
@@ -122,7 +122,7 @@ it('uses the username for unnamed user actors', function () {
     expect($event->snapshots['actor']['label'])->toBe('editor');
 });
 
-it('accepts Eloquent user models as actors', function () {
+it('accepts Eloquent user models as actors', function (): void {
     $actor = User::factory()->create(['fullName' => 'Ada Lovelace']);
 
     $event = $this->activities->record(new TestPluginEntryUpdated(
@@ -134,7 +134,7 @@ it('accepts Eloquent user models as actors', function () {
         ->and($event->snapshots['actor']['label'])->toBe('Ada Lovelace');
 });
 
-it('attributes unauthenticated HTTP activity to an anonymous actor', function () {
+it('attributes unauthenticated HTTP activity to an anonymous actor', function (): void {
     Route::get('test/activity-actor', fn () => ActivitiesFacade::record(
         new TestPluginEntryUpdated(reason: 'Public request'),
     )->actorType);
@@ -144,12 +144,12 @@ it('attributes unauthenticated HTTP activity to an anonymous actor', function ()
         ->assertSeeText(ActivityActor::TYPE_ANONYMOUS);
 });
 
-it('rejects invalid changes', function () {
+it('rejects invalid changes', function (): void {
     expect(fn () => new ActivityChange('', null, 'Ready'))
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('rolls records back with their semantic action', function () {
+it('rolls records back with their semantic action', function (): void {
     DB::beginTransaction();
 
     $this->activities->record(new TestPluginEntryUpdated(reason: 'Edited'));
@@ -159,7 +159,7 @@ it('rolls records back with their semantic action', function () {
     expect($this->activities->query()->get())->toBeEmpty();
 });
 
-it('queries fixed criteria and paginates equal timestamps without gaps', function () {
+it('queries fixed criteria and paginates equal timestamps without gaps', function (): void {
     Date::setTestNow('2026-08-25 12:00:00');
 
     $subject = new ActivitySubject('document', 'one', 'Document one');
@@ -208,7 +208,7 @@ it('queries fixed criteria and paginates equal timestamps without gaps', functio
         ->and($this->activities->query()->source('craft')->sole()->id)->toBe($craftEvent->id);
 });
 
-it('applies occurrence bounds', function () {
+it('applies occurrence bounds', function (): void {
     Date::setTestNow('2026-08-25 12:00:00');
     $early = $this->activities->record(new TestPluginEntryUpdated(reason: 'Early'));
 
@@ -225,7 +225,7 @@ it('applies occurrence bounds', function () {
         ->and($until[0]->id)->toBe($early->id);
 });
 
-it('keeps site-neutral events in site-scoped queries', function () {
+it('keeps site-neutral events in site-scoped queries', function (): void {
     $site = Sites::getSiteById(Site::factory()->create()->id);
     $otherSite = Sites::getSiteById(Site::factory()->create()->id);
 
@@ -237,7 +237,7 @@ it('keeps site-neutral events in site-scoped queries', function () {
         ->toEqualCanonicalizing([$matching->id, $neutral->id]);
 });
 
-it('does not bind retained events to mutable Craft records', function () {
+it('does not bind retained events to mutable Craft records', function (): void {
     $actor = User::factory()->createElement();
     $subject = Entry::factory()->createElement();
     $siteModel = Site::factory()->create();
@@ -263,7 +263,7 @@ it('does not bind retained events to mutable Craft records', function () {
         ]);
 });
 
-it('formats plugin events in the application locale as text or safe HTML', function () {
+it('formats plugin events in the application locale as text or safe HTML', function (): void {
     app()->setLocale('nl');
 
     $textEvent = ActivitiesFacade::record(new TestPluginEntryPublished(
@@ -283,7 +283,7 @@ it('formats plugin events in the application locale as text or safe HTML', funct
         ->and(ActivitiesFacade::icon($translatedEvent))->toBeNull();
 });
 
-it('translates status labels for the application locale', function () {
+it('translates status labels for the application locale', function (): void {
     app()->setLocale('nl');
 
     $event = ActivitiesFacade::record(new ElementStatusChanged(
@@ -300,7 +300,7 @@ it('translates status labels for the application locale', function () {
         ->not->toContain('Disabled');
 });
 
-it('reports formatter failures and keeps retained events readable when their class is unavailable', function () {
+it('reports formatter failures and keeps retained events readable when their class is unavailable', function (): void {
     Exceptions::fake();
 
     $event = ActivitiesFacade::record(new TestPluginEntryFailed);

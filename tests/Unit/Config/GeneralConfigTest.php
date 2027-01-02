@@ -11,24 +11,24 @@ use CraftCms\Cms\Config\RoutingConfig;
 use CraftCms\Cms\Config\TemplatesConfig;
 use Illuminate\Support\Facades\Config;
 
-it('can get from container', function () {
+it('can get from container', function (): void {
     expect(app(GeneralConfig::class))->toBe(Config::get('craft.general'));
     expect(app(GeneralConfig::class))->toBe(Cms::config());
 });
 
-it('can set the tracked queue names via fluent setter', function () {
+it('can set the tracked queue names via fluent setter', function (): void {
     $config = GeneralConfig::create()->queue(QueueConfig::create()->trackedNames(['craft', 'default']));
 
     expect($config->queue->trackedNames)->toBe(['craft', 'default']);
 });
 
-it('can set the compiled templates path via fluent setter', function () {
+it('can set the compiled templates path via fluent setter', function (): void {
     $config = GeneralConfig::create()->templates(TemplatesConfig::create()->compiledPath('@storage/custom-compiled-templates'));
 
     expect($config->templates->compiledPath)->toBe('@storage/custom-compiled-templates');
 });
 
-it('normalizes storage disk configuration', function () {
+it('normalizes storage disk configuration', function (): void {
     $assets = GeneralConfig::create()->assets([
         'tempUploadDisk' => 'asset-uploads',
         'uploadSessionDisk' => 'upload-sessions',
@@ -39,14 +39,14 @@ it('normalizes storage disk configuration', function () {
         ->and($assets->getTrashDisk())->toBeNull();
 });
 
-it('automatically eager loads elements by default', function () {
+it('automatically eager loads elements by default', function (): void {
     $config = GeneralConfig::create();
 
     expect($config->autoEagerLoadElements)->toBeTrue()
         ->and($config->autoEagerLoadElements(false)->autoEagerLoadElements)->toBeFalse();
 });
 
-it('normalizes activity retention durations and rejects negative values', function () {
+it('normalizes activity retention durations and rejects negative values', function (): void {
     $config = GarbageCollectionConfig::create();
 
     expect($config->activityRetentionDuration)->toBe(0)
@@ -54,7 +54,7 @@ it('normalizes activity retention durations and rejects negative values', functi
         ->and(fn () => $config->activityRetentionDuration(-1))->toThrow(InvalidArgumentException::class);
 });
 
-it('normalizes pageTrigger', function () {
+it('normalizes pageTrigger', function (): void {
     $config = RoutingConfig::create();
 
     expect($config->pageTrigger('page')->getPageTrigger())->toBe('?page=')
@@ -67,7 +67,7 @@ it('normalizes pageTrigger', function () {
         ->and($config->pageTrigger('')->getPageTrigger())->toBe('?page=');
 });
 
-it('doesn’t share its config objects with clones', function () {
+it('doesn’t share its config objects with clones', function (): void {
     $config = GeneralConfig::create();
     $clone = clone $config;
     $clone->gql->enabled(false);
@@ -77,7 +77,7 @@ it('doesn’t share its config objects with clones', function () {
         ->and($clone->gql)->not->toBe($config->gql);
 });
 
-it('merges config objects with the settings already set', function () {
+it('merges config objects with the settings already set', function (): void {
     $config = GeneralConfig::create()
         ->enableGql(false)
         ->gql(GqlConfig::create()->maxDepth(5))

@@ -53,7 +53,7 @@ uses(BrowserTestCase::class)->in('Browser');
 $cycleCollection = new stdClass;
 $cycleCollection->testsSinceCollection = 0;
 pest()->beforeAll(fn () => gc_disable())
-    ->afterEach(function () use ($cycleCollection) {
+    ->afterEach(function () use ($cycleCollection): void {
         if (++$cycleCollection->testsSinceCollection >= 50) {
             gc_collect_cycles();
             $cycleCollection->testsSinceCollection = 0;

@@ -11,8 +11,8 @@ use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
 use League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Code;
 
-describe('PreEncodedExtension', function () {
-    it('registers the custom pre-encoded renderers', function () {
+describe('PreEncodedExtension', function (): void {
+    it('registers the custom pre-encoded renderers', function (): void {
         $environment = new Environment;
         $extension = new PreEncodedExtension;
 

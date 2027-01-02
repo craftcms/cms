@@ -20,11 +20,11 @@ use Illuminate\Support\Facades\Event;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('soft deletes entries via the Laravel perform-action route', function () {
+it('soft deletes entries via the Laravel perform-action route', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     postJson(action(PerformElementActionController::class), [
@@ -43,7 +43,7 @@ it('soft deletes entries via the Laravel perform-action route', function () {
         ->not()->toBeNull();
 });
 
-it('deletes unpublished drafts via the Laravel perform-action route', function () {
+it('deletes unpublished drafts via the Laravel perform-action route', function (): void {
     $draft = EntryModel::factory()->createElement();
     app(Drafts::class)->saveElementAsDraft($draft, User::findOne()->id);
 
@@ -59,7 +59,7 @@ it('deletes unpublished drafts via the Laravel perform-action route', function (
         ->toBeFalse();
 });
 
-it('reports a type-aware message when only part of a page selection can be deleted', function (int $failureCount, string $message) {
+it('reports a type-aware message when only part of a page selection can be deleted', function (int $failureCount, string $message): void {
     $deletedEntry = EntryModel::factory()->createElement();
     $failedEntries = collect(range(1, $failureCount))
         ->map(fn (): Entry => EntryModel::factory()->createElement());
@@ -95,7 +95,7 @@ it('reports a type-aware message when only part of a page selection can be delet
     'two failures' => [2, 'Could not delete 2 entries.'],
 ]);
 
-it('keeps the structure when restoring entries deleted with their descendants', function () {
+it('keeps the structure when restoring entries deleted with their descendants', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);

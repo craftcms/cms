@@ -8,7 +8,7 @@ use CraftCms\Cms\Filesystem\Models\UploadSession;
 use CraftCms\Cms\GarbageCollection\Actions\RemoveEmptyTempFolders;
 use Illuminate\Support\Facades\DB;
 
-it('removes empty temp folders', function () {
+it('removes empty temp folders', function (): void {
     $parentId = DB::table(Table::VOLUMEFOLDERS)->insertGetId([
         'name' => 'parent',
         'path' => 'parent',
@@ -31,7 +31,7 @@ it('removes empty temp folders', function () {
     expect(DB::table(Table::VOLUMEFOLDERS))->count()->toBe(1);
 });
 
-it('preserves temporary folders targeted by active asset uploads', function () {
+it('preserves temporary folders targeted by active asset uploads', function (): void {
     $parentId = DB::table(Table::VOLUMEFOLDERS)->insertGetId([
         'name' => 'parent',
         'path' => 'parent',

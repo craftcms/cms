@@ -8,13 +8,13 @@ use CraftCms\Cms\Field\Entries;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
-it('reports the unknown field handle when merging fields', function () {
+it('reports the unknown field handle when merging fields', function (): void {
     $this->artisan('craft:fields:merge nope other')
         ->expectsOutputToContain('Invalid field handle: nope')
         ->assertFailed();
 });
 
-it('only resaves elements using either relation field before merging', function () {
+it('only resaves elements using either relation field before merging', function (): void {
     $first = Entry::factory()->withField('relatedPosts', Entries::class)->createElementWithFields();
     $second = Entry::factory()->withField('relatedNews', Entries::class)->createElementWithFields();
     Entry::factory()->createElement();

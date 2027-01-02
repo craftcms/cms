@@ -8,15 +8,15 @@ use DebugBar\DataCollector\DataCollector;
 use DebugBar\DataFormatter\JsonDataFormatter;
 use Fruitcake\LaravelDebugbar\LaravelDebugbar;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->previousFormatter = DataCollector::getDefaultDataFormatter();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     DataCollector::setDefaultDataFormatter($this->previousFormatter);
 });
 
-it('dumps elements as their identity rather than their whole object', function () {
+it('dumps elements as their identity rather than their whole object', function (): void {
     $formatter = new JsonDataFormatter;
     $formatter->mergeClonerOptions(['casters' => []]);
     DataCollector::setDefaultDataFormatter($formatter);

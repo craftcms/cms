@@ -15,7 +15,7 @@ function formHtml(Form $form): string
     return app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(Ui::make([$form]), new UiContext));
 }
 
-it('sends its request’s details and its submit buttons', function () {
+it('sends its request’s details and its submit buttons', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Form::make('rebuild', [Button::make('go', 'Go')->submit()])
             ->action('/admin/rebuild')
@@ -32,15 +32,15 @@ it('sends its request’s details and its submit buttons', function () {
         ->and($payload['nodes'][0]['children'][0]['props']['submit'])->toBeTrue();
 });
 
-it('needs an action', function () {
+it('needs an action', function (): void {
     app(UiResolver::class)->resolve(Ui::make([Form::make('rebuild')]), new UiContext);
 })->throws(InvalidArgumentException::class);
 
-it('rejects methods a request can’t use', function () {
+it('rejects methods a request can’t use', function (): void {
     Form::make('rebuild')->method('options');
 })->throws(InvalidArgumentException::class);
 
-it('renders a form with a CSRF token and its params in HTML', function () {
+it('renders a form with a CSRF token and its params in HTML', function (): void {
     $html = formHtml(Form::make('discard', [Button::make('go', 'Go')->submit()])
         ->action('/admin/discard')
         ->method('DELETE')
@@ -57,7 +57,7 @@ it('renders a form with a CSRF token and its params in HTML', function () {
         ->toContain('<button type="submit" class="btn" data-ui-node="go">Go</button>');
 });
 
-it('sends a GET form without a CSRF token', function () {
+it('sends a GET form without a CSRF token', function (): void {
     $html = formHtml(Form::make('search')->action('/admin/search')->method('get'));
 
     expect($html)->toContain('<form method="get"')

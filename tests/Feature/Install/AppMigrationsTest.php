@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // RefreshDatabase's manager would run Install's afterCommit callbacks before Install's own commit.
     app()->instance('db.transactions', $transactionsManager = new DatabaseTransactionsManager);
 
@@ -36,7 +36,7 @@ beforeEach(function () {
     Cache::lock(ProjectConfig::MUTEX_NAME)->forceRelease();
 });
 
-it('runs app migrations that reference Craft tables on a fresh install', function (Closure $install) {
+it('runs app migrations that reference Craft tables on a fresh install', function (Closure $install): void {
     $databasePath = app()->databasePath();
     app()->useDatabasePath(dirname(__DIR__, 2).'/Fixtures/InstallApp');
 
@@ -69,7 +69,7 @@ it('runs app migrations that reference Craft tables on a fresh install', functio
     ])->assertOk()],
 ]);
 
-it('keeps Craft installed and the app migration pending when an app migration fails in the web installer', function () {
+it('keeps Craft installed and the app migration pending when an app migration fails in the web installer', function (): void {
     $databasePath = app()->databasePath();
     app()->useDatabasePath(dirname(__DIR__, 2).'/Fixtures/InstallAppFailing');
 

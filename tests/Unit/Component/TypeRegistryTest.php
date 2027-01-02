@@ -17,11 +17,11 @@ use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Utility\Utility;
 use CraftCms\Cms\Utility\UtilityTypes;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Volumes::shouldReceive('getAllVolumes')->andReturn(collect([new stdClass]));
 });
 
-it('registers types once in first-registration order', function () {
+it('registers types once in first-registration order', function (): void {
     $registry = app(UtilityTypes::class);
 
     $registry->register(RegistryUtilityType::class, AnotherRegistryUtilityType::class, RegistryUtilityType::class);
@@ -30,7 +30,7 @@ it('registers types once in first-registration order', function () {
         ->toBe([RegistryUtilityType::class, AnotherRegistryUtilityType::class]);
 });
 
-it('removes registered types idempotently', function () {
+it('removes registered types idempotently', function (): void {
     $registry = app(UtilityTypes::class);
 
     $registry->register(RegistryUtilityType::class, AnotherRegistryUtilityType::class);
@@ -46,7 +46,7 @@ it('removes registered types idempotently', function () {
         ->not()->toContain(RegistryUtilityType::class, AnotherRegistryUtilityType::class);
 });
 
-it('rejects removing required types', function (string $registry, string $type) {
+it('rejects removing required types', function (string $registry, string $type): void {
     $registry = app($registry);
 
     expect(fn () => $registry->remove($type))
@@ -55,7 +55,7 @@ it('rejects removing required types', function (string $registry, string $type) 
     'URL link type' => [LinkTypes::class, Url::class],
 ]);
 
-it('rejects types that do not satisfy the registry contract', function (string $registry) {
+it('rejects types that do not satisfy the registry contract', function (string $registry): void {
     expect(fn () => app($registry)->register(stdClass::class))
         ->toThrow(InvalidArgumentException::class);
 })->with([
@@ -67,7 +67,7 @@ it('rejects types that do not satisfy the registry contract', function (string $
     'gql directives' => GqlDirectives::class,
 ]);
 
-it('does not partially register a rejected batch', function () {
+it('does not partially register a rejected batch', function (): void {
     $registry = app(FieldTypes::class);
 
     expect(fn () => $registry->register(RegistryFieldType::class, stdClass::class))
@@ -75,7 +75,7 @@ it('does not partially register a rejected batch', function () {
         ->and($registry->types())->not()->toContain(RegistryFieldType::class);
 });
 
-it('returns snapshots that cannot mutate stored types', function () {
+it('returns snapshots that cannot mutate stored types', function (): void {
     $registry = app(UtilityTypes::class);
     $snapshot = $registry->types();
 
@@ -84,11 +84,11 @@ it('returns snapshots that cannot mutate stored types', function () {
     expect($registry->types())->not()->toContain(RegistryUtilityType::class);
 });
 
-it('runs deferred callbacks on the first read', function () {
+it('runs deferred callbacks on the first read', function (): void {
     $registry = app(UtilityTypes::class);
     $runs = 0;
 
-    $registry->defer(function (UtilityTypes $registry) use (&$runs) {
+    $registry->defer(function (UtilityTypes $registry) use (&$runs): void {
         $runs++;
         $registry->register(RegistryUtilityType::class);
     });
@@ -102,11 +102,11 @@ it('runs deferred callbacks on the first read', function () {
     expect($runs)->toBe(1);
 });
 
-it('lets a deferred callback read the registry without re-entering itself', function () {
+it('lets a deferred callback read the registry without re-entering itself', function (): void {
     $registry = app(UtilityTypes::class);
     $seen = null;
 
-    $registry->defer(function (UtilityTypes $registry) use (&$seen) {
+    $registry->defer(function (UtilityTypes $registry) use (&$seen): void {
         $seen = $registry->types();
         $registry->register(RegistryUtilityType::class);
     });
@@ -117,7 +117,7 @@ it('lets a deferred callback read the registry without re-entering itself', func
         ->and($types)->toContain(RegistryUtilityType::class);
 });
 
-it('does not instantiate registered types', function () {
+it('does not instantiate registered types', function (): void {
     RegistryUtilityType::$instances = 0;
 
     app(UtilityTypes::class)->register(RegistryUtilityType::class);
@@ -125,7 +125,7 @@ it('does not instantiate registered types', function () {
     expect(RegistryUtilityType::$instances)->toBe(0);
 });
 
-it('rejects domain identity collisions without partially registering the batch', function (string $registryClass, string $first, string $second) {
+it('rejects domain identity collisions without partially registering the batch', function (string $registryClass, string $first, string $second): void {
     $registry = app($registryClass);
 
     expect(fn () => $registry->register($first, $second))
@@ -138,7 +138,7 @@ it('rejects domain identity collisions without partially registering the batch',
     'GQL directive names' => [GqlDirectives::class, RegistryGqlDirective::class, CollidingRegistryGqlDirective::class],
 ]);
 
-it('keeps the protected URL link type effective when its identity is claimed', function () {
+it('keeps the protected URL link type effective when its identity is claimed', function (): void {
     $registry = app(LinkTypes::class);
 
     expect(fn () => $registry->register(UrlRegistryLinkType::class))
@@ -147,7 +147,7 @@ it('keeps the protected URL link type effective when its identity is claimed', f
         ->and(Link::types()['url'])->toBe(Url::class);
 });
 
-it('rejects Webonyx built-in directive names', function () {
+it('rejects Webonyx built-in directive names', function (): void {
     $registry = app(GqlDirectives::class);
     ReservedRegistryGqlDirective::$testName = 'skip';
 
@@ -156,7 +156,7 @@ it('rejects Webonyx built-in directive names', function () {
         ->and($registry->types())->not()->toContain(ReservedRegistryGqlDirective::class);
 });
 
-it('allows element types without reference handles to coexist by class', function () {
+it('allows element types without reference handles to coexist by class', function (): void {
     $registry = app(ElementTypes::class);
 
     $registry->register(NullRegistryElementType::class, AnotherNullRegistryElementType::class);

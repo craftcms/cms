@@ -14,7 +14,7 @@ use CraftCms\Cms\Image\Data\ImageColors;
 use CraftCms\Cms\Support\Facades\Elements;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('filesystems.disks.duplicates-test', ['driver' => 'local', 'root' => storage_path('framework/testing/duplicates-test')]);
     $volume = VolumeModel::factory()->create(['disk' => 'duplicates-test']);
     app(Volumes::class)->reset();
@@ -42,7 +42,7 @@ function duplicateIds(Asset $asset): array
     return array_map(fn (Asset $duplicate): int => $duplicate->id, app(ImageDuplicates::class)->find($asset));
 }
 
-it('finds images whose hashes differ in a few bits, closest first', function () {
+it('finds images whose hashes differ in a few bits, closest first', function (): void {
     $original = hashedImage('fcfbf8e7ecdad4a3');
     $resized = hashedImage('fcfbf8e7ecdad4a2');
     $recompressed = hashedImage('fcfbf8e7ecdad0a0');
@@ -54,14 +54,14 @@ it('finds images whose hashes differ in a few bits, closest first', function () 
         ->and(duplicateIds($different))->toBe([]);
 });
 
-it('finds copies whose hashes differ in up to three bits, wherever they are', function () {
+it('finds copies whose hashes differ in up to three bits, wherever they are', function (): void {
     $original = hashedImage('fcfbf8e7ecdad4a3');
     $copy = hashedImage('fcfaf8e6ecdbd4a3');
 
     expect(duplicateIds($original))->toBe([$copy->id]);
 });
 
-it('only finds images in the same volume', function () {
+it('only finds images in the same volume', function (): void {
     $volume = VolumeModel::factory()->create(['disk' => 'duplicates-test']);
     app(Volumes::class)->reset();
     $otherFolder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
@@ -74,7 +74,7 @@ it('only finds images in the same volume', function () {
         ->and(duplicateIds($otherVolumeCopy))->toBe([]);
 });
 
-it('forgets images’ hashes once they’re gone', function () {
+it('forgets images’ hashes once they’re gone', function (): void {
     $original = hashedImage('fcfbf8e7ecdad4a3');
     $copy = hashedImage('fcfbf8e7ecdad4a3');
 
@@ -91,7 +91,7 @@ it('forgets images’ hashes once they’re gone', function () {
         ->and(DB::table(Table::IMAGEHASHES)->where('assetId', $copy->id)->exists())->toBeFalse();
 });
 
-it('leaves out images in the trash', function () {
+it('leaves out images in the trash', function (): void {
     $original = hashedImage('fcfbf8e7ecdad4a3');
     $copy = hashedImage('fcfbf8e7ecdad4a3');
 
@@ -100,14 +100,14 @@ it('leaves out images in the trash', function () {
     expect(duplicateIds($original))->toBe([]);
 });
 
-it('finds nothing for images without a hash', function () {
+it('finds nothing for images without a hash', function (): void {
     hashedImage('fcfbf8e7ecdad4a3');
 
     expect(duplicateIds(hashedImage(null)))->toBe([])
         ->and(app(ImageDuplicates::class)->findByHash('not a hash'))->toBe([]);
 });
 
-it('tells whether two images look different by their hashes, then their colors', function () {
+it('tells whether two images look different by their hashes, then their colors', function (): void {
     $image = fn (?string $hash, array $grid = []) => new Asset(['analysis' => new ImageAnalysis(colors: new ImageColors(grid: $grid), hash: $hash)]);
     $grid = fn (string $color) => [['#3a3a3a', $color], [$color, '#3a3a3a']];
     $duplicates = app(ImageDuplicates::class);

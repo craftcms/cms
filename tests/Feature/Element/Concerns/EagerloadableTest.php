@@ -8,7 +8,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\User\Elements\User;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // Create test entries for each test
     $this->entry1 = EntryModel::factory()->create();
     $this->entry2 = EntryModel::factory()->create();
@@ -20,8 +20,8 @@ beforeEach(function () {
     $this->entry3 = entryQuery()->id($this->entry3->id)->one();
 });
 
-describe('hasEagerLoadedElements', function () {
-    test('returns true when eager-loaded elements exist', function () {
+describe('hasEagerLoadedElements', function (): void {
+    test('returns true when eager-loaded elements exist', function (): void {
         $this->entry1->setEagerLoadedElements('testHandle', [], new EagerLoadPlan(
             handle: 'testHandle',
         ));
@@ -30,8 +30,8 @@ describe('hasEagerLoadedElements', function () {
     });
 });
 
-describe('getEagerLoadedElements', function () {
-    test('returns ElementCollection when eager-loaded elements exist', function () {
+describe('getEagerLoadedElements', function (): void {
+    test('returns ElementCollection when eager-loaded elements exist', function (): void {
         expect($this->entry1->getEagerLoadedElements('testHandle'))->toBeNull();
 
         $this->entry1->setEagerLoadedElements('testHandle', [$this->entry2, $this->entry3], new EagerLoadPlan(
@@ -44,8 +44,8 @@ describe('getEagerLoadedElements', function () {
     });
 });
 
-describe('setEagerLoadedElements', function () {
-    test('handles parent relationship specially', function () {
+describe('setEagerLoadedElements', function (): void {
+    test('handles parent relationship specially', function (): void {
         $parent = entryQuery()->id($this->entry1->id)->one();
         $child = entryQuery()->id($this->entry2->id)->one();
 
@@ -59,7 +59,7 @@ describe('setEagerLoadedElements', function () {
         expect($child->parent)->toBe($parent);
     });
 
-    test('handles currentRevision relationship specially', function () {
+    test('handles currentRevision relationship specially', function (): void {
         $revision = entryQuery()->revisions()->where('elements.canonicalId', $this->entry1->id)->one();
 
         $this->entry1->setEagerLoadedElements('currentRevision', [$revision], new EagerLoadPlan(
@@ -70,24 +70,24 @@ describe('setEagerLoadedElements', function () {
     });
 });
 
-describe('getEagerLoadedElementCount', function () {
-    test('returns null when no count exists', function () {
+describe('getEagerLoadedElementCount', function (): void {
+    test('returns null when no count exists', function (): void {
         expect($this->entry1->getEagerLoadedElementCount('someHandle'))->toBeNull();
     });
 
-    test('returns count when set directly', function () {
+    test('returns count when set directly', function (): void {
         $this->entry1->setEagerLoadedElementCount('testHandle', 5);
 
         expect($this->entry1->getEagerLoadedElementCount('testHandle'))->toBe(5);
     });
 
-    test('returns zero when count is zero', function () {
+    test('returns zero when count is zero', function (): void {
         $this->entry1->setEagerLoadedElementCount('testHandle', 0);
 
         expect($this->entry1->getEagerLoadedElementCount('testHandle'))->toBe(0);
     });
 
-    test('checks with provider handle prefix when handle not found directly', function () {
+    test('checks with provider handle prefix when handle not found directly', function (): void {
         // Set count with provider:field format
         $this->entry1->setEagerLoadedElementCount('testProvider:customField', 10);
 
@@ -101,7 +101,7 @@ describe('getEagerLoadedElementCount', function () {
         expect($this->entry1->getEagerLoadedElementCount('testProvider:customField'))->toBe(10);
     });
 
-    test('falls back to provider prefixed handle when base handle not found', function () {
+    test('falls back to provider prefixed handle when base handle not found', function (): void {
         // This test verifies the providerHandle() fallback behavior
         // Set a count with a provider prefix
         $this->entry1->setEagerLoadedElementCount('someProvider:someField', 15);
@@ -115,13 +115,13 @@ describe('getEagerLoadedElementCount', function () {
     });
 });
 
-describe('eagerLoadingMap', function () {
-    test('returns null for unknown handles', function () {
+describe('eagerLoadingMap', function (): void {
+    test('returns null for unknown handles', function (): void {
         expect(Entry::eagerLoadingMap([$this->entry1, $this->entry2, $this->entry3], 'unknownHandle'))
             ->toBeNull();
     });
 
-    test('handles localized relationship', function () {
+    test('handles localized relationship', function (): void {
         $result = Entry::eagerLoadingMap([$this->entry1, $this->entry2, $this->entry3], 'localized');
 
         expect($result)->toBeArray();
@@ -131,7 +131,7 @@ describe('eagerLoadingMap', function () {
         expect($result['elementType'])->toBe(Entry::class);
     });
 
-    test('handles currentRevision relationship', function () {
+    test('handles currentRevision relationship', function (): void {
         $result = Entry::eagerLoadingMap([$this->entry1, $this->entry2, $this->entry3], 'currentRevision');
 
         expect($result)->toBeArray();
@@ -141,7 +141,7 @@ describe('eagerLoadingMap', function () {
         expect($result['elementType'])->toBe(Entry::class);
     });
 
-    test('handles drafts relationship', function () {
+    test('handles drafts relationship', function (): void {
         $result = Entry::eagerLoadingMap([$this->entry1, $this->entry2, $this->entry3], 'drafts');
 
         expect($result)->toBeArray();
@@ -150,7 +150,7 @@ describe('eagerLoadingMap', function () {
         expect($result['elementType'])->toBe(Entry::class);
     });
 
-    test('handles revisions relationship', function () {
+    test('handles revisions relationship', function (): void {
         $result = Entry::eagerLoadingMap([$this->entry1, $this->entry2, $this->entry3], 'revisions');
 
         expect($result)->toBeArray();
@@ -159,7 +159,7 @@ describe('eagerLoadingMap', function () {
         expect($result['elementType'])->toBe(Entry::class);
     });
 
-    test('handles draftCreator relationship', function () {
+    test('handles draftCreator relationship', function (): void {
         // Need to find entries that have drafts with creators
         $drafts = entryQuery()->drafts()->limit(3)->get();
 
@@ -171,7 +171,7 @@ describe('eagerLoadingMap', function () {
         expect($result['elementType'])->toBe(User::class);
     });
 
-    test('handles revisionCreator relationship', function () {
+    test('handles revisionCreator relationship', function (): void {
         // Need to find entries that have revisions with creators
         $revisions = entryQuery()->revisions()->limit(3)->get();
 
@@ -183,7 +183,7 @@ describe('eagerLoadingMap', function () {
         expect($result['elementType'])->toBe(User::class);
     });
 
-    test('handles custom field handles with colon separator', function () {
+    test('handles custom field handles with colon separator', function (): void {
         // Custom fields with provider:field syntax should be processed
         $result = Entry::eagerLoadingMap([$this->entry1, $this->entry2, $this->entry3], 'someProvider:customField');
 
@@ -192,8 +192,8 @@ describe('eagerLoadingMap', function () {
     });
 });
 
-describe('structure relationships', function () {
-    beforeEach(function () {
+describe('structure relationships', function (): void {
+    beforeEach(function (): void {
         [
             'structure' => $this->structure,
             'root' => $this->root,
@@ -202,7 +202,7 @@ describe('structure relationships', function () {
         ] = createStructureHierarchy();
     });
 
-    test('descendants returns all descendants of root element', function () {
+    test('descendants returns all descendants of root element', function (): void {
         $result = Entry::eagerLoadingMap([$this->root], 'descendants');
 
         expect($result)->toBeArray()
@@ -222,7 +222,7 @@ describe('structure relationships', function () {
         expect($descendantIds)->toContain($this->child1->id, $this->child2->id, $this->grandChild->id);
     });
 
-    test('descendants returns all descendants including nested ones', function () {
+    test('descendants returns all descendants including nested ones', function (): void {
         $result = Entry::eagerLoadingMap([$this->child1], 'descendants');
 
         expect($result)->toBeArray();
@@ -236,7 +236,7 @@ describe('structure relationships', function () {
         expect($descendantIds)->toContain($this->grandChild->id);
     });
 
-    test('children returns only direct children', function () {
+    test('children returns only direct children', function (): void {
         $result = Entry::eagerLoadingMap([$this->root], 'children');
 
         expect($result)->toBeArray()
@@ -257,7 +257,7 @@ describe('structure relationships', function () {
         expect($childIds)->not->toContain($this->grandChild->id);
     });
 
-    test('ancestors returns all ancestors of an element', function () {
+    test('ancestors returns all ancestors of an element', function (): void {
         $result = Entry::eagerLoadingMap([$this->grandChild], 'ancestors');
 
         expect($result)->toBeArray()
@@ -277,7 +277,7 @@ describe('structure relationships', function () {
         expect($ancestorIds)->toContain($this->child1->id, $this->root->id);
     });
 
-    test('parent returns only direct parent', function () {
+    test('parent returns only direct parent', function (): void {
         $result = Entry::eagerLoadingMap([$this->grandChild], 'parent');
 
         expect($result)->toBeArray()
@@ -298,7 +298,7 @@ describe('structure relationships', function () {
         expect($parentIds)->not->toContain($this->root->id);
     });
 
-    test('parent returns null for root element', function () {
+    test('parent returns null for root element', function (): void {
         $result = Entry::eagerLoadingMap([$this->root], 'parent');
 
         expect($result)->toBeArray();
@@ -309,7 +309,7 @@ describe('structure relationships', function () {
         expect($rootParents)->toHaveCount(0);
     });
 
-    test('descendants returns null for elements not in a structure', function () {
+    test('descendants returns null for elements not in a structure', function (): void {
         $nonStructureEntry = EntryModel::factory()->create();
         $entry = entryQuery()->id($nonStructureEntry->id)->one();
 
@@ -319,7 +319,7 @@ describe('structure relationships', function () {
         expect($result)->toBeNull();
     });
 
-    test('ancestors returns null for elements not in a structure', function () {
+    test('ancestors returns null for elements not in a structure', function (): void {
         $nonStructureEntry = EntryModel::factory()->create();
         $entry = entryQuery()->id($nonStructureEntry->id)->one();
 
@@ -329,7 +329,7 @@ describe('structure relationships', function () {
         expect($result)->toBeNull();
     });
 
-    test('maps multiple source elements with descendants', function () {
+    test('maps multiple source elements with descendants', function (): void {
         $result = Entry::eagerLoadingMap([$this->root, $this->child1], 'descendants');
 
         expect($result)->toBeArray();
@@ -345,7 +345,7 @@ describe('structure relationships', function () {
         expect($child1Descendants)->toHaveCount(1);
     });
 
-    test('maps multiple source elements with ancestors', function () {
+    test('maps multiple source elements with ancestors', function (): void {
         $result = Entry::eagerLoadingMap([$this->child1, $this->grandChild], 'ancestors');
 
         expect($result)->toBeArray();

@@ -24,7 +24,7 @@ use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Schema;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     new ReflectionProperty(BaseElementLinkType::class, 'fetchedElements')->setValue(null, []);
 });
 
@@ -37,7 +37,7 @@ function linkTable(array $column = []): Table
     ]);
 }
 
-it('keeps link cells with unavailable link types unchanged when the table is edited', function () {
+it('keeps link cells with unavailable link types unchanged when the table is edited', function (): void {
     $field = linkTable();
     $raw = ['type' => 'missing', 'value' => 'opaque', 'label' => 'Kept'];
     $normalized = $field->normalizeValueFromRequest([['col1' => $raw]], null);
@@ -56,14 +56,14 @@ it('keeps link cells with unavailable link types unchanged when the table is edi
         ->and($cell->mode)->toBe(ControlMode::Editable);
 });
 
-it('scopes tables with columns that can link to elements to the field itself', function () {
+it('scopes tables with columns that can link to elements to the field itself', function (): void {
     $scope = fn (array $column) => linkTable($column)->uiControl(new FieldContext('links'))->getValueScope();
 
     expect($scope([]))->toBe(Table::class)
         ->and($scope(['types' => ['url', 'email']]))->toBeNull();
 });
 
-it('resolves link cells with unavailable link types to empty links in GraphQL', function () {
+it('resolves link cells with unavailable link types to empty links in GraphQL', function (): void {
     $field = linkTable(['types' => ['entry', 'url']]);
     $row = $field->normalizeValue([['col1' => ['type' => 'missing', 'value' => 'opaque']]], null)[0];
     $schema = new Schema(['query' => new ObjectType([
@@ -78,7 +78,7 @@ it('resolves link cells with unavailable link types to empty links in GraphQL', 
     ]]]]);
 });
 
-it('exposes linked elements on link cell GraphQL types', function () {
+it('exposes linked elements on link cell GraphQL types', function (): void {
     $columns = linkTable()->columns;
 
     $type = TableRow::prepareRowFieldDefinition($columns)['link'];
@@ -88,7 +88,7 @@ it('exposes linked elements on link cell GraphQL types', function () {
         ->and(TableRow::prepareRowFieldDefinition($columns, input: true)['link']->name)->toBe('LinkDataInput');
 });
 
-it('localizes element links when table values propagate to another site', function (bool $propagating) {
+it('localizes element links when table values propagate to another site', function (bool $propagating): void {
     $site = Site::factory()->create();
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->withSites($site)->create();
@@ -114,7 +114,7 @@ it('localizes element links when table values propagate to another site', functi
         ->and($original[0]['link']->serialize()['value'])->toBe("{entry:$target->id@$target->siteId:url}");
 })->with([true, false]);
 
-it('localizes a table value’s element links with a fixed number of queries', function () {
+it('localizes a table value’s element links with a fixed number of queries', function (): void {
     $site = Site::factory()->create();
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->withSites($site)->create();
@@ -146,7 +146,7 @@ it('localizes a table value’s element links with a fixed number of queries', f
     expect($queryCount(3))->toBe($queryCount(1));
 });
 
-it('tracks and replaces element links in table cells', function () {
+it('tracks and replaces element links in table cells', function (): void {
     $oldTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
     $result = EntryModel::factory()
@@ -175,7 +175,7 @@ it('tracks and replaces element links in table cells', function () {
         ->and(DB::table(DbTable::FIELDREFERENCES)->where('sourceId', $source->id)->pluck('targetId')->all())->toBe([$newTarget->id]);
 });
 
-it('loads the elements of all element links in a table value together', function () {
+it('loads the elements of all element links in a table value together', function (): void {
     $targets = EntryModel::factory(3)->create()->pluck('id')->all();
     $field = linkTable(['types' => ['entry']]);
     $rows = $field->normalizeValue(array_map(fn (int $id) => ['col1' => ['type' => 'entry', 'value' => "{entry:$id@1:url}"]], $targets), null);

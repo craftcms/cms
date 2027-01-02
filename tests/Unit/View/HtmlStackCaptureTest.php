@@ -28,13 +28,13 @@ class TestCapturedFragmentAsset implements LegacyAssetInterface
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetScopedInstances();
 
     $this->htmlStack = app(HtmlStack::class);
 });
 
-it('serializes html fragments', function () {
+it('serializes html fragments', function (): void {
     $fragment = new HtmlFragment(
         '<p>Hook</p>',
         '<style>.hook{}</style>',
@@ -51,7 +51,7 @@ it('serializes html fragments', function () {
         ->and(new HtmlFragment()->isEmpty())->toBeTrue();
 });
 
-it('captures html with registered head and body assets', function () {
+it('captures html with registered head and body assets', function (): void {
     $fragment = $this->htmlStack->capture(function (): string {
         $this->htmlStack->css('.prefs-hook { color: red; }');
         $this->htmlStack->jsFile('/prefs-hook.js');
@@ -71,7 +71,7 @@ it('captures html with registered head and body assets', function () {
         ->and($this->htmlStack->bodyHtml())->not->toContain('prefsHookReady');
 });
 
-it('isolates captured assets from the outer stack', function () {
+it('isolates captured assets from the outer stack', function (): void {
     $this->htmlStack->cssFile('/outer.css');
 
     $fragment = $this->htmlStack->capture(function (): string {
@@ -88,7 +88,7 @@ it('isolates captured assets from the outer stack', function () {
         ->and($outerHeadHtml)->not->toContain('/inner.css');
 });
 
-it('supports nested captures', function () {
+it('supports nested captures', function (): void {
     $inner = null;
 
     $outer = $this->htmlStack->capture(function () use (&$inner): string {
@@ -112,7 +112,7 @@ it('supports nested captures', function () {
         ->and($outer->headHtml)->not->toContain('/inner-captured.css');
 });
 
-it('keeps preexisting pending legacy assets outside the fragment', function () {
+it('keeps preexisting pending legacy assets outside the fragment', function (): void {
     app(InternalAssetRegistry::class)->register(TestPreCaptureFragmentAsset::class);
 
     $fragment = $this->htmlStack->capture(fn (): string => '');
@@ -122,7 +122,7 @@ it('keeps preexisting pending legacy assets outside the fragment', function () {
         ->and($outerHeadHtml)->toContain('/pre-capture-fragment.js');
 });
 
-it('captures pending legacy assets registered during render', function () {
+it('captures pending legacy assets registered during render', function (): void {
     $fragment = $this->htmlStack->capture(function (): string {
         app(InternalAssetRegistry::class)->register(TestCapturedFragmentAsset::class);
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Entry\Models\Entry;
 
-it('can query entries by section', function () {
+it('can query entries by section', function (): void {
     $entry1 = Entry::factory()->create();
     $entry2 = Entry::factory()->create();
 

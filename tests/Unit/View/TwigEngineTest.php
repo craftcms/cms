@@ -8,11 +8,11 @@ use CraftCms\Cms\View\TemplateRoots;
 use CraftCms\Cms\View\TwigEngine;
 use Illuminate\Support\Facades\File;
 
-afterEach(function () {
+afterEach(function (): void {
     Template::clearResolvedInstance();
 });
 
-it('maps plugin view paths to Craft template root names', function () {
+it('maps plugin view paths to Craft template root names', function (): void {
     $root = storage_path('framework/testing/plugin-view-root-'.uniqid());
     File::ensureDirectoryExists("{$root}/tokens");
     File::put("{$root}/tokens/index.twig", 'Plugin {{ value }}');

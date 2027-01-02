@@ -74,7 +74,7 @@ class BrowserTestCase extends TestCase
         // Every request shares this app, so values memoized for one request mustn't carry over to the next. That
         // includes the request's context (such as its template mode) and the controller, which its route keeps
         // along with the request that was injected into it.
-        $this->app->terminating(function () {
+        $this->app->terminating(function (): void {
             Once::flush();
             Context::flush();
             $this->app->make(Router::class)->current()?->flushController();

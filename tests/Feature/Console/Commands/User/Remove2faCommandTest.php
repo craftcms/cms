@@ -9,12 +9,12 @@ use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Collection;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TestRemove2faSmsMethod::$removeCount = 0;
     TestRemove2faEmailMethod::$removeCount = 0;
 });
 
-test('removes passed method during non-interactive runs', function () {
+test('removes passed method during non-interactive runs', function (): void {
     $user = User::factory()->createElement(['username' => 'tester']);
     $sms = new TestRemove2faSmsMethod;
     $email = new TestRemove2faEmailMethod;
@@ -36,7 +36,7 @@ test('removes passed method during non-interactive runs', function () {
         ->and(TestRemove2faEmailMethod::$removeCount)->toBe(0);
 });
 
-test('removes all methods when all is passed', function () {
+test('removes all methods when all is passed', function (): void {
     $user = User::factory()->createElement(['username' => 'tester']);
     $sms = new TestRemove2faSmsMethod;
     $email = new TestRemove2faEmailMethod;
@@ -62,7 +62,7 @@ test('removes all methods when all is passed', function () {
         ->and(TestRemove2faEmailMethod::$removeCount)->toBe(1);
 });
 
-test('does not remove an inactive passed method', function () {
+test('does not remove an inactive passed method', function (): void {
     $user = User::factory()->createElement(['username' => 'tester']);
 
     $auth = mockRemove2faAuthMethods(

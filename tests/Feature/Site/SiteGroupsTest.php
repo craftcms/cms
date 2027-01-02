@@ -9,17 +9,17 @@ use CraftCms\Cms\Site\SiteGroups;
 use CraftCms\Cms\Support\Facades\SiteGroups as SiteGroupsFacade;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->siteGroups = app(SiteGroups::class);
     $this->projectConfig = app(ProjectConfig::class);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect($this->siteGroups)->toBe(app(SiteGroups::class));
     expect($this->siteGroups)->toBe(SiteGroupsFacade::getFacadeRoot());
 });
 
-it('marks a saved site group as new only on its first save', function () {
+it('marks a saved site group as new only on its first save', function (): void {
     Event::fake([SavedSiteGroup::class]);
 
     $group = new SiteGroup(['name' => 'Europe']);

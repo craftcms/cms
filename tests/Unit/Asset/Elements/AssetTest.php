@@ -12,7 +12,7 @@ use CraftCms\Cms\User\Elements\User;
  * `Asset::setEagerLoadedElements()`), property access should always match `getUploader()`,
  * whether or not the uploader has been eager-loaded.
  */
-test('uploader property matches getUploader()', function () {
+test('uploader property matches getUploader()', function (): void {
     // No uploader set at all
     $asset = new Asset(['id' => 1]);
     expect($asset->getUploader())->toBeNull()->and($asset->uploader)->toBe($asset->getUploader());

@@ -15,7 +15,7 @@ use CraftCms\Cms\User\Data\Permission;
 use CraftCms\Cms\User\Data\PermissionGroup;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('resolves and renders selected, inherited, and nested permissions', function () {
+it('resolves and renders selected, inherited, and nested permissions', function (): void {
     Edition::set(Edition::Solo);
     Cms::setIsInstalled(true);
     $groups = [new PermissionGroup('content', 'Content', collect([

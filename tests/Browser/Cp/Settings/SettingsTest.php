@@ -13,14 +13,14 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(fn () => actingAs(User::first()));
 
-it('groups the settings', function () {
+it('groups the settings', function (): void {
     visitCp('settings')
         ->assertSeeIn('#main >> role=heading[level=2] >> nth=0', 'System')
         ->assertSeeIn('#main >> role=heading[level=2] >> nth=1', 'Content')
         ->assertSeeIn('#main >> role=heading[level=2] >> nth=2', 'Extend');
 });
 
-it('links to each settings page', function (string $item, string $heading) {
+it('links to each settings page', function (string $item, string $heading): void {
     visitCp('settings')
         ->click("#main >> role=link[name=\"$item - Settings\"]")
         ->assertSeeIn('#main h1', $heading);
@@ -32,10 +32,10 @@ it('links to each settings page', function (string $item, string $heading) {
     'Fields' => ['Fields', 'Fields'],
 ]);
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders the settings pages', function (string $path, string $heading) {
+    it('renders the settings pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'settings' => ['settings', 'Settings'],

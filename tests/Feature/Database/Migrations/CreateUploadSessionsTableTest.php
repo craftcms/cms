@@ -7,7 +7,7 @@ use CraftCms\Cms\Filesystem\Models\UploadSession;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-it('drops upload sessions started on Craft 5 when adopting its table', function () {
+it('drops upload sessions started on Craft 5 when adopting its table', function (): void {
     $session = fn (string $uploader) => UploadSession::create([
         'id' => (string) Str::uuid(),
         'owner' => 'user:1',

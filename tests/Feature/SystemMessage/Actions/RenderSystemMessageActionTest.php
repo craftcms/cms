@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 
 use function CraftCms\Cms\renderSandboxedString;
 
-it('renders twig subject, text, and html for system messages', function () {
+it('renders twig subject, text, and html for system messages', function (): void {
     $user = UserModel::factory()->createElement();
     $user = User::find()->id($user->id)->one();
 
@@ -33,7 +33,7 @@ it('renders twig subject, text, and html for system messages', function () {
     expect($message->variables)->toHaveKey('emailKey', 'forgot_password');
 });
 
-it('uses the site language when rendering from a site context', function () {
+it('uses the site language when rendering from a site context', function (): void {
     $site = Sites::getPrimarySite();
     $user = UserModel::factory()->createElement();
     $user = User::find()->id($user->id)->one();
@@ -54,7 +54,7 @@ it('uses the site language when rendering from a site context', function () {
     expect($message->language)->toBe($site->getLanguage());
 });
 
-it('escapes variables in the html body but not in the text body', function () {
+it('escapes variables in the html body but not in the text body', function (): void {
     $user = UserModel::factory()->createElement();
     $user = User::find()->id($user->id)->one();
 
@@ -77,7 +77,7 @@ it('escapes variables in the html body but not in the text body', function () {
         ->and($message->htmlBody)->not->toContain('<b>');
 });
 
-it('suggests only variables that render for the message', function (string $key, Closure $variables, bool $hasUser) {
+it('suggests only variables that render for the message', function (string $key, Closure $variables, bool $hasUser): void {
     $systemMessages = app(SystemMessages::class);
     $systemMessages->register('contact_submission', fn () => new SystemMessage([
         'key' => 'contact_submission',

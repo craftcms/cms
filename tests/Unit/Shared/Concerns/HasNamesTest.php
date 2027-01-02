@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Shared\Concerns\HasNames;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->class = new class
     {
         use HasNames;
@@ -17,7 +17,7 @@ beforeEach(function () {
     };
 });
 
-test('names', function (array $config, array $expected, array $suffixes = [], array $salutations = [], array $lastNamePrefixes = []) {
+test('names', function (array $config, array $expected, array $suffixes = [], array $salutations = [], array $lastNamePrefixes = []): void {
     foreach ($config as $attr => $val) {
         $this->class->{$attr} = $val;
     }

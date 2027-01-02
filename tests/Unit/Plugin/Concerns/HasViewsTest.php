@@ -7,15 +7,15 @@ use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\File;
 use Illuminate\View\Factory as ViewFactory;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetInstance(TestPlugin::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app()->forgetInstance(TestPlugin::class);
 });
 
-it('registers the plugin template roots when views or templates exist', function () {
+it('registers the plugin template roots when views or templates exist', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -35,7 +35,7 @@ it('registers the plugin template roots when views or templates exist', function
         ]);
 });
 
-it('does not register a template root when no templates directory exists', function () {
+it('does not register a template root when no templates directory exists', function (): void {
     $emptyPluginPath = storage_path('framework/testing/plugins/empty-plugin/src');
     File::ensureDirectoryExists($emptyPluginPath);
 
@@ -52,7 +52,7 @@ it('does not register a template root when no templates directory exists', funct
     File::deleteDirectory(dirname($emptyPluginPath, 2));
 });
 
-it('registers configured site template roots', function () {
+it('registers configured site template roots', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -71,7 +71,7 @@ it('registers configured site template roots', function () {
         ]);
 });
 
-it('renders plugin templates with Laravel namespaced view syntax', function () {
+it('renders plugin templates with Laravel namespaced view syntax', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

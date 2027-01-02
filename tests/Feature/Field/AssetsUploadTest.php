@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
-it('adds uploaded files to the assets already selected in the field', function () {
+it('adds uploaded files to the assets already selected in the field', function (): void {
     actingAs(User::findOne());
     config()->set('filesystems.disks.temp-assets', ['driver' => 'local', 'root' => storage_path('framework/testing/temp-assets')]);
     config()->set('filesystems.disks.upload-destination', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-destination')]);
@@ -49,7 +49,7 @@ it('adds uploaded files to the assets already selected in the field', function (
 
     $path = tempnam(sys_get_temp_dir(), 'upload');
     file_put_contents($path, 'uploaded');
-    Event::listen(AssetsUploadedFilesLocating::class, function (AssetsUploadedFilesLocating $event) use ($path) {
+    Event::listen(AssetsUploadedFilesLocating::class, function (AssetsUploadedFilesLocating $event) use ($path): void {
         $event->files[] = ['filename' => 'uploaded.txt', 'mimeType' => 'text/plain', 'path' => $path, 'type' => 'file'];
     });
 
@@ -61,7 +61,7 @@ it('adds uploaded files to the assets already selected in the field', function (
         ->and(array_column($related, 'filename'))->toContain('uploaded.txt');
 });
 
-it('saves an element with a file uploaded in the request', function () {
+it('saves an element with a file uploaded in the request', function (): void {
     actingAs(User::findOne());
     config()->set('filesystems.disks.temp-assets', ['driver' => 'local', 'root' => storage_path('framework/testing/temp-assets')]);
     config()->set('filesystems.disks.upload-destination', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-destination')]);
@@ -82,7 +82,7 @@ it('saves an element with a file uploaded in the request', function () {
     ]));
 
     // move_uploaded_file() only moves files from real HTTP uploads, so move it when the field saves it as an asset.
-    Event::listen(ElementSaving::class, function (ElementSaving $event) use ($path) {
+    Event::listen(ElementSaving::class, function (ElementSaving $event) use ($path): void {
         if ($event->element instanceof AssetElement && file_exists($path)) {
             rename($path, $event->element->tempFilePath);
         }
@@ -94,8 +94,8 @@ it('saves an element with a file uploaded in the request', function () {
         ->and(array_column($entry::find()->id($entry->id)->one()->getFieldValue('images')->all(), 'filename'))->toBe(['notes.txt']);
 });
 
-describe('uploads on a save that doesn’t finish', function () {
-    beforeEach(function () {
+describe('uploads on a save that doesn’t finish', function (): void {
+    beforeEach(function (): void {
         actingAs(User::findOne());
         config()->set('filesystems.disks.temp-assets', ['driver' => 'local', 'root' => storage_path('framework/testing/temp-assets')]);
         config()->set('filesystems.disks.upload-destination', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-destination')]);
@@ -112,7 +112,7 @@ describe('uploads on a save that doesn’t finish', function () {
             ->createElementWithFields()->element;
 
         $this->upload = function (array $filenames): void {
-            Event::listen(AssetsUploadedFilesLocating::class, function (AssetsUploadedFilesLocating $event) use ($filenames) {
+            Event::listen(AssetsUploadedFilesLocating::class, function (AssetsUploadedFilesLocating $event) use ($filenames): void {
                 if ($event->element !== $this->entry) {
                     return;
                 }
@@ -126,7 +126,7 @@ describe('uploads on a save that doesn’t finish', function () {
         };
     });
 
-    it('leaves no asset or file behind when the element fails validation', function () {
+    it('leaves no asset or file behind when the element fails validation', function (): void {
         ($this->upload)(['images' => ['uploaded.txt']]);
         $this->entry->title = '';
 
@@ -138,7 +138,7 @@ describe('uploads on a save that doesn’t finish', function () {
             ->and(Storage::disk('temp-assets')->allFiles())->toBe([]);
     });
 
-    it('keeps uploads when a draft fails validation, so it can be saved anyway', function () {
+    it('keeps uploads when a draft fails validation, so it can be saved anyway', function (): void {
         $this->entry = app(Drafts::class)->createDraft($this->entry);
         ($this->upload)(['images' => ['uploaded.txt']]);
         $this->entry->title = '';
@@ -157,9 +157,9 @@ describe('uploads on a save that doesn’t finish', function () {
             ->and($uploaded->getVolume()->sourceDisk()->exists($uploaded->getPath()))->toBeTrue();
     });
 
-    it('removes earlier uploads when a later one throws', function () {
+    it('removes earlier uploads when a later one throws', function (): void {
         ($this->upload)(['images' => ['uploaded.txt', 'broken.txt']]);
-        Event::listen(ElementSaving::class, function (ElementSaving $event) {
+        Event::listen(ElementSaving::class, function (ElementSaving $event): void {
             if ($event->element instanceof AssetElement && $event->element->getFilename() === 'broken.txt') {
                 throw new RuntimeException('Upload failed');
             }
@@ -170,9 +170,9 @@ describe('uploads on a save that doesn’t finish', function () {
             ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
     });
 
-    it('removes other uploads when removing one throws', function () {
+    it('removes other uploads when removing one throws', function (): void {
         ($this->upload)(['images' => ['uploaded.txt', 'second.txt'], 'moreImages' => ['more.txt']]);
-        Event::listen(ElementDeleting::class, function (ElementDeleting $event) {
+        Event::listen(ElementDeleting::class, function (ElementDeleting $event): void {
             if ($event->element instanceof AssetElement && $event->element->getFilename() === 'uploaded.txt') {
                 throw new RuntimeException('Delete failed');
             }
@@ -187,9 +187,9 @@ describe('uploads on a save that doesn’t finish', function () {
             ->and(Storage::disk('upload-destination')->exists('more.txt'))->toBeFalse();
     });
 
-    it('removes uploads when something throws after one is saved', function () {
+    it('removes uploads when something throws after one is saved', function (): void {
         ($this->upload)(['images' => ['uploaded.txt']]);
-        Event::listen(ElementSaved::class, function (ElementSaved $event) {
+        Event::listen(ElementSaved::class, function (ElementSaved $event): void {
             if ($event->element instanceof AssetElement && $event->element->getFilename() === 'uploaded.txt') {
                 throw new RuntimeException('Listener failed');
             }
@@ -200,9 +200,9 @@ describe('uploads on a save that doesn’t finish', function () {
             ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
     });
 
-    it('keeps uploads when an after-commit callback throws', function () {
+    it('keeps uploads when an after-commit callback throws', function (): void {
         ($this->upload)(['images' => ['uploaded.txt']]);
-        Event::listen(ElementPersisted::class, function (ElementPersisted $event) {
+        Event::listen(ElementPersisted::class, function (ElementPersisted $event): void {
             if ($event->element === $this->entry) {
                 DB::afterCommit(fn () => throw new RuntimeException('Callback failed'));
             }
@@ -216,7 +216,7 @@ describe('uploads on a save that doesn’t finish', function () {
             ->and(Storage::disk('upload-destination')->exists('uploaded.txt'))->toBeTrue();
     });
 
-    it('removes uploaded files when an enclosing transaction is rolled back', function () {
+    it('removes uploaded files when an enclosing transaction is rolled back', function (): void {
         ($this->upload)(['images' => ['uploaded.txt']]);
 
         DB::beginTransaction();
@@ -228,9 +228,9 @@ describe('uploads on a save that doesn’t finish', function () {
             ->and(Storage::disk('upload-destination')->allFiles())->toBe([]);
     });
 
-    it('keeps uploads when something throws after the element is saved', function () {
+    it('keeps uploads when something throws after the element is saved', function (): void {
         ($this->upload)(['images' => ['uploaded.txt']]);
-        Event::listen(ElementSearchIndexUpdating::class, function (ElementSearchIndexUpdating $event) {
+        Event::listen(ElementSearchIndexUpdating::class, function (ElementSearchIndexUpdating $event): void {
             if ($event->element === $this->entry) {
                 throw new RuntimeException('Indexing failed');
             }
@@ -245,7 +245,7 @@ describe('uploads on a save that doesn’t finish', function () {
     });
 });
 
-it('holds uploads from the field control to the field’s selection condition', function () {
+it('holds uploads from the field control to the field’s selection condition', function (): void {
     actingAs(User::findOne());
     config()->set('filesystems.disks.upload-destination', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-destination')]);
     Storage::fake('upload-destination');
@@ -273,7 +273,7 @@ it('holds uploads from the field control to the field’s selection condition', 
         ->and($params)->toBe(['fieldId' => $field->id, 'elementId' => $entry->id, 'siteId' => $entry->siteId]);
 });
 
-it('rejects files uploaded with the element without saving them as assets', function (array $settings, string $filename, string $error) {
+it('rejects files uploaded with the element without saving them as assets', function (array $settings, string $filename, string $error): void {
     actingAs(User::findOne());
     config()->set('filesystems.disks.temp-assets', ['driver' => 'local', 'root' => storage_path('framework/testing/temp-assets')]);
     config()->set('filesystems.disks.upload-destination', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-destination')]);
@@ -290,7 +290,7 @@ it('rejects files uploaded with the element without saving them as assets', func
 
     $path = tempnam(sys_get_temp_dir(), 'upload');
     file_put_contents($path, $filename === 'large.txt' ? 'more than ten bytes' : 'small');
-    Event::listen(AssetsUploadedFilesLocating::class, function (AssetsUploadedFilesLocating $event) use ($path, $filename) {
+    Event::listen(AssetsUploadedFilesLocating::class, function (AssetsUploadedFilesLocating $event) use ($path, $filename): void {
         $event->files[] = ['filename' => $filename, 'mimeType' => 'text/plain', 'path' => $path, 'type' => 'file'];
     });
 

@@ -45,12 +45,12 @@ function createEntryWithDate(DateTime $date): Entry
     return Entry::find()->id($model->id)->status(null)->one();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-describe('matchElement', function () {
-    it('matches with TYPE_TODAY', function (Closure $createDate, bool $expected) {
+describe('matchElement', function (): void {
+    it('matches with TYPE_TODAY', function (Closure $createDate, bool $expected): void {
         $entry = createEntryWithDate($createDate());
 
         $rule = createDateRangeRule([
@@ -63,7 +63,7 @@ describe('matchElement', function () {
         'created yesterday' => [fn () => today()->subDay(), false],
     ]);
 
-    it('matches with TYPE_RANGE', function (string $entryDate, array $ruleAttributes, bool $expected) {
+    it('matches with TYPE_RANGE', function (string $entryDate, array $ruleAttributes, bool $expected): void {
         $entry = createEntryWithDate(new DateTime($entryDate));
 
         $rule = createDateRangeRule([
@@ -82,7 +82,7 @@ describe('matchElement', function () {
         'no bounds set' => ['2024-06-15', [], true],
     ]);
 
-    it('matches with empty/notempty using ExpiryDateConditionRule', function (string $rangeType, bool $expected) {
+    it('matches with empty/notempty using ExpiryDateConditionRule', function (string $rangeType, bool $expected): void {
         $model = EntryModel::factory()->create();
         $entry = Entry::find()->id($model->id)->one();
 
@@ -98,7 +98,7 @@ describe('matchElement', function () {
         'notempty does not match null date' => ['notempty', false],
     ]);
 
-    it('matches with empty/notempty using DateCreatedConditionRule', function (string $rangeType, bool $expected) {
+    it('matches with empty/notempty using DateCreatedConditionRule', function (string $rangeType, bool $expected): void {
         $entry = createEntryWithDate(now());
 
         // dateCreated is always set
@@ -112,7 +112,7 @@ describe('matchElement', function () {
         'notempty matches non-null date' => ['notempty', true],
     ]);
 
-    it('matches with relative date types', function (string $rangeType, array $ruleAttributes, bool $expected) {
+    it('matches with relative date types', function (string $rangeType, array $ruleAttributes, bool $expected): void {
         $entry = createEntryWithDate(now());
 
         $rule = createDateRangeRule([
@@ -130,8 +130,8 @@ describe('matchElement', function () {
     ]);
 });
 
-describe('modifyQuery', function () {
-    it('filters entries by TYPE_RANGE with both bounds', function () {
+describe('modifyQuery', function (): void {
+    it('filters entries by TYPE_RANGE with both bounds', function (): void {
         $entry = createEntryWithDate(new DateTime('2024-06-15'));
 
         $rule = createDateRangeRule([
@@ -149,7 +149,7 @@ describe('modifyQuery', function () {
             ->and(collect($results)->pluck('id')->toArray())->toContain($entry->id);
     });
 
-    it('returns no results for TYPE_RANGE outside of any entry dates', function () {
+    it('returns no results for TYPE_RANGE outside of any entry dates', function (): void {
         createEntryWithDate(new DateTime('2024-06-15'));
 
         $rule = createDateRangeRule([
@@ -166,7 +166,7 @@ describe('modifyQuery', function () {
         expect($results)->toBeEmpty();
     });
 
-    it('does not filter when TYPE_RANGE has no bounds', function () {
+    it('does not filter when TYPE_RANGE has no bounds', function (): void {
         createEntryWithDate(new DateTime('2024-06-15'));
         createEntryWithDate(new DateTime('2023-01-01'));
 
@@ -180,7 +180,7 @@ describe('modifyQuery', function () {
         expect($query->count())->toBeGreaterThanOrEqual(2);
     });
 
-    it('filters with OPERATOR_NOT_EMPTY for dateCreated', function () {
+    it('filters with OPERATOR_NOT_EMPTY for dateCreated', function (): void {
         createEntryWithDate(now());
 
         $rule = createDateRangeRule([
@@ -193,7 +193,7 @@ describe('modifyQuery', function () {
         expect($query->count())->toBeGreaterThanOrEqual(1);
     });
 
-    it('filters with OPERATOR_EMPTY for expiryDate', function () {
+    it('filters with OPERATOR_EMPTY for expiryDate', function (): void {
         EntryModel::factory()->create();
 
         $rule = createExpiryDateRule([
@@ -208,8 +208,8 @@ describe('modifyQuery', function () {
     });
 });
 
-describe('getConfig', function () {
-    it('includes expected keys', function (array $attributes, array $expectedKeys) {
+describe('getConfig', function (): void {
+    it('includes expected keys', function (array $attributes, array $expectedKeys): void {
         $rule = createDateRangeRule($attributes);
         $config = $rule->getConfig();
 
@@ -241,8 +241,8 @@ describe('getConfig', function () {
     ]);
 });
 
-describe('config round-trip', function () {
-    it('restores legacy relative date periods', function (string $period, DateRangePeriod $expected) {
+describe('config round-trip', function (): void {
+    it('restores legacy relative date periods', function (string $period, DateRangePeriod $expected): void {
         $condition = new ElementCondition(Entry::class);
         $rule = $condition->createConditionRule([
             'class' => DateCreatedConditionRule::class,
@@ -259,7 +259,7 @@ describe('config round-trip', function () {
         ['days', DateRangePeriod::DaysAgo],
     ]);
 
-    it('can restore a rule from config', function (array $attributes, array $expectedProperties) {
+    it('can restore a rule from config', function (array $attributes, array $expectedProperties): void {
         $rule = createDateRangeRule($attributes);
 
         $config = $rule->getConfig();

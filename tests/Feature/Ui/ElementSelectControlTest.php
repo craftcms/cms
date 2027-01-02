@@ -21,9 +21,9 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('selects thumbnail modes for each relationship presentation', function (string $viewMode, string $key, string $mode, int $size) {
+it('selects thumbnail modes for each relationship presentation', function (string $viewMode, string $key, string $mode, int $size): void {
     $asset = AssetModel::factory()->createElement();
-    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) {
+    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event): void {
         $event->url = '/thumbnail.jpg';
     });
 
@@ -45,7 +45,7 @@ it('selects thumbnail modes for each relationship presentation', function (strin
     'card grid' => ['cards-grid', 'cardThumbHtml', 'fit', 120],
 ]);
 
-it('resolves and renders ordered element relationships', function () {
+it('resolves and renders ordered element relationships', function (): void {
     $first = Entry::factory()->title('First entry')->create();
     $second = Entry::factory()->title('Second entry')->create();
     $ui = Ui::make([
@@ -81,7 +81,7 @@ it('resolves and renders ordered element relationships', function () {
         ->and($crawler->text())->toContain('Choose valid entries.');
 });
 
-it('displays element relationships without submitting them in non-editable modes', function (ControlMode $mode) {
+it('displays element relationships without submitting them in non-editable modes', function (ControlMode $mode): void {
     $entry = Entry::factory()->title('Related entry')->create();
     $ui = Ui::make([
         Field::make()->control(ElementSelect::make('related')->elementType(EntryElement::class)),
@@ -101,7 +101,7 @@ it('displays element relationships without submitting them in non-editable modes
     'disabled' => ControlMode::Disabled,
 ]);
 
-it('keeps current values when picker criteria change', function () {
+it('keeps current values when picker criteria change', function (): void {
     $entry = Entry::factory()->title('Existing entry')->create();
     $ui = Ui::make([
         Field::make()->control(
@@ -120,7 +120,7 @@ it('keeps current values when picker criteria change', function () {
         ->and($crawler->filter("input[value=\"{$entry->id}\"]"))->toHaveCount(1);
 });
 
-it('resolves non-empty modern relationship values', function (Closure $createElement) {
+it('resolves non-empty modern relationship values', function (Closure $createElement): void {
     $element = $createElement();
     $ui = Ui::make([
         Field::make()->control(
@@ -145,7 +145,7 @@ it('resolves non-empty modern relationship values', function (Closure $createEle
  * the easiest place to trip that: an enum case reads naturally in PHP but is an
  * object by the time it gets here.
  */
-it('resolves JSON-safe props for every element type', function (Closure $createElement) {
+it('resolves JSON-safe props for every element type', function (Closure $createElement): void {
     $this->actingAs(UserModel::first());
     $element = $createElement();
     $ui = Ui::make([
@@ -166,7 +166,7 @@ it('resolves JSON-safe props for every element type', function (Closure $createE
     'users' => fn () => UserModel::factory()->createElement(),
 ]);
 
-it('renders a scalar element selection without changing list selection semantics', function (bool $single) {
+it('renders a scalar element selection without changing list selection semantics', function (bool $single): void {
     $entry = Entry::factory()->createElement();
     $control = ElementSelect::make('replacement')->elementType(EntryElement::class)->limit(1);
     if ($single) {
@@ -188,7 +188,7 @@ it('renders a scalar element selection without changing list selection semantics
         ->and($crawler->filter("craft-chip input[name=\"{$name}\"]")->attr('value'))->toBe((string) $entry->id);
 })->with([false, true]);
 
-it('gives each chip its element’s edit screen', function () {
+it('gives each chip its element’s edit screen', function (): void {
     $asset = AssetModel::factory()->createElement();
 
     $element = ElementSelect::make('related')->elementType($asset::class)
@@ -198,7 +198,7 @@ it('gives each chip its element’s edit screen', function () {
         ->and($element['cpEditUrl'])->not->toBeNull();
 });
 
-it('gives each chip its element’s color', function () {
+it('gives each chip its element’s color', function (): void {
     $entryType = EntryTypeModel::factory()->create(['color' => 'violet']);
     $section = Section::factory()->withEntryTypes($entryType)->create();
     EntryTypes::refreshEntryTypes();
@@ -215,7 +215,7 @@ it('gives each chip its element’s color', function () {
         ->and($assetElement['color'])->toBeNull();
 });
 
-it('shows statuses on relation cards unless the element has none to show', function (bool $showStatusField) {
+it('shows statuses on relation cards unless the element has none to show', function (bool $showStatusField): void {
     $entryType = EntryTypeModel::factory()->create(['showStatusField' => $showStatusField]);
     $section = Section::factory()->withEntryTypes($entryType)->create();
     EntryTypes::refreshEntryTypes();

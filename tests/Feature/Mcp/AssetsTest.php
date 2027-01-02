@@ -45,7 +45,7 @@ use Mcp\Server\Exception\ToolCallException;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $user = User::query()->firstOrFail();
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
@@ -67,7 +67,7 @@ beforeEach(function () {
     }));
 });
 
-it('creates an asset from a completed upload session once', function () {
+it('creates an asset from a completed upload session once', function (): void {
     $assets = app(Assets::class);
     $upload = $assets->prepareUpload('example.txt', 3, folderId: $this->folder->id)['upload'];
     $request = Request::create($upload['urls']['transfer'], 'PATCH', server: [
@@ -874,8 +874,8 @@ describe('file replacement', function (): void {
     });
 });
 
-describe('assets_analyze', function () {
-    beforeEach(function () {
+describe('assets_analyze', function (): void {
+    beforeEach(function (): void {
         Queue::fake();
         $this->image = AssetModel::factory()->createElement(['volumeId' => $this->folder->volumeId, 'folderId' => $this->folder->id, 'kind' => 'image', 'filename' => 'photo.png']);
         $this->document = AssetModel::factory()->createElement(['volumeId' => $this->folder->volumeId, 'folderId' => $this->folder->id, 'kind' => 'pdf', 'filename' => 'doc.pdf']);

@@ -12,7 +12,7 @@ use CraftCms\Cms\Tests\TestClasses\Gql\MockDirective;
 use CraftCms\Cms\Tests\TestClasses\Gql\MockType;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 
-it('registers configured GraphQL extensions', function () {
+it('registers configured GraphQL extensions', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

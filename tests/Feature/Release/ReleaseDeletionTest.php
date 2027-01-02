@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->actor = User::findOne();
     actingAs($this->actor);
     $this->releases = app(Releases::class);
@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->releases->attach($this->release, $this->draft, $this->actor);
 });
 
-it('removes deleted drafts and unschedules an emptied release', function (bool $canonical, bool $hardDelete) {
+it('removes deleted drafts and unschedules an emptied release', function (bool $canonical, bool $hardDelete): void {
     $this->release = $this->releases->schedule($this->release, now()->addDay(), $this->actor);
     $target = $canonical ? $this->canonical : $this->draft;
     $targetDate = $this->release->targetDate;
@@ -46,7 +46,7 @@ it('removes deleted drafts and unschedules an emptied release', function (bool $
     }
 })->with([[false, false], [false, true], [true, false], [true, true]]);
 
-it('retains the schedule when another draft remains', function () {
+it('retains the schedule when another draft remains', function (): void {
     $canonical = Entry::factory()->createElement(['title' => 'Other content']);
     Sections::refreshSections();
     EntryTypes::refreshEntryTypes();
@@ -59,7 +59,7 @@ it('retains the schedule when another draft remains', function () {
         ->and($this->release->items()->pluck('draftId')->all())->toBe([$draft->draftId]);
 });
 
-it('cascades raw draft deletion without removing publication history', function () {
+it('cascades raw draft deletion without removing publication history', function (): void {
     $published = $this->releases->publish($this->release, $this->actor);
     $history = $published->items()->firstOrFail();
     $canonical = $this->canonical::find()->id($this->canonical->id)->status(null)->one();

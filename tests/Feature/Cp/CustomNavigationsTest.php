@@ -30,11 +30,11 @@ function topNavLabels(): array
         ->all();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 });
 
-it('saves the default navigation from the builder, and resets it', function () {
+it('saves the default navigation from the builder, and resets it', function (): void {
     actingAs(UserModel::factory()->admin()->createElement());
 
     get(cp_url('settings/cp-nav/default'))->assertRedirect(route('craft.cp.settings.cp-nav.index'));
@@ -59,7 +59,7 @@ it('saves the default navigation from the builder, and resets it', function () {
     expect(topNavLabels())->toContain('Dashboard');
 });
 
-it('only saves links to control panel paths and web, mail and phone URLs', function (string $url, bool $valid) {
+it('only saves links to control panel paths and web, mail and phone URLs', function (string $url, bool $valid): void {
     actingAs(UserModel::factory()->admin()->createElement());
     $link = ['id' => 'custom-link00', 'type' => 'link', 'label' => 'Link', 'url' => $url];
 
@@ -89,7 +89,7 @@ it('only saves links to control panel paths and web, mail and phone URLs', funct
     'backslash protocol-relative' => ['/\\evil.example.com', false],
 ]);
 
-it('builds a link’s settings in a slideout, and checks them before they’re applied', function () {
+it('builds a link’s settings in a slideout, and checks them before they’re applied', function (): void {
     actingAs(UserModel::factory()->admin()->createElement());
     $node = ['kind' => 'item', 'source' => 'custom', 'type' => 'link', 'label' => 'Docs', 'url' => 'https://docs.example.com', 'newWindow' => true, 'hidden' => false];
 
@@ -108,7 +108,7 @@ it('builds a link’s settings in a slideout, and checks them before they’re a
         ->assertNoContent();
 });
 
-it('gives users the first matching group navigation, or the default navigation', function () {
+it('gives users the first matching group navigation, or the default navigation', function (): void {
     $navigations = app(CustomNavigations::class);
     $editors = UserGroup::factory()->create();
     $writers = UserGroup::factory()->create();
@@ -136,7 +136,7 @@ it('gives users the first matching group navigation, or the default navigation',
     expect(topNavLabels())->toContain('Default home')->toContain('Plugin Store');
 });
 
-it('lays out a group’s navigation from what the group can see, and saves only that', function () {
+it('lays out a group’s navigation from what the group can see, and saves only that', function (): void {
     $admin = UserModel::factory()->admin()->createElement();
     $group = UserGroup::factory()->create(['name' => 'Editors']);
     UserPermissions::saveGroupPermissions($group->id, ['accessCp', 'viewUsers']);
@@ -170,7 +170,7 @@ it('lays out a group’s navigation from what the group can see, and saves only 
         ->not->toContain($settingsId);
 });
 
-it('lists group navigations in the order they apply, in a tab beside the default navigation’s builder', function () {
+it('lists group navigations in the order they apply, in a tab beside the default navigation’s builder', function (): void {
     actingAs(UserModel::factory()->admin()->createElement());
     $navigations = app(CustomNavigations::class);
     $editors = UserGroups::getGroupByUid(UserGroup::factory()->create(['name' => 'Editors'])->uid);
@@ -201,7 +201,7 @@ it('lists group navigations in the order they apply, in a tab beside the default
     expect(get(cp_url('settings/cp-nav'))->assertOk()->inertiaProps('groupsTable'))->toBeNull();
 });
 
-it('only offers reordering and deleting the navigations that can be', function (int $groupCount, bool $reorderable, bool $deletable) {
+it('only offers reordering and deleting the navigations that can be', function (int $groupCount, bool $reorderable, bool $deletable): void {
     actingAs(UserModel::factory()->admin()->createElement());
 
     for ($i = 0; $i < $groupCount; $i++) {
@@ -220,7 +220,7 @@ it('only offers reordering and deleting the navigations that can be', function (
     'several group navigations' => [2, true, true],
 ]);
 
-it('deletes a user group’s navigation along with the group', function () {
+it('deletes a user group’s navigation along with the group', function (): void {
     $group = UserGroups::getGroupByUid(UserGroup::factory()->create()->uid);
     app(CustomNavigations::class)->saveGroupNavigation($group, ['items' => ['nav-plugin-store' => ['hidden' => true]]]);
 
@@ -229,7 +229,7 @@ it('deletes a user group’s navigation along with the group', function () {
     expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_CP_NAV.'.groups'))->toBeEmpty();
 });
 
-it('shows added sections and links only to users who match their user condition, admins included', function () {
+it('shows added sections and links only to users who match their user condition, admins included', function (): void {
     $reviewers = UserGroup::factory()->create(['name' => 'Reviewers']);
     $inReviewers = ['class' => GroupConditionRule::class, 'operator' => 'in', 'values' => [$reviewers->uid]];
     $condition = fn (array $rules): array => ['class' => UserCondition::class, 'conditionRules' => $rules];
@@ -270,7 +270,7 @@ it('shows added sections and links only to users who match their user condition,
     expect(array_values(array_intersect(topNavLabels(), $added)))->toBe(['Everyone']);
 });
 
-it('draws the CP Navigation setting with the sidebar on the reading side', function (string $locale, string $icon) {
+it('draws the CP Navigation setting with the sidebar on the reading side', function (string $locale, string $icon): void {
     app()->setLocale($locale);
 
     $setting = collect(app(Settings::class)->all())->collapse()->get('cp-nav');

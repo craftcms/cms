@@ -13,7 +13,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('advertises field layouts on the resolved payload', function () {
+it('advertises field layouts on the resolved payload', function (): void {
     $layout = ['type' => Entry::class, 'tabs' => []];
     $ui = Ui::make([
         Field::make('Condition', ConditionBuilder::make('elementCondition')
@@ -26,7 +26,7 @@ it('advertises field layouts on the resolved payload', function () {
     expect($payload->nodes[0]->control->props['fieldLayouts'])->toBe([$layout]);
 });
 
-it('defaults field layouts to an empty list', function () {
+it('defaults field layouts to an empty list', function (): void {
     $ui = Ui::make([
         Field::make('Condition', ConditionBuilder::make('elementCondition')
             ->conditionClass(ElementCondition::class)),
@@ -37,7 +37,7 @@ it('defaults field layouts to an empty list', function () {
     expect($payload->nodes[0]->control->props['fieldLayouts'])->toBe([]);
 });
 
-it('hydrates field layout configs onto the condition', function () {
+it('hydrates field layout configs onto the condition', function (): void {
     $condition = Conditions::createCondition([
         'class' => ElementCondition::class,
         'elementType' => Entry::class,
@@ -49,7 +49,7 @@ it('hydrates field layout configs onto the condition', function () {
         ->and($condition->getFieldLayouts()[0])->toBeInstanceOf(FieldLayout::class);
 });
 
-it('renders a builder for a condition seeded with field layouts', function () {
+it('renders a builder for a condition seeded with field layouts', function (): void {
     $html = ConditionBuilder::builderHtml(
         [],
         ElementCondition::class,
@@ -63,7 +63,7 @@ it('renders a builder for a condition seeded with field layouts', function () {
     expect($html)->toContain('elementCondition');
 });
 
-it('applies a custom add-rule label to the builder', function () {
+it('applies a custom add-rule label to the builder', function (): void {
     $control = ConditionBuilder::make('condition')
         ->conditionClass(ElementCondition::class)
         ->addRuleLabel('Add a filter');
@@ -75,7 +75,7 @@ it('applies a custom add-rule label to the builder', function () {
         ->toContain('Add a filter');
 });
 
-it('mounts a disabled builder with its fully namespaced input name', function () {
+it('mounts a disabled builder with its fully namespaced input name', function (): void {
     $html = ConditionBuilder::builderHtml([], ElementCondition::class, [], true, 'settings[selectionCondition]', true);
     $crawler = new Crawler($html);
     $host = $crawler->filter('craft-condition-builder');

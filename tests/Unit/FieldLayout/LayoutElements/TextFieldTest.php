@@ -14,7 +14,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('shows the field label verbatim in the field layout designer tooltip', function () {
+it('shows the field label verbatim in the field layout designer tooltip', function (): void {
     $field = new TextField(['attribute' => 'title', 'label' => 'Details & notes']);
     $heading = new Crawler($field->selectorHtml())->filter('h4');
 
@@ -22,7 +22,7 @@ it('shows the field label verbatim in the field layout designer tooltip', functi
         ->and($heading->attr('title'))->toBe('Details & notes');
 });
 
-it('renders native field direction and only marks translation on multisite installs', function (bool $multisite) {
+it('renders native field direction and only marks translation on multisite installs', function (bool $multisite): void {
     Sites::shouldReceive('isMultiSite')->andReturn($multisite);
 
     $field = new TextField([
@@ -43,7 +43,7 @@ it('renders native field direction and only marks translation on multisite insta
     'multiple sites' => true,
 ]);
 
-it('preserves field grouping and passes static mode to field presentation hooks', function (ControlMode $mode, bool $global) {
+it('preserves field grouping and passes static mode to field presentation hooks', function (ControlMode $mode, bool $global): void {
     $field = new class(['attribute' => 'title', 'label' => 'Title', 'required' => true, 'orientation' => 'ltr']) extends TextField
     {
         protected function useFieldset(): bool

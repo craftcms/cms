@@ -9,18 +9,18 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::first());
 });
 
-it('renders the control panel’s own page for a CP error', function () {
+it('renders the control panel’s own page for a CP error', function (): void {
     get(cp_url('settings/sections/999999'))
         ->assertNotFound()
         ->assertSee('<title>Page Not Found</title>', escape: false)
         ->assertSee(cp_url('dashboard'));
 });
 
-it('leaves JSON requests alone', function () {
+it('leaves JSON requests alone', function (): void {
     getJson(cp_url('settings/sections/999999'))
         ->assertNotFound()
         ->assertJsonStructure(['message']);

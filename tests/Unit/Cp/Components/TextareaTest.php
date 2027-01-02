@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cp\Components\Textarea;
 
-describe('textarea', function () {
-    it('renders the slotted native textarea inside the web component', function () {
+describe('textarea', function (): void {
+    it('renders the slotted native textarea inside the web component', function (): void {
         $html = Textarea::make()
             ->id('notes')
             ->name('notes')
@@ -20,48 +20,48 @@ describe('textarea', function () {
             ->and($html)->toContain('class="text fullwidth"');
     });
 
-    it('encodes the textarea value as content', function () {
+    it('encodes the textarea value as content', function (): void {
         $html = Textarea::make()->id('i')->value('<script>alert(1)</script> & co')->toHtml();
 
         expect($html)->toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; co')
             ->and($html)->not->toContain('<script>alert(1)</script>');
     });
 
-    it('renders an empty textarea when no value is set', function () {
+    it('renders an empty textarea when no value is set', function (): void {
         $html = Textarea::make()->id('i')->toHtml();
 
         expect($html)->toContain('></textarea>');
     });
 
-    it('defaults rows to 2 and cols to 50', function () {
+    it('defaults rows to 2 and cols to 50', function (): void {
         $html = Textarea::make()->id('i')->toHtml();
 
         expect($html)->toContain('rows="2"')
             ->and($html)->toContain('cols="50"');
     });
 
-    it('allows overriding rows and cols', function () {
+    it('allows overriding rows and cols', function (): void {
         $html = Textarea::make()->id('i')->rows(4)->cols(30)->toHtml();
 
         expect($html)->toContain('rows="4"')
             ->and($html)->toContain('cols="30"');
     });
 
-    it('drops the fullwidth class when cols is configured', function () {
+    it('drops the fullwidth class when cols is configured', function (): void {
         $html = Textarea::make()->id('i')->cols(30)->toHtml();
 
         expect($html)->toContain('class="text"')
             ->and($html)->not->toContain('fullwidth');
     });
 
-    it('renders disabled and readonly state', function () {
+    it('renders disabled and readonly state', function (): void {
         $html = Textarea::make()->id('i')->disabled()->readOnly()->toHtml();
 
         expect($html)->toContain(' disabled')
             ->and($html)->toContain(' readonly');
     });
 
-    it('omits autofocus on a mobile browser but honors it otherwise for any user', function (string $userAgent, bool $autofocused) {
+    it('omits autofocus on a mobile browser but honors it otherwise for any user', function (string $userAgent, bool $autofocused): void {
         request()->headers->set('User-Agent', $userAgent);
 
         expect(str_contains(Textarea::make()->id('i')->autofocus()->toHtml(), ' autofocus'))->toBe($autofocused);
@@ -71,33 +71,33 @@ describe('textarea', function () {
         'tablet' => ['Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1', false],
     ]);
 
-    it('reflects maxlength on the native textarea', function () {
+    it('reflects maxlength on the native textarea', function (): void {
         $html = Textarea::make()->id('i')->maxlength(255)->toHtml();
 
         expect($html)->toContain('maxlength="255"');
     });
 
-    it('renders title and placeholder', function () {
+    it('renders title and placeholder', function (): void {
         $html = Textarea::make()->id('i')->title('Notes')->placeholder('Add notes…')->toHtml();
 
         expect($html)->toContain('title="Notes"')
             ->and($html)->toContain('placeholder="Add notes…"');
     });
 
-    it('links describedBy via aria-describedby', function () {
+    it('links describedBy via aria-describedby', function (): void {
         $html = Textarea::make()->id('i')->describedBy('help')->toHtml();
 
         expect($html)->toContain('aria-describedby="help"');
     });
 
-    it('shows the chars-left counter on the host', function () {
+    it('shows the chars-left counter on the host', function (): void {
         $html = Textarea::make()->id('i')->maxlength(255)->showCharsLeft()->toHtml();
 
         expect($html)->toContain('maxlength="255" show-chars-left')
             ->and($html)->not->toContain('padding');
     });
 
-    it('lets inputAttributes override computed defaults like rows', function () {
+    it('lets inputAttributes override computed defaults like rows', function (): void {
         $html = Textarea::make()
             ->id('i')
             ->rows(2)
@@ -109,20 +109,20 @@ describe('textarea', function () {
     });
 });
 
-describe('host attributes', function () {
-    it('reflects monospace on the host', function () {
+describe('host attributes', function (): void {
+    it('reflects monospace on the host', function (): void {
         $html = Textarea::make()->id('i')->monospace()->toHtml();
 
         expect($html)->toContain('<craft-textarea monospace>');
     });
 
-    it('omits monospace by default', function () {
+    it('omits monospace by default', function (): void {
         $html = Textarea::make()->id('i')->toHtml();
 
         expect($html)->toContain('<craft-textarea>');
     });
 
-    it('mirrors control attributes onto the host', function () {
+    it('mirrors control attributes onto the host', function (): void {
         // The component pushes placeholder/name/disabled/readonly/rows from
         // the host onto the slotted textarea, so the host carries the same
         // non-default values as the server-rendered textarea.

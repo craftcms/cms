@@ -25,11 +25,11 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('shows only entries that match its entry criteria', function () {
+it('shows only entries that match its entry criteria', function (): void {
     $news = Section::factory()->create(['name' => 'News', 'type' => SectionType::Channel]);
     $blog = Section::factory()->create(['name' => 'Blog', 'type' => SectionType::Channel]);
     Entry::factory()->forSection($news)->createElement(['title' => 'News Entry']);
@@ -60,7 +60,7 @@ it('shows only entries that match its entry criteria', function () {
         ->and($widget->getTitle())->toBe('Recent Blog Entries');
 });
 
-it('keeps the dashboard accessible when the selected site is deleted', function (int $otherSites) {
+it('keeps the dashboard accessible when the selected site is deleted', function (int $otherSites): void {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
     Entry::factory()->forSection($section)->createElement();
     Site::factory()->count($otherSites)->create();
@@ -85,7 +85,7 @@ it('keeps the dashboard accessible when the selected site is deleted', function 
             ->where('widgets.0.data.entries', []));
 })->with(['single site' => 0, 'multiple sites' => 1]);
 
-it('maps legacy section settings to entry criteria', function () {
+it('maps legacy section settings to entry criteria', function (): void {
     $news = Section::factory()->create(['name' => 'News', 'type' => SectionType::Channel]);
     $blog = Section::factory()->create(['name' => 'Blog', 'type' => SectionType::Channel]);
     $single = Section::factory()->create(['name' => 'Home', 'type' => SectionType::Single]);
@@ -104,7 +104,7 @@ it('maps legacy section settings to entry criteria', function () {
         ->and(array_column($allWidget->props()['entries'], 'section'))->toEqualCanonicalizing(['News', 'Blog']);
 });
 
-it('titles itself after its section unless it has a custom title', function () {
+it('titles itself after its section unless it has a custom title', function (): void {
     $blog = Section::factory()->create(['name' => 'Blog', 'type' => SectionType::Channel]);
     $otherSite = Site::factory()->create(['name' => 'Other Site']);
     Sites::refreshSites();
@@ -132,7 +132,7 @@ it('titles itself after its section unless it has a custom title', function () {
         ->and($placeholder($custom))->toBe('Recent Blog Entries');
 });
 
-it('credits entries to their authors by name, with their avatars', function () {
+it('credits entries to their authors by name, with their avatars', function (): void {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
     $author = UserModel::factory()->create(['username' => 'jdoe', 'fullName' => 'Jane Doe']);
     $entry = Entry::factory()->forSection($section)->createElement();
@@ -145,7 +145,7 @@ it('credits entries to their authors by name, with their avatars', function () {
         ->and($authors[0]['avatar'])->toMatchArray(['label' => 'Jane Doe', 'src' => null, 'srcset' => null]);
 });
 
-it('rejects element ID templates in its criteria', function () {
+it('rejects element ID templates in its criteria', function (): void {
     $widget = new RecentEntries([
         'condition' => [
             'conditionRules' => [

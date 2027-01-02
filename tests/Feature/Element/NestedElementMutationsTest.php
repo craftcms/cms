@@ -33,7 +33,7 @@ use CraftCms\Cms\Workflow\Workflows;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     $this->freezeSecond();
 
@@ -75,7 +75,7 @@ beforeEach(function () {
     $this->childType = $childType;
 });
 
-it('makes owner and ancestor drafts outdated after nested content changes', function (string $operation) {
+it('makes owner and ancestor drafts outdated after nested content changes', function (string $operation): void {
     $owner = $this->owner;
     $page = $this->page;
     [$first, $second] = $this->children;
@@ -138,7 +138,7 @@ it('makes owner and ancestor drafts outdated after nested content changes', func
     });
 })->with(['reorder', 'detach', 'delete', 'hard delete', 'bulk delete', 'bulk detach']);
 
-it('keeps nested draft and revision reorders separate from canonical ancestors', function (string $type) {
+it('keeps nested draft and revision reorders separate from canonical ancestors', function (string $type): void {
     $owner = $this->owner;
     $page = $this->page;
     $derivative = $type === 'revision'
@@ -156,7 +156,7 @@ it('keeps nested draft and revision reorders separate from canonical ancestors',
         ->and(Entry::find()->id($page->id)->one()->dateUpdated->getTimestamp())->toBe($page->dateUpdated->getTimestamp());
 })->with(['draft', 'provisional draft', 'revision']);
 
-it('does not touch ancestors when a nested reorder changes nothing', function () {
+it('does not touch ancestors when a nested reorder changes nothing', function (): void {
     $this->travel(2)->seconds();
 
     Elements::reorderNestedElements($this->owner, new ElementCollection($this->children), [$this->children[0]->id], 0);
@@ -165,7 +165,7 @@ it('does not touch ancestors when a nested reorder changes nothing', function ()
         ->and(Entry::find()->id($this->page->id)->one()->dateUpdated->getTimestamp())->toBe($this->page->dateUpdated->getTimestamp());
 });
 
-it('does not mark canonical content changed when deleting a nested derivative', function (string $type) {
+it('does not mark canonical content changed when deleting a nested derivative', function (string $type): void {
     $child = $this->children[0];
     if ($type === 'unpublished draft') {
         $derivative = new Entry([
@@ -188,7 +188,7 @@ it('does not mark canonical content changed when deleting a nested derivative', 
         ->and(Entry::find()->id($this->page->id)->one()->dateUpdated->getTimestamp())->toBe($this->page->dateUpdated->getTimestamp());
 })->with(['draft', 'provisional draft', 'revision', 'unpublished draft']);
 
-it('does not touch ancestors again when repeating a delete or purging a trashed child', function (bool $hardDelete) {
+it('does not touch ancestors again when repeating a delete or purging a trashed child', function (bool $hardDelete): void {
     $child = $this->children[0];
     expect(Elements::deleteElement($child))->toBeTrue();
     $owner = Entry::find()->id($this->owner->id)->one();
@@ -200,7 +200,7 @@ it('does not touch ancestors again when repeating a delete or purging a trashed 
         ->and(Entry::find()->id($page->id)->one()->dateUpdated->getTimestamp())->toBe($page->dateUpdated->getTimestamp());
 })->with([false, true]);
 
-it('touches a draft owner when its own nested draft is deleted without touching canonical content', function () {
+it('touches a draft owner when its own nested draft is deleted without touching canonical content', function (): void {
     $ownerDraft = app(Drafts::class)->createDraft($this->owner);
     $childDraft = app(Drafts::class)->createDraft($this->children[0], newAttributes: [
         'ownerId' => $ownerDraft->id,
@@ -216,13 +216,13 @@ it('touches a draft owner when its own nested draft is deleted without touching 
         ->and(Entry::find()->id($this->page->id)->one()->dateUpdated->getTimestamp())->toBe($this->page->dateUpdated->getTimestamp());
 });
 
-it('can cascade a hard delete after the owner row has gone', function () {
+it('can cascade a hard delete after the owner row has gone', function (): void {
     expect(Elements::deleteElement($this->page, true))->toBeTrue()
         ->and(Entry::find()->id($this->owner->id)->trashed(null)->one())->toBeNull()
         ->and(Entry::find()->id($this->children[0]->id)->trashed(null)->one())->toBeNull();
 });
 
-it('rejects cyclic ownership before writing a nested reorder', function () {
+it('rejects cyclic ownership before writing a nested reorder', function (): void {
     $owner = $this->owner;
     $owner->setOwner($owner);
     $this->travel(2)->seconds();
@@ -235,7 +235,7 @@ it('rejects cyclic ownership before writing a nested reorder', function () {
         ->and(Entry::find()->id($owner->id)->one()->dateUpdated->getTimestamp())->toBe($owner->dateUpdated->getTimestamp());
 });
 
-it('preserves approval when a canonical merge deletes nested content and its descendants', function () {
+it('preserves approval when a canonical merge deletes nested content and its descendants', function (): void {
     $actor = User::findOne();
     $reviewer = UserModel::factory()->admin()->createElement();
     $group = UserGroup::factory()->create();

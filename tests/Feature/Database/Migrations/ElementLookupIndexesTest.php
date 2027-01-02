@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 
-it('preserves the SQLite URI expression index through installation', function () {
+it('preserves the SQLite URI expression index through installation', function (): void {
     $columns = DB::select('PRAGMA index_info("sites_uri_siteid_index")');
     $plan = DB::select('EXPLAIN QUERY PLAN SELECT "elementId" FROM "elements_sites" WHERE lower("uri") = ? AND "siteId" = ?', ['missing-page', 1]);
 

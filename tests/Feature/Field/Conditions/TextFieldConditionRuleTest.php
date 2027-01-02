@@ -11,7 +11,7 @@ use CraftCms\Cms\Field\LinkTypes\Url;
 use CraftCms\Cms\Field\PlainText;
 
 // Text field queries ignore case and never match NULL with “does not equal”, so matching elements must do the same.
-it('matches text field values the way element queries do', function (mixed $fieldValue, string $operator, string $ruleValue, bool $expected) {
+it('matches text field values the way element queries do', function (mixed $fieldValue, string $operator, string $ruleValue, bool $expected): void {
     $rule = new class extends TextFieldConditionRule
     {
         protected function fieldInstances(): array
@@ -40,7 +40,7 @@ it('matches text field values the way element queries do', function (mixed $fiel
     'equals: Markdown ignores case' => [new MarkdownData('Hello', 'gfm', inlineOnly: true), '=', 'hello', true],
 ]);
 
-it('matches link field values against the stored link value', function (string $operator, string $ruleValue, bool $expected) {
+it('matches link field values against the stored link value', function (string $operator, string $ruleValue, bool $expected): void {
     $rule = new class extends LinkFieldConditionRule
     {
         protected function fieldInstances(): array

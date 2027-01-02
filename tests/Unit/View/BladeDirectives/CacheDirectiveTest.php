@@ -7,14 +7,14 @@ use CraftCms\Cms\Blade\Directives\CacheDirective;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\Context;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TemplateMode::set(TemplateMode::Site);
     app()->forgetScopedInstances();
 
     $this->renderer = app(BladeRenderer::class);
 });
 
-it('caches captured Blade output', function () {
+it('caches captured Blade output', function (): void {
     $first = trim((string) $this->renderer->renderString(<<<'BLADE'
 @craftCache("blade-cache", global: true)
 First
@@ -31,7 +31,7 @@ BLADE));
         ->and(Context::getHidden(CacheDirective::class))->toBe([]);
 });
 
-it('caches captured Blade output when cache if condition is true', function () {
+it('caches captured Blade output when cache if condition is true', function (): void {
     $first = trim((string) $this->renderer->renderString(<<<'BLADE'
 @craftCacheIf($enabled, "blade-cache-if-true", global: true)
 First
@@ -47,7 +47,7 @@ BLADE, ['enabled' => true]));
         ->and($second)->toBe('First');
 });
 
-it('renders dynamic Blade output when cache if condition is false', function () {
+it('renders dynamic Blade output when cache if condition is false', function (): void {
     $first = trim((string) $this->renderer->renderString(<<<'BLADE'
 @craftCacheIf($enabled, "blade-cache-if-false", global: true)
 First
@@ -63,7 +63,7 @@ BLADE, ['enabled' => false]));
         ->and($second)->toBe('Second');
 });
 
-it('caches captured Blade output when cache unless condition is false', function () {
+it('caches captured Blade output when cache unless condition is false', function (): void {
     $first = trim((string) $this->renderer->renderString(<<<'BLADE'
 @craftCacheUnless($disabled, "blade-cache-unless-false", global: true)
 First
@@ -79,7 +79,7 @@ BLADE, ['disabled' => false]));
         ->and($second)->toBe('First');
 });
 
-it('renders dynamic Blade output when cache unless condition is true', function () {
+it('renders dynamic Blade output when cache unless condition is true', function (): void {
     $first = trim((string) $this->renderer->renderString(<<<'BLADE'
 @craftCacheUnless($disabled, "blade-cache-unless-true", global: true)
 First
@@ -95,7 +95,7 @@ BLADE, ['disabled' => true]));
         ->and($second)->toBe('Second');
 });
 
-it('balances cache directive context after rendering', function () {
+it('balances cache directive context after rendering', function (): void {
     $this->renderer->renderString(<<<'BLADE'
 @craftCache("blade-cache-context", global: true)
 Cached

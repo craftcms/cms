@@ -27,12 +27,12 @@ use function Pest\Laravel\patchJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     Session::passwordConfirmed();
 });
 
-it('requires authentication for token pages', function () {
+it('requires authentication for token pages', function (): void {
     $token = createTokenForTokensControllerTest();
 
     Auth::logout();
@@ -42,7 +42,7 @@ it('requires authentication for token pages', function () {
     get(action([TokensController::class, 'edit'], ['tokenId' => $token->id]))->assertRedirect();
 });
 
-it('requires admin access for token pages and actions', function () {
+it('requires admin access for token pages and actions', function (): void {
     $token = createTokenForTokensControllerTest();
 
     CraftCms\Cms\User\Models\User::first()->update(['admin' => false]);
@@ -65,7 +65,7 @@ it('requires admin access for token pages and actions', function () {
     deleteJson(action([TokensController::class, 'destroy'], ['tokenId' => $token->id]))->assertForbidden();
 });
 
-it('allows token creation but forbids deletion without admin changes', function () {
+it('allows token creation but forbids deletion without admin changes', function (): void {
     Cms::config()->allowAdminChanges = false;
     $schema = createSchemaForTokensControllerTest();
 
@@ -95,7 +95,7 @@ it('allows token creation but forbids deletion without admin changes', function 
     expect(Gql::getTokenById($token->id))->not->toBeNull();
 });
 
-it('lists linked tokens by name with dates and named deletion, excluding the public token', function () {
+it('lists linked tokens by name with dates and named deletion, excluding the public token', function (): void {
     $dated = createTokenForTokensControllerTest(overrides: [
         'name' => 'Zulu',
         'lastUsed' => new DateTimeImmutable('2026-03-14T12:00:00+00:00'),
@@ -125,7 +125,7 @@ it('lists linked tokens by name with dates and named deletion, excluding the pub
         ]);
 });
 
-it('offers creation when no tokens exist', function () {
+it('offers creation when no tokens exist', function (): void {
     $response = get(action([TokensController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
@@ -139,7 +139,7 @@ it('offers creation when no tokens exist', function () {
     ]);
 });
 
-it('renders the token create and edit screens', function () {
+it('renders the token create and edit screens', function (): void {
     $schema = createSchemaForTokensControllerTest();
     $token = createTokenForTokensControllerTest($schema);
     $publicSchema = Gql::getPublicSchema();
@@ -162,7 +162,7 @@ it('renders the token create and edit screens', function () {
             ->where('accessToken', null));
 });
 
-it('shows a blank schema option when editing a token without a schema', function () {
+it('shows a blank schema option when editing a token without a schema', function (): void {
     createSchemaForTokensControllerTest();
     $token = createTokenForTokensControllerTest(overrides: ['schemaId' => null]);
 
@@ -172,7 +172,7 @@ it('shows a blank schema option when editing a token without a schema', function
             ->where('schemaOptions.0.value', ''));
 });
 
-it('returns not found for invalid, public, or missing token ids', function () {
+it('returns not found for invalid, public, or missing token ids', function (): void {
     get(action([TokensController::class, 'edit'], ['tokenId' => 999999]))->assertNotFound();
 
     $publicToken = Gql::getPublicToken();
@@ -191,7 +191,7 @@ it('returns not found for invalid, public, or missing token ids', function () {
     ])->assertNotFound();
 });
 
-it('requires password confirmation for saving and revealing tokens', function () {
+it('requires password confirmation for saving and revealing tokens', function (): void {
     $schema = createSchemaForTokensControllerTest();
     $token = createTokenForTokensControllerTest($schema);
 
@@ -207,7 +207,7 @@ it('requires password confirmation for saving and revealing tokens', function ()
     postJson(action([TokensController::class, 'accessToken'], ['tokenId' => $token->id]))->assertStatus(423);
 });
 
-it('saves, updates, reveals, generates, and deletes tokens', function () {
+it('saves, updates, reveals, generates, and deletes tokens', function (): void {
     $schema = createSchemaForTokensControllerTest();
     $updatedSchema = createSchemaForTokensControllerTest();
 
@@ -263,7 +263,7 @@ it('saves, updates, reveals, generates, and deletes tokens', function () {
     expect(Gql::getTokenById($token->id))->toBeNull();
 });
 
-it('keeps the expiry date when saving the edit page unchanged in a non-UTC time zone', function () {
+it('keeps the expiry date when saving the edit page unchanged in a non-UTC time zone', function (): void {
     Users::saveUserPreferences(User::findOne(), ['timeZone' => 'America/New_York']);
     $token = createTokenForTokensControllerTest(overrides: [
         'expiryDate' => new DateTimeImmutable('2026-12-31T12:00:00+00:00'),
@@ -283,7 +283,7 @@ it('keeps the expiry date when saving the edit page unchanged in a non-UTC time 
     expect(DB::table(Table::GQLTOKENS)->where('id', $token->id)->value('expiryDate'))->toBe('2026-12-31 12:00:00');
 });
 
-it('rejects an unreadable expiry date without clearing the existing one', function () {
+it('rejects an unreadable expiry date without clearing the existing one', function (): void {
     $token = createTokenForTokensControllerTest(overrides: [
         'expiryDate' => new DateTimeImmutable('2026-12-31T12:00:00+00:00'),
     ]);
@@ -312,7 +312,7 @@ it('rejects an unreadable expiry date without clearing the existing one', functi
     expect(DB::table(Table::GQLTOKENS)->where('id', $token->id)->value('expiryDate'))->toBeNull();
 });
 
-it('redirects to the saved token edit page when saving and continuing', function () {
+it('redirects to the saved token edit page when saving and continuing', function (): void {
     $schema = createSchemaForTokensControllerTest();
 
     $response = post(action([TokensController::class, 'store']), [
@@ -329,7 +329,7 @@ it('redirects to the saved token edit page when saving and continuing', function
     $response->assertRedirect(Url::cpUrl("graphql/tokens/$token->id"));
 });
 
-it('returns inertia validation errors for token save failures', function () {
+it('returns inertia validation errors for token save failures', function (): void {
     $schema = createSchemaForTokensControllerTest();
 
     post(action([TokensController::class, 'store']), [
@@ -339,7 +339,7 @@ it('returns inertia validation errors for token save failures', function () {
     ])->assertSessionHasErrors('name');
 });
 
-it('requires a tokenId before deletion', function () {
+it('requires a tokenId before deletion', function (): void {
     expect(fn () => deleteJson(action([TokensController::class, 'destroy']), []))
         ->toThrow(UrlGenerationException::class);
 });

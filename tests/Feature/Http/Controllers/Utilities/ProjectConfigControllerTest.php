@@ -14,11 +14,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('needs authentication for the routes', function (string $method, array $route) {
+it('needs authentication for the routes', function (string $method, array $route): void {
     auth()->logout();
 
     $this->{$method}(action($route))->assertUnauthorized();
@@ -35,26 +35,26 @@ it('needs authentication for the routes', function (string $method, array $route
     ['getJson', [ProjectConfigController::class, 'download']],
 ]);
 
-it('can rebuild the project config', function () {
+it('can rebuild the project config', function (): void {
     post(action([ProjectConfigController::class, 'rebuild']))
         ->assertRedirectBack()
         ->assertCpMessage('success', t('Project config rebuilt successfully.'));
 });
 
-it('cannot rebuild the project config if it is readonly', function () {
+it('cannot rebuild the project config if it is readonly', function (): void {
     app(ProjectConfig::class)->readOnly = true;
 
     post(action([ProjectConfigController::class, 'rebuild']))
         ->assertForbidden();
 });
 
-it('can discard the project config changes', function () {
+it('can discard the project config changes', function (): void {
     post(action([ProjectConfigController::class, 'discard']))
         ->assertRedirectBack()
         ->assertCpMessage('success', t('External project config changes discarded.'));
 });
 
-it('reports when the project config files can’t be written', function () {
+it('reports when the project config files can’t be written', function (): void {
     $blocker = config_path('craft/project-config-write-blocker');
     File::ensureDirectoryExists(dirname($blocker));
     File::put($blocker, '');
@@ -69,7 +69,7 @@ it('reports when the project config files can’t be written', function () {
     }
 });
 
-it('reports when another process is changing the project config', function () {
+it('reports when another process is changing the project config', function (): void {
     $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
     expect($lock->get())->toBeTrue();
 
@@ -82,14 +82,14 @@ it('reports when another process is changing the project config', function () {
     }
 });
 
-it('cannot discard the project config changes if it is readonly', function () {
+it('cannot discard the project config changes if it is readonly', function (): void {
     app(ProjectConfig::class)->readOnly = true;
 
     post(action([ProjectConfigController::class, 'discard']))
         ->assertForbidden();
 });
 
-it('can download the project config', function () {
+it('can download the project config', function (): void {
     getJson(action([ProjectConfigController::class, 'download']))
         ->assertDownload('project.zip');
 });

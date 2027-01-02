@@ -21,10 +21,10 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(fn () => actingAs(User::first()));
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders control panel pages', function (string $path, string $heading) {
+    it('renders control panel pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'dashboard' => ['dashboard', 'Dashboard'],
@@ -63,7 +63,7 @@ describe('with the workbench content', function () {
  * The workbench's samples of pages outside the control panel layout. The standalone preview renders a site template,
  * and the uncaught exception page is the framework's debug page in tests, so neither is checked.
  */
-it('renders pages that draw their own document', function (string $path) {
+it('renders pages that draw their own document', function (string $path): void {
     $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
     assertNoAccessibilityIssues(

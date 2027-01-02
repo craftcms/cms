@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Dotenv\Dotenv;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->basePath = storage_path('runtime/env-show-'.uniqid());
     $this->envPath = "$this->basePath/.env";
     $this->originalEnvironmentPath = app()->environmentPath();
@@ -15,13 +15,13 @@ beforeEach(function () {
     app()->useEnvironmentPath($this->basePath);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     unset($_SERVER['CRAFT_TEST_FIXTURE']);
     app()->useEnvironmentPath($this->originalEnvironmentPath);
     File::deleteDirectory($this->basePath);
 });
 
-it('sets a variable when the name contains an assignment', function () {
+it('sets a variable when the name contains an assignment', function (): void {
     $this->artisan('craft:env:show', ['name' => 'CRAFT_TEST_FIXTURE=a=b', '--no-interaction' => true])
         ->assertExitCode(0);
 
@@ -31,7 +31,7 @@ it('sets a variable when the name contains an assignment', function () {
     ]);
 });
 
-it('shows a variable without writing the environment file', function () {
+it('shows a variable without writing the environment file', function (): void {
     $_SERVER['CRAFT_TEST_FIXTURE'] = 'shown';
 
     $this->artisan('craft:env:show', ['name' => 'CRAFT_TEST_FIXTURE', '--no-interaction' => true])

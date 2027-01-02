@@ -9,11 +9,11 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->middleware = app(RequireAdmin::class);
 });
 
-it('passes through when user is admin', function () {
+it('passes through when user is admin', function (): void {
     $admin = User::findOne();
     $request = Request::create('foo');
     $request->setUserResolver(fn () => $admin);
@@ -23,14 +23,14 @@ it('passes through when user is admin', function () {
     expect($result)->toBe('passed');
 });
 
-it('throws AuthenticationException when no user', function () {
+it('throws AuthenticationException when no user', function (): void {
     $request = Request::create('foo');
     $request->setUserResolver(fn () => null);
 
     $this->middleware->handle($request, fn () => 'passed');
 })->throws(AuthenticationException::class, 'Unauthenticated.');
 
-it('aborts 403 when user is not admin', function () {
+it('aborts 403 when user is not admin', function (): void {
     $nonAdmin = UserModel::factory()->create(['admin' => false])->asElement();
     $request = Request::create('foo');
     $request->setUserResolver(fn () => $nonAdmin);

@@ -5,7 +5,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Support\Facades\DB;
 
-test('id', function () {
+test('id', function (): void {
     [$element1, $element2] = EntryModel::factory(3)->create();
 
     expect(entryQuery()->id('not '.$element1->id.','.$element2->id)->get())->toHaveCount(1);
@@ -19,7 +19,7 @@ test('id', function () {
     expect(entryQuery()->id("and >={$element1->id}, >{$element2->id}")->get())->toHaveCount(1);
 });
 
-test('uid', function () {
+test('uid', function (): void {
     [$element1, $element2] = EntryModel::factory(3)->create();
 
     expect(entryQuery()->uid($element1->element->uid)->get())->toHaveCount(1);
@@ -29,7 +29,7 @@ test('uid', function () {
     expect(entryQuery()->uid(implode(', ', [$element1->element->uid, $element2->element->uid]))->get())->toHaveCount(2);
 });
 
-test('siteSettingsId', function () {
+test('siteSettingsId', function (): void {
     [$element1, $element2] = EntryModel::factory(2)->create();
 
     expect(entryQuery()->siteSettingsId($element1->element->siteSettings->first()->id)->get())->toHaveCount(1);
@@ -37,7 +37,7 @@ test('siteSettingsId', function () {
     expect(entryQuery()->siteSettingsId([$element1->element->siteSettings->first()->id, $element2->element->siteSettings->first()->id])->get())->toHaveCount(2);
 });
 
-test('trashed', function () {
+test('trashed', function (): void {
     EntryModel::factory()->trashed()->create();
     EntryModel::factory()->create();
 
@@ -46,7 +46,7 @@ test('trashed', function () {
     expect(entryQuery()->trashed(null)->count())->toBe(2);
 });
 
-test('dateCreated & dateUpdated', function (string $column, mixed $param, int $expectedCount) {
+test('dateCreated & dateUpdated', function (string $column, mixed $param, int $expectedCount): void {
     // Yesterday
     EntryModel::factory()->create()->element->update([
         $column => Query::prepareDateForDb(today()->subDay()),
@@ -72,7 +72,7 @@ test('dateCreated & dateUpdated', function (string $column, mixed $param, int $e
     [['and', '> yesterday', '> today'], 1],
 ]);
 
-test('title, slug & uri', function (string $attribute) {
+test('title, slug & uri', function (string $attribute): void {
     EntryModel::factory()->create()->element->siteSettings->first()->update([
         $attribute => 'String 1',
     ]);
@@ -99,7 +99,7 @@ test('title, slug & uri', function (string $attribute) {
     'uri',
 ]);
 
-test('inBulkOp', function () {
+test('inBulkOp', function (): void {
     $entry = EntryModel::factory()->create();
 
     EntryModel::factory()->create();

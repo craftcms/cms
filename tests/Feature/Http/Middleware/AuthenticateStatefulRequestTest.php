@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\call;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // Laravel skips CSRF verification in the testing environment.
     $this->app->instance('env', 'local');
     Cms::config()->security->statefulDomains = ['spa.example.com'];
@@ -27,11 +27,11 @@ beforeEach(function () {
     $this->withSession(['_token' => 'csrf']);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cms::config()->security->statefulDomains = [];
 });
 
-it('runs requests from stateful domains with the session', function (string $method, array $headers) {
+it('runs requests from stateful domains with the session', function (string $method, array $headers): void {
     actingAs(User::findOrFail(User::factory()->createElement(['admin' => false])->id));
 
     call($method, 'stateful-api', server: ['HTTP_ORIGIN' => 'https://spa.example.com', ...$headers])
@@ -42,14 +42,14 @@ it('runs requests from stateful domains with the session', function (string $met
     'GET without a CSRF token' => ['GET', []],
 ]);
 
-it('verifies the CSRF token of requests that run with the session', function () {
+it('verifies the CSRF token of requests that run with the session', function (): void {
     actingAs(User::findOrFail(User::factory()->createElement(['admin' => false])->id));
 
     call('POST', 'stateful-api', server: ['HTTP_ORIGIN' => 'https://spa.example.com', 'HTTP_X_CSRF_TOKEN' => 'wrong'])
         ->assertStatus(419);
 });
 
-it('leaves other requests to the route', function (bool $signedIn, array $headers) {
+it('leaves other requests to the route', function (bool $signedIn, array $headers): void {
     if ($signedIn) {
         actingAs(User::findOrFail(User::factory()->createElement(['admin' => false])->id));
     }

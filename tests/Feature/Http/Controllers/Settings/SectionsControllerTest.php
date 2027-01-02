@@ -42,7 +42,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->sections = app(Sections::class);
@@ -50,7 +50,7 @@ beforeEach(function () {
     Section::factory()->create(['name' => 'mmm Middle Section']);
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([SectionsController::class, 'index']))->assertRedirect();
@@ -61,7 +61,7 @@ it('requires authentication', function () {
     deleteJson(action([SectionsController::class, 'destroy'], [Section::first()->id]))->assertUnauthorized();
 });
 
-it('requires admin changes', function () {
+it('requires admin changes', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     // Read only
@@ -74,7 +74,7 @@ it('requires admin changes', function () {
     deleteJson(action([SectionsController::class, 'destroy'], [Section::first()->id]))->assertForbidden();
 });
 
-test('index serves linked section rows and actions allowed by admin changes', function (bool $allowAdminChanges) {
+test('index serves linked section rows and actions allowed by admin changes', function (bool $allowAdminChanges): void {
     Cms::config()->allowAdminChanges = $allowAdminChanges;
     $section = Section::firstOrFail();
     $response = get(action([SectionsController::class, 'index']))
@@ -107,7 +107,7 @@ test('index serves linked section rows and actions allowed by admin changes', fu
     }
 })->with(['writable' => true, 'read-only' => false]);
 
-it('requires admin access for the section index', function () {
+it('requires admin access for the section index', function (): void {
     $user = UserModel::firstOrFail();
     $user->update(['admin' => false]);
     UserPermissions::saveUserPermissions($user->id, ['accessCp']);
@@ -116,7 +116,7 @@ it('requires admin access for the section index', function () {
     get(action([SectionsController::class, 'index']))->assertForbidden();
 });
 
-test('index filters sorts and paginates sections', function (string $field, string $direction, string $name, ?string $mysqlName = null) {
+test('index filters sorts and paginates sections', function (string $field, string $direction, string $name, ?string $mysqlName = null): void {
     Section::firstOrFail()->update(['handle' => 'm_middle']);
     Section::factory()->create(['name' => 'zzz Last Section', 'handle' => 'a_last', 'type' => SectionType::Single]);
     Section::factory()->create(['name' => 'aaa First Section', 'handle' => 'z_first', 'type' => SectionType::Structure]);
@@ -154,7 +154,7 @@ test('index filters sorts and paginates sections', function (string $field, stri
     'descending types' => ['type', 'desc', 'mmm Middle Section', 'zzz Last Section'],
 ]);
 
-test('create can be loaded', function () {
+test('create can be loaded', function (): void {
     get(action([SectionsController::class, 'create']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -175,7 +175,7 @@ test('create can be loaded', function () {
             }));
 });
 
-test('it can edit a section', function () {
+test('it can edit a section', function (): void {
     $section = $this->sections->getSectionById(Section::first()->id);
 
     get(action([SectionsController::class, 'edit'], [$section->id]))
@@ -187,7 +187,7 @@ test('it can edit a section', function () {
             ->where('ui.values.handle', $section->handle));
 });
 
-test('the edit slideout links to the section’s edit page', function () {
+test('the edit slideout links to the section’s edit page', function (): void {
     $section = $this->sections->getSectionById(Section::first()->id);
 
     get(action([SectionsController::class, 'edit'], [$section->id]), [
@@ -218,7 +218,7 @@ function sectionUiValues(array $overrides = []): array
     ], $overrides);
 }
 
-it('refreshes the fields that depend on the section type', function () {
+it('refreshes the fields that depend on the section type', function (): void {
     Site::factory()->create();
     app(SitesService::class)->refreshSites();
     $paths = fn (array $nodes) => collect(flattenUiNodes($nodes))->pluck('control.path')->filter()->values();
@@ -245,7 +245,7 @@ it('refreshes the fields that depend on the section type', function () {
         ->not->toContain(['propagationMethod'], ['maxLevels'], ['defaultPlacement'], ['minAuthors'], ['maxAuthors']);
 });
 
-it('warns about changing a saved channel or structure’s type, whatever type is chosen', function () {
+it('warns about changing a saved channel or structure’s type, whatever type is chosen', function (): void {
     $warning = fn (?int $sectionId, SectionType $type) => collect(flattenUiNodes(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(['sectionId' => $sectionId, 'type' => $type->value]),
         'scope' => [],
@@ -265,7 +265,7 @@ function sectionUiControl(array $nodes, string $path): array
     return collect(flattenUiNodes($nodes))->first(fn (array $node) => ($node['control']['path'] ?? null) === [$path])['control'];
 }
 
-it('shows the site settings columns for the section type', function () {
+it('shows the site settings columns for the section type', function (): void {
     $columns = fn (string $type) => sectionUiControl(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(['type' => $type]),
         'scope' => [],
@@ -289,7 +289,7 @@ it('shows the site settings columns for the section type', function () {
         ->and($channel['destination']['options'][0]['type'])->toBe('optgroup');
 });
 
-it('suggests named routes alongside templates for site settings destinations', function () {
+it('suggests named routes alongside templates for site settings destinations', function (): void {
     Route::name('pages.show')->get('pages/{slug}', fn () => null);
     Route::name('pages.store')->post('pages', fn () => null);
 
@@ -305,7 +305,7 @@ it('suggests named routes alongside templates for site settings destinations', f
         ->and(collect($routes['options'])->pluck('value'))->not->toContain('pages.store');
 });
 
-it('only suggests routes that can accept entries for section destinations', function () {
+it('only suggests routes that can accept entries for section destinations', function (): void {
     Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] EntryElement $entry) => null);
     Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user) => null);
     Route::name('elements.page')->get('element-page/{slug}', fn (ElementInterface $element) => null);
@@ -321,7 +321,7 @@ it('only suggests routes that can accept entries for section destinations', func
         ->and($routes)->not->toContain('users.page');
 });
 
-it('keeps the table rows when refreshing', function () {
+it('keeps the table rows when refreshing', function (): void {
     $ui = postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues([
             'previewTargets' => [['label' => 'Page', 'urlFormat' => '{url}', 'refresh' => true]],
@@ -334,7 +334,7 @@ it('keeps the table rows when refreshing', function () {
         ->and(sectionUiControl($ui, 'previewTargets')['uis'][0]['scope'])->toBe(['previewTargets', '0']);
 });
 
-it('lets each site be enabled in multi-site installs', function () {
+it('lets each site be enabled in multi-site installs', function (): void {
     Site::factory()->create();
     app(SitesService::class)->refreshSites();
 
@@ -347,7 +347,7 @@ it('lets each site be enabled in multi-site installs', function () {
         ->and($enabled['toggle'])->toContain('uriFormat', 'destination', 'enabledByDefault');
 });
 
-it('checks the homepage box for a single saved at the homepage URI', function () {
+it('checks the homepage box for a single saved at the homepage URI', function (): void {
     $section = $this->sections->getSectionById(Section::first()->id);
     $section->type = SectionType::Single;
     foreach ($section->getSiteSettings() as $siteSettings) {
@@ -367,7 +367,7 @@ it('checks the homepage box for a single saved at the homepage URI', function ()
         ->toMatchArray(['singleHomepage' => true, 'singleUri' => '']);
 });
 
-it('defaults new preview targets to auto-refresh', function () {
+it('defaults new preview targets to auto-refresh', function (): void {
     $previewTargets = sectionUiControl(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(),
         'scope' => [],
@@ -378,7 +378,7 @@ it('defaults new preview targets to auto-refresh', function () {
         ->and($previewTargets['props']['addRowLabel'])->toBe(t('Add a target'));
 });
 
-it('rejects an invalid section type when refreshing', function () {
+it('rejects an invalid section type when refreshing', function (): void {
     postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(['type' => 'invalid']),
         'scope' => [],
@@ -386,7 +386,7 @@ it('rejects an invalid section type when refreshing', function () {
         ->assertJsonValidationErrors('values.type');
 });
 
-it('404s when a section does not exist', function () {
+it('404s when a section does not exist', function (): void {
     $missingId = Section::withTrashed()->max('id') + 1;
 
     get(action([SectionsController::class, 'edit'], [$missingId]))
@@ -414,7 +414,7 @@ function validSectionData(array $overrides = []): array
     ], $overrides);
 }
 
-it('saves and reloads normalized route destinations without requiring application code to exist', function (string $input, string $expected) {
+it('saves and reloads normalized route destinations without requiring application code to exist', function (string $input, string $expected): void {
     Route::name('services.show')->get('services/{slug}', fn () => null);
 
     $site = Site::first();
@@ -441,7 +441,7 @@ it('saves and reloads normalized route destinations without requiring applicatio
     'class token and colon method' => ['App\\Http\\Controllers\\ServiceController::class::show', 'App\\Http\\Controllers\\ServiceController@show'],
 ]);
 
-it('clears a section route when switching its destination to a template', function () {
+it('clears a section route when switching its destination to a template', function (): void {
     Route::name('entries.show')->get('entries/{slug}', fn () => null);
 
     $site = Site::firstOrFail();
@@ -463,7 +463,7 @@ it('clears a section route when switching its destination to a template', functi
             ->where('ui.values.sites.'.$site->handle.'.destination', 'entries/show'));
 });
 
-it('saves a section destination that isn’t a named route as a template', function () {
+it('saves a section destination that isn’t a named route as a template', function (): void {
     $site = Site::firstOrFail();
     $data = validSectionData();
     unset($data['sites'][$site->handle]['template']);
@@ -475,7 +475,7 @@ it('saves a section destination that isn’t a named route as a template', funct
     assertDatabaseHas('sections_sites', ['sectionId' => $section->id, 'siteId' => $site->id, 'template' => 'entries.show', 'route' => null]);
 });
 
-it('rejects malformed route syntax when saving a section', function () {
+it('rejects malformed route syntax when saving a section', function (): void {
     $data = validSectionData();
     $data['sites'][Site::first()->handle]['template'] = null;
     $data['sites'][Site::first()->handle]['route'] = 'App\\Controller@show()';
@@ -485,7 +485,7 @@ it('rejects malformed route syntax when saving a section', function () {
         ->assertJsonValidationErrors('sites');
 });
 
-it('can save a section', function () {
+it('can save a section', function (): void {
     expect(Section::count())->toBe(1);
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
@@ -511,7 +511,7 @@ it('can save a section', function () {
     expect(Arr::first($section->getSiteSettings())->template)->toBe('_foo');
 });
 
-it('follows a posted redirect after creating a section', function () {
+it('follows a posted redirect after creating a section', function (): void {
     post(action([SectionsController::class, 'store']), validSectionData([
         'redirect' => Crypt::encrypt('settings/sections'),
     ]))
@@ -519,7 +519,7 @@ it('follows a posted redirect after creating a section', function () {
         ->assertRedirect(Url::cpUrl('settings/sections'));
 });
 
-test('values are validated', function (string $attribute, string $value = '', ?string $errorAttribute = null) {
+test('values are validated', function (string $attribute, string $value = '', ?string $errorAttribute = null): void {
     post(action([SectionsController::class, 'store']), validSectionData([
         $attribute => $value,
     ]))->assertSessionHasErrors($errorAttribute ?? $attribute);
@@ -538,7 +538,7 @@ test('values are validated', function (string $attribute, string $value = '', ?s
     ['handle', Str::repeat('a', 256)],
 ]);
 
-test('handle needs to be unique', function () {
+test('handle needs to be unique', function (): void {
     $data = validSectionData();
 
     post(action([SectionsController::class, 'store']), $data)
@@ -548,7 +548,7 @@ test('handle needs to be unique', function () {
         ->assertSessionHasErrors('handle');
 });
 
-test('handle needs to be unique without trashed', function () {
+test('handle needs to be unique without trashed', function (): void {
     $data = validSectionData();
 
     post(action([SectionsController::class, 'store']), $data)
@@ -560,7 +560,7 @@ test('handle needs to be unique without trashed', function () {
         ->assertSessionHasNoErrors();
 });
 
-it('can delete a section', function () {
+it('can delete a section', function (): void {
     $newSection = Section::factory()->create();
     assertDatabaseHas(Section::class, ['id' => $newSection->id]);
 

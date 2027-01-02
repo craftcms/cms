@@ -7,7 +7,7 @@ use CraftCms\Cms\Field\Email;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('keeps an address with a quoted local part inside its preview link', function () {
+it('keeps an address with a quoted local part inside its preview link', function (): void {
     $field = new Email;
     $address = '"onmouseover=alert(1)//"@example.com';
 

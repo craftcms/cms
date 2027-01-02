@@ -9,12 +9,12 @@ use CraftCms\Cms\User\Models\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->admin()->create();
     actingAs($this->user);
 });
 
-it('marks selected notifications as read', function () {
+it('marks selected notifications as read', function (): void {
     $this->user->notify(new CpNotification('Test Body')->title('Test Heading'));
     $notification = $this->user->unreadNotifications()->firstOrFail();
 
@@ -25,7 +25,7 @@ it('marks selected notifications as read', function () {
     expect($notification->fresh()->read_at)->not()->toBeNull();
 });
 
-test('ids must be an array of UUIDs', function () {
+test('ids must be an array of UUIDs', function (): void {
     postJson(action([NotificationsController::class, 'markRead']), [
         'ids' => 'foo',
     ])->assertJsonValidationErrorFor('ids');

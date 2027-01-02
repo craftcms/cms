@@ -19,11 +19,11 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\TestClasses\Field\ThumbnailField;
 use Symfony\Component\DomCrawler\Crawler;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ThumbnailField::$requests = [];
 });
 
-it('passes mode to direct layout fields', function (ImageTransformMode $mode) {
+it('passes mode to direct layout fields', function (ImageTransformMode $mode): void {
     $entry = Entry::factory()->createElement();
     $field = new class extends BaseField
     {
@@ -55,7 +55,7 @@ it('passes mode to direct layout fields', function (ImageTransformMode $mode) {
     'letterbox' => ImageTransformMode::Letterbox,
 ]);
 
-it('preserves custom field HTML and passes the normalized value and owner', function (ImageTransformMode $mode) {
+it('preserves custom field HTML and passes the normalized value and owner', function (ImageTransformMode $mode): void {
     $entry = Entry::factory()->withField('thumbnail', ThumbnailField::class, value: '<b>Custom thumbnail</b>')
         ->createElementWithFields(save: false)->element;
     $layout = $entry->getFieldLayout();
@@ -71,7 +71,7 @@ it('preserves custom field HTML and passes the normalized value and owner', func
     'letterbox' => ImageTransformMode::Letterbox,
 ]);
 
-it('uses the first thumb source with a thumbnail for the element', function () {
+it('uses the first thumb source with a thumbnail for the element', function (): void {
     $entry = Entry::factory()
         ->withField('emptyThumbnail', ThumbnailField::class)
         ->withField('thumbnail', ThumbnailField::class, value: '<b>Second thumbnail</b>')
@@ -83,7 +83,7 @@ it('uses the first thumb source with a thumbnail for the element', function () {
     expect($entry->getThumbHtml(120))->toBe('<b>Second thumbnail</b>');
 });
 
-it('changes ownership while preserving size and mode through content blocks', function (ImageTransformMode $mode) {
+it('changes ownership while preserving size and mode through content blocks', function (ImageTransformMode $mode): void {
     $innerField = Field::factory()->create(['handle' => 'innerThumbnail', 'type' => ThumbnailField::class]);
     Fields::refreshFields();
     $innerUid = Str::uuid()->toString();
@@ -117,7 +117,7 @@ it('changes ownership while preserving size and mode through content blocks', fu
     'letterbox' => ImageTransformMode::Letterbox,
 ]);
 
-it('defaults custom field dispatch to fit and keeps invalid targets nullable', function () {
+it('defaults custom field dispatch to fit and keeps invalid targets nullable', function (): void {
     $entry = Entry::factory()->withField('thumbnail', ThumbnailField::class, value: 'Thumbnail')
         ->createElementWithFields(save: false)->element;
     $layout = $entry->getFieldLayout();
@@ -130,7 +130,7 @@ it('defaults custom field dispatch to fit and keeps invalid targets nullable', f
         ->and($layout->getThumbHtmlForElement('unknown:missing', $entry, 120, ImageTransformMode::Crop))->toBeNull();
 });
 
-it('shows the entry type icon faintly in the entry type’s color, and falls through without one', function (?string $icon, ?Color $color) {
+it('shows the entry type icon faintly in the entry type’s color, and falls through without one', function (?string $icon, ?Color $color): void {
     $entry = Entry::factory()->withField('thumbnail', ThumbnailField::class, value: '<b>Field thumbnail</b>')
         ->createElementWithFields(save: false)->element;
     $entry->getType()->icon = $icon;
@@ -156,7 +156,7 @@ it('shows the entry type icon faintly in the entry type’s color, and falls thr
     'no icon' => [null, null],
 ]);
 
-it('shows an Icon field’s value as an icon thumbnail, as the entry type icon is shown', function () {
+it('shows an Icon field’s value as an icon thumbnail, as the entry type icon is shown', function (): void {
     $entry = Entry::factory()->withField('icon', Icon::class)
         ->createElementWithFields(save: false)->element;
     $entry->setFieldValue('icon', new IconData('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>', []));

@@ -14,7 +14,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Mcp\Schema\CustomFieldSchema;
 use Mcp\Server\Exception\ToolCallException;
 
-it('uses field-provided MCP input schemas', function () {
+it('uses field-provided MCP input schemas', function (): void {
     $field = new class(['name' => 'Variant', 'handle' => 'variant', 'instructions' => 'Choose a supported variant.', 'uid' => '86c62b1e-65a9-4835-896b-265cc7aa41d8']) extends PlainText implements InputSchemaFieldInterface
     {
         public function getInputSchema(): array
@@ -54,7 +54,7 @@ it('uses field-provided MCP input schemas', function () {
     ]);
 });
 
-it('rejects a time it can’t parse, rather than clearing the field, but lets other fields be cleared', function () {
+it('rejects a time it can’t parse, rather than clearing the field, but lets other fields be cleared', function (): void {
     $time = new Time(['name' => 'Opens at', 'handle' => 'opens', 'uid' => '5f0b6c1e-7c3d-4e8a-9a51-2d4b8c9e0f17']);
     $country = new Country(['name' => 'Country', 'handle' => 'country', 'uid' => '0c6f4a8e-2b1d-4f7a-8e3c-9d5b7a1f2e46']);
     $layout = FieldLayout::make(Entry::class)
@@ -79,7 +79,7 @@ it('rejects a time it can’t parse, rather than clearing the field, but lets ot
         ->toThrow(ToolCallException::class, 'opens');
 });
 
-it('keeps a date or time format with the field’s instructions', function () {
+it('keeps a date or time format with the field’s instructions', function (): void {
     $field = new Time(['name' => 'Opens at', 'handle' => 'opens', 'instructions' => 'When the doors open.', 'uid' => '5f0b6c1e-7c3d-4e8a-9a51-2d4b8c9e0f17']);
     $layout = FieldLayout::make(Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
@@ -100,7 +100,7 @@ it('keeps a date or time format with the field’s instructions', function () {
         ->toBe("A time of day, such as 14:30 or 2:30 PM.\n\nWhen the doors open.");
 });
 
-it('says a Markdown field takes Markdown, with the field’s instructions', function () {
+it('says a Markdown field takes Markdown, with the field’s instructions', function (): void {
     $field = new Markdown(['name' => 'Body', 'handle' => 'body', 'instructions' => 'The article.', 'uid' => '3a7d1c2e-9b4f-4e6a-8c5d-1f2e3a4b5c6d']);
     $layout = FieldLayout::make(Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));

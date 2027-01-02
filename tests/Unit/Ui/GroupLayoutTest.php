@@ -21,7 +21,7 @@ function resolveUi(Ui $ui): array
     return app(UiResolver::class)->resolve($ui, new UiContext)->jsonSerialize();
 }
 
-it('sends a layout only when one is set', function () {
+it('sends a layout only when one is set', function (): void {
     $payload = resolveUi(Ui::make([
         Group::make('plain', [Heading::make('a', 'A')]),
         Group::make('row', [Heading::make('b', 'B')])
@@ -42,12 +42,12 @@ it('sends a layout only when one is set', function () {
         ->and($payload['nodes'][2]['props']['layout'])->toBe(['direction' => 'vertical', 'gap' => 'none']);
 });
 
-it('sends the root gap only when one is set', function () {
+it('sends the root gap only when one is set', function (): void {
     expect(resolveUi(Ui::make([])))->not->toHaveKey('gap')
         ->and(resolveUi(Ui::make([])->gap(Spacing::Large))['gap'])->toBe('lg');
 });
 
-it('renders a group’s layout in HTML', function () {
+it('renders a group’s layout in HTML', function (): void {
     $html = app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(Ui::make([
         Group::make('row', [
             Field::make('Start', Text::make('start'))->width(FieldWidth::Half),
@@ -60,7 +60,7 @@ it('renders a group’s layout in HTML', function () {
         ->toContain('<div data-ui-node="grid"><craft-field-group');
 });
 
-it('renders the root gap in HTML only when one is set', function () {
+it('renders the root gap in HTML only when one is set', function (): void {
     $render = fn (Ui $ui): string => app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve($ui, new UiContext));
 
     expect($render(Ui::make([Heading::make('a', 'A')])->gap(Spacing::XLarge)))
@@ -68,7 +68,7 @@ it('renders the root gap in HTML only when one is set', function () {
         ->and($render(Ui::make([Heading::make('a', 'A')])))->not->toContain('ui-layout');
 });
 
-it('renders a card’s layout in HTML', function () {
+it('renders a card’s layout in HTML', function (): void {
     $html = app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve(Ui::make([
         Card::make('card', [Heading::make('a', 'A')])->gap(Spacing::Small),
     ]), new UiContext));
@@ -76,7 +76,7 @@ it('renders a card’s layout in HTML', function () {
     expect($html)->toContain('<div class="ui-layout" style="--ui-layout-gap: var(--c-spacing-sm);">');
 });
 
-it('renders a labelled group under a heading, or as a fieldset when asked', function () {
+it('renders a labelled group under a heading, or as a fieldset when asked', function (): void {
     $ui = Ui::make([
         Group::make('section', [
             Heading::make('a', 'A'),

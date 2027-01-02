@@ -9,7 +9,7 @@ use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
 
-it('can be instantiated with element type only', function () {
+it('can be instantiated with element type only', function (): void {
     $job = new UpdateSearchIndex(
         elementType: EntryElement::class,
     );
@@ -21,7 +21,7 @@ it('can be instantiated with element type only', function () {
         ->and($job->queued)->toBeFalse();
 });
 
-it('provides a description', function () {
+it('provides a description', function (): void {
     $job = new UpdateSearchIndex(
         elementType: EntryElement::class,
     );
@@ -31,7 +31,7 @@ it('provides a description', function () {
     expect($description)->toContain('search');
 });
 
-it('can execute on entries', function () {
+it('can execute on entries', function (): void {
     $entries = Entry::factory()->count(2)->create();
 
     DB::table(Table::SEARCHINDEX)
@@ -50,7 +50,7 @@ it('can execute on entries', function () {
         ->count('elementId'))->toBe($entries->count());
 });
 
-it('can execute queued updates on the sync queue', function () {
+it('can execute queued updates on the sync queue', function (): void {
     $entry = Entry::factory()->create();
     $siteId = Sites::getCurrentSite()->id;
 
@@ -79,7 +79,7 @@ it('can execute queued updates on the sync queue', function () {
             ->exists())->toBeFalse();
 });
 
-it('throws exception when queued with non-int element id', function () {
+it('throws exception when queued with non-int element id', function (): void {
     $job = new UpdateSearchIndex(
         elementType: EntryElement::class,
         elementId: [1, 2, 3],
@@ -90,7 +90,7 @@ it('throws exception when queued with non-int element id', function () {
     expect(fn () => $job->handle())->toThrow(InvalidArgumentException::class);
 });
 
-it('throws exception when queued with non-int site id', function () {
+it('throws exception when queued with non-int site id', function (): void {
     $job = new UpdateSearchIndex(
         elementType: EntryElement::class,
         elementId: 1,

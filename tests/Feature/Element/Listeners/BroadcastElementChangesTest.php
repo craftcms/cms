@@ -11,13 +11,13 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     Cms::config()->routing->cpTrigger = 'admin';
     app()->instance('request', Request::create('/admin/content'));
 });
 
-it('broadcasts a provisional draft’s save as its canonical element’s', function () {
+it('broadcasts a provisional draft’s save as its canonical element’s', function (): void {
     $entry = Entry::factory()->createElement();
     $draft = Drafts::createDraft($entry, auth()->id(), provisional: true);
     session()->getBroadcasts();
@@ -27,7 +27,7 @@ it('broadcasts a provisional draft’s save as its canonical element’s', funct
     expect(session()->getBroadcasts())->toBe([['event' => 'saveElement', 'id' => $entry->id]]);
 });
 
-it('broadcasts a derivative’s save as its own, as nested elements in an owner’s draft are drawn with their own IDs', function () {
+it('broadcasts a derivative’s save as its own, as nested elements in an owner’s draft are drawn with their own IDs', function (): void {
     $entry = Entry::factory()->createElement();
     $derivative = Elements::duplicateElement($entry, ['canonicalId' => $entry->id]);
     session()->getBroadcasts();

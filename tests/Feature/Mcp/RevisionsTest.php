@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $user = User::query()->firstOrFail();
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
@@ -27,7 +27,7 @@ beforeEach(function () {
     EntryTypes::refreshEntryTypes();
 });
 
-it('inspects and applies entry revisions through MCP', function () {
+it('inspects and applies entry revisions through MCP', function (): void {
     $elements = app(ElementCapabilities::class);
     $created = $elements->create('entries', [
         'sectionId' => $this->section->id,

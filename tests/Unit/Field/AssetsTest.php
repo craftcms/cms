@@ -12,12 +12,12 @@ function assetsField(string $name = 'Images', string $handle = 'images'): Assets
     return new Assets(['name' => $name, 'handle' => $handle]);
 }
 
-describe('uiWarning', function () {
+describe('uiWarning', function (): void {
     // `_uploadFolder()` re-throws as an `InvalidFsException` carrying a message
     // written for the author, naming the field and the setting at fault. That
     // message is what the field reports.
 
-    it('warns when the upload location points at no volume', function () {
+    it('warns when the upload location points at no volume', function (): void {
         $field = assetsField();
         $field->allowUploads = true;
         $field->defaultUploadLocationSource = null;
@@ -26,7 +26,7 @@ describe('uiWarning', function () {
             ->toBe('The Images field’s Default Upload Location setting is set to an invalid volume.');
     });
 
-    it('names the restricted setting rather than the default one', function () {
+    it('names the restricted setting rather than the default one', function (): void {
         $field = assetsField('Docs', 'docs');
         $field->allowUploads = false;
         $field->restrictLocation = true;
@@ -38,7 +38,7 @@ describe('uiWarning', function () {
             ->toBe('The Docs field’s Asset Location setting is set to an invalid volume.');
     });
 
-    it('stays quiet for a field that neither uploads nor restricts', function () {
+    it('stays quiet for a field that neither uploads nor restricts', function (): void {
         $field = assetsField();
         $field->allowUploads = false;
         $field->restrictLocation = false;
@@ -50,8 +50,8 @@ describe('uiWarning', function () {
     });
 });
 
-describe('uiControl', function () {
-    it('drops the upload affordance instead of throwing on a bad location', function () {
+describe('uiControl', function (): void {
+    it('drops the upload affordance instead of throwing on a bad location', function (): void {
         $field = assetsField();
         $field->allowUploads = true;
         $field->defaultUploadLocationSource = null;

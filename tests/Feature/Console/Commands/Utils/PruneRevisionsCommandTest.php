@@ -14,19 +14,19 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::findOne();
 
     actingAs($this->user);
 });
 
-it('reports when there is nothing to prune', function () {
+it('reports when there is nothing to prune', function (): void {
     $this->artisan('craft:utils:prune-revisions', ['--max-revisions' => 1, '--no-interaction' => true])
         ->expectsOutputToContain('Nothing to prune.')
         ->assertSuccessful();
 });
 
-it('supports a dry run without deleting extra revisions', function () {
+it('supports a dry run without deleting extra revisions', function (): void {
     $canonical = EntryModel::factory()->createElement();
     $entry = EntryElement::find()->id($canonical->id)->status(null)->one();
 
@@ -40,7 +40,7 @@ it('supports a dry run without deleting extra revisions', function () {
     expect(revisionCount($canonical->id))->toBe(2);
 });
 
-it('prunes revisions for the selected sections only', function () {
+it('prunes revisions for the selected sections only', function (): void {
     $targetType = EntryType::factory()->create();
     $targetSection = Section::factory()->withEntryTypes($targetType)->create();
     $otherType = EntryType::factory()->create();
@@ -65,7 +65,7 @@ it('prunes revisions for the selected sections only', function () {
     expect(revisionCount($otherCanonical->id))->toBe(2);
 });
 
-it('prompts for sections when the section option is omitted', function () {
+it('prompts for sections when the section option is omitted', function (): void {
     $targetType = EntryType::factory()->create();
     $targetSection = Section::factory()->withEntryTypes($targetType)->create();
     $otherType = EntryType::factory()->create();

@@ -89,7 +89,7 @@ function createContentBlockSettings(Field $field): array
     ];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->admin()->create();
     actingAs($this->user);
 
@@ -99,20 +99,20 @@ beforeEach(function () {
     ]);
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     Auth::logout();
 
     post(action(StoreEntryController::class))
         ->assertUnauthorized();
 });
 
-it('requires sectionId when creating a new entry', function () {
+it('requires sectionId when creating a new entry', function (): void {
     post(action(StoreEntryController::class), [
         // missing sectionId
     ])->assertInvalid(['sectionId']);
 });
 
-it('can create a new entry', function () {
+it('can create a new entry', function (): void {
     $data = [
         'sectionId' => $this->section->id,
         'title' => 'My New Entry',
@@ -136,7 +136,7 @@ it('can create a new entry', function () {
         ->and($entry->authorId)->toBe($this->user->id);
 });
 
-it('saves Table field values with a handleless row heading column', function () {
+it('saves Table field values with a handleless row heading column', function (): void {
     $field = Field::factory()->create([
         'handle' => 'hours',
         'type' => Table::class,
@@ -166,7 +166,7 @@ it('saves Table field values with a handleless row heading column', function () 
     ]);
 });
 
-it('can update an existing entry', function () {
+it('can update an existing entry', function (): void {
     $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
 
     post(action(StoreEntryController::class), [
@@ -178,7 +178,7 @@ it('can update an existing entry', function () {
     expect($entry->title)->toBe('Updated Title');
 });
 
-it('validates all stored authors when no author params are posted', function () {
+it('validates all stored authors when no author params are posted', function (): void {
     $this->section->update(['maxAuthors' => 3]);
     Sections::refreshSections();
     $authorIds = User::factory()->count(3)->create()->pluck('id')->all();
@@ -196,7 +196,7 @@ it('validates all stored authors when no author params are posted', function () 
     expect(Entry::find()->id($entry->id)->status(null)->one()->getAuthorIds())->toBe($authorIds);
 });
 
-it('saves posted authorIds in order', function () {
+it('saves posted authorIds in order', function (): void {
     $this->section->update(['maxAuthors' => 3]);
     Sections::refreshSections();
     $entry = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement();
@@ -212,7 +212,7 @@ it('saves posted authorIds in order', function () {
     expect(Entry::find()->id($entry->id)->status(null)->one()->getAuthorIds())->toBe([$second, $first]);
 });
 
-it('clears authors when an empty authorIds value is posted', function () {
+it('clears authors when an empty authorIds value is posted', function (): void {
     $this->section->update(['minAuthors' => 0, 'maxAuthors' => 3]);
     Sections::refreshSections();
     $entry = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement();
@@ -227,7 +227,7 @@ it('clears authors when an empty authorIds value is posted', function () {
     expect(Entry::find()->id($entry->id)->status(null)->one()->getAuthorIds())->toBe([]);
 });
 
-it('saves canonical workflow changes as a draft', function () {
+it('saves canonical workflow changes as a draft', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -251,7 +251,7 @@ it('saves canonical workflow changes as a draft', function () {
         ->and($response->json('id'))->toBe($draft->id);
 });
 
-it('creates disabled workflow entries without requiring review', function () {
+it('creates disabled workflow entries without requiring review', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -274,7 +274,7 @@ it('creates disabled workflow entries without requiring review', function () {
         ->and(Entry::find()->draftOf($entry->id)->drafts()->status(null)->count())->toBe(0);
 });
 
-it('clears existing plain text field values', function () {
+it('clears existing plain text field values', function (): void {
     $field = Field::factory()->create([
         'name' => 'Body Field',
         'handle' => 'bodyField',
@@ -310,7 +310,7 @@ it('clears existing plain text field values', function () {
     expect($entry->getFieldValue('bodyField'))->toBeNull();
 });
 
-it('clears existing entries field values', function () {
+it('clears existing entries field values', function (): void {
     $targetEntry = EntryModel::factory()->create();
     $field = Field::factory()->create([
         'name' => 'Related Entries',
@@ -347,7 +347,7 @@ it('clears existing entries field values', function () {
     expect($entry->getFieldValue('relatedEntries')->ids())->toBe([]);
 });
 
-it('clears existing native entry attributes', function () {
+it('clears existing native entry attributes', function (): void {
     $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create([
         'expiryDate' => now()->addDay(),
     ]);
@@ -363,7 +363,7 @@ it('clears existing native entry attributes', function () {
     expect($entry->expiryDate)->toBeNull();
 });
 
-it('rejects dates it can’t parse instead of clearing them', function (string $attribute, string|array $value, bool $hasExpiryDate = true) {
+it('rejects dates it can’t parse instead of clearing them', function (string $attribute, string|array $value, bool $hasExpiryDate = true): void {
     $postDate = new DateTime('2020-01-01 10:00:30');
     $expiryDate = $hasExpiryDate ? new DateTime('2030-01-01 10:00:30') : null;
     $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create([
@@ -387,7 +387,7 @@ it('rejects dates it can’t parse instead of clearing them', function (string $
     'post date from the date picker' => ['postDate', ['date' => 'bogus', 'time' => '10:00 AM', 'timezone' => 'UTC']],
 ]);
 
-it('only reports dates it can’t parse when validating those dates', function () {
+it('only reports dates it can’t parse when validating those dates', function (): void {
     $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
     $entry = Entry::find()->id($entryModel->id)->status(null)->one();
     $entry->setAttributesFromRequest(['expiryDate' => 'bogus']);
@@ -397,7 +397,7 @@ it('only reports dates it can’t parse when validating those dates', function (
         ->and($entry->errors()->get('expiryDate'))->toBe(['The Expiry Date field must be a valid date.']);
 });
 
-it('rejects Number field values that aren’t numbers instead of casting them', function (string|array $value) {
+it('rejects Number field values that aren’t numbers instead of casting them', function (string|array $value): void {
     $field = Field::factory()->create(['handle' => 'weight', 'type' => Number::class, 'settings' => ['decimals' => 2]]);
     $fieldLayout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
     $this->entryType->update(['fieldLayoutId' => $fieldLayout->id]);
@@ -424,7 +424,7 @@ it('rejects Number field values that aren’t numbers instead of casting them', 
     'letters with a locale' => [['locale' => 'en-US', 'value' => 'abc']],
 ]);
 
-it('opens, saves and queries Number field values outside the integer range', function () {
+it('opens, saves and queries Number field values outside the integer range', function (): void {
     $field = Field::factory()->create(['handle' => 'amount', 'type' => Number::class, 'settings' => ['min' => null]]);
     $fieldLayout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
     $this->entryType->update(['handle' => 'article', 'fieldLayoutId' => $fieldLayout->id]);
@@ -460,7 +460,7 @@ it('opens, saves and queries Number field values outside the integer range', fun
     expect($result['data']['entries'][0]['amount'])->toEqualWithDelta(-2.0e25, 1e10);
 });
 
-it('rejects Money field values that aren’t amounts instead of failing', function (array $value) {
+it('rejects Money field values that aren’t amounts instead of failing', function (array $value): void {
     $field = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
     $fieldLayout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
     $this->entryType->update(['fieldLayoutId' => $fieldLayout->id]);
@@ -489,7 +489,7 @@ it('rejects Money field values that aren’t amounts instead of failing', functi
     'an empty array' => [['value' => []]],
 ]);
 
-it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool $provisional, bool $json, bool $uriConflict) {
+it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool $provisional, bool $json, bool $uriConflict): void {
     $field = Field::factory()->create(['handle' => 'bodyField', 'type' => PlainText::class]);
     $layout = FieldLayout::create(['type' => Entry::class, 'config' => createFieldLayoutConfig($field)]);
     $this->entryType->update(['fieldLayoutId' => $layout->id]);
@@ -567,7 +567,7 @@ it('can duplicate an entry', function (bool $enabled, bool $postedEnabled, bool 
     'URI conflict keeps copy disabled' => [true, true, false, true, true],
 ]);
 
-it('omits the edit URL when a site author without control panel access fails to save an entry', function () {
+it('omits the edit URL when a site author without control panel access fails to save an entry', function (): void {
     $author = User::factory()->withPermissions([
         "viewEntries:{$this->section->uid}",
         "createEntries:{$this->section->uid}",
@@ -587,12 +587,12 @@ it('omits the edit URL when a site author without control panel access fails to 
         ->assertJsonMissingPath('entry.cpEditUrl');
 });
 
-it('returns the correct entry when duplication or saving fails', function (bool $duringDuplication, bool $json) {
+it('returns the correct entry when duplication or saving fails', function (bool $duringDuplication, bool $json): void {
     $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
         'title' => 'Original title',
     ]);
     $failedEntry = null;
-    Event::listen(ElementSaving::class, function (ElementSaving $event) use ($duringDuplication, &$failedEntry) {
+    Event::listen(ElementSaving::class, function (ElementSaving $event) use ($duringDuplication, &$failedEntry): void {
         if (! $event->element instanceof Entry || $event->element->title !== ($duringDuplication ? 'Original title' : 'Copy title')) {
             return;
         }
@@ -628,7 +628,7 @@ it('returns the correct entry when duplication or saving fails', function (bool 
     }
 })->with([true, false])->with([true, false]);
 
-it('only duplicates entries for users who can create and save entries in the section', function (array $permissions, bool $canDuplicate, bool $json, mixed $duplicate) {
+it('only duplicates entries for users who can create and save entries in the section', function (array $permissions, bool $canDuplicate, bool $json, mixed $duplicate): void {
     $author = User::factory()->withPermissions(array_map(
         fn (string $permission) => "$permission:{$this->section->uid}",
         ['viewEntries', ...$permissions],
@@ -667,7 +667,7 @@ it('only duplicates entries for users who can create and save entries in the sec
     'form 1' => [false, '1'],
 ]);
 
-it('does not duplicate entries the user cannot view', function () {
+it('does not duplicate entries the user cannot view', function (): void {
     $peer = User::factory()->createElement();
     $source = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement([
         'title' => 'Peer title',
@@ -690,7 +690,7 @@ it('does not duplicate entries the user cannot view', function () {
     expect(Entry::find()->status(null)->ids())->toBe([$source->id]);
 });
 
-it('handles provisional drafts', function () {
+it('handles provisional drafts', function (): void {
     // 1. Create a live entry
     $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
 
@@ -713,7 +713,7 @@ it('handles provisional drafts', function () {
     expect($draftCheck)->toBeNull();
 });
 
-it('returns JSON response', function () {
+it('returns JSON response', function (): void {
     $data = [
         'sectionId' => $this->section->id,
         'title' => 'JSON Entry',
@@ -736,7 +736,7 @@ it('returns JSON response', function () {
         ]);
 });
 
-it('does not save while the same element is being saved elsewhere', function () {
+it('does not save while the same element is being saved elsewhere', function (): void {
     $entryModel = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->create();
 
     $lock = Cache::lock("element:{$entryModel->id}", 15);
@@ -755,14 +755,14 @@ it('does not save while the same element is being saved elsewhere', function () 
     }
 });
 
-it('handles 404 for missing entry', function () {
+it('handles 404 for missing entry', function (): void {
     post(action(StoreEntryController::class), [
         'entryId' => 999999,
         'title' => 'Ghost Entry',
     ])->assertNotFound();
 });
 
-it('persists nested matrix field values when creating an entry', function () {
+it('persists nested matrix field values when creating an entry', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Inner Text',
         'handle' => 'innerText',
@@ -823,7 +823,7 @@ it('persists nested matrix field values when creating an entry', function () {
         ->and($matrixEntry->getFieldValue('innerText'))->toBe('Nested matrix value');
 });
 
-it('persists nested content block field values when creating an entry', function () {
+it('persists nested content block field values when creating an entry', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Inner Text',
         'handle' => 'innerText',
@@ -875,7 +875,7 @@ it('persists nested content block field values when creating an entry', function
         ->and($contentBlock->getFieldValue('innerText'))->toBe('Nested content block value');
 });
 
-it('persists asset field values when creating an entry', function () {
+it('persists asset field values when creating an entry', function (): void {
     $asset = AssetModel::factory()->createElement();
 
     $assetsField = Field::factory()->create([

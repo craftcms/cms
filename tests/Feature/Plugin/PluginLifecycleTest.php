@@ -16,7 +16,7 @@ use Illuminate\Foundation\PackageManifest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     LifecycleTestPlugin::$registered = [];
     LifecycleTestPlugin::$booted = [];
     LifecycleTestPlugin::$registeredWhenBooted = [];
@@ -28,7 +28,7 @@ beforeEach(function () {
     app()->forgetInstance(DisabledLifecycleTestPlugin::class);
 });
 
-it('registers all enabled plugins before Laravel boots any of them', function () {
+it('registers all enabled plugins before Laravel boots any of them', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -68,7 +68,7 @@ it('registers all enabled plugins before Laravel boots any of them', function ()
         ->and(app()->getProvider(DisabledLifecycleTestPlugin::class))->toBeNull();
 });
 
-it('does not change the loaded plugin collection after enablement changes', function () {
+it('does not change the loaded plugin collection after enablement changes', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -86,7 +86,7 @@ it('does not change the loaded plugin collection after enablement changes', func
         ->and($plugins->getPlugin('c-disabled'))->toBeNull();
 });
 
-it('treats a plugin enabled earlier in the same request as enabled', function (string $operation) {
+it('treats a plugin enabled earlier in the same request as enabled', function (string $operation): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -104,7 +104,7 @@ it('treats a plugin enabled earlier in the same request as enabled', function (s
         ->and($plugins->isPluginInstalled('c-disabled'))->toBe($operation === 'disablePlugin');
 })->with(['disablePlugin', 'uninstallPlugin']);
 
-it('stores the same info for a plugin installed during the request as for a loaded one', function () {
+it('stores the same info for a plugin installed during the request as for a loaded one', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -122,7 +122,7 @@ it('stores the same info for a plugin installed during the request as for a load
         ->and($plugins->hasPluginVersionNumberChanged($plugin))->toBeFalse();
 });
 
-it('doesn’t look for plugin migrations until Craft has converted a Craft 5 migrations table', function () {
+it('doesn’t look for plugin migrations until Craft has converted a Craft 5 migrations table', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -140,7 +140,7 @@ it('doesn’t look for plugin migrations until Craft has converted a Craft 5 mig
         ->and($plugins->getStoredPluginInfo('a-first'))->not->toHaveKey('migrationsHash');
 });
 
-it('runs plugin migrations and records plugin migration hashes once Craft’s migrations add the hash column', function () {
+it('runs plugin migrations and records plugin migration hashes once Craft’s migrations add the hash column', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -191,7 +191,7 @@ it('runs plugin migrations and records plugin migration hashes once Craft’s mi
         ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.b-second.migrationsHash'))->toBe($hashes['b-second']);
 });
 
-it('records a plugin update without changing a read-only project config', function () {
+it('records a plugin update without changing a read-only project config', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -213,7 +213,7 @@ it('records a plugin update without changing a read-only project config', functi
         ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.a-first.migrationsHash'))->toBe($staleHash);
 });
 
-it('records a plugin’s migrations hash after its migration files change without anything to migrate', function () {
+it('records a plugin’s migrations hash after its migration files change without anything to migrate', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -233,7 +233,7 @@ it('records a plugin’s migrations hash after its migration files change withou
         ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.a-first.migrationsHash'))->toBe($hash);
 });
 
-it('lets a plugin’s install migration change the project config once', function () {
+it('lets a plugin’s install migration change the project config once', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -271,7 +271,7 @@ it('lets a plugin’s install migration change the project config once', functio
         ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.c-disabled.configMigrations'))->toBe(['Install']);
 });
 
-it('checks the migrations of plugins the incoming project config would install or enable', function (bool $installed, bool $enabled, bool $sameMigrations, bool $compatible) {
+it('checks the migrations of plugins the incoming project config would install or enable', function (bool $installed, bool $enabled, bool $sameMigrations, bool $compatible): void {
     $plugins = app(Plugins::class);
     $projectConfig = app(ProjectConfig::class);
 
@@ -303,7 +303,7 @@ it('checks the migrations of plugins the incoming project config would install o
     'still disabled, other migrations' => [true, false, false, true],
 ]);
 
-it('returns null for plugin classes that do not implement the plugin interface', function () {
+it('returns null for plugin classes that do not implement the plugin interface', function (): void {
     $plugins = app(Plugins::class);
 
     configureLifecyclePlugins($plugins, [
@@ -313,7 +313,7 @@ it('returns null for plugin classes that do not implement the plugin interface',
     expect($plugins->createPlugin('invalid'))->toBeNull();
 });
 
-it('rejects plugin classes discovered as Laravel providers', function () {
+it('rejects plugin classes discovered as Laravel providers', function (): void {
     app()->forgetInstance(Plugins::class);
 
     $manifest = Mockery::mock(PackageManifest::class);

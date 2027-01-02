@@ -8,17 +8,17 @@ use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\View\TemplateManager;
 use Twig\Error\RuntimeError;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->manager = app(TemplateManager::class);
 });
 
-it('renders body content', function () {
+it('renders body content', function (): void {
     $result = $this->manager->renderString('{% cache %}Cached content{% endcache %}');
 
     expect(trim((string) $result))->toBe('Cached content');
 });
 
-it('caches content on second render with global cache', function () {
+it('caches content on second render with global cache', function (): void {
     $result1 = $this->manager->renderString('{% cache globally using key "test-key" %}Hello{% endcache %}');
     $result2 = $this->manager->renderString('{% cache globally using key "test-key" %}Goodbye{% endcache %}');
 
@@ -26,7 +26,7 @@ it('caches content on second render with global cache', function () {
     expect(trim((string) $result2))->toBe('Hello');
 });
 
-it('renders dynamic content when cache is bypassed via unless', function () {
+it('renders dynamic content when cache is bypassed via unless', function (): void {
     $result1 = $this->manager->renderString('{% cache using key "unless-key" unless true %}First{% endcache %}');
     $result2 = $this->manager->renderString('{% cache using key "unless-key" unless true %}Second{% endcache %}');
 
@@ -34,7 +34,7 @@ it('renders dynamic content when cache is bypassed via unless', function () {
     expect(trim((string) $result2))->toBe('Second');
 });
 
-it('skips path-scoped caching in the console', function () {
+it('skips path-scoped caching in the console', function (): void {
     $result1 = $this->manager->renderString('{% cache using key "explicit-key" %}Hello{% endcache %}');
     $result2 = $this->manager->renderString('{% cache using key "explicit-key" %}Goodbye{% endcache %}');
 
@@ -42,7 +42,7 @@ it('skips path-scoped caching in the console', function () {
         ->and(trim((string) $result2))->toBe('Goodbye');
 });
 
-it('caches global content keyed by its template location', function () {
+it('caches global content keyed by its template location', function (): void {
     $template = '{% cache globally %}{{ message }}{% endcache %}';
 
     $result1 = $this->manager->renderString($template, ['message' => 'Hello']);
@@ -52,7 +52,7 @@ it('caches global content keyed by its template location', function () {
         ->and(trim((string) $result2))->toBe('Hello');
 });
 
-it('closes its cache frame when the body throws', function () {
+it('closes its cache frame when the body throws', function (): void {
     $response = app(ResponseCacheability::class);
     $collector = app(CacheDependencyCollector::class);
     $response->start();

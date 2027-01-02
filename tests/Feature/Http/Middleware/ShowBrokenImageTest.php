@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->middleware = app(ShowBrokenImage::class);
     $this->imagePath = storage_path('framework/testing/broken-image-test.svg');
 
@@ -20,11 +20,11 @@ beforeEach(function () {
     Aliases::set('@tests', dirname($this->imagePath));
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::delete($this->imagePath);
 });
 
-it('passes through non-response values', function () {
+it('passes through non-response values', function (): void {
     $request = Request::create('/missing');
 
     $result = $this->middleware->handle($request, fn () => 'not-a-response');
@@ -32,7 +32,7 @@ it('passes through non-response values', function () {
     expect($result)->toBe('not-a-response');
 });
 
-it('passes through non-404 responses', function () {
+it('passes through non-404 responses', function (): void {
     $request = Request::create('/existing');
 
     $response = $this->middleware->handle($request, fn () => new Response('ok', 200));
@@ -41,7 +41,7 @@ it('passes through non-404 responses', function () {
         ->and($response->getContent())->toBe('ok');
 });
 
-it('passes through 404 responses when no broken image path is configured', function () {
+it('passes through 404 responses when no broken image path is configured', function (): void {
     Cms::config()->images->brokenPath = null;
     $request = Request::create('/missing');
     $request->headers->set('Accept', 'image/svg+xml');
@@ -52,7 +52,7 @@ it('passes through 404 responses when no broken image path is configured', funct
         ->and($response->getContent())->toBe('missing');
 });
 
-it('passes through 404 responses when the request does not want an image', function () {
+it('passes through 404 responses when the request does not want an image', function (): void {
     $request = Request::create('/missing');
     $request->headers->set('Accept', 'text/html');
 
@@ -62,7 +62,7 @@ it('passes through 404 responses when the request does not want an image', funct
         ->and($response->getContent())->toBe('missing');
 });
 
-it('returns the configured broken image for image 404 requests', function () {
+it('returns the configured broken image for image 404 requests', function (): void {
     $request = Request::create('/missing');
     $request->headers->set('Accept', 'image/svg+xml');
 
@@ -73,7 +73,7 @@ it('returns the configured broken image for image 404 requests', function () {
         ->and($response->getContent())->toBe(File::get($this->imagePath));
 });
 
-it('throws when the configured broken image path is invalid', function () {
+it('throws when the configured broken image path is invalid', function (): void {
     Cms::config()->images->brokenPath = '@tests/does-not-exist.svg';
 
     $request = Request::create('/missing');

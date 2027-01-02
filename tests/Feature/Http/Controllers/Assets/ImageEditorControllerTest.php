@@ -16,7 +16,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     config()->set('filesystems.disks.test-disk', [
@@ -28,8 +28,8 @@ beforeEach(function () {
     $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
 });
 
-describe('show', function () {
-    it('requires authentication', function () {
+describe('show', function (): void {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ImageEditorController::class, 'show']), [
@@ -37,12 +37,12 @@ describe('show', function () {
         ])->assertUnauthorized();
     });
 
-    it('validates input', function () {
+    it('validates input', function (): void {
         postJson(action([ImageEditorController::class, 'show']))
             ->assertJsonValidationErrors(['assetId']);
     });
 
-    it('can show the image editor', function () {
+    it('can show the image editor', function (): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -62,8 +62,8 @@ describe('show', function () {
     });
 });
 
-describe('editImage', function () {
-    it('rejects non-positive preview sizes', function (int $size) {
+describe('editImage', function (): void {
+    it('rejects non-positive preview sizes', function (int $size): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -80,7 +80,7 @@ describe('editImage', function () {
         ]))->assertJsonValidationErrors('size');
     })->with([0, -5]);
 
-    it('requires authentication', function () {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         get(action([ImageEditorController::class, 'editImage'], [
@@ -89,7 +89,7 @@ describe('editImage', function () {
         ]))->assertRedirect();
     });
 
-    it('names the asset ID when the asset does not exist', function () {
+    it('names the asset ID when the asset does not exist', function (): void {
         getJson(action([ImageEditorController::class, 'editImage'], [
             'assetId' => 999999,
             'size' => 500,
@@ -99,8 +99,8 @@ describe('editImage', function () {
     });
 });
 
-describe('save', function () {
-    it('rejects invalid edits', function (string $filename, array $input, ?string $error) {
+describe('save', function (): void {
+    it('rejects invalid edits', function (string $filename, array $input, ?string $error): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -136,7 +136,7 @@ describe('save', function () {
         'text zoom' => ['image.png', ['zoom' => 'x'], 'zoom'],
     ]);
 
-    it('requires authentication', function () {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ImageEditorController::class, 'save']), [
@@ -144,12 +144,12 @@ describe('save', function () {
         ])->assertUnauthorized();
     });
 
-    it('validates input', function () {
+    it('validates input', function (): void {
         postJson(action([ImageEditorController::class, 'save']))
             ->assertJsonValidationErrors(['assetId', 'viewportRotation', 'imageRotation', 'replace', 'cropData']);
     });
 
-    it('clamps crops to the image bounds', function () {
+    it('clamps crops to the image bounds', function (): void {
         // 460×460, shown at 100×100 in the editor
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
@@ -182,8 +182,8 @@ describe('save', function () {
     })->issue(20601);
 });
 
-describe('updateFocalPoint', function () {
-    it('rejects malformed focal points', function (array|string $focal) {
+describe('updateFocalPoint', function (): void {
+    it('rejects malformed focal points', function (array|string $focal): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -198,7 +198,7 @@ describe('updateFocalPoint', function () {
         ])->assertBadRequest();
     })->with([[['x' => 0.25]], ['invalid']]);
 
-    it('requires authentication', function () {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ImageEditorController::class, 'updateFocalPoint']), [
@@ -206,12 +206,12 @@ describe('updateFocalPoint', function () {
         ])->assertUnauthorized();
     });
 
-    it('validates input', function () {
+    it('validates input', function (): void {
         postJson(action([ImageEditorController::class, 'updateFocalPoint']))
             ->assertJsonValidationErrors(['assetUid', 'focal', 'focalEnabled']);
     });
 
-    it('can update focal point', function () {
+    it('can update focal point', function (): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,

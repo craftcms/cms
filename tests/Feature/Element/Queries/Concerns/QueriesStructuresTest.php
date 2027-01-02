@@ -6,7 +6,7 @@ use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Structure\Models\StructureElement;
 
-test('structureId', function () {
+test('structureId', function (): void {
     $structure1 = Structure::factory()->create();
     // Clean structure from factory created elements
     $structure1->structureElements()->delete();
@@ -33,7 +33,7 @@ test('structureId', function () {
     expect(entryQuery()->structureId($structure2->id)->level(0)->count())->toBe(1);
 });
 
-test('structure methods', function () {
+test('structure methods', function (): void {
     $structure = Structure::factory()->create();
     // Clean structure from factory created elements
     $structure->structureElements()->delete();
@@ -87,7 +87,7 @@ test('structure methods', function () {
     expect($query->clone()->ancestorOf($entries[1]->id)->count())->toBe(1);
 });
 
-test('cloned executed structure queries can be further narrowed', function () {
+test('cloned executed structure queries can be further narrowed', function (): void {
     $structure = Structure::factory()->create();
     // Clean structure from factory created elements
     $structure->structureElements()->delete();
@@ -114,7 +114,7 @@ test('cloned executed structure queries can be further narrowed', function () {
         ->and($query->clone()->structureId(123)->applyAfterQueryCallbacks(collect([[]]))->first())->toBe(['structureId' => 123]);
 });
 
-test('sibling params are limited to the parent of nested elements', function () {
+test('sibling params are limited to the parent of nested elements', function (): void {
     $structure = Structure::factory()->create();
     // Clean structure from factory created elements
     $structure->structureElements()->delete();
@@ -151,7 +151,7 @@ test('sibling params are limited to the parent of nested elements', function () 
         ->and($element->getNextSibling()?->id)->toBe($c->elementId);
 });
 
-test('structure params that cannot be resolved keep aborting the query', function (string $param) {
+test('structure params that cannot be resolved keep aborting the query', function (string $param): void {
     $entry = Entry::factory()->createElement();
     Entry::factory()->create();
 

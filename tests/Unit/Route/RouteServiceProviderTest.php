@@ -9,7 +9,7 @@ use CraftCms\Cms\Http\Middleware\UseCraftAuthGuard;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Routing\Router;
 
-it('registers cache collection and stale read prevention on the Craft group rather than globally', function () {
+it('registers cache collection and stale read prevention on the Craft group rather than globally', function (): void {
     $router = app(Router::class);
 
     expect(app(Kernel::class)->getGlobalMiddleware())

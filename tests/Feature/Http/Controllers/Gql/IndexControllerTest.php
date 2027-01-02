@@ -13,17 +13,17 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires authentication for the graphql cp index', function () {
+it('requires authentication for the graphql cp index', function (): void {
     Auth::logout();
 
     get(cp_url('graphql'))->assertRedirect();
 });
 
-it('requires admin access for the graphql cp index', function () {
+it('requires admin access for the graphql cp index', function (): void {
     CraftCms\Cms\User\Models\User::first()->update(['admin' => false]);
     UserPermissions::saveUserPermissions(CraftCms\Cms\User\Models\User::first()->id, ['accessCp']);
     actingAs(User::findOne());
@@ -31,7 +31,7 @@ it('requires admin access for the graphql cp index', function () {
     get(cp_url('graphql'))->assertForbidden();
 });
 
-it('redirects the graphql cp index to tokens', function (bool $allowAdminChanges) {
+it('redirects the graphql cp index to tokens', function (bool $allowAdminChanges): void {
     Cms::config()->allowAdminChanges = $allowAdminChanges;
 
     get(action(IndexController::class))

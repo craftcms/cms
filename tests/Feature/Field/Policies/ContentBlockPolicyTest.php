@@ -8,15 +8,15 @@ use CraftCms\Cms\Field\Policies\ContentBlockPolicy;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Gate;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = app(ContentBlockPolicy::class);
 });
 
-it('is registered with the gate', function () {
+it('is registered with the gate', function (): void {
     expect(Gate::getPolicyFor(ContentBlock::class))->toBeInstanceOf(ContentBlockPolicy::class);
 });
 
-it('returns false without owner for view', function () {
+it('returns false without owner for view', function (): void {
     $user = User::findOrFail(CraftCms\Cms\User\Elements\User::findOne()->id);
     $contentBlock = createTestContentBlock(owner: null);
 
@@ -25,7 +25,7 @@ it('returns false without owner for view', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns false without owner for save', function () {
+it('returns false without owner for save', function (): void {
     $user = User::findOrFail(CraftCms\Cms\User\Elements\User::findOne()->id);
     $contentBlock = createTestContentBlock(owner: null);
 
@@ -34,7 +34,7 @@ it('returns false without owner for save', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns false without owner for delete', function () {
+it('returns false without owner for delete', function (): void {
     $user = User::findOrFail(CraftCms\Cms\User\Elements\User::findOne()->id);
     $contentBlock = createTestContentBlock(owner: null);
 
@@ -43,7 +43,7 @@ it('returns false without owner for delete', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns false without owner for duplicate', function () {
+it('returns false without owner for duplicate', function (): void {
     $user = User::findOrFail(CraftCms\Cms\User\Elements\User::findOne()->id);
     $contentBlock = createTestContentBlock(owner: null);
 
@@ -52,7 +52,7 @@ it('returns false without owner for duplicate', function () {
     expect($result)->toBeFalse();
 });
 
-it('create drafts always returns true', function () {
+it('create drafts always returns true', function (): void {
     $user = User::findOrFail(CraftCms\Cms\User\Elements\User::findOne()->id);
     $contentBlock = createTestContentBlock(owner: null);
 

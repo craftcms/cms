@@ -29,7 +29,7 @@ function sourcesProps(string $type, array $settings = []): array
     throw new RuntimeException('No sources control in the UI.');
 }
 
-it('gives the sources field an All option storing a single token', function (string $type) {
+it('gives the sources field an All option storing a single token', function (string $type): void {
     $props = sourcesProps($type);
 
     expect($props)->toHaveKey('allLabel')
@@ -37,7 +37,7 @@ it('gives the sources field an All option storing a single token', function (str
         ->and($props['allMode'])->toBe('singleValue');
 })->with(['assets' => Assets::class, 'entries' => Entries::class]);
 
-it('promotes an element type’s own “All” source to the All checkbox', function () {
+it('promotes an element type’s own “All” source to the All checkbox', function (): void {
     $props = sourcesProps(Entries::class);
 
     // Entries define an `*` source labelled "All entries"; it becomes the All
@@ -47,7 +47,7 @@ it('promotes an element type’s own “All” source to the All checkbox', func
         ->not->toContain(BaseRelationField::ALL_SOURCES);
 });
 
-it('lists a custom source saved without a label', function () {
+it('lists a custom source saved without a label', function (): void {
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
         ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:unlabeled', 'condition' => Entry::createCondition()->getConfig()],
@@ -57,12 +57,12 @@ it('lists a custom source saved without a label', function () {
         ->toContain(['label' => '', 'value' => 'custom:unlabeled']);
 });
 
-it('falls back to “All” for element types with no such source', function () {
+it('falls back to “All” for element types with no such source', function (): void {
     // Assets sources are volumes only — no `*` entry to borrow a label from.
     expect(sourcesProps(Assets::class)['allLabel'])->toBe('All');
 });
 
-it('round-trips a field set to all sources', function (string $type) {
+it('round-trips a field set to all sources', function (string $type): void {
     // The stored value is the token, not an enumeration — so sources added
     // later stay included.
     $field = Fields::createField(['type' => $type, 'settings' => ['sources' => '*']]);
@@ -75,7 +75,7 @@ it('round-trips a field set to all sources', function (string $type) {
     expect($payload->values['settings']['sources'])->toBe([BaseRelationField::ALL_SOURCES]);
 })->with(['assets' => Assets::class, 'entries' => Entries::class]);
 
-it('leaves single-source fields alone', function () {
+it('leaves single-source fields alone', function (): void {
     $field = Fields::createField(Assets::class);
     $field->allowMultipleSources = false;
     $context = new UiContext(namespace: 'settings');

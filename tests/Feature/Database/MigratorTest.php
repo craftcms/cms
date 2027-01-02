@@ -6,7 +6,7 @@ use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use Illuminate\Support\Facades\DB;
 
-it('has tracks', function () {
+it('has tracks', function (): void {
     $migrator = app(Migrator::class);
 
     $migrator->track('content')->getRepository()->log('track_content', 1);

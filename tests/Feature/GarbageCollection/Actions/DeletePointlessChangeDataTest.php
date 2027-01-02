@@ -8,7 +8,7 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\GarbageCollection\Actions\DeletePointlessChangeData;
 use Illuminate\Support\Facades\DB;
 
-it('deletes pointless change data', function (string $table, array $attributes) {
+it('deletes pointless change data', function (string $table, array $attributes): void {
     $field = Field::factory()->create();
     $element = Element::factory()->create();
     $draftId = DB::table(Table::DRAFTS)->insertGetId([

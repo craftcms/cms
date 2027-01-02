@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Shared\Enums\Color;
 
-test('try from status', function (string $status, ?Color $expected) {
+test('try from status', function (string $status, ?Color $expected): void {
     expect(Color::tryFromStatus($status))->toBe($expected);
 })->with([
     ['on', Color::Teal],
@@ -22,7 +22,7 @@ test('try from status', function (string $status, ?Color $expected) {
     ['unknown', null],
 ]);
 
-test('css var', function (string|false $expected, string $color, int $shade) {
+test('css var', function (string|false $expected, string $color, int $shade): void {
     if ($expected === false) {
         $this->expectException(InvalidArgumentException::class);
 

@@ -94,12 +94,12 @@ function validationTestCondition(array $ruleTypes, array $rules, bool $forProjec
     ]);
 }
 
-describe('rule validation', function () {
-    beforeEach(function () {
+describe('rule validation', function (): void {
+    beforeEach(function (): void {
         ValidationTestConditionRule::$created = [];
     });
 
-    it('only creates selectable rules of the same class to validate a rule', function () {
+    it('only creates selectable rules of the same class to validate a rule', function (): void {
         $unusedTypes = array_map(
             fn (int $i): array => ['class' => UnusedValidationTestConditionRule::class, 'key' => "unused$i"],
             range(1, 100),
@@ -115,7 +115,7 @@ describe('rule validation', function () {
             ->and($condition->getSelectableConditionRules())->toHaveCount(101);
     });
 
-    it('rejects rules that aren’t selectable', function (array $ruleTypes, string $ruleClass, bool $forProjectConfig) {
+    it('rejects rules that aren’t selectable', function (array $ruleTypes, string $ruleClass, bool $forProjectConfig): void {
         validationTestCondition($ruleTypes, [['class' => $ruleClass]], $forProjectConfig);
     })->with([
         'not offered' => [[UsedValidationTestConditionRule::class], UnusedValidationTestConditionRule::class, false],
@@ -124,8 +124,8 @@ describe('rule validation', function () {
         'no project config support' => [[ProjectConfigUnsupportedValidationTestConditionRule::class], ProjectConfigUnsupportedValidationTestConditionRule::class, true],
     ])->throws(InvalidArgumentException::class, 'Invalid condition rule');
 
-    it('accepts rule types registered by events', function () {
-        Event::listen(ConditionRulesResolving::class, function (ConditionRulesResolving $event) {
+    it('accepts rule types registered by events', function (): void {
+        Event::listen(ConditionRulesResolving::class, function (ConditionRulesResolving $event): void {
             if ($event->condition instanceof ValidationTestCondition) {
                 $event->conditionRules[] = UsedValidationTestConditionRule::class;
             }
@@ -138,7 +138,7 @@ describe('rule validation', function () {
         expect($condition->getConditionRules()->getRules())->toHaveCount(1);
     });
 
-    it('rejects rules whose type is replaced in the container', function () {
+    it('rejects rules whose type is replaced in the container', function (): void {
         app()->bind(UsedValidationTestConditionRule::class, UnusedValidationTestConditionRule::class);
 
         // The condition offers UnusedValidationTestConditionRule rules now, so a UsedValidationTestConditionRule
@@ -146,7 +146,7 @@ describe('rule validation', function () {
         validationTestCondition([UsedValidationTestConditionRule::class], [new UsedValidationTestConditionRule]);
     })->throws(InvalidArgumentException::class, 'Invalid condition rule');
 
-    it('accepts rule types replaced in the container', function (string $replacement) {
+    it('accepts rule types replaced in the container', function (string $replacement): void {
         app()->bind(UsedValidationTestConditionRule::class, $replacement);
 
         $condition = validationTestCondition([UsedValidationTestConditionRule::class], [
@@ -161,8 +161,8 @@ describe('rule validation', function () {
     ]);
 });
 
-describe('setConditionRules() from config arrays', function () {
-    it('creates rules from array configs', function () {
+describe('setConditionRules() from config arrays', function (): void {
+    it('creates rules from array configs', function (): void {
         $condition = new ElementCondition(Entry::class);
         $condition->setConditionRules([
             ['class' => TitleConditionRule::class],
@@ -174,7 +174,7 @@ describe('setConditionRules() from config arrays', function () {
         expect($rules[0])->toBeInstanceOf(TitleConditionRule::class);
     });
 
-    it('creates multiple rules from array configs', function () {
+    it('creates multiple rules from array configs', function (): void {
         $condition = new ElementCondition(Entry::class);
         $condition->setConditionRules([
             ['class' => TitleConditionRule::class],
@@ -188,7 +188,7 @@ describe('setConditionRules() from config arrays', function () {
         expect($rules[1])->toBeInstanceOf(SlugConditionRule::class);
     });
 
-    it('sets the condition reference on each rule', function () {
+    it('sets the condition reference on each rule', function (): void {
         $condition = new ElementCondition(Entry::class);
         $condition->setConditionRules([
             ['class' => TitleConditionRule::class],
@@ -199,7 +199,7 @@ describe('setConditionRules() from config arrays', function () {
         expect($rules[0]->getCondition())->toBe($condition);
     });
 
-    it('skips invalid rule classes gracefully', function () {
+    it('skips invalid rule classes gracefully', function (): void {
         $condition = new ElementCondition(Entry::class);
         $condition->setConditionRules([
             ['class' => 'NonExistent\\ConditionRule'],
@@ -212,7 +212,7 @@ describe('setConditionRules() from config arrays', function () {
         expect($rules[0])->toBeInstanceOf(TitleConditionRule::class);
     });
 
-    it('replaces existing rules when called again', function () {
+    it('replaces existing rules when called again', function (): void {
         $condition = new ElementCondition(Entry::class);
         $condition->setConditionRules([
             ['class' => TitleConditionRule::class],
@@ -229,7 +229,7 @@ describe('setConditionRules() from config arrays', function () {
         expect($rules[0])->toBeInstanceOf(IdConditionRule::class);
     });
 
-    it('accepts rule instances directly', function () {
+    it('accepts rule instances directly', function (): void {
         $condition = new ElementCondition(Entry::class);
         $rule = $condition->createConditionRule(TitleConditionRule::class);
         $rule->operator = '=';
@@ -245,8 +245,8 @@ describe('setConditionRules() from config arrays', function () {
     });
 });
 
-describe('addConditionRule()', function () {
-    it('adds a rule instance to the condition', function () {
+describe('addConditionRule()', function (): void {
+    it('adds a rule instance to the condition', function (): void {
         $condition = new ElementCondition(Entry::class);
         $rule = $condition->createConditionRule(TitleConditionRule::class);
         $rule->operator = '=';
@@ -261,7 +261,7 @@ describe('addConditionRule()', function () {
         expect($rules[0]->getCondition())->toBe($condition);
     });
 
-    it('allows adding multiple different rules', function () {
+    it('allows adding multiple different rules', function (): void {
         $condition = new ElementCondition(Entry::class);
 
         $titleRule = $condition->createConditionRule(TitleConditionRule::class);
@@ -277,7 +277,7 @@ describe('addConditionRule()', function () {
         expect($condition->getConditionRules()->getRules())->toHaveCount(2);
     });
 
-    it('throws InvalidArgumentException for a rule not in selectable rules', function () {
+    it('throws InvalidArgumentException for a rule not in selectable rules', function (): void {
         $condition = new ElementCondition(Entry::class);
 
         // PostDateConditionRule is only selectable on EntryCondition, not ElementCondition
@@ -288,8 +288,8 @@ describe('addConditionRule()', function () {
     })->throws(InvalidArgumentException::class);
 });
 
-describe('getConfig() round-trip', function () {
-    it('produces a config array with class and conditionRules for a rule', function () {
+describe('getConfig() round-trip', function (): void {
+    it('produces a config array with class and conditionRules for a rule', function (): void {
         $condition = new ElementCondition(Entry::class);
         $rule = $condition->createConditionRule(TitleConditionRule::class);
         $rule->operator = '=';
@@ -303,7 +303,7 @@ describe('getConfig() round-trip', function () {
         expect($config)->toHaveKey('uid');
     });
 
-    it('preserves rule UID through getConfig', function () {
+    it('preserves rule UID through getConfig', function (): void {
         $condition = new ElementCondition(Entry::class);
         $rule = $condition->createConditionRule(TitleConditionRule::class);
         $rule->operator = '=';
@@ -315,7 +315,7 @@ describe('getConfig() round-trip', function () {
         expect($config['uid'])->toBe($originalUid);
     });
 
-    it('can recreate a rule from its config', function () {
+    it('can recreate a rule from its config', function (): void {
         $condition = new ElementCondition(Entry::class);
         $rule = $condition->createConditionRule(TitleConditionRule::class);
         $rule->operator = 'bw';
@@ -328,8 +328,8 @@ describe('getConfig() round-trip', function () {
     });
 });
 
-describe('getSelectableConditionRules()', function () {
-    it('returns expected rule types for ElementCondition', function () {
+describe('getSelectableConditionRules()', function (): void {
+    it('returns expected rule types for ElementCondition', function (): void {
         $condition = new ElementCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
 
@@ -342,7 +342,7 @@ describe('getSelectableConditionRules()', function () {
         expect($ruleClasses)->toContain(DateUpdatedConditionRule::class);
     });
 
-    it('returns entry-specific rules for EntryCondition', function () {
+    it('returns entry-specific rules for EntryCondition', function (): void {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
 
@@ -359,7 +359,7 @@ describe('getSelectableConditionRules()', function () {
         expect($ruleClasses)->toContain(TypeConditionRule::class);
     });
 
-    it('returns instances of ConditionRuleInterface', function () {
+    it('returns instances of ConditionRuleInterface', function (): void {
         $condition = new ElementCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
 
@@ -369,8 +369,8 @@ describe('getSelectableConditionRules()', function () {
     });
 });
 
-describe('forProjectConfig filtering', function () {
-    it('excludes rules that do not support project config when forProjectConfig is true', function () {
+describe('forProjectConfig filtering', function (): void {
+    it('excludes rules that do not support project config when forProjectConfig is true', function (): void {
         $condition = new ElementCondition(Entry::class);
         $condition->forProjectConfig = true;
 
@@ -381,7 +381,7 @@ describe('forProjectConfig filtering', function () {
         expect($ruleClasses)->not->toContain(IdConditionRule::class);
     });
 
-    it('includes rules that do not support project config when forProjectConfig is false', function () {
+    it('includes rules that do not support project config when forProjectConfig is false', function (): void {
         $condition = new ElementCondition(Entry::class);
         $condition->forProjectConfig = false;
 
@@ -391,7 +391,7 @@ describe('forProjectConfig filtering', function () {
         expect($ruleClasses)->toContain(IdConditionRule::class);
     });
 
-    it('includes rules that support project config regardless of forProjectConfig', function () {
+    it('includes rules that support project config regardless of forProjectConfig', function (): void {
         $condition = new ElementCondition(Entry::class);
         $condition->forProjectConfig = true;
 

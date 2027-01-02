@@ -8,14 +8,14 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\ConstantExpression;
 
-it('compiles without status', function () {
+it('compiles without status', function (): void {
     $node = new ExitNode([], [], 1);
     $compiler = new Compiler(new Environment(new ArrayLoader));
 
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with 404 status', function () {
+it('compiles with 404 status', function (): void {
     $node = new ExitNode(
         ['status' => new ConstantExpression(404, 1)],
         [],
@@ -26,7 +26,7 @@ it('compiles with 404 status', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with 403 status', function () {
+it('compiles with 403 status', function (): void {
     $node = new ExitNode(
         ['status' => new ConstantExpression(403, 1)],
         [],
@@ -37,7 +37,7 @@ it('compiles with 403 status', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with 500 status', function () {
+it('compiles with 500 status', function (): void {
     $node = new ExitNode(
         ['status' => new ConstantExpression(500, 1)],
         [],
@@ -48,7 +48,7 @@ it('compiles with 500 status', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with 503 status', function () {
+it('compiles with 503 status', function (): void {
     $node = new ExitNode(
         ['status' => new ConstantExpression(503, 1)],
         [],
@@ -59,7 +59,7 @@ it('compiles with 503 status', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with unknown status code falling back to HttpException', function () {
+it('compiles with unknown status code falling back to HttpException', function (): void {
     $node = new ExitNode(
         ['status' => new ConstantExpression(418, 1)],
         [],
@@ -70,7 +70,7 @@ it('compiles with unknown status code falling back to HttpException', function (
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with status and message', function () {
+it('compiles with status and message', function (): void {
     $node = new ExitNode(
         [
             'status' => new ConstantExpression(404, 1),
@@ -84,7 +84,7 @@ it('compiles with status and message', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with unknown status and message', function () {
+it('compiles with unknown status and message', function (): void {
     $node = new ExitNode(
         [
             'status' => new ConstantExpression(418, 1),

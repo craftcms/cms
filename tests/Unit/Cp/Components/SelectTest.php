@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cp\Components\Select;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders a selected native option in the web component', function () {
+it('renders a selected native option in the web component', function (): void {
     $crawler = new Crawler(Select::make()
         ->id('language')
         ->name('language')
@@ -22,7 +22,7 @@ it('renders a selected native option in the web component', function () {
         ->and($crawler->filter('option[value="en"][selected]')->text())->toBe('English');
 });
 
-it('renders multiple values and disabled options', function () {
+it('renders multiple values and disabled options', function (): void {
     $crawler = new Crawler(Select::make()
         ->id('topics')
         ->name('topics[]')
@@ -39,7 +39,7 @@ it('renders multiple values and disabled options', function () {
         ->and($crawler->filter('option[value="two"][disabled]'))->toHaveCount(1);
 });
 
-it('heads runs of options sharing a group with an optgroup', function () {
+it('heads runs of options sharing a group with an optgroup', function (): void {
     $crawler = new Crawler(Select::make()
         ->name('sort')
         ->value('field:abc')

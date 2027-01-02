@@ -9,7 +9,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Session;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->auth = app(AuthMethods::class);
     Session::flush();
 });
@@ -23,14 +23,14 @@ dataset('unavailable user states', [
     'password reset required' => [['passwordResetRequired' => true], 60, AuthError::PasswordResetRequired],
 ]);
 
-test('getAuthError reports why the user cannot sign in', function (array $attributes, ?int $cooldownDuration, AuthError $expected) {
+test('getAuthError reports why the user cannot sign in', function (array $attributes, ?int $cooldownDuration, AuthError $expected): void {
     Cms::config()->security->cooldownDuration = $cooldownDuration;
     $user = UserModel::factory()->createElement($attributes);
 
     expect($this->auth->getAuthError($user))->toBe($expected);
 })->with('unavailable user states');
 
-test('authenticate rejects a correct password with the user state error', function (array $attributes, ?int $cooldownDuration, AuthError $expected) {
+test('authenticate rejects a correct password with the user state error', function (array $attributes, ?int $cooldownDuration, AuthError $expected): void {
     Cms::config()->security->cooldownDuration = $cooldownDuration;
     $user = UserModel::factory()->createElement($attributes);
 
@@ -38,7 +38,7 @@ test('authenticate rejects a correct password with the user state error', functi
         ->and($this->auth->authError)->toBe($expected);
 })->with('unavailable user states');
 
-test('getAuthError uses explicit CP context or defaults to the request', function (bool $cpRequest, ?bool $cpContext, ?AuthError $expected) {
+test('getAuthError uses explicit CP context or defaults to the request', function (bool $cpRequest, ?bool $cpContext, ?AuthError $expected): void {
     Edition::set(Edition::Pro);
     Cms::config()->routing->cpTrigger = $cpRequest ? '/' : 'admin';
     $user = UserModel::factory()->createElement(['admin' => false]);
@@ -51,7 +51,7 @@ test('getAuthError uses explicit CP context or defaults to the request', functio
     'explicit site on CP' => [true, false, null],
 ]);
 
-test('getAuthError returns null for valid user', function () {
+test('getAuthError returns null for valid user', function (): void {
     $user = UserModel::factory()->createElement(['admin' => true]);
 
     $result = $this->auth->getAuthError($user);
@@ -59,7 +59,7 @@ test('getAuthError returns null for valid user', function () {
     expect($result)->toBeNull();
 });
 
-test('getLoginFailureInfo returns correct messages', function () {
+test('getLoginFailureInfo returns correct messages', function (): void {
     $user = UserModel::factory()->createElement();
 
     $result = $this->auth->getLoginFailureInfo(AuthError::PendingVerification, $user);
@@ -68,7 +68,7 @@ test('getLoginFailureInfo returns correct messages', function () {
     expect($result[1])->not()->toBeEmpty();
 });
 
-test('getLoginFailureInfo with preventUserEnumeration', function () {
+test('getLoginFailureInfo with preventUserEnumeration', function (): void {
     Cms::config()->security->preventUserEnumeration = true;
 
     $user = UserModel::factory()->createElement();
@@ -78,7 +78,7 @@ test('getLoginFailureInfo with preventUserEnumeration', function () {
     expect($result[0])->toBe(AuthError::InvalidCredentials);
 });
 
-test('handleInvalidLogin increments invalid count', function () {
+test('handleInvalidLogin increments invalid count', function (): void {
     $user = UserModel::factory()->createElement();
 
     $this->auth->handleInvalidLogin($user);
@@ -86,7 +86,7 @@ test('handleInvalidLogin increments invalid count', function () {
     expect($user->invalidLoginCount)->toBeGreaterThan(0);
 });
 
-test('handleInvalidLogin locks after max attempts', function () {
+test('handleInvalidLogin locks after max attempts', function (): void {
     Cms::config()->security->maxInvalidLogins = 3;
 
     $user = UserModel::factory()->createElement();
@@ -98,13 +98,13 @@ test('handleInvalidLogin locks after max attempts', function () {
     expect($user->locked)->toBeTrue();
 });
 
-test('getAuthMethodErrorMessage defaults', function () {
+test('getAuthMethodErrorMessage defaults', function (): void {
     $message = $this->auth->getAuthMethodErrorMessage();
 
     expect($message)->not()->toBeEmpty();
 });
 
-test('getAuthMethodErrorMessage returns error msg', function () {
+test('getAuthMethodErrorMessage returns error msg', function (): void {
     $user = UserModel::factory()->createElement();
     $this->auth->setUser($user);
 

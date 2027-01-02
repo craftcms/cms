@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-it('deletes authored content', function (bool $hardDelete) {
+it('deletes authored content', function (bool $hardDelete): void {
     $user = User::factory()->create(['username' => 'deleted-user']);
     $entry = Entry::factory()
         ->hasAttached($user, ['sortOrder' => 1], 'authors')
@@ -37,7 +37,7 @@ it('deletes authored content', function (bool $hardDelete) {
     'hard deletion' => true,
 ]);
 
-it('deletes multi-author entries', function () {
+it('deletes multi-author entries', function (): void {
     $user = User::factory()->create(['username' => 'deleted-user']);
     $otherAuthor = User::factory()->create();
     $entry = Entry::factory()
@@ -55,7 +55,7 @@ it('deletes multi-author entries', function () {
     expect(ElementModel::withTrashed()->find($entry->id)?->dateDeleted)->not()->toBeNull();
 });
 
-it('records an interactive choice to delete content', function () {
+it('records an interactive choice to delete content', function (): void {
     $user = User::factory()->create(['username' => 'deleted-user']);
     $entry = Entry::factory()
         ->hasAttached($user, ['sortOrder' => 1], 'authors')
@@ -69,7 +69,7 @@ it('records an interactive choice to delete content', function () {
     expect(ElementModel::withTrashed()->find($entry->id)?->dateDeleted)->not()->toBeNull();
 });
 
-it('rejects the deleted user as their own content inheritor', function () {
+it('rejects the deleted user as their own content inheritor', function (): void {
     $user = User::factory()->create(['username' => 'deleted-user']);
 
     $this->artisan('craft:users:delete', [
@@ -83,14 +83,14 @@ it('rejects the deleted user as their own content inheritor', function () {
     expect(ElementModel::find($user->id))->not()->toBeNull();
 });
 
-it('rolls back content reassignment when user deletion fails', function () {
+it('rolls back content reassignment when user deletion fails', function (): void {
     $user = User::factory()->create(['username' => 'deleted-user']);
     $inheritor = User::factory()->create(['username' => 'inheritor']);
     $entry = Entry::factory()
         ->hasAttached($user, ['sortOrder' => 1], 'authors')
         ->create();
 
-    Event::listen(ElementDeleting::class, function (ElementDeleting $event) use ($user) {
+    Event::listen(ElementDeleting::class, function (ElementDeleting $event) use ($user): void {
         if ($event->element instanceof UserElement && $event->element->id === $user->id) {
             $event->isValid = false;
         }

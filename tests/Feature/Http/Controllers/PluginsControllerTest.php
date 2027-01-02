@@ -26,7 +26,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     // Load test plugin
@@ -37,7 +37,7 @@ beforeEach(function () {
     TestPlugin::$settingsRequestClass = Request::class;
 });
 
-test('requires authentication', function () {
+test('requires authentication', function (): void {
     Auth::logout();
 
     get(action([PluginsController::class, 'index']))->assertRedirect();
@@ -48,13 +48,13 @@ test('requires authentication', function () {
     postJson(action([PluginsController::class, 'renderSettingsUi'], ['test-plugin']))->assertUnauthorized();
 });
 
-test('index shows plugin list page', function () {
+test('index shows plugin list page', function (): void {
     get(action([PluginsController::class, 'index']))
         ->assertOk()
         ->assertSee(t('Plugins'));
 });
 
-test('index shows read-only state when allowAdminChanges is false', function () {
+test('index shows read-only state when allowAdminChanges is false', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([PluginsController::class, 'index']))
@@ -64,7 +64,7 @@ test('index shows read-only state when allowAdminChanges is false', function () 
         );
 });
 
-test('explains disabled package actions only when Composer is the restriction', function (bool $available, bool $allowUpdates, bool $allowAdminChanges, ?string $reason) {
+test('explains disabled package actions only when Composer is the restriction', function (bool $available, bool $allowUpdates, bool $allowAdminChanges, ?string $reason): void {
     Cms::config()->allowUpdates = $allowUpdates;
     Cms::config()->allowAdminChanges = $allowAdminChanges;
     $composer = $this->partialMock(Composer::class);
@@ -81,13 +81,13 @@ test('explains disabled package actions only when Composer is the restriction', 
     'read only' => [false, true, false, null],
 ]);
 
-test('install validates edition', function () {
+test('install validates edition', function (): void {
     postJson(action([PluginsController::class, 'install'], ['test-plugin']), [
         'edition' => [],
     ])->assertJsonValidationErrors(['edition']);
 });
 
-test('install returns success message on successful installation', function () {
+test('install returns success message on successful installation', function (): void {
     $plugins = app(Plugins::class);
     $plugins->enablePlugin('test-plugin');
     $plugins->uninstallPlugin('test-plugin');
@@ -102,7 +102,7 @@ test('install returns success message on successful installation', function () {
         ->and($plugins->isPluginEnabled('test-plugin'))->toBeTrue();
 });
 
-test('plugin actions return the plugin’s updated info', function () {
+test('plugin actions return the plugin’s updated info', function (): void {
     $act = fn (string $action) => postJson(action([PluginsController::class, $action], ['test-plugin']))
         ->assertOk()
         ->assertJsonPath('plugin.handle', 'test-plugin');
@@ -113,7 +113,7 @@ test('plugin actions return the plugin’s updated info', function () {
     $act('install')->assertJsonPath('plugin.isInstalled', true)->assertJsonPath('plugin.isEnabled', true)->assertJsonPath('plugin.hasCpSettings', true);
 });
 
-test('plugin changes report to the Craft API once, after the response', function () {
+test('plugin changes report to the Craft API once, after the response', function (): void {
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
     $plugins = app(Plugins::class);
     $plugins->enablePlugin('test-plugin');
@@ -131,7 +131,7 @@ test('plugin changes report to the Craft API once, after the response', function
     Http::assertSentCount(2);
 });
 
-test('missing component actions target plugin CP routes', function (string $action, string $label) {
+test('missing component actions target plugin CP routes', function (string $action, string $label): void {
     $html = template('_special/missing-component', [
         'error' => 'Missing plugin',
         'iconUrl' => '/icon.svg',
@@ -153,7 +153,7 @@ test('missing component actions target plugin CP routes', function (string $acti
     'enable' => ['enable', 'Enable'],
 ]);
 
-test('missing component resolution preserves legacy plugin store actions', function () {
+test('missing component resolution preserves legacy plugin store actions', function (): void {
     $presentation = app(MissingComponents::class)->resolve('craft\redactor\Field');
 
     expect($presentation)
@@ -168,7 +168,7 @@ test('missing component resolution preserves legacy plugin store actions', funct
         ]);
 });
 
-test('missing component resolution hides plugin actions in read-only mode', function () {
+test('missing component resolution hides plugin actions in read-only mode', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     expect(app(MissingComponents::class)->resolve(TestPlugin::class))
@@ -178,12 +178,12 @@ test('missing component resolution hides plugin actions in read-only mode', func
         ]);
 });
 
-test('switchEdition validates edition field', function () {
+test('switchEdition validates edition field', function (): void {
     postJson(action([PluginsController::class, 'switchEdition'], ['test-plugin']))
         ->assertJsonValidationErrors(['edition']);
 });
 
-test('switchEdition changes the plugin edition', function () {
+test('switchEdition changes the plugin edition', function (): void {
     postJson(action([PluginsController::class, 'switchEdition'], ['test-plugin']), [
         'edition' => 'pro',
     ])->assertOk();
@@ -191,12 +191,12 @@ test('switchEdition changes the plugin edition', function () {
     expect(app(Plugins::class)->getPlugin('test-plugin')->edition)->toBe('pro');
 });
 
-test('editSettings returns 404 for non-existent plugin', function () {
+test('editSettings returns 404 for non-existent plugin', function (): void {
     get(action([PluginsController::class, 'editSettings'], ['non-existent-plugin']))
         ->assertNotFound();
 });
 
-test('editSettings returns 403 when allowAdminChanges is false and plugin lacks readonly support', function () {
+test('editSettings returns 403 when allowAdminChanges is false and plugin lacks readonly support', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     app(Plugins::class)->getPlugin('test-plugin')->hasReadOnlyCpSettings = false;
@@ -205,7 +205,7 @@ test('editSettings returns 403 when allowAdminChanges is false and plugin lacks 
         ->assertForbidden();
 });
 
-test('editSettings loads for existing plugin', function () {
+test('editSettings loads for existing plugin', function (): void {
     app(Plugins::class)->getPlugin('test-plugin')->getSettings()->foo = 'saved value';
 
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
@@ -220,7 +220,7 @@ test('editSettings loads for existing plugin', function () {
         );
 });
 
-test('editSettings renders settings validation errors', function () {
+test('editSettings renders settings validation errors', function (): void {
     app(Plugins::class)->getPlugin('test-plugin')->getSettings()->errors()->add('foo', 'Foo is invalid.');
 
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
@@ -231,7 +231,7 @@ test('editSettings renders settings validation errors', function () {
         );
 });
 
-test('plugin settings UI targets the plugin CP route', function () {
+test('plugin settings UI targets the plugin CP route', function (): void {
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -242,7 +242,7 @@ test('plugin settings UI targets the plugin CP route', function () {
         );
 });
 
-test('plugin settings UI is refreshable', function () {
+test('plugin settings UI is refreshable', function (): void {
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -263,7 +263,7 @@ test('plugin settings UI is refreshable', function () {
         ->assertJsonPath('ui.nodes.1.children.0.control.path', ['settings', 'bar']);
 });
 
-test('editSettings returns read-only settings response when supported', function () {
+test('editSettings returns read-only settings response when supported', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
@@ -276,7 +276,7 @@ test('editSettings returns read-only settings response when supported', function
         );
 });
 
-test('standard editable settings responses require a settings model', function () {
+test('standard editable settings responses require a settings model', function (): void {
     TestPlugin::$useSettings = false;
     $plugin = new class(app()) extends TestPlugin {};
     $plugin->handle = 'test-plugin';
@@ -285,7 +285,7 @@ test('standard editable settings responses require a settings model', function (
         ->toThrow(LogicException::class, 'must provide a settings model');
 });
 
-test('standard settings responses require a UI', function () {
+test('standard settings responses require a UI', function (): void {
     TestPlugin::$useSettingsUi = false;
     $plugin = new class(app()) extends TestPlugin {};
     $plugin->handle = 'test-plugin';
@@ -294,7 +294,7 @@ test('standard settings responses require a UI', function () {
         ->toThrow(LogicException::class, 'must return a Ui from settingsUi()');
 });
 
-test('plugins can override editable and read-only settings responses', function () {
+test('plugins can override editable and read-only settings responses', function (): void {
     $plugin = new class(app()) extends TestPlugin
     {
         public function getSettingsResponse(): mixed
@@ -316,18 +316,18 @@ test('plugins can override editable and read-only settings responses', function 
     expect($controller->editSettings('custom', $plugin)->getContent())->toBe('custom read-only response');
 });
 
-test('saveSettings validates settings', function () {
+test('saveSettings validates settings', function (): void {
     postJson(action([PluginsController::class, 'saveSettings'], ['test-plugin']), [
         'settings' => 'invalid',
     ])->assertJsonValidationErrors(['settings']);
 });
 
-test('saveSettings returns 404 for non-existent plugin', function () {
+test('saveSettings returns 404 for non-existent plugin', function (): void {
     postJson(action([PluginsController::class, 'saveSettings'], ['non-existent-plugin']))
         ->assertNotFound();
 });
 
-test('saveSettings persists plugin settings', function (bool $json) {
+test('saveSettings persists plugin settings', function (bool $json): void {
     $response = $this->{$json ? 'postJson' : 'post'}(action([PluginsController::class, 'saveSettings'], ['test-plugin']), [
         'settings' => ['foo' => 'bar', 'bar' => 'baz'],
     ]);
@@ -340,7 +340,7 @@ test('saveSettings persists plugin settings', function (bool $json) {
     expect($settings->bar)->toBe('baz');
 })->with(['JSON' => true, 'form' => false]);
 
-test('saveSettings without a posted redirect returns to the settings page, not the Referer', function () {
+test('saveSettings without a posted redirect returns to the settings page, not the Referer', function (): void {
     // Save and continue editing posts no `redirect`, and some browsers send
     // only the origin as the Referer.
     $this->withHeader('Referer', url('/'))
@@ -350,7 +350,7 @@ test('saveSettings without a posted redirect returns to the settings page, not t
         ->assertRedirect(cp_url('settings/plugins/test-plugin'));
 });
 
-test('saveSettings returns settings model validation errors for JSON requests without saving', function () {
+test('saveSettings returns settings model validation errors for JSON requests without saving', function (): void {
     $url = action([PluginsController::class, 'saveSettings'], ['test-plugin']);
     app(ProjectConfig::class)->set('plugins.test-plugin.settings', ['foo' => 'saved value', 'bar' => 'saved bar']);
 
@@ -362,7 +362,7 @@ test('saveSettings returns settings model validation errors for JSON requests wi
         ->toMatchArray(['foo' => 'saved value', 'bar' => 'saved bar']);
 });
 
-test('saveSettings redirects form requests back with settings model errors without saving', function () {
+test('saveSettings redirects form requests back with settings model errors without saving', function (): void {
     $editUrl = action([PluginsController::class, 'editSettings'], ['test-plugin']);
     app(ProjectConfig::class)->set('plugins.test-plugin.settings', ['foo' => 'saved value', 'bar' => 'saved bar']);
 
@@ -377,7 +377,7 @@ test('saveSettings redirects form requests back with settings model errors witho
         ->toMatchArray(['foo' => 'saved value', 'bar' => 'saved bar']);
 });
 
-test('saveSettings uses plugin form request validation', function () {
+test('saveSettings uses plugin form request validation', function (): void {
     TestPlugin::$settingsRequestClass = TestPluginSettingsRequest::class;
 
     postJson(action([PluginsController::class, 'saveSettings'], ['test-plugin']), [
@@ -396,35 +396,35 @@ test('saveSettings uses plugin form request validation', function () {
     expect($settings->bar)->toBeNull();
 });
 
-test('respects read-only mode for install', function () {
+test('respects read-only mode for install', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     postJson(action([PluginsController::class, 'install'], ['test-plugin']))
         ->assertForbidden();
 });
 
-test('respects read-only mode for uninstall', function () {
+test('respects read-only mode for uninstall', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     postJson(action([PluginsController::class, 'uninstall'], ['test-plugin']))
         ->assertForbidden();
 });
 
-test('respects read-only mode for enable', function () {
+test('respects read-only mode for enable', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     postJson(action([PluginsController::class, 'enable'], ['test-plugin']))
         ->assertForbidden();
 });
 
-test('respects read-only mode for disable', function () {
+test('respects read-only mode for disable', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     postJson(action([PluginsController::class, 'disable'], ['test-plugin']))
         ->assertForbidden();
 });
 
-test('respects read-only mode for switchEdition', function () {
+test('respects read-only mode for switchEdition', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     postJson(action([PluginsController::class, 'switchEdition'], ['test-plugin']), [
@@ -433,7 +433,7 @@ test('respects read-only mode for switchEdition', function () {
         ->assertForbidden();
 });
 
-test('respects read-only mode for saveSettings', function (bool $json) {
+test('respects read-only mode for saveSettings', function (bool $json): void {
     Cms::config()->allowAdminChanges = false;
 
     $this->{$json ? 'postJson' : 'post'}(action([PluginsController::class, 'saveSettings'], ['test-plugin']), [
@@ -444,7 +444,7 @@ test('respects read-only mode for saveSettings', function (bool $json) {
     expect(app(Plugins::class)->getPlugin('test-plugin')->getSettings()->foo)->toBeNull();
 })->with(['JSON' => true, 'form' => false]);
 
-test('respects read-only mode for settings UI refresh', function () {
+test('respects read-only mode for settings UI refresh', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     postJson(action([PluginsController::class, 'renderSettingsUi'], ['test-plugin']), [
@@ -453,7 +453,7 @@ test('respects read-only mode for settings UI refresh', function () {
     ])->assertForbidden();
 });
 
-test('enableAll and disableAll toggle every installed plugin', function () {
+test('enableAll and disableAll toggle every installed plugin', function (): void {
     $plugins = app(Plugins::class);
     $plugins->disablePlugin('test-plugin');
 
@@ -470,7 +470,7 @@ test('enableAll and disableAll toggle every installed plugin', function () {
     expect($plugins->isPluginEnabled('test-plugin'))->toBeFalse();
 });
 
-test('respects read-only mode for enableAll and disableAll', function () {
+test('respects read-only mode for enableAll and disableAll', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     postJson(action([PluginsController::class, 'enableAll']))->assertForbidden();

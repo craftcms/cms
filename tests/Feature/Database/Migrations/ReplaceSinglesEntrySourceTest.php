@@ -28,7 +28,7 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->home = Section::factory()->create(['type' => SectionType::Single, 'name' => 'Home', 'handle' => 'home']);
     $this->about = Section::factory()->create(['type' => SectionType::Single, 'name' => 'About', 'handle' => 'about']);
     $this->news = Section::factory()->create(['type' => SectionType::Channel, 'name' => 'News', 'handle' => 'news']);
@@ -84,7 +84,7 @@ function singlesPageSources(Section ...$singles): array
     ], $singles);
 }
 
-it('replaces an enabled Singles source with a custom one configured the same way', function () {
+it('replaces an enabled Singles source with a custom one configured the same way', function (): void {
     Edition::set(Edition::Pro);
     saveOldEntrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
@@ -124,7 +124,7 @@ it('replaces an enabled Singles source with a custom one configured the same way
         ->and($custom['userGroups'])->toBeFalse();
 });
 
-it('shows the custom Singles source to user groups that can view a single, listing the singles they can view', function () {
+it('shows the custom Singles source to user groups that can view a single, listing the singles they can view', function (): void {
     Edition::set(Edition::Pro);
     EntryModel::factory()->forSection($this->home)->create();
     EntryModel::factory()->forSection($this->about)->create();
@@ -174,7 +174,7 @@ it('shows the custom Singles source to user groups that can view a single, listi
         ->not->toHaveKey('userGroups');
 });
 
-it('removes a disabled Singles source without replacing it, and gives sources saved without pages the Entries page', function () {
+it('removes a disabled Singles source without replacing it, and gives sources saved without pages the Entries page', function (): void {
     saveOldEntrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
         ['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles', 'disabled' => true],
@@ -193,7 +193,7 @@ it('removes a disabled Singles source without replacing it, and gives sources sa
         ->toBe(['*', "section:{$this->news->uid}"]);
 });
 
-it('saves sources that were never customized, so the custom Singles source is kept', function () {
+it('saves sources that were never customized, so the custom Singles source is kept', function (): void {
     actingAs(User::find()->one());
     EntryModel::factory()->forSection($this->home)->create();
     EntryModel::factory()->forSection($this->about)->create();
@@ -219,7 +219,7 @@ it('saves sources that were never customized, so the custom Singles source is ke
         ->assertInertia(fn (AssertableInertia $page) => $page->where('pagination.total', 2));
 });
 
-it('adds the Singles source that saved sources left out, where it was shown', function () {
+it('adds the Singles source that saved sources left out, where it was shown', function (): void {
     saveOldEntrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
         ['type' => ElementSources::TYPE_HEADING, 'heading' => 'Channels', 'page' => 'Entries'],
@@ -235,7 +235,7 @@ it('adds the Singles source that saved sources left out, where it was shown', fu
         ->and($sources)->toHaveCount(7);
 });
 
-it('leaves sources alone when there are no singles', function () {
+it('leaves sources alone when there are no singles', function (): void {
     Section::query()->where('type', SectionType::Single)->delete();
     Sections::refreshSections();
     saveOldEntrySources(null);
@@ -243,7 +243,7 @@ it('leaves sources alone when there are no singles', function () {
     expect(runReplaceSinglesEntrySourceMigration())->toBe([]);
 });
 
-it('gives sections created afterward enabled sources on the first page shown', function () {
+it('gives sections created afterward enabled sources on the first page shown', function (): void {
     saveOldEntrySources([['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles']]);
     runReplaceSinglesEntrySourceMigration();
 
@@ -260,7 +260,7 @@ it('gives sections created afterward enabled sources on the first page shown', f
         ->and($sources["section:$events->uid"]['page'])->toBe('Entries');
 });
 
-it('points fields restricted to the Singles source at the custom source', function () {
+it('points fields restricted to the Singles source at the custom source', function (): void {
     saveOldEntrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
         ['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles'],
@@ -275,7 +275,7 @@ it('points fields restricted to the Singles source at the custom source', functi
         ->and(singlesFieldSettings('link-field')['typeSettings']['entry']['sources'])->toBe([$customKey]);
 });
 
-it('points fields restricted to a disabled Singles source at the singles’ own sources', function () {
+it('points fields restricted to a disabled Singles source at the singles’ own sources', function (): void {
     saveOldEntrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
         ['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles', 'disabled' => true],
@@ -289,7 +289,7 @@ it('points fields restricted to a disabled Singles source at the singles’ own 
         ->toEqualCanonicalizing(["section:{$this->home->uid}", "section:{$this->about->uid}"]);
 });
 
-it('moves CP navigation customizations of the Singles item to the custom source', function () {
+it('moves CP navigation customizations of the Singles item to the custom source', function (): void {
     saveOldEntrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Site Content'],
         ['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles', 'page' => 'Site Content'],
@@ -312,7 +312,7 @@ it('moves CP navigation customizations of the Singles item to the custom source'
     }
 });
 
-it('lists the Singles page before the other entry pages in a saved default navigation', function () {
+it('lists the Singles page before the other entry pages in a saved default navigation', function (): void {
     saveOldEntrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
         ['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles', 'page' => 'Entries'],
@@ -346,7 +346,7 @@ it('lists the Singles page before the other entry pages in a saved default navig
         ->toBe(['nav-content-singles', 'nav-content-news', 'nav-content-entries']);
 });
 
-it('lists the Singles page with the entry pages where they were moved to', function () {
+it('lists the Singles page with the entry pages where they were moved to', function (): void {
     saveOldEntrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
         ['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles', 'page' => 'Entries'],
@@ -367,7 +367,7 @@ it('lists the Singles page with the entry pages where they were moved to', funct
     ]);
 });
 
-it('leaves a default navigation without a saved order alone', function () {
+it('leaves a default navigation without a saved order alone', function (): void {
     saveOldEntrySources([['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles', 'page' => 'Entries']]);
     app(ProjectConfig::class)->set(ProjectConfig::PATH_CP_NAV.'.default', ['items' => ['nav-graphql' => ['hidden' => true]]]);
 
@@ -376,7 +376,7 @@ it('leaves a default navigation without a saved order alone', function () {
     expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_CP_NAV.'.default'))->toBe(['items' => ['nav-graphql' => ['hidden' => true]]]);
 });
 
-it('keeps singles on the custom Singles source’s page while their own sources are disabled', function () {
+it('keeps singles on the custom Singles source’s page while their own sources are disabled', function (): void {
     actingAs(User::find()->one());
     $entry = EntryModel::factory()->forSection($this->home)->create();
 

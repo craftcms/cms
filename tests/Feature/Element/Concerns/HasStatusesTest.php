@@ -31,19 +31,19 @@ class TestStatusElement extends Element
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->primarySiteId = Sites::getPrimarySite()->id;
 });
 
-describe('getEnabledForSite', function () {
-    test('returns true by default', function () {
+describe('getEnabledForSite', function (): void {
+    test('returns true by default', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
 
         expect($element->getEnabledForSite())->toBeTrue();
     });
 
-    test('returns value for current site when set as boolean', function () {
+    test('returns value for current site when set as boolean', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->setEnabledForSite(false);
@@ -51,7 +51,7 @@ describe('getEnabledForSite', function () {
         expect($element->getEnabledForSite())->toBeFalse();
     });
 
-    test('returns value for specific site from array', function () {
+    test('returns value for specific site from array', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->setEnabledForSite([
@@ -63,7 +63,7 @@ describe('getEnabledForSite', function () {
         expect($element->getEnabledForSite(999))->toBeTrue();
     });
 
-    test('returns null for unknown site when using array', function () {
+    test('returns null for unknown site when using array', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->setEnabledForSite([
@@ -73,7 +73,7 @@ describe('getEnabledForSite', function () {
         expect($element->getEnabledForSite(12345))->toBeNull();
     });
 
-    test('returns null for different site when set as boolean', function () {
+    test('returns null for different site when set as boolean', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->setEnabledForSite(true);
@@ -81,7 +81,7 @@ describe('getEnabledForSite', function () {
         expect($element->getEnabledForSite(12345))->toBeNull();
     });
 
-    test('defaults to current siteId when no siteId parameter passed', function () {
+    test('defaults to current siteId when no siteId parameter passed', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->setEnabledForSite([
@@ -92,8 +92,8 @@ describe('getEnabledForSite', function () {
     });
 });
 
-describe('setEnabledForSite', function () {
-    test('accepts boolean value', function () {
+describe('setEnabledForSite', function (): void {
+    test('accepts boolean value', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
 
@@ -104,7 +104,7 @@ describe('setEnabledForSite', function () {
         expect($element->getEnabledForSite())->toBeTrue();
     });
 
-    test('accepts array of site IDs', function () {
+    test('accepts array of site IDs', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
 
@@ -118,8 +118,8 @@ describe('setEnabledForSite', function () {
     });
 });
 
-describe('getStatus', function () {
-    test('returns STATUS_ENABLED when enabled and enabled for site', function () {
+describe('getStatus', function (): void {
+    test('returns STATUS_ENABLED when enabled and enabled for site', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->enabled = true;
@@ -128,7 +128,7 @@ describe('getStatus', function () {
         expect($element->getStatus())->toBe(Element::STATUS_ENABLED);
     });
 
-    test('returns STATUS_DISABLED when not enabled', function () {
+    test('returns STATUS_DISABLED when not enabled', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->enabled = false;
@@ -136,7 +136,7 @@ describe('getStatus', function () {
         expect($element->getStatus())->toBe(Element::STATUS_DISABLED);
     });
 
-    test('returns STATUS_DISABLED when not enabled for site', function () {
+    test('returns STATUS_DISABLED when not enabled for site', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->enabled = true;
@@ -145,7 +145,7 @@ describe('getStatus', function () {
         expect($element->getStatus())->toBe(Element::STATUS_DISABLED);
     });
 
-    test('returns STATUS_ARCHIVED when archived', function () {
+    test('returns STATUS_ARCHIVED when archived', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->archived = true;
@@ -153,7 +153,7 @@ describe('getStatus', function () {
         expect($element->getStatus())->toBe(Element::STATUS_ARCHIVED);
     });
 
-    test('returns STATUS_DRAFT for non-provisional drafts', function () {
+    test('returns STATUS_DRAFT for non-provisional drafts', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->customIsDraft = true;
@@ -162,7 +162,7 @@ describe('getStatus', function () {
         expect($element->getStatus())->toBe(Element::STATUS_DRAFT);
     });
 
-    test('does not return STATUS_DRAFT for provisional drafts', function () {
+    test('does not return STATUS_DRAFT for provisional drafts', function (): void {
         $element = new TestStatusElement;
         $element->siteId = $this->primarySiteId;
         $element->customIsDraft = true;

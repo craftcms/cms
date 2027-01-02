@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 
-it('reports when there is nothing to repair', function () {
+it('reports when there is nothing to repair', function (): void {
     $this->artisan('craft:project-config:repair', ['--no-interaction' => true])
         ->expectsOutputToContain('Nothing to repair.')
         ->assertSuccessful();
 });
 
-it('repairs double-packed associative arrays in project config', function () {
+it('repairs double-packed associative arrays in project config', function (): void {
     app(ProjectConfig::class)->set('testFixture.item', doublePackedArray());
     app(ProjectConfig::class)->writeYamlFiles();
 
@@ -22,7 +22,7 @@ it('repairs double-packed associative arrays in project config', function () {
     expect(app(ProjectConfig::class)->get('testFixture.item'))->toBe(singlePackedArray());
 });
 
-it('supports a dry run without changing the project config', function () {
+it('supports a dry run without changing the project config', function (): void {
     app(ProjectConfig::class)->set('testFixture.item', doublePackedArray());
     app(ProjectConfig::class)->writeYamlFiles();
 

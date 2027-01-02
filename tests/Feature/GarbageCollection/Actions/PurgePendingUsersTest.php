@@ -10,7 +10,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::find()->id(UserModel::factory()->createElement(['pending' => true])->id)->one();
 
     Password::broker()->createToken($this->user);
@@ -19,7 +19,7 @@ beforeEach(function () {
         ->update(['created_at' => now()->subDays(10)]);
 });
 
-it('purges pending users with expired activation tokens', function () {
+it('purges pending users with expired activation tokens', function (): void {
     Cms::config()->garbageCollection->purgePendingUsersDuration = CarbonInterval::day()->totalSeconds;
 
     app(PurgePendingUsers::class)();
@@ -27,7 +27,7 @@ it('purges pending users with expired activation tokens', function () {
     expect(User::find()->id($this->user->id)->status(null)->exists())->toBeFalse();
 });
 
-it('does not purge pending users when the purge duration is zero', function () {
+it('does not purge pending users when the purge duration is zero', function (): void {
     Cms::config()->garbageCollection->purgePendingUsersDuration = 0;
 
     app(PurgePendingUsers::class)();

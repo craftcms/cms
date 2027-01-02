@@ -25,7 +25,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-it('shares the CP language direction', function (string $language, string $orientation) {
+it('shares the CP language direction', function (string $language, string $orientation): void {
     $user = User::find()->one();
     app(Users::class)->saveUserPreferences($user, ['language' => $language]);
     actingAs($user);
@@ -40,7 +40,7 @@ it('shares the CP language direction', function (string $language, string $orien
     'right-to-left' => ['ar', 'rtl'],
 ]);
 
-it('shares read-only only with settings screens when admin changes are disabled', function (string $path, bool $readOnly) {
+it('shares read-only only with settings screens when admin changes are disabled', function (string $path, bool $readOnly): void {
     Cms::config()->allowAdminChanges = false;
     actingAs(User::find()->one());
 
@@ -52,7 +52,7 @@ it('shares read-only only with settings screens when admin changes are disabled'
     'entry index' => ['content/entries', false],
 ]);
 
-it('sends the nav tree only when it differs from the one the client has', function (string $customization) {
+it('sends the nav tree only when it differs from the one the client has', function (string $customization): void {
     Event::forget(CpNavItemsResolving::class);
     actingAs(User::find()->one());
 
@@ -119,7 +119,7 @@ it('sends the nav tree only when it differs from the one the client has', functi
     expect($removed)->toBe($initial);
 })->with(['listener', 'wildcard listener', 'plugin']);
 
-it('leaves out the stable config the client already has, until it changes', function (Closure $change) {
+it('leaves out the stable config the client already has, until it changes', function (Closure $change): void {
     Edition::set(Edition::Pro);
     $user = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
     actingAs(User::findOne($user->id));
@@ -150,7 +150,7 @@ it('leaves out the stable config the client already has, until it changes', func
     'the user’s permissions change' => [fn (UserModel $user) => app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'utility:system-report'])],
 ]);
 
-it('shares broadcast messages with the next page once', function () {
+it('shares broadcast messages with the next page once', function (): void {
     actingAs(User::find()->one());
     swapUrlRequest(cp_url('dashboard'));
     session()->broadcastToJs(['event' => 'saveElement', 'id' => 42]);
@@ -164,7 +164,7 @@ it('shares broadcast messages with the next page once', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('broadcasts', []));
 });
 
-it('gives the page URL with its query string as requested', function () {
+it('gives the page URL with its query string as requested', function (): void {
     actingAs(User::find()->one());
 
     get(cp_url('settings/sections').'?site=default&draftId=1')

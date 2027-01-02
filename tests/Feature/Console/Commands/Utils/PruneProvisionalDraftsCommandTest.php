@@ -10,19 +10,19 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::findOne();
 
     actingAs($this->user);
 });
 
-it('reports when there is nothing to prune', function () {
+it('reports when there is nothing to prune', function (): void {
     $this->artisan('craft:utils:prune-provisional-drafts')
         ->expectsOutputToContain('Nothing to prune.')
         ->assertSuccessful();
 });
 
-it('supports a dry run without deleting extra provisional drafts', function () {
+it('supports a dry run without deleting extra provisional drafts', function (): void {
     $canonical = EntryModel::factory()->createElement();
 
     app(Drafts::class)->createDraft($canonical, $this->user->id, provisional: true);
@@ -35,7 +35,7 @@ it('supports a dry run without deleting extra provisional drafts', function () {
     expect(provisionalDraftCount($canonical->id, $this->user->id))->toBe(2);
 });
 
-it('prunes extra provisional drafts and keeps one per element and user', function () {
+it('prunes extra provisional drafts and keeps one per element and user', function (): void {
     $canonical = EntryModel::factory()->createElement();
     $otherCanonical = EntryModel::factory()->createElement();
 

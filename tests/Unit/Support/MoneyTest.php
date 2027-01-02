@@ -6,7 +6,7 @@ use CraftCms\Cms\Support\Money;
 use Money\Currency;
 use Money\Money as MoneyLibrary;
 
-test('toMoney', function (mixed $value, MoneyLibrary|false $expected) {
+test('toMoney', function (mixed $value, MoneyLibrary|false $expected): void {
     expect(Money::toMoney($value))->toEqualCanonicalizing($expected);
 })->with([
     [null, false],
@@ -15,7 +15,7 @@ test('toMoney', function (mixed $value, MoneyLibrary|false $expected) {
     [['value' => '1.234,56', 'currency' => 'USD', 'locale' => 'nl'], MoneyLibrary::USD('123456')],
 ]);
 
-test('toDecimal', function (mixed $value, mixed $expected) {
+test('toDecimal', function (mixed $value, mixed $expected): void {
     expect(Money::toDecimal($value))->toEqualCanonicalizing($expected);
 })->with([
     [MoneyLibrary::USD('123456'), '1234.56'],
@@ -24,7 +24,7 @@ test('toDecimal', function (mixed $value, mixed $expected) {
     [null, false],
 ]);
 
-test('toNumber', function (mixed $value, mixed $expected, ?string $locale = null) {
+test('toNumber', function (mixed $value, mixed $expected, ?string $locale = null): void {
     if ($locale) {
         app()->setLocale($locale);
     }
@@ -50,7 +50,7 @@ test('toNumber', function (mixed $value, mixed $expected, ?string $locale = null
     [MoneyLibrary::DKK('123456'), '1.234,56', 'en-DK'],
 ]);
 
-test('toNumber round trip', function (string $locale, MoneyLibrary $money) {
+test('toNumber round trip', function (string $locale, MoneyLibrary $money): void {
     expect(Money::toMoney([
         'value' => Money::toNumber($money, $locale),
         'currency' => $money->getCurrency(),
@@ -69,7 +69,7 @@ test('toNumber round trip', function (string $locale, MoneyLibrary $money) {
     ['en-DK', MoneyLibrary::EUR('123456')],
 ]);
 
-test('toString', function (mixed $value, mixed $expected, ?string $locale = null) {
+test('toString', function (mixed $value, mixed $expected, ?string $locale = null): void {
     if ($locale) {
         app()->setLocale($locale);
     }

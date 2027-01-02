@@ -82,44 +82,44 @@ abstract class AbstractStubComponent extends Component
     }
 }
 
-describe('validateComponentClass', function () {
-    test('returns true for a valid component class', function () {
+describe('validateComponentClass', function (): void {
+    test('returns true for a valid component class', function (): void {
         expect(ComponentHelper::validateComponentClass(StubComponent::class))->toBeTrue();
     });
 
-    test('returns true for a child component class', function () {
+    test('returns true for a child component class', function (): void {
         expect(ComponentHelper::validateComponentClass(StubChildComponent::class))->toBeTrue();
     });
 
-    test('returns false for a nonexistent class', function () {
+    test('returns false for a nonexistent class', function (): void {
         expect(ComponentHelper::validateComponentClass('App\NonExistent\FakeClass'))->toBeFalse();
     });
 
-    test('throws MissingComponentException for a nonexistent class when throwException is true', function () {
+    test('throws MissingComponentException for a nonexistent class when throwException is true', function (): void {
         ComponentHelper::validateComponentClass('App\NonExistent\FakeClass', throwException: true);
     })->throws(MissingComponentException::class, "Unable to find component class 'App\\NonExistent\\FakeClass'.");
 
-    test('returns false for a class that does not implement ComponentInterface', function () {
+    test('returns false for a class that does not implement ComponentInterface', function (): void {
         expect(ComponentHelper::validateComponentClass(NonComponent::class))->toBeFalse();
     });
 
-    test('throws RuntimeException for a class that does not implement ComponentInterface when throwException is true', function () {
+    test('throws RuntimeException for a class that does not implement ComponentInterface when throwException is true', function (): void {
         ComponentHelper::validateComponentClass(NonComponent::class, throwException: true);
     })->throws(RuntimeException::class, 'does not implement ComponentInterface');
 
-    test('returns true when instanceOf matches', function () {
+    test('returns true when instanceOf matches', function (): void {
         expect(ComponentHelper::validateComponentClass(StubChildComponent::class, StubComponent::class))->toBeTrue();
     });
 
-    test('returns false when instanceOf does not match', function () {
+    test('returns false when instanceOf does not match', function (): void {
         expect(ComponentHelper::validateComponentClass(StubComponent::class, StubChildComponent::class))->toBeFalse();
     });
 
-    test('throws RuntimeException when instanceOf does not match and throwException is true', function () {
+    test('throws RuntimeException when instanceOf does not match and throwException is true', function (): void {
         ComponentHelper::validateComponentClass(StubComponent::class, StubChildComponent::class, throwException: true);
     })->throws(RuntimeException::class, 'is not an instance of');
 
-    test('returns false when class belongs to a disabled plugin', function () {
+    test('returns false when class belongs to a disabled plugin', function (): void {
         $pluginsMock = Mockery::mock(Plugins::class);
         $pluginsMock->shouldReceive('getPluginHandleByClass')->andReturn('my-plugin');
         $pluginsMock->shouldReceive('isPluginEnabled')->with('my-plugin')->andReturn(false);
@@ -128,7 +128,7 @@ describe('validateComponentClass', function () {
         expect(ComponentHelper::validateComponentClass(StubComponent::class))->toBeFalse();
     });
 
-    test('throws MissingComponentException for a disabled plugin class when throwException is true', function () {
+    test('throws MissingComponentException for a disabled plugin class when throwException is true', function (): void {
         $pluginsMock = Mockery::mock(Plugins::class);
         $pluginsMock->shouldReceive('getPluginHandleByClass')->andReturn('my-plugin');
         $pluginsMock->shouldReceive('isPluginEnabled')->with('my-plugin')->andReturn(false);
@@ -139,7 +139,7 @@ describe('validateComponentClass', function () {
         ComponentHelper::validateComponentClass(StubComponent::class, throwException: true);
     })->throws(MissingComponentException::class, 'belongs to a disabled plugin (My Plugin)');
 
-    test('throws MissingComponentException for an uninstalled plugin class when throwException is true', function () {
+    test('throws MissingComponentException for an uninstalled plugin class when throwException is true', function (): void {
         $pluginsMock = Mockery::mock(Plugins::class);
         $pluginsMock->shouldReceive('getPluginHandleByClass')->andReturn('my-plugin');
         $pluginsMock->shouldReceive('isPluginEnabled')->with('my-plugin')->andReturn(false);
@@ -150,7 +150,7 @@ describe('validateComponentClass', function () {
         ComponentHelper::validateComponentClass(StubComponent::class, throwException: true);
     })->throws(MissingComponentException::class, 'belongs to an uninstalled plugin (My Plugin)');
 
-    test('uses plugin handle as fallback name when composer info has no name', function () {
+    test('uses plugin handle as fallback name when composer info has no name', function (): void {
         $pluginsMock = Mockery::mock(Plugins::class);
         $pluginsMock->shouldReceive('getPluginHandleByClass')->andReturn('my-plugin');
         $pluginsMock->shouldReceive('isPluginEnabled')->with('my-plugin')->andReturn(false);
@@ -162,15 +162,15 @@ describe('validateComponentClass', function () {
             ->toThrow(MissingComponentException::class, 'belongs to an uninstalled plugin (my-plugin)');
     });
 
-    test('returns false when instanceOf class does not exist', function () {
+    test('returns false when instanceOf class does not exist', function (): void {
         expect(ComponentHelper::validateComponentClass(StubComponent::class, 'Non\\Existent\\ParentClass'))->toBeFalse();
     });
 
-    test('throws RuntimeException when instanceOf class does not exist and throwException is true', function () {
+    test('throws RuntimeException when instanceOf class does not exist and throwException is true', function (): void {
         ComponentHelper::validateComponentClass(StubComponent::class, 'Non\\Existent\\ParentClass', throwException: true);
     })->throws(RuntimeException::class, 'is not an instance of');
 
-    test('returns true when class belongs to an enabled plugin', function () {
+    test('returns true when class belongs to an enabled plugin', function (): void {
         $pluginsMock = Mockery::mock(Plugins::class);
         $pluginsMock->shouldReceive('getPluginHandleByClass')->andReturn('my-plugin');
         $pluginsMock->shouldReceive('isPluginEnabled')->with('my-plugin')->andReturn(true);
@@ -179,7 +179,7 @@ describe('validateComponentClass', function () {
         expect(ComponentHelper::validateComponentClass(StubComponent::class))->toBeTrue();
     });
 
-    test('returns true when class does not belong to any plugin', function () {
+    test('returns true when class does not belong to any plugin', function (): void {
         $pluginsMock = Mockery::mock(Plugins::class);
         $pluginsMock->shouldReceive('getPluginHandleByClass')->andReturn(null);
         app()->instance(Plugins::class, $pluginsMock);
@@ -188,8 +188,8 @@ describe('validateComponentClass', function () {
     });
 });
 
-describe('createComponent', function () {
-    test('creates a component from a class string', function () {
+describe('createComponent', function (): void {
+    test('creates a component from a class string', function (): void {
         $component = ComponentHelper::createComponent(StubComponent::class);
 
         expect($component)->toBeInstanceOf(StubComponent::class)
@@ -197,7 +197,7 @@ describe('createComponent', function () {
             ->and($component->bar)->toBe(0);
     });
 
-    test('creates a component from a config array with type', function () {
+    test('creates a component from a config array with type', function (): void {
         $component = ComponentHelper::createComponent([
             'type' => StubComponent::class,
             'foo' => 'hello',
@@ -209,7 +209,7 @@ describe('createComponent', function () {
             ->and($component->bar)->toBe(42);
     });
 
-    test('strips __class from config', function () {
+    test('strips __class from config', function (): void {
         $component = ComponentHelper::createComponent([
             'type' => StubComponent::class,
             '__class' => 'some-legacy-class',
@@ -220,33 +220,33 @@ describe('createComponent', function () {
             ->and($component->foo)->toBe('test');
     });
 
-    test('throws RuntimeException when config array is missing type', function () {
+    test('throws RuntimeException when config array is missing type', function (): void {
         ComponentHelper::createComponent(['foo' => 'bar']);
     })->throws(RuntimeException::class, 'did not specify a class');
 
-    test('throws RuntimeException when config array has empty type', function () {
+    test('throws RuntimeException when config array has empty type', function (): void {
         ComponentHelper::createComponent(['type' => '', 'foo' => 'bar']);
     })->throws(RuntimeException::class, 'did not specify a class');
 
-    test('throws MissingComponentException for a nonexistent class', function () {
+    test('throws MissingComponentException for a nonexistent class', function (): void {
         ComponentHelper::createComponent('App\NonExistent\FakeClass');
     })->throws(MissingComponentException::class);
 
-    test('throws RuntimeException for a non-component class', function () {
+    test('throws RuntimeException for a non-component class', function (): void {
         ComponentHelper::createComponent(NonComponent::class);
     })->throws(RuntimeException::class, 'does not implement ComponentInterface');
 
-    test('validates instanceOf constraint', function () {
+    test('validates instanceOf constraint', function (): void {
         $component = ComponentHelper::createComponent(StubChildComponent::class, StubComponent::class);
 
         expect($component)->toBeInstanceOf(StubChildComponent::class);
     });
 
-    test('throws RuntimeException when instanceOf constraint fails', function () {
+    test('throws RuntimeException when instanceOf constraint fails', function (): void {
         ComponentHelper::createComponent(StubComponent::class, StubChildComponent::class);
     })->throws(RuntimeException::class, 'is not an instance of');
 
-    test('merges settings into component config', function () {
+    test('merges settings into component config', function (): void {
         $component = ComponentHelper::createComponent([
             'type' => StubComponent::class,
             'settings' => [
@@ -259,7 +259,7 @@ describe('createComponent', function () {
             ->and($component->bar)->toBe(99);
     });
 
-    test('merges JSON-encoded settings into component config', function () {
+    test('merges JSON-encoded settings into component config', function (): void {
         $component = ComponentHelper::createComponent([
             'type' => StubComponent::class,
             'settings' => json_encode(['foo' => 'json-value', 'bar' => 7]),
@@ -269,7 +269,7 @@ describe('createComponent', function () {
             ->and($component->bar)->toBe(7);
     });
 
-    test('top-level config overrides settings values', function () {
+    test('top-level config overrides settings values', function (): void {
         $component = ComponentHelper::createComponent([
             'type' => StubComponent::class,
             'foo' => 'top-level',
@@ -281,7 +281,7 @@ describe('createComponent', function () {
         expect($component->foo)->toBe('from-settings');
     });
 
-    test('typecasts properties during creation', function () {
+    test('typecasts properties during creation', function (): void {
         $component = ComponentHelper::createComponent([
             'type' => StubComponent::class,
             'bar' => '123',
@@ -290,7 +290,7 @@ describe('createComponent', function () {
         expect($component->bar)->toBe(123);
     });
 
-    test('creates child component with parent instanceOf', function () {
+    test('creates child component with parent instanceOf', function (): void {
         $component = ComponentHelper::createComponent([
             'type' => StubChildComponent::class,
             'foo' => 'parent-prop',
@@ -302,7 +302,7 @@ describe('createComponent', function () {
             ->and($component->baz)->toBe('child-prop');
     });
 
-    test('creates a dependency-heavy component with properties and settings', function () {
+    test('creates a dependency-heavy component with properties and settings', function (): void {
         $component = ComponentHelper::createComponent([
             'type' => DependencyHeavyStubComponent::class,
             'dependency1' => 'value1',
@@ -318,7 +318,7 @@ describe('createComponent', function () {
             ->and($component->settingsDependency)->toBe('from-settings');
     });
 
-    test('throws RuntimeException when instanceOf is a nonexistent class', function () {
+    test('throws RuntimeException when instanceOf is a nonexistent class', function (): void {
         ComponentHelper::createComponent(
             ['type' => StubChildComponent::class],
             'Non\\Existent\\ParentClass',
@@ -326,14 +326,14 @@ describe('createComponent', function () {
     })->throws(RuntimeException::class, 'is not an instance of');
 });
 
-describe('mergeSettings', function () {
-    test('returns config as-is when no settings key exists', function () {
+describe('mergeSettings', function (): void {
+    test('returns config as-is when no settings key exists', function (): void {
         $config = ['foo' => 'bar', 'baz' => 42];
 
         expect(ComponentHelper::mergeSettings($config))->toBe(['foo' => 'bar', 'baz' => 42]);
     });
 
-    test('merges array settings into config', function () {
+    test('merges array settings into config', function (): void {
         $config = [
             'foo' => 'bar',
             'settings' => ['baz' => 'qux', 'num' => 1],
@@ -345,7 +345,7 @@ describe('mergeSettings', function () {
             ->and($result)->not->toHaveKey('settings');
     });
 
-    test('merges JSON string settings into config', function () {
+    test('merges JSON string settings into config', function (): void {
         $config = [
             'foo' => 'bar',
             'settings' => json_encode(['baz' => 'qux', 'num' => 1]),
@@ -357,7 +357,7 @@ describe('mergeSettings', function () {
             ->and($result)->not->toHaveKey('settings');
     });
 
-    test('returns config without settings key when JSON settings decode to non-array', function () {
+    test('returns config without settings key when JSON settings decode to non-array', function (): void {
         $config = [
             'foo' => 'bar',
             'settings' => json_encode('just a string'),
@@ -369,7 +369,7 @@ describe('mergeSettings', function () {
             ->and($result)->not->toHaveKey('settings');
     });
 
-    test('settings values override existing config values via array_merge', function () {
+    test('settings values override existing config values via array_merge', function (): void {
         $config = [
             'foo' => 'original',
             'settings' => ['foo' => 'overridden'],
@@ -380,7 +380,7 @@ describe('mergeSettings', function () {
         expect($result['foo'])->toBe('overridden');
     });
 
-    test('handles null settings value', function () {
+    test('handles null settings value', function (): void {
         $config = [
             'foo' => 'bar',
             'settings' => null,
@@ -391,7 +391,7 @@ describe('mergeSettings', function () {
         expect($result)->toBe(['foo' => 'bar']);
     });
 
-    test('removes settings key from result', function () {
+    test('removes settings key from result', function (): void {
         $config = [
             'settings' => ['foo' => 'bar'],
         ];
@@ -402,7 +402,7 @@ describe('mergeSettings', function () {
             ->and($result)->toHaveKey('foo');
     });
 
-    test('handles empty array settings', function () {
+    test('handles empty array settings', function (): void {
         $config = [
             'foo' => 'bar',
             'settings' => [],
@@ -413,7 +413,7 @@ describe('mergeSettings', function () {
         expect($result)->toBe(['foo' => 'bar']);
     });
 
-    test('handles empty JSON object settings', function () {
+    test('handles empty JSON object settings', function (): void {
         $config = [
             'foo' => 'bar',
             'settings' => '{}',
@@ -424,7 +424,7 @@ describe('mergeSettings', function () {
         expect($result)->toBe(['foo' => 'bar']);
     });
 
-    test('handles nested array settings', function () {
+    test('handles nested array settings', function (): void {
         $config = [
             'settings' => ['nested' => ['key' => 'value']],
         ];
@@ -434,11 +434,11 @@ describe('mergeSettings', function () {
         expect($result)->toBe(['nested' => ['key' => 'value']]);
     });
 
-    test('handles empty config with no settings', function () {
+    test('handles empty config with no settings', function (): void {
         expect(ComponentHelper::mergeSettings([]))->toBe([]);
     });
 
-    test('does not process settings inside nested arrays', function () {
+    test('does not process settings inside nested arrays', function (): void {
         $config = [
             [
                 'name' => 'Component',
@@ -451,20 +451,20 @@ describe('mergeSettings', function () {
         expect($result)->toBe($config);
     });
 
-    test('does not affect indexed arrays containing the string settings', function () {
+    test('does not affect indexed arrays containing the string settings', function (): void {
         $config = ['settings'];
 
         expect(ComponentHelper::mergeSettings($config))->toBe(['settings']);
     });
 });
 
-describe('datetimeAttributes', function () {
-    test('returns all public datetime attributes including inherited ones', function () {
+describe('datetimeAttributes', function (): void {
+    test('returns all public datetime attributes including inherited ones', function (): void {
         expect(ComponentHelper::datetimeAttributes(new DatetimeChildStubComponent))
             ->toEqualCanonicalizing(['startsAt', 'endsAt', 'immutableAt', 'carbonAt', 'publishedAt']);
     });
 
-    test('excludes non-datetime, union, static, and non-public properties', function () {
+    test('excludes non-datetime, union, static, and non-public properties', function (): void {
         expect(ComponentHelper::datetimeAttributes(new DatetimeStubComponent))
             ->not->toContain('title')
             ->not->toContain('unionAt')

@@ -12,12 +12,12 @@ use CraftCms\Cms\Support\Facades\InputNamespace;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\DomCrawler\Crawler;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::config()->assets->tempUploadDisk = null;
     putenv('CRAFT_TEST_VOLUME_SUBPATH');
 });
 
-it('validates id and fieldLayoutId integer attributes', function () {
+it('validates id and fieldLayoutId integer attributes', function (): void {
     $volume = new Volume([
         'id' => 5,
         'fieldLayoutId' => 2,
@@ -32,7 +32,7 @@ it('validates id and fieldLayoutId integer attributes', function () {
         ->and($nullable->errors()->isEmpty())->toBeTrue();
 });
 
-it('trims and validates required and unique names', function () {
+it('trims and validates required and unique names', function (): void {
     insertVolumeValidationRow([
         'name' => 'Existing Name',
         'handle' => 'existingNameHandle',
@@ -55,7 +55,7 @@ it('trims and validates required and unique names', function () {
         ->and($required->errors()->has('name'))->toBeTrue();
 });
 
-it('trims and validates handles for required format reserved words and uniqueness', function () {
+it('trims and validates handles for required format reserved words and uniqueness', function (): void {
     insertVolumeValidationRow([
         'name' => 'Existing Handle Name',
         'handle' => 'existingHandle',
@@ -92,7 +92,7 @@ it('trims and validates handles for required format reserved words and uniquenes
         ->and($required->errors()->has('handle'))->toBeTrue();
 });
 
-it('allows duplicate name and handle values from soft deleted volumes', function () {
+it('allows duplicate name and handle values from soft deleted volumes', function (): void {
     insertVolumeValidationRow([
         'name' => 'Soft Deleted Name',
         'handle' => 'softDeletedHandle',
@@ -114,7 +114,7 @@ it('allows duplicate name and handle values from soft deleted volumes', function
         ->and($handle->errors()->has('handle'))->toBeFalse();
 });
 
-it('validates the disk for required invalid references and internal disks', function () {
+it('validates the disk for required invalid references and internal disks', function (): void {
     $required = new Volume;
 
     expect($required->validate(['disk']))->toBeFalse()
@@ -152,7 +152,7 @@ it('validates the disk for required invalid references and internal disks', func
         ->and($internal->errors()->has('disk'))->toBeTrue();
 });
 
-it('rejects the temp upload filesystem target for the disk', function () {
+it('rejects the temp upload filesystem target for the disk', function (): void {
     config()->set('filesystems.disks.temp-reserved', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/volume-validation/temp-reserved'),
@@ -167,7 +167,7 @@ it('rejects the temp upload filesystem target for the disk', function () {
         ->and($volumeFs->errors()->has('disk'))->toBeTrue();
 });
 
-it('requires subpath for shared filesystems and rejects overlapping roots', function () {
+it('requires subpath for shared filesystems and rejects overlapping roots', function (): void {
     config()->set('filesystems.disks.shared-validation-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/volume-validation/shared-validation-disk'),
@@ -220,7 +220,7 @@ it('requires subpath for shared filesystems and rejects overlapping roots', func
         ->and($valid->errors()->has('subpath'))->toBeFalse();
 });
 
-it('propagates invalid field layout errors to fieldLayout prefixed keys', function (?string $namespace, array $path) {
+it('propagates invalid field layout errors to fieldLayout prefixed keys', function (?string $namespace, array $path): void {
     $volume = new Volume([
         'name' => 'Layout Volume',
         'handle' => 'layoutVolume',

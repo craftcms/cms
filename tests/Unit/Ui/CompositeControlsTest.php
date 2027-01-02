@@ -88,7 +88,7 @@ function compositeControlsCrawler(ControlMode $mode = ControlMode::Editable): Cr
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('resolves documented composite Control shapes and properties', function () {
+it('resolves documented composite Control shapes and properties', function (): void {
     $payload = app(UiResolver::class)->resolve(compositeControlsUi(), new UiContext(namespace: 'settings'));
     $controls = collect($payload->nodes)->mapWithKeys(fn ($node) => [
         $node->control->component => $node->control,
@@ -125,7 +125,7 @@ it('resolves documented composite Control shapes and properties', function () {
         ])->and($controls['craft:icon-picker']->props)->toBe(['freeOnly' => true]);
 });
 
-it('passes table column info to the client as HTML', function () {
+it('passes table column info to the client as HTML', function (): void {
     $props = Table::make('rows')
         ->columns([
             'uri' => ['heading' => 'URI', 'type' => 'singleline', 'info' => 'Type <kbd>{</kbd> for a `variable`.'],
@@ -139,7 +139,7 @@ it('passes table column info to the client as HTML', function () {
     ]);
 });
 
-it('renders composite Controls with nested submission names and escaped values', function () {
+it('renders composite Controls with nested submission names and escaped values', function (): void {
     $crawler = compositeControlsCrawler();
     $markdown = $crawler->filter('craft-markdown-field[name="settings[body]"][sanitize-html][show-stats][asset-any-uploader][upload-folder-id="7"]');
     $textExpander = $crawler->filter('craft-text-expander');
@@ -159,7 +159,7 @@ it('renders composite Controls with nested submission names and escaped values',
         ->and($crawler->html())->not->toContain('<script>');
 });
 
-it('displays composite values without submitting them in non-editable modes', function (ControlMode $mode) {
+it('displays composite values without submitting them in non-editable modes', function (ControlMode $mode): void {
     $crawler = compositeControlsCrawler($mode);
 
     expect($crawler->filter('input:not([disabled])[name], textarea:not([disabled])[name], select:not([disabled])[name]')->each(fn (Crawler $node) => $node->outerHtml()))->toBe([])
@@ -174,7 +174,7 @@ it('displays composite values without submitting them in non-editable modes', fu
     'disabled' => ControlMode::Disabled,
 ]);
 
-it('preserves keyed Table rows in payloads and PHP submission names', function () {
+it('preserves keyed Table rows in payloads and PHP submission names', function (): void {
     $ui = Ui::make([
         Field::make()->control(Table::make('rows')
             ->keyed()
@@ -188,7 +188,7 @@ it('preserves keyed Table rows in payloads and PHP submission names', function (
         ->and(json_decode($crawler->filter('craft-table-ui')->attr('data-payload'), true)['values']['settings']['rows'])->toBe(['site-one' => ['name' => 'Primary']]);
 });
 
-it('renders text expanders for text and textarea Controls', function () {
+it('renders text expanders for text and textarea Controls', function (): void {
     $triggers = [
         ['trigger' => '@', 'boundary' => 'whitespace', 'label' => 'People', 'source' => 'users/text-expander-options'],
     ];

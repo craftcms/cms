@@ -9,7 +9,7 @@ use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\TextNode;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new NamespaceNode([
         'namespace' => new ConstantExpression('myNamespace', 1),
         'body' => new TextNode('<input name="title">', 1),
@@ -19,7 +19,7 @@ it('compiles', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with classes', function () {
+it('compiles with classes', function (): void {
     $node = new NamespaceNode([
         'namespace' => new ConstantExpression('myNamespace', 1),
         'body' => new TextNode('<input name="title">', 1),

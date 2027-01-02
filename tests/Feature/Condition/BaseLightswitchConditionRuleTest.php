@@ -8,7 +8,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Database\Query\Builder;
 
-it('matchElement returns expected result', function (Closure $createUser, bool $ruleValue, bool $expected) {
+it('matchElement returns expected result', function (Closure $createUser, bool $ruleValue, bool $expected): void {
     $condition = new UserCondition(User::class);
     $rule = $condition->createConditionRule(AdminConditionRule::class);
     $rule->value = $ruleValue;
@@ -42,7 +42,7 @@ it('matchElement returns expected result', function (Closure $createUser, bool $
     ],
 ]);
 
-it('modifyQuery filters by admin value', function (bool $ruleValue, bool $expectedAdmin) {
+it('modifyQuery filters by admin value', function (bool $ruleValue, bool $expectedAdmin): void {
     UserModel::factory()->create(['admin' => false]);
 
     $condition = new UserCondition(User::class);
@@ -61,7 +61,7 @@ it('modifyQuery filters by admin value', function (bool $ruleValue, bool $expect
     'filters to non-admins only' => [false, false],
 ]);
 
-test('getConfig includes value key', function () {
+test('getConfig includes value key', function (): void {
     $condition = new UserCondition(User::class);
     $rule = $condition->createConditionRule(AdminConditionRule::class);
     $rule->value = true;
@@ -73,7 +73,7 @@ test('getConfig includes value key', function () {
         ->toHaveKey('uid');
 });
 
-test('config round-trip preserves behavior', function () {
+test('config round-trip preserves behavior', function (): void {
     $condition = new UserCondition(User::class);
     $rule = $condition->createConditionRule(AdminConditionRule::class);
     $rule->value = false;

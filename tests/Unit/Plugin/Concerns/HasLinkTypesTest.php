@@ -6,7 +6,7 @@ use CraftCms\Cms\Field\LinkTypes;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 
-it('registers configured link types', function () {
+it('registers configured link types', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

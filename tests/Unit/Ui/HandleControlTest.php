@@ -13,7 +13,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('resolves and renders an editable handle with its relative source path', function () {
+it('resolves and renders an editable handle with its relative source path', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
             Field::make('Name', Text::make('identity.name')),
@@ -46,7 +46,7 @@ it('resolves and renders an editable handle with its relative source path', func
         ->toContain('ui-settings-identity-handle-input');
 });
 
-it('displays handle values without submitting them in non-editable modes', function (ControlMode $mode) {
+it('displays handle values without submitting them in non-editable modes', function (ControlMode $mode): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([Field::make('Handle', Handle::make('handle'))]),
         new UiContext(
@@ -64,7 +64,7 @@ it('displays handle values without submitting them in non-editable modes', funct
     'disabled' => ControlMode::Disabled,
 ]);
 
-it('rejects invalid handle source paths', function (string|array $source) {
+it('rejects invalid handle source paths', function (string|array $source): void {
     Handle::make('handle')->source($source);
 })->throws(InvalidArgumentException::class)
     ->with([

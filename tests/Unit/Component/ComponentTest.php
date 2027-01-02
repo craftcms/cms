@@ -25,11 +25,11 @@ class ArrayableTestComponent extends Component
     public string $name = 'test';
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     MacroableTestComponent::flushMacros();
 });
 
-test('scopes macros to the component class they are registered on', function () {
+test('scopes macros to the component class they are registered on', function (): void {
     ScopedMacroTestComponent::macro('scopedOnly', fn () => static::class);
     Component::macro('everyComponent', fn () => $this::class);
 
@@ -45,7 +45,7 @@ test('scopes macros to the component class they are registered on', function () 
     expect(ScopedMacroTestComponent::hasMacro('scopedOnly'))->toBeFalse();
 });
 
-test('can get property from macro getter', function () {
+test('can get property from macro getter', function (): void {
     MacroableTestComponent::macro('getFoo', fn () => 'macro-value');
 
     $component = new MacroableTestComponent;
@@ -53,8 +53,8 @@ test('can get property from macro getter', function () {
     expect($component->foo)->toBe('macro-value');
 });
 
-test('can set property with macro setter', function () {
-    MacroableTestComponent::macro('setFoo', function (mixed $value) {
+test('can set property with macro setter', function (): void {
+    MacroableTestComponent::macro('setFoo', function (mixed $value): void {
         $this->stored = $value;
     });
 
@@ -64,7 +64,7 @@ test('can set property with macro setter', function () {
     expect($component->stored)->toBe('macro-value');
 });
 
-test('isset checks macro getter', function (mixed $macroResult, bool $expected) {
+test('isset checks macro getter', function (mixed $macroResult, bool $expected): void {
     MacroableTestComponent::macro('getFoo', fn () => $macroResult);
 
     $component = new MacroableTestComponent;
@@ -75,8 +75,8 @@ test('isset checks macro getter', function (mixed $macroResult, bool $expected) 
     [null, false],
 ]);
 
-test('throws write-only exception when only macro setter exists', function () {
-    MacroableTestComponent::macro('setFoo', function () {});
+test('throws write-only exception when only macro setter exists', function (): void {
+    MacroableTestComponent::macro('setFoo', function (): void {});
 
     $component = new MacroableTestComponent;
 
@@ -84,7 +84,7 @@ test('throws write-only exception when only macro setter exists', function () {
         ->toThrow(InvalidCallException::class, 'Getting write-only property');
 });
 
-test('throws read-only exception when only macro getter exists', function () {
+test('throws read-only exception when only macro getter exists', function (): void {
     MacroableTestComponent::macro('getFoo', fn () => 'macro-value');
 
     $component = new MacroableTestComponent;
@@ -93,14 +93,14 @@ test('throws read-only exception when only macro getter exists', function () {
         ->toThrow(InvalidCallException::class, 'Setting read-only property');
 });
 
-test('throws unknown property exception when no matching macro exists', function () {
+test('throws unknown property exception when no matching macro exists', function (): void {
     $component = new MacroableTestComponent;
 
     expect(fn () => $component->foo)
         ->toThrow(UnknownPropertyException::class, 'Getting unknown property');
 });
 
-test('serializes datetime properties to iso8601', function () {
+test('serializes datetime properties to iso8601', function (): void {
     $component = new ArrayableTestComponent([
         'dateCreated' => new DateTime('2024-01-02 03:04:05', new DateTimeZone('America/Los_Angeles')),
         'dateUpdated' => new DateTimeImmutable('2024-02-03 04:05:06', new DateTimeZone('America/New_York')),

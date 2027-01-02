@@ -6,7 +6,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Validation\Rules\UriFormatRule;
 use Illuminate\Support\Facades\Validator;
 
-it('names the attribute in its messages', function (Closure $uriFormat, bool $requireSlug, Closure $expected) {
+it('names the attribute in its messages', function (Closure $uriFormat, bool $requireSlug, Closure $expected): void {
     $validator = Validator::make(
         ['uriFormat' => $uriFormat()],
         ['uriFormat' => [new UriFormatRule(requireSlug: $requireSlug)]],

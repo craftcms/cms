@@ -22,7 +22,7 @@ function clientAssetHash(string $key): string
     return sprintf('%x', crc32($key));
 }
 
-it('skips asset bundles the client reported as loaded', function () {
+it('skips asset bundles the client reported as loaded', function (): void {
     request()->headers->set('X-Registered-Asset-Bundles', clientAssetHash(TestClientTrackedAsset::class));
 
     $registry = app(InternalAssetRegistry::class);
@@ -32,7 +32,7 @@ it('skips asset bundles the client reported as loaded', function () {
     expect(app(HtmlStack::class)->bodyHtml())->not->toContain('client-tracked-bundle.js');
 });
 
-it('registers asset bundles the client does not have', function () {
+it('registers asset bundles the client does not have', function (): void {
     $registry = app(InternalAssetRegistry::class);
     $registry->register(TestClientTrackedAsset::class);
     $registry->flush();
@@ -40,7 +40,7 @@ it('registers asset bundles the client does not have', function () {
     expect(app(HtmlStack::class)->bodyHtml())->toContain('client-tracked-bundle.js');
 });
 
-it('skips JS files the client reported as loaded', function () {
+it('skips JS files the client reported as loaded', function (): void {
     request()->headers->set('X-Registered-Js-Files', clientAssetHash('/already-loaded.js'));
 
     $htmlStack = app(HtmlStack::class);
@@ -53,7 +53,7 @@ it('skips JS files the client reported as loaded', function () {
         ->and($html)->toContain('fresh.js');
 });
 
-it('respects custom jsFile keys when matching client-loaded files', function () {
+it('respects custom jsFile keys when matching client-loaded files', function (): void {
     request()->headers->set('X-Registered-Js-Files', clientAssetHash('my-key'));
 
     $htmlStack = app(HtmlStack::class);
@@ -62,7 +62,7 @@ it('respects custom jsFile keys when matching client-loaded files', function () 
     expect($htmlStack->bodyHtml())->not->toContain('keyed.js');
 });
 
-it('emits a sync script recording registered assets on full page renders', function () {
+it('emits a sync script recording registered assets on full page renders', function (): void {
     $htmlStack = app(HtmlStack::class);
 
     $registry = app(InternalAssetRegistry::class);
@@ -79,7 +79,7 @@ it('emits a sync script recording registered assets on full page renders', funct
         ->and($html)->toContain(clientAssetHash('/client-tracked-bundle.js'));
 });
 
-it('does not emit the sync script for ajax requests', function () {
+it('does not emit the sync script for ajax requests', function (): void {
     request()->headers->set('X-Requested-With', 'XMLHttpRequest');
 
     $htmlStack = app(HtmlStack::class);
@@ -90,7 +90,7 @@ it('does not emit the sync script for ajax requests', function () {
     expect($htmlStack->bodyHtml())->not->toContain('Craft.registeredJsFiles');
 });
 
-it('emits nothing when no assets were registered', function () {
+it('emits nothing when no assets were registered', function (): void {
     $htmlStack = app(HtmlStack::class);
 
     app(RegisteredClientAssets::class)->registerSyncJs($htmlStack);
@@ -98,7 +98,7 @@ it('emits nothing when no assets were registered', function () {
     expect($htmlStack->bodyHtml())->not->toContain('Craft.registeredAssetBundles');
 });
 
-it('emits pending bundle hashes even when called before any drain', function () {
+it('emits pending bundle hashes even when called before any drain', function (): void {
     $htmlStack = app(HtmlStack::class);
 
     $registry = app(InternalAssetRegistry::class);

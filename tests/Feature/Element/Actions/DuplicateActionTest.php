@@ -21,11 +21,11 @@ use Illuminate\Support\Facades\Gate;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('duplicates entries via the Laravel perform-action route', function () {
+it('duplicates entries via the Laravel perform-action route', function (): void {
     $entry = EntryModel::factory()->createElement();
     $beforeCount = DB::table(Table::ELEMENTS)->count();
 
@@ -44,7 +44,7 @@ it('duplicates entries via the Laravel perform-action route', function () {
     expect(DB::table(Table::ELEMENTS)->count())->toBeGreaterThan($beforeCount);
 });
 
-it('duplicates unpublished drafts via the Laravel perform-action route', function () {
+it('duplicates unpublished drafts via the Laravel perform-action route', function (): void {
     $draft = EntryModel::factory()->createElement();
     app(Drafts::class)->saveElementAsDraft($draft, User::findOne()->id);
     $beforeCount = DB::table(Table::ELEMENTS)->count();
@@ -60,7 +60,7 @@ it('duplicates unpublished drafts via the Laravel perform-action route', functio
     expect(DB::table(Table::ELEMENTS)->count())->toBeGreaterThan($beforeCount);
 });
 
-it('deep duplicates descendants once in their original hierarchy', function (bool $asDrafts, bool $overlap, ?string $skip = null) {
+it('deep duplicates descendants once in their original hierarchy', function (bool $asDrafts, bool $overlap, ?string $skip = null): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -78,7 +78,7 @@ it('deep duplicates descendants once in their original hierarchy', function (boo
     if ($skip === 'unauthorized') {
         Gate::before(fn ($user, $ability, $arguments) => $ability === 'duplicate' && $arguments[0]->id === $sibling->id ? false : null);
     } elseif ($skip === 'invalid') {
-        Event::listen(ElementSaving::class, function ($event) {
+        Event::listen(ElementSaving::class, function ($event): void {
             if ($event->isNew && $event->element->title === 'Sibling') {
                 $event->isValid = false;
             }

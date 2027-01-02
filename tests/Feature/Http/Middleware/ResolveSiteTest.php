@@ -10,12 +10,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->middleware = app(ResolveSite::class);
     $this->sites = app(CraftCms\Cms\Site\Sites::class);
 });
 
-it('sets the current site from a path-based site url', function () {
+it('sets the current site from a path-based site url', function (): void {
     $site = Site::factory()->create([
         'language' => 'fr',
         'baseUrl' => 'https://localhost/fr',
@@ -30,7 +30,7 @@ it('sets the current site from a path-based site url', function () {
     expect(Sites::getCurrentSite()->id)->toBe($site->id);
 });
 
-it('prefers a site token over the request url', function () {
+it('prefers a site token over the request url', function (): void {
     $site = Site::factory()->create([
         'language' => 'fr',
         'baseUrl' => 'https://localhost/fr',
@@ -47,7 +47,7 @@ it('prefers a site token over the request url', function () {
     expect(Sites::getCurrentSite()->id)->toBe($site->id);
 });
 
-it('only accepts site tokens until the default token duration has passed', function (bool $valid, Closure $token) {
+it('only accepts site tokens until the default token duration has passed', function (bool $valid, Closure $token): void {
     $request = Request::create('https://localhost/news', 'GET', [
         config('craft.general.routing.siteToken') => $token(Sites::getPrimarySite()->id, Cms::config()->security->defaultTokenDuration),
     ]);

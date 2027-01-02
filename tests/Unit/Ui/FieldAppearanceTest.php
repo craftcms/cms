@@ -20,7 +20,7 @@ function presentationField(bool $asGroup): Field|Group
         : Field::make(null, Text::make('title'));
 }
 
-it('renders an info icon beside the field label', function (bool $htmlable, bool $asGroup) {
+it('renders an info icon beside the field label', function (bool $htmlable, bool $asGroup): void {
     $suffix = '<craft-info-icon label="More info about Title">Shown in the entry index.</craft-info-icon>';
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
@@ -38,7 +38,7 @@ it('renders an info icon beside the field label', function (bool $htmlable, bool
         ->and($crawler->filter('craft-field')->first()->attr('label'))->toBe('Title');
 })->with([false, true])->with(['field' => false, 'group' => true]);
 
-it('renders field presentation settings independently of grid width', function (bool $twigMarkup, bool $asGroup) {
+it('renders field presentation settings independently of grid width', function (bool $twigMarkup, bool $asGroup): void {
     $label = '<strong>Title &copy; subtitle</strong>';
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
@@ -67,7 +67,7 @@ it('renders field presentation settings independently of grid width', function (
         ->and($payload->nodes[0]->props['label'])->toBe('Title © subtitle');
 })->with([false, true])->with(['field' => false, 'group' => true]);
 
-it('clears markup when replacing a label with plain text', function (bool $asGroup) {
+it('clears markup when replacing a label with plain text', function (bool $asGroup): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
             presentationField($asGroup)->label(new HtmlString('<strong>Title</strong>'))
@@ -81,7 +81,7 @@ it('clears markup when replacing a label with plain text', function (bool $asGro
         ->and($field->filter('[slot="label"]'))->toHaveCount(0);
 })->with(['field' => false, 'group' => true]);
 
-it('shows or suppresses an explicit field status', function (bool $showStatus, bool $asGroup) {
+it('shows or suppresses an explicit field status', function (bool $showStatus, bool $asGroup): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         presentationField($asGroup)->label('Title')->status('modified', 'Title changed')->showStatus($showStatus),
     ]), new UiContext);
@@ -91,7 +91,7 @@ it('shows or suppresses an explicit field status', function (bool $showStatus, b
         ->and($field->attr('status-label'))->toBe($showStatus ? 'Title changed' : null);
 })->with([false, true])->with(['field' => false, 'group' => true]);
 
-it('renders field errors without the emphasis markers around a field name', function () {
+it('renders field errors without the emphasis markers around a field name', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([Field::make('Date', Text::make('date'))]),
         new UiContext(errors: ['date' => ['The *Date* field is required.']]),

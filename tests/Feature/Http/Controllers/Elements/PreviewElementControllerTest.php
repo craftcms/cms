@@ -16,11 +16,11 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('renders the edit screen for the draft, to open in Live Preview', function () {
+it('renders the edit screen for the draft, to open in Live Preview', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Canonical Title',
         'slug' => 'canonical-title',
@@ -44,7 +44,7 @@ it('renders the edit screen for the draft, to open in Live Preview', function ()
         );
 });
 
-it('leaves for a signed return url once saved', function () {
+it('leaves for a signed return url once saved', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Canonical Title',
         'slug' => 'canonical-title',
@@ -61,7 +61,7 @@ it('leaves for a signed return url once saved', function () {
         );
 });
 
-it('renders the edit screen for revisions', function () {
+it('renders the edit screen for revisions', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Current Title',
         'slug' => 'current-title',
@@ -83,7 +83,7 @@ it('renders the edit screen for revisions', function () {
         );
 });
 
-it('redirects to the canonical edit url when the requested draft is invalid', function () {
+it('redirects to the canonical edit url when the requested draft is invalid', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Canonical Title',
         'slug' => 'canonical-title',
@@ -96,7 +96,7 @@ it('redirects to the canonical edit url when the requested draft is invalid', fu
     ]))->assertRedirect($entry->getCpEditUrl());
 });
 
-it('works without the slug, as Craft 5’s route did', function () {
+it('works without the slug, as Craft 5’s route did', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Canonical Title',
         'slug' => 'canonical-title',
@@ -107,7 +107,7 @@ it('works without the slug, as Craft 5’s route did', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->has('standalonePreview'));
 });
 
-it('returns a bad request when no element matches the preview request', function () {
+it('returns a bad request when no element matches the preview request', function (): void {
     get(action(PreviewElementController::class, [
         'id' => 999999,
         'slug' => '-missing',

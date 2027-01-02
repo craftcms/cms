@@ -5,7 +5,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Support\Query;
 
-test('volume', function () {
+test('volume', function (): void {
     $withoutVolume = Asset::factory()->create();
     $withoutVolume->update(['volumeId' => null]);
 
@@ -19,7 +19,7 @@ test('volume', function () {
     expect(assetQuery()->volume($volume->id)->count())->toBe(1);
 });
 
-test('folder', function () {
+test('folder', function (): void {
     $folder = VolumeFolder::factory()->create([
         'path' => 'foo/',
     ]);
@@ -43,7 +43,7 @@ test('folder', function () {
     expect(assetQuery()->folderPath('not foo/bar/')->count())->toBe(1);
 });
 
-test('folder paths that start with a logical operator', function (string $path, string $param) {
+test('folder paths that start with a logical operator', function (string $path, string $param): void {
     $folder = VolumeFolder::factory()->create(['path' => $path]);
     Asset::factory()->create(['folderId' => $folder->id]);
     Asset::factory()->create();

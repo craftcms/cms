@@ -10,7 +10,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
 
-test('empty params check each placement of a relation field used twice in a layout', function () {
+test('empty params check each placement of a relation field used twice in a layout', function (): void {
     $field = Field::factory()->create(['handle' => 'relatedEntries', 'type' => Entries::class]);
     app(Fields::class)->invalidateCaches();
     app(Fields::class)->refreshFields();
@@ -53,7 +53,7 @@ test('empty params check each placement of a relation field used twice in a layo
         ->and($ids('otherEntries', ':notempty:'))->toBe([$second]);
 });
 
-test('empty params combined with related element IDs match either condition', function () {
+test('empty params combined with related element IDs match either condition', function (): void {
     $field = Field::factory()->create(['handle' => 'relatedEntries', 'type' => Entries::class]);
     app(Fields::class)->invalidateCaches();
     app(Fields::class)->refreshFields();

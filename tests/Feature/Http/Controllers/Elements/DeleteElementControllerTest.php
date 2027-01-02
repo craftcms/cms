@@ -21,26 +21,26 @@ use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires authentication for delete routes', function () {
+it('requires authentication for delete routes', function (): void {
     auth()->logout();
 
     postJson(action([DeleteElementController::class, 'destroy']))->assertUnauthorized();
     postJson(action([DeleteElementController::class, 'destroyForSite']))->assertUnauthorized();
 });
 
-describe('destroy', function () {
-    it('returns 400 when no element is identified by the request', function () {
+describe('destroy', function (): void {
+    it('returns 400 when no element is identified by the request', function (): void {
         postJson(action([DeleteElementController::class, 'destroy']), [
             'elementType' => Entry::class,
             'siteId' => Sites::getPrimarySite()->id,
         ])->assertBadRequest();
     });
 
-    it('returns 400 for saved drafts', function () {
+    it('returns 400 for saved drafts', function (): void {
         $entry = EntryModel::factory()->createElement();
         $draft = app(Drafts::class)->createDraft($entry, auth()->id(), name: 'Delete Draft');
 
@@ -51,7 +51,7 @@ describe('destroy', function () {
         ])->assertBadRequest();
     });
 
-    it('returns 400 for revisions', function () {
+    it('returns 400 for revisions', function (): void {
         $entry = EntryModel::factory()->createElement();
         /** @var Entry $revision */
         $revision = ElementsFacade::getElementById(app(Revisions::class)->createRevision($entry, auth()->id()));
@@ -63,7 +63,7 @@ describe('destroy', function () {
         ])->assertBadRequest();
     });
 
-    it('deletes the canonical element when a provisional draft is requested', function () {
+    it('deletes the canonical element when a provisional draft is requested', function (): void {
         $entry = EntryModel::factory()->createElement([
             'title' => 'Canonical Entry',
         ]);
@@ -79,10 +79,10 @@ describe('destroy', function () {
             ->not->toBeNull();
     });
 
-    it('returns a failure response when deleting the element fails', function () {
+    it('returns a failure response when deleting the element fails', function (): void {
         $entry = EntryModel::factory()->createElement();
 
-        Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($entry) {
+        Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($entry): void {
             if ($event->element->id === $entry->id) {
                 $event->isValid = false;
             }
@@ -96,15 +96,15 @@ describe('destroy', function () {
     });
 });
 
-describe('destroyForSite', function () {
-    it('returns 400 when no element is identified by the request', function () {
+describe('destroyForSite', function (): void {
+    it('returns 400 when no element is identified by the request', function (): void {
         postJson(action([DeleteElementController::class, 'destroyForSite']), [
             'elementType' => Entry::class,
             'siteId' => Sites::getPrimarySite()->id,
         ])->assertBadRequest();
     });
 
-    it('returns 400 for revisions', function () {
+    it('returns 400 for revisions', function (): void {
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
             ->withSites($secondarySite)
@@ -127,7 +127,7 @@ describe('destroyForSite', function () {
         ])->assertBadRequest();
     });
 
-    it('deletes only the requested site for canonical entries', function () {
+    it('deletes only the requested site for canonical entries', function (): void {
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
             ->withSites($secondarySite)
@@ -153,7 +153,7 @@ describe('destroyForSite', function () {
             ->and(entryQuery()->id($entry->id)->siteId($secondarySite->id)->status(null)->exists())->toBeFalse();
     });
 
-    it('returns 400 when deleting an entry for the only site it exists in', function () {
+    it('returns 400 when deleting an entry for the only site it exists in', function (): void {
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
             ->withSites($secondarySite)
@@ -174,7 +174,7 @@ describe('destroyForSite', function () {
         expect(entryQuery()->id($entry->id)->siteId($entry->siteId)->status(null)->exists())->toBeTrue();
     });
 
-    it('returns 400 when deleting a provisional draft for the only site its canonical entry exists in', function () {
+    it('returns 400 when deleting a provisional draft for the only site its canonical entry exists in', function (): void {
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
             ->withSites($secondarySite)
@@ -198,7 +198,7 @@ describe('destroyForSite', function () {
         expect(entryQuery()->id($entry->id)->siteId($entry->siteId)->status(null)->exists())->toBeTrue();
     });
 
-    it('returns the draft label when deleting a saved draft for a site', function () {
+    it('returns the draft label when deleting a saved draft for a site', function (): void {
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
             ->withSites($secondarySite)
@@ -228,7 +228,7 @@ describe('destroyForSite', function () {
             ->assertJsonPath('message', t('{type} deleted for site.', ['type' => t('Draft')]));
     });
 
-    it('deletes the canonical site when the current user has a provisional draft for that site', function () {
+    it('deletes the canonical site when the current user has a provisional draft for that site', function (): void {
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
             ->withSites($secondarySite)

@@ -14,8 +14,8 @@ use Twig\Markup;
 
 use function CraftCms\Cms\ui;
 
-describe('configure', function () {
-    it('applies config keys via fluent setters, camelizing kebab and snake keys', function () {
+describe('configure', function (): void {
+    it('applies config keys via fluent setters, camelizing kebab and snake keys', function (): void {
         $html = Callout::make()
             ->configure([
                 'variant' => 'warning',
@@ -35,24 +35,24 @@ describe('configure', function () {
             ->toContain(' readonly');
     });
 
-    it('throws for unknown config keys', function () {
+    it('throws for unknown config keys', function (): void {
         expect(fn () => Callout::make()->configure(['nope' => 1]))
             ->toThrow(InvalidArgumentException::class, 'nope');
     });
 
-    it('rejects getter and rendering method names as config keys', function (string $key) {
+    it('rejects getter and rendering method names as config keys', function (string $key): void {
         expect(fn () => Callout::make()->configure([$key => 'x']))
             ->toThrow(InvalidArgumentException::class, $key);
     })->with(['getVariant', 'isDisabled', 'toHtml', 'renderSlots', 'make']);
 
-    it('accepts public setters whose names start with render', function () {
+    it('accepts public setters whose names start with render', function (): void {
         expect(fn () => ComponentSelect::make()->configure(['renderDefaultInput' => false]))
             ->not->toThrow(InvalidArgumentException::class);
     });
 });
 
-describe('ui()', function () {
-    it('renders copyable values as literal text without injecting markup or attributes', function () {
+describe('ui()', function (): void {
+    it('renders copyable values as literal text without injecting markup or attributes', function (): void {
         $value = '" autofocus onfocus="alert(1)"><script>alert(2)</script>&';
         $crawler = new Crawler(ui('copy-attribute', ['value' => $value])->toHtml());
         $attribute = $crawler->filter('craft-copy-attribute');
@@ -64,7 +64,7 @@ describe('ui()', function () {
             ->and($attribute->getNode(0)->attributes->length)->toBe(1);
     });
 
-    it('creates a configured component by name', function () {
+    it('creates a configured component by name', function (): void {
         $component = ui('callout', ['variant' => 'info', 'content' => 'Hi']);
 
         expect($component)->toBeInstanceOf(Callout::class)
@@ -72,7 +72,7 @@ describe('ui()', function () {
             ->and($component->toHtml())->toContain('Hi');
     });
 
-    it('creates missing component placeholders with slots', function () {
+    it('creates missing component placeholders with slots', function (): void {
         $component = ui('missing-component', [
             'error' => 'Plugin disabled.',
             'pluginName' => 'Example',
@@ -85,31 +85,31 @@ describe('ui()', function () {
             ->and($component->toHtml())->toContain('<button slot="action">Enable</button>');
     });
 
-    it('remains chainable after creation', function () {
+    it('remains chainable after creation', function (): void {
         expect(ui('callout')->variant('danger')->toHtml())
             ->toContain('variant="danger"');
     });
 
-    it('throws for unknown component names', function () {
+    it('throws for unknown component names', function (): void {
         expect(fn () => ui('nope'))
             ->toThrow(InvalidArgumentException::class, 'Unknown UI component');
     });
 
-    it('supports registering additional components', function () {
+    it('supports registering additional components', function (): void {
         $registry = app(ComponentRegistry::class);
         $registry->register('aliased-callout', Callout::class);
 
         expect(ui('aliased-callout'))->toBeInstanceOf(Callout::class);
     });
 
-    it('rejects registering non-components', function () {
+    it('rejects registering non-components', function (): void {
         expect(fn () => app(ComponentRegistry::class)->register('bad', stdClass::class))
             ->toThrow(InvalidArgumentException::class, ViewComponent::class);
     });
 });
 
-describe('twig integration', function () {
-    it('renders through the ui() twig function unescaped', function () {
+describe('twig integration', function (): void {
+    it('renders through the ui() twig function unescaped', function (): void {
         $html = CraftCms\Cms\renderString(
             "{{ ui('callout', {variant: 'warning', content: 'Careful!'}) }}",
             templateMode: TemplateMode::Cp,
@@ -120,7 +120,7 @@ describe('twig integration', function () {
             ->and($html)->toContain('Careful!');
     });
 
-    it('treats twig markup content as pre-escaped html', function () {
+    it('treats twig markup content as pre-escaped html', function (): void {
         $component = ui('callout', [
             'content' => new Markup('<em>safe</em>', 'UTF-8'),
         ]);
@@ -128,7 +128,7 @@ describe('twig integration', function () {
         expect($component->toHtml())->toContain('<em>safe</em>');
     });
 
-    it('still encodes plain twig strings', function () {
+    it('still encodes plain twig strings', function (): void {
         $html = CraftCms\Cms\renderString(
             "{{ ui('callout', {content: '<em>unsafe</em>'}) }}",
             templateMode: TemplateMode::Cp,

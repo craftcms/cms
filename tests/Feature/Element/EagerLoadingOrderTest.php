@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     request()->attributes->set('isCpRequest', false);
     TemplateMode::set(TemplateMode::Site);
@@ -85,7 +85,7 @@ function eagerlyLoadRelatedIds(array $sourceIds, callable $modifyQuery, bool $on
     return array_map(fn (Entry $element) => $element->id, $related);
 }
 
-it('applies safe orderBy criteria to eager-loaded elements', function (mixed $orderBy) {
+it('applies safe orderBy criteria to eager-loaded elements', function (mixed $orderBy): void {
     $sourceId = $this->sourceIds[0];
     $relatedIds = $this->relatedIds[$sourceId];
 
@@ -99,7 +99,7 @@ it('applies safe orderBy criteria to eager-loaded elements', function (mixed $or
     'expression' => fn () => new Expression(DB::getQueryGrammar()->wrap('elements.id').' desc'),
 ]);
 
-it('ignores unsafe orderBy criteria for eager-loaded elements', function (mixed $orderBy) {
+it('ignores unsafe orderBy criteria for eager-loaded elements', function (mixed $orderBy): void {
     $sourceId = $this->sourceIds[0];
 
     expect(eagerLoadRelatedIds($sourceId, ['orderBy' => $orderBy]))->toBe($this->relatedIds[$sourceId]);
@@ -108,7 +108,7 @@ it('ignores unsafe orderBy criteria for eager-loaded elements', function (mixed 
     'subquery column' => [['(select 1)' => SORT_DESC]],
 ]);
 
-it('only applies orderBy and inReverse criteria once to eager-loaded elements', function () {
+it('only applies orderBy and inReverse criteria once to eager-loaded elements', function (): void {
     $sourceId = $this->sourceIds[0];
     $relatedIds = $this->relatedIds[$sourceId];
 
@@ -116,7 +116,7 @@ it('only applies orderBy and inReverse criteria once to eager-loaded elements', 
         ->and(eagerLoadRelatedIds($sourceId, ['inReverse' => true]))->toBe(array_reverse($relatedIds));
 });
 
-it('applies custom ordering, offset, and limit to elements eager-loaded via eagerly()', function (callable $modifyQuery, callable $expected, bool $one = false) {
+it('applies custom ordering, offset, and limit to elements eager-loaded via eagerly()', function (callable $modifyQuery, callable $expected, bool $one = false): void {
     $relatedIds = $this->relatedIds[$this->sourceIds[0]];
     $lazyQuery = $modifyQuery(entryQuery()->id($this->sourceIds[0])->one()->getFieldValue('entriesField'));
     $lazyIds = $one ? array_filter([$lazyQuery->one()?->id]) : $lazyQuery->ids();
@@ -134,7 +134,7 @@ it('applies custom ordering, offset, and limit to elements eager-loaded via eage
     'replaced orderBy and one()' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc'), fn (array $ids) => [$ids[1]], true],
 ]);
 
-it('lazily eager-loads every instance of a multi-instance relation field', function () {
+it('lazily eager-loads every instance of a multi-instance relation field', function (): void {
     $field = Field::where('handle', 'entriesField')->firstOrFail();
     $fieldLayout = FieldLayout::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'firstEntries']),
@@ -169,7 +169,7 @@ it('lazily eager-loads every instance of a multi-instance relation field', funct
     }
 });
 
-it('collects cache tags when a query uses elements eagerly loaded before collecting began', function (string $method) {
+it('collects cache tags when a query uses elements eagerly loaded before collecting began', function (string $method): void {
     $entries = entryQuery()->id($this->sourceIds)->orderBy('elements.id')->all();
     $entries[0]->getFieldValue('entriesField')->eagerly()->{$method}();
 

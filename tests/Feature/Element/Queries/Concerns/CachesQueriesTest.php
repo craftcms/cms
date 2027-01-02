@@ -4,7 +4,7 @@ use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use Illuminate\Support\Facades\DB;
 
-it('caches queries', function () {
+it('caches queries', function (): void {
     // Live entry queries compare post dates to the current minute, which changes their cache key
     $this->freezeTime();
 
@@ -31,7 +31,7 @@ it('caches queries', function () {
     expect(entryQuery()->cache()->pluck('id')->count())->toBe(2);
 });
 
-it('caches queries by the expressions passed to them', function () {
+it('caches queries by the expressions passed to them', function (): void {
     $this->freezeTime();
 
     Entry::factory()->create();

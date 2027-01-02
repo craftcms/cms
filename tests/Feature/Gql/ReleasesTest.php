@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(Gql::class)->flushCaches();
     Cms::config()->gql->enableCaching = false;
     Edition::set(Edition::Pro);
@@ -29,14 +29,14 @@ beforeEach(function () {
     actingAs($this->actor);
 });
 
-it('nests the releases component under drafts', function () {
+it('nests the releases component under drafts', function (): void {
     $components = app(Gql::class)->getAllSchemaComponents();
     $elementComponents = array_merge(...array_values($components['queries']));
 
     expect($elementComponents['elements.drafts:read']['nested'] ?? [])->toHaveKey('elements.releases:read');
 });
 
-it('omits the releases component on editions without releases', function () {
+it('omits the releases component on editions without releases', function (): void {
     Edition::set(Edition::Team);
 
     $components = app(Gql::class)->getAllSchemaComponents();
@@ -45,7 +45,7 @@ it('omits the releases component on editions without releases', function () {
     expect($elementComponents['elements.drafts:read'])->not->toHaveKey('nested');
 });
 
-it('lets authenticated requests query releases for control panel users', function (array $permissions, bool $expected) {
+it('lets authenticated requests query releases for control panel users', function (array $permissions, bool $expected): void {
     $user = UserModel::factory()->withPermissions($permissions)->createElement(['admin' => false]);
 
     expect(in_array('elements.releases:read', app(Gql::class)->getSchemaForUser($user, false)->scope, true))->toBe($expected);
@@ -54,7 +54,7 @@ it('lets authenticated requests query releases for control panel users', functio
     'no control panel access' => [[], false],
 ]);
 
-it('requires both the releases and drafts components', function (array $scope, bool $expected) {
+it('requires both the releases and drafts components', function (array $scope, bool $expected): void {
     $gql = app(Gql::class);
     $gql->setActiveSchema(new GqlSchema(['scope' => $scope]));
 
@@ -66,7 +66,7 @@ it('requires both the releases and drafts components', function (array $scope, b
     'drafts only' => [['elements.drafts:read'], false],
 ]);
 
-it('queries releases and the release a draft is attached to', function () {
+it('queries releases and the release a draft is attached to', function (): void {
     $releases = app(Releases::class);
     $canonical = EntryModel::factory()->createElement(['title' => 'Live title']);
     $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id);
@@ -98,7 +98,7 @@ it('queries releases and the release a draft is attached to', function () {
         ->assertJsonPath('data.entries', [['release' => ['id' => $launch->id, 'name' => 'Launch']]]);
 });
 
-it('invalidates cached results that load releases when releases change', function () {
+it('invalidates cached results that load releases when releases change', function (): void {
     Cms::config()->gql->enableCaching = true;
     $releases = app(Releases::class);
     $canonical = EntryModel::factory()->createElement(['title' => 'Live title']);
@@ -147,7 +147,7 @@ it('invalidates cached results that load releases when releases change', functio
     expect($query()['releases'])->toBe([['name' => 'Spring launch', 'status' => 'published']]);
 });
 
-it('invalidates cached element queries narrowed by release when drafts are attached', function () {
+it('invalidates cached element queries narrowed by release when drafts are attached', function (): void {
     Cms::config()->gql->enableCaching = true;
     $releases = app(Releases::class);
     $canonical = EntryModel::factory()->createElement(['title' => 'Live title']);
@@ -170,7 +170,7 @@ it('invalidates cached element queries narrowed by release when drafts are attac
     expect($query())->toBe(['entries' => [['id' => (string) $draft->id]], 'entryCount' => 1]);
 });
 
-it('keeps cached release results when elements outside releases are deleted', function () {
+it('keeps cached release results when elements outside releases are deleted', function (): void {
     Cms::config()->gql->enableCaching = true;
     $launch = app(Releases::class)->create('Launch', null, $this->actor);
     $entry = EntryModel::factory()->createElement();
@@ -187,7 +187,7 @@ it('keeps cached release results when elements outside releases are deleted', fu
         ->and($query())->toBe([['name' => 'Launch']]);
 });
 
-it('invalidates cached release results when hard-deleting an element removes its drafts from releases', function () {
+it('invalidates cached release results when hard-deleting an element removes its drafts from releases', function (): void {
     Cms::config()->gql->enableCaching = true;
     $releases = app(Releases::class);
     $canonical = EntryModel::factory()->createElement(['title' => 'Live title']);
@@ -207,7 +207,7 @@ it('invalidates cached release results when hard-deleting an element removes its
         ->and($query())->toBe(0);
 });
 
-it('queries whether a volume’s assets have URLs', function () {
+it('queries whether a volume’s assets have URLs', function (): void {
     $asset = Asset::factory()->createElement();
     gqlActivateFullAccessSchema();
 

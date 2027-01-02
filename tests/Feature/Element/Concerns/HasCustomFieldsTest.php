@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $field = Field::factory()->create([
@@ -56,8 +56,8 @@ beforeEach(function () {
         ->one();
 });
 
-describe('field values', function () {
-    test('getFieldValues returns only specified field handles', function () {
+describe('field values', function (): void {
+    test('getFieldValues returns only specified field handles', function (): void {
         $this->entry->setFieldValue('testField', 'test value');
         $values = $this->entry->getFieldValues(['testField']);
 
@@ -65,14 +65,14 @@ describe('field values', function () {
             ->and($values['testField'])->toBe('test value');
     });
 
-    test('getFieldValues filters out unspecified fields', function () {
+    test('getFieldValues filters out unspecified fields', function (): void {
         $this->entry->setFieldValue('testField', 'test value');
         $values = $this->entry->getFieldValues(['nonExistentField']);
 
         expect($values)->not->toHaveKey('testField');
     });
 
-    test('getSerializedFieldValues serializes field values', function () {
+    test('getSerializedFieldValues serializes field values', function (): void {
         $this->entry->setFieldValue('testField', 'test value');
         $values = $this->entry->getSerializedFieldValues();
 
@@ -80,19 +80,19 @@ describe('field values', function () {
             ->and($values['testField'])->toBe('test value');
     });
 
-    test('getSerializedFieldValuesForDb returns array', function () {
+    test('getSerializedFieldValuesForDb returns array', function (): void {
         expect($this->entry->getSerializedFieldValuesForDb())->toBeArray();
     });
 });
 
-describe('get and set field values', function () {
-    test('setFieldValue and getFieldValue roundtrip', function () {
+describe('get and set field values', function (): void {
+    test('setFieldValue and getFieldValue roundtrip', function (): void {
         $this->entry->setFieldValue('testField', 'test value');
 
         expect($this->entry->getFieldValue('testField'))->toBe('test value');
     });
 
-    test('setFieldValues sets multiple values', function () {
+    test('setFieldValues sets multiple values', function (): void {
         $this->entry->setFieldValues([
             'testField' => 'value1',
         ]);
@@ -100,13 +100,13 @@ describe('get and set field values', function () {
         expect($this->entry->getFieldValue('testField'))->toBe('value1');
     });
 
-    test('setFieldValue marks field as dirty', function () {
+    test('setFieldValue marks field as dirty', function (): void {
         $this->entry->setFieldValue('testField', 'new value');
 
         expect($this->entry->isFieldDirty('testField'))->toBeTrue();
     });
 
-    test('getFieldValue returns normalized value', function () {
+    test('getFieldValue returns normalized value', function (): void {
         $this->entry->setFieldValue('testField', 'test value');
         $value = $this->entry->getFieldValue('testField');
 
@@ -114,14 +114,14 @@ describe('get and set field values', function () {
     });
 });
 
-describe('dirty fields', function () {
-    test('setDirtyFields marks fields as dirty', function () {
+describe('dirty fields', function (): void {
+    test('setDirtyFields marks fields as dirty', function (): void {
         $this->entry->setDirtyFields(['testField']);
 
         expect($this->entry->isFieldDirty('testField'))->toBeTrue();
     });
 
-    test('setDirtyFields with merge=false replaces dirty fields', function () {
+    test('setDirtyFields with merge=false replaces dirty fields', function (): void {
         $this->entry->setDirtyFields(['testField']);
         $this->entry->setDirtyFields(['anotherField'], false);
 
@@ -129,7 +129,7 @@ describe('dirty fields', function () {
             ->and($this->entry->isFieldDirty('anotherField'))->toBeTrue();
     });
 
-    test('setDirtyFields with merge=true combines dirty fields', function () {
+    test('setDirtyFields with merge=true combines dirty fields', function (): void {
         $this->entry->setDirtyFields(['testField']);
         $this->entry->setDirtyFields(['anotherField'], true);
 
@@ -137,13 +137,13 @@ describe('dirty fields', function () {
             ->and($this->entry->isFieldDirty('anotherField'))->toBeTrue();
     });
 
-    test('getDirtyFields returns all dirty field handles', function () {
+    test('getDirtyFields returns all dirty field handles', function (): void {
         $this->entry->setDirtyFields(['testField']);
 
         expect($this->entry->getDirtyFields())->toContain('testField');
     });
 
-    test('validating an element leaves its fields clean', function () {
+    test('validating an element leaves its fields clean', function (): void {
         $this->entry->setFieldValue('testField', 'Stored');
         Elements::saveElement($this->entry);
         $entry = entryQuery()->id($this->entry->id)->one();
@@ -153,7 +153,7 @@ describe('dirty fields', function () {
         expect($entry->getDirtyFields())->toBe([]);
     });
 
-    test('a posted value only marks its field dirty when it changes the value', function () {
+    test('a posted value only marks its field dirty when it changes the value', function (): void {
         $this->entry->setFieldValue('testField', 'Stored');
         Elements::saveElement($this->entry);
         $entry = entryQuery()->id($this->entry->id)->one();
@@ -165,7 +165,7 @@ describe('dirty fields', function () {
         expect($entry->isFieldDirty('testField'))->toBeTrue();
     });
 
-    test('setDirtyFields with empty array clears dirty fields', function () {
+    test('setDirtyFields with empty array clears dirty fields', function (): void {
         $this->entry->setDirtyFields(['testField']);
         $this->entry->setDirtyFields([], false);
 
@@ -173,18 +173,18 @@ describe('dirty fields', function () {
     });
 });
 
-describe('generated field values', function () {
-    test('setGeneratedFieldValues stores values', function () {
+describe('generated field values', function (): void {
+    test('setGeneratedFieldValues stores values', function (): void {
         $this->entry->setGeneratedFieldValues(['test' => 'value']);
 
         expect($this->entry->getGeneratedFieldValues())->toBe(['test' => 'value']);
     });
 
-    test('getGeneratedFieldValues returns empty array when not set', function () {
+    test('getGeneratedFieldValues returns empty array when not set', function (): void {
         expect($this->entry->getGeneratedFieldValues())->toBe([]);
     });
 
-    test('setGeneratedFieldValues overwrites previous values', function () {
+    test('setGeneratedFieldValues overwrites previous values', function (): void {
         $this->entry->setGeneratedFieldValues(['first' => 'value1']);
         $this->entry->setGeneratedFieldValues(['second' => 'value2']);
 
@@ -192,41 +192,41 @@ describe('generated field values', function () {
     });
 });
 
-describe('field param namespace', function () {
-    test('getFieldParamNamespace returns null by default', function () {
+describe('field param namespace', function (): void {
+    test('getFieldParamNamespace returns null by default', function (): void {
         expect($this->entry->getFieldParamNamespace())->toBeNull();
     });
 
-    test('setFieldParamNamespace stores namespace', function () {
+    test('setFieldParamNamespace stores namespace', function (): void {
         $this->entry->setFieldParamNamespace('fields');
 
         expect($this->entry->getFieldParamNamespace())->toBe('fields');
     });
 
-    test('setFieldParamNamespace with empty string sets null', function () {
+    test('setFieldParamNamespace with empty string sets null', function (): void {
         $this->entry->setFieldParamNamespace('fields');
         $this->entry->setFieldParamNamespace('');
 
         expect($this->entry->getFieldParamNamespace())->toBeNull();
     });
 
-    test('setFieldParamNamespace stores non-empty namespace', function () {
+    test('setFieldParamNamespace stores non-empty namespace', function (): void {
         $this->entry->setFieldParamNamespace('custom.namespace');
 
         expect($this->entry->getFieldParamNamespace())->toBe('custom.namespace');
     });
 });
 
-describe('outdated fields (_outdatedFields)', function () {
-    test('returns empty array for canonical elements', function () {
+describe('outdated fields (_outdatedFields)', function (): void {
+    test('returns empty array for canonical elements', function (): void {
         expect($this->entry->getOutdatedFields())->toBeEmpty();
     });
 
-    test('isFieldOutdated returns false for canonical elements', function () {
+    test('isFieldOutdated returns false for canonical elements', function (): void {
         expect($this->entry->isFieldOutdated('testField'))->toBeFalse();
     });
 
-    test('queries CHANGEDFIELDS table for drafts', function () {
+    test('queries CHANGEDFIELDS table for drafts', function (): void {
         $draft = ($this->createDraft)();
         ($this->insertChangedField)($draft, elementId: $draft->getCanonicalId());
         $draft = ($this->reloadDraft)($draft);
@@ -234,7 +234,7 @@ describe('outdated fields (_outdatedFields)', function () {
         expect($draft->getOutdatedFields())->toContain('testField');
     });
 
-    test('uses dateLastMerged when set', function () {
+    test('uses dateLastMerged when set', function (): void {
         $draft = ($this->createDraft)();
 
         DB::table(Table::DRAFTS)
@@ -247,7 +247,7 @@ describe('outdated fields (_outdatedFields)', function () {
         expect($draft->getOutdatedFields())->toBeEmpty();
     });
 
-    test('filters by dateCreated when dateLastMerged is null', function () {
+    test('filters by dateCreated when dateLastMerged is null', function (): void {
         $draft = ($this->createDraft)();
         ($this->insertChangedField)($draft, now()->subDays(100), $draft->getCanonicalId());
         $draft = ($this->reloadDraft)($draft);
@@ -255,7 +255,7 @@ describe('outdated fields (_outdatedFields)', function () {
         expect($draft->getOutdatedFields())->toBeEmpty();
     });
 
-    test('isFieldOutdated returns true for outdated field', function () {
+    test('isFieldOutdated returns true for outdated field', function (): void {
         $draft = ($this->createDraft)();
         ($this->insertChangedField)($draft, elementId: $draft->getCanonicalId());
         $draft = ($this->reloadDraft)($draft);
@@ -263,7 +263,7 @@ describe('outdated fields (_outdatedFields)', function () {
         expect($draft->isFieldOutdated('testField'))->toBeTrue();
     });
 
-    test('caches results', function () {
+    test('caches results', function (): void {
         $draft = ($this->createDraft)();
         ($this->insertChangedField)($draft, elementId: $draft->getCanonicalId());
         $draft = ($this->reloadDraft)($draft);
@@ -277,7 +277,7 @@ describe('outdated fields (_outdatedFields)', function () {
         expect($outdatedFields1)->toBe($outdatedFields2)
             ->and($outdatedFields2)->toContain('testField');
     });
-    test('ignores the draft’s own changes, which are modified rather than outdated', function () {
+    test('ignores the draft’s own changes, which are modified rather than outdated', function (): void {
         $draft = ($this->createDraft)();
         ($this->insertChangedField)($draft);
         $draft = ($this->reloadDraft)($draft);
@@ -287,16 +287,16 @@ describe('outdated fields (_outdatedFields)', function () {
     });
 });
 
-describe('modified fields (_modifiedFields)', function () {
-    test('returns empty array for canonical elements', function () {
+describe('modified fields (_modifiedFields)', function (): void {
+    test('returns empty array for canonical elements', function (): void {
         expect($this->entry->getModifiedFields())->toBeEmpty();
     });
 
-    test('isFieldModified returns false for canonical elements', function () {
+    test('isFieldModified returns false for canonical elements', function (): void {
         expect($this->entry->isFieldModified('testField'))->toBeFalse();
     });
 
-    test('queries CHANGEDFIELDS table for drafts', function () {
+    test('queries CHANGEDFIELDS table for drafts', function (): void {
         $draft = ($this->createDraft)();
         ($this->insertChangedField)($draft);
         $draft = ($this->reloadDraft)($draft);
@@ -304,7 +304,7 @@ describe('modified fields (_modifiedFields)', function () {
         expect($draft->getModifiedFields())->toContain('testField');
     });
 
-    test('does not filter by date', function () {
+    test('does not filter by date', function (): void {
         $draft = ($this->createDraft)();
         ($this->insertChangedField)($draft, now()->subYears(10));
         $draft = ($this->reloadDraft)($draft);
@@ -312,7 +312,7 @@ describe('modified fields (_modifiedFields)', function () {
         expect($draft->getModifiedFields())->toContain('testField');
     });
 
-    test('isFieldModified returns true for modified field', function () {
+    test('isFieldModified returns true for modified field', function (): void {
         $draft = ($this->createDraft)();
         ($this->insertChangedField)($draft);
         $draft = ($this->reloadDraft)($draft);

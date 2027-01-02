@@ -9,13 +9,13 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Support\Facades\Fields;
 use Illuminate\Support\Facades\DB;
 
-it('queries addresses', function () {
+it('queries addresses', function (): void {
     Address::factory()->create();
 
     expect(new AddressQuery()->count())->toBe(1);
 });
 
-test('field(false) only returns addresses with no field', function () {
+test('field(false) only returns addresses with no field', function (): void {
     $field = Field::factory()->create([
         'type' => Addresses::class,
     ]);
@@ -42,7 +42,7 @@ test('field(false) only returns addresses with no field', function () {
     expect(new AddressQuery()->field(false)->ids())->toEqualCanonicalizing([$userAddress->id]);
 });
 
-test('field(false) with an owner returns the owner’s addresses outside any field', function () {
+test('field(false) with an owner returns the owner’s addresses outside any field', function (): void {
     $field = Field::factory()->create([
         'type' => Addresses::class,
     ]);
@@ -69,7 +69,7 @@ test('field(false) with an owner returns the owner’s addresses outside any fie
         ->and(new AddressQuery()->fieldId($field->id)->ownerId($owner->id)->ids())->toEqual([$fieldAddress->id]);
 });
 
-it('queries by properties', function (string $property, mixed $value, mixed $param, int $expectedCount) {
+it('queries by properties', function (string $property, mixed $value, mixed $param, int $expectedCount): void {
     Address::factory()->create([$property => 'bar']);
     Address::factory()->create([$property => $value]);
 

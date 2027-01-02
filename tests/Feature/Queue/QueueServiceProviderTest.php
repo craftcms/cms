@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Event;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 
-it('keeps retry windows safely above Craft job timeouts', function () {
+it('keeps retry windows safely above Craft job timeouts', function (): void {
     config()->set('queue.connections', [
         'database' => ['driver' => 'database', 'retry_after' => 90],
         'redis' => ['driver' => 'redis', 'retry_after' => 600],
@@ -38,7 +38,7 @@ it('keeps retry windows safely above Craft job timeouts', function () {
         ->and(config('queue.connections.sqs'))->not->toHaveKey('retry_after');
 });
 
-it('closes idle database connections when queue:listen starts', function (string $command, bool $closes) {
+it('closes idle database connections when queue:listen starts', function (string $command, bool $closes): void {
     config()->set('database.connections.idle', config('database.connections.'.config('database.default')));
     DB::connection('idle')->select('select 1');
     DB::connection()->select('select 1');
@@ -53,7 +53,7 @@ it('closes idle database connections when queue:listen starts', function (string
     'queue:work' => ['queue:work', false],
 ]);
 
-it('registers JobProgressService as singleton', function () {
+it('registers JobProgressService as singleton', function (): void {
     $service1 = app(JobProgress::class);
     $service2 = app(JobProgress::class);
 
@@ -61,7 +61,7 @@ it('registers JobProgressService as singleton', function () {
         ->and($service1)->toBe($service2);
 });
 
-it('is registered in the application', function () {
+it('is registered in the application', function (): void {
     $providers = collect(app()->getLoadedProviders())
         ->keys()
         ->all();
@@ -69,7 +69,7 @@ it('is registered in the application', function () {
     expect($providers)->toContain(QueueServiceProvider::class);
 });
 
-it('tracks failed jobs with error message', function () {
+it('tracks failed jobs with error message', function (): void {
     $progressService = app(JobProgress::class);
     $uid = 'test-cleanup-failed';
 
@@ -102,7 +102,7 @@ it('tracks failed jobs with error message', function () {
         ->error->toBe('Test failure');
 });
 
-it('runs jobs on both queues and records progress only on the tracked queue', function (string $connection, string $tracked) {
+it('runs jobs on both queues and records progress only on the tracked queue', function (string $connection, string $tracked): void {
     Cms::config()->queue(['name' => 'urgent', 'lowPriorityName' => 'low', 'trackedNames' => [$tracked]]);
     $progress = app(JobProgress::class);
 
@@ -124,7 +124,7 @@ it('runs jobs on both queues and records progress only on the tracked queue', fu
         ->and($progress->getTotalJobs())->toBe(1);
 })->with(['database', 'sync'])->with(['low', 'urgent']);
 
-it('tracks the queue passed directly to the sync connection', function () {
+it('tracks the queue passed directly to the sync connection', function (): void {
     Cms::config()->queue(['name' => 'urgent', 'trackedNames' => ['low']]);
 
     app(QueueManager::class)->connection('sync')->pushOn('low', new SyncProgressJob);
@@ -132,7 +132,7 @@ it('tracks the queue passed directly to the sync connection', function () {
     expect(app(JobProgress::class)->getAll()->sole()->status)->toBe(JobStatus::Done);
 });
 
-it('handles jobs without uuid method gracefully', function () {
+it('handles jobs without uuid method gracefully', function (): void {
     $progressService = app(JobProgress::class);
     $uid = 'test-no-uuid';
 
@@ -156,7 +156,7 @@ it('handles jobs without uuid method gracefully', function () {
     expect($progressService->getProgress($uid))->not->toBeNull();
 });
 
-it('handles jobs with null uuid gracefully', function () {
+it('handles jobs with null uuid gracefully', function (): void {
     $progressService = app(JobProgress::class);
     $uid = 'test-null-uuid';
 
@@ -180,19 +180,19 @@ it('handles jobs with null uuid gracefully', function () {
     expect($progressService->getProgress($uid))->not->toBeNull();
 });
 
-it('listens for JobProcessed events', function () {
+it('listens for JobProcessed events', function (): void {
     $listeners = Event::getListeners(JobProcessed::class);
 
     expect($listeners)->not->toBeEmpty();
 });
 
-it('listens for JobFailed events', function () {
+it('listens for JobFailed events', function (): void {
     $listeners = Event::getListeners(JobFailed::class);
 
     expect($listeners)->not->toBeEmpty();
 });
 
-it('does not track jobs on non-tracked queues', function () {
+it('does not track jobs on non-tracked queues', function (): void {
     $progressService = app(JobProgress::class);
     $uid = 'test-non-tracked-queue';
 
@@ -235,7 +235,7 @@ class SyncProgressJob extends Job
     }
 }
 
-it('runs each worker job with the project config saved since the last one, including its own changes', function () {
+it('runs each worker job with the project config saved since the last one, including its own changes', function (): void {
     ProjectConfig::get('system.name');
     DB::table('projectconfig')->where('path', 'system.name')->update(['value' => Json::encode('Renamed elsewhere')]);
     app(ConfigStorage::class)->invalidate();
@@ -249,7 +249,7 @@ it('runs each worker job with the project config saved since the last one, inclu
     expect(ProjectConfigJob::$seenNames)->toBe(['Renamed elsewhere', 'Renamed by a job']);
 });
 
-it('keeps project config changes the worker made before its first job', function () {
+it('keeps project config changes the worker made before its first job', function (): void {
     ProjectConfig::set('system.name', 'Renamed while booting');
     ProjectConfigJob::$seenNames = [];
     dispatch(new ProjectConfigJob)->onConnection('database');
@@ -260,7 +260,7 @@ it('keeps project config changes the worker made before its first job', function
         ->and(DB::table('projectconfig')->where('path', 'system.name')->value('value'))->toBe(Json::encode('Renamed while booting'));
 });
 
-it('saves the project config changes a worker job made as soon as it finishes', function (bool $throws) {
+it('saves the project config changes a worker job made as soon as it finishes', function (bool $throws): void {
     $storedNames = [];
     Event::listen([JobProcessed::class, JobExceptionOccurred::class], function () use (&$storedNames): void {
         $storedNames[] = DB::table('projectconfig')->where('path', 'system.name')->value('value');
@@ -272,7 +272,7 @@ it('saves the project config changes a worker job made as soon as it finishes', 
     expect($storedNames)->toBe([Json::encode('Renamed by a job')]);
 })->with(['when it succeeds' => false, 'when it throws' => true]);
 
-it('runs worker jobs with the memory limit the worker started with', function () {
+it('runs worker jobs with the memory limit the worker started with', function (): void {
     // Records the starting limits, as an earlier Octane request or stdio MCP request would
     app(PrepareCraftForNextOperation::class)->restoreIniSettings();
     $memoryLimit = ini_get('memory_limit');
@@ -317,7 +317,7 @@ class ProjectConfigJob extends Job
     }
 }
 
-it('does not run cancelled jobs when the worker reserves them', function () {
+it('does not run cancelled jobs when the worker reserves them', function (): void {
     $queue = app(QueueManager::class)->connection('database');
     $queue->push(new SyncProgressJob, queue: Cms::config()->queue->name);
     $uid = app(JobProgress::class)->getAll()->sole()->uid;

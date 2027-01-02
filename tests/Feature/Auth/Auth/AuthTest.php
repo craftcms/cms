@@ -11,11 +11,11 @@ use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->auth = app(AuthMethods::class);
 });
 
-test('authenticate with valid password', function () {
+test('authenticate with valid password', function (): void {
     $user = UserModel::factory()->createElement();
 
     $result = $this->auth->authenticate($user, ['password' => 'password']);
@@ -24,7 +24,7 @@ test('authenticate with valid password', function () {
     expect($this->auth->authError)->toBeNull();
 });
 
-test('authenticate with invalid password', function () {
+test('authenticate with invalid password', function (): void {
     $user = UserModel::factory()->createElement();
 
     $result = $this->auth->authenticate($user, ['password' => 'wrongpassword']);
@@ -33,7 +33,7 @@ test('authenticate with invalid password', function () {
     expect($this->auth->authError)->toBe(AuthError::InvalidCredentials);
 });
 
-test('authenticate with missing password', function () {
+test('authenticate with missing password', function (): void {
     $user = UserModel::factory()->createElement();
 
     $result = $this->auth->authenticate($user, ['password' => null]);
@@ -42,7 +42,7 @@ test('authenticate with missing password', function () {
     expect($this->auth->authError)->toBe(AuthError::InvalidCredentials);
 });
 
-test('authenticate with user without password', function () {
+test('authenticate with user without password', function (): void {
     $user = UserModel::factory()->active()->createElement([
         'password' => null,
     ]);
@@ -53,7 +53,7 @@ test('authenticate with user without password', function () {
     expect($this->auth->authError)->toBe(AuthError::InvalidCredentials);
 });
 
-test('authenticate rejects unavailable Eloquent users', function (array $elementAttributes) {
+test('authenticate rejects unavailable Eloquent users', function (array $elementAttributes): void {
     $user = UserModel::factory()->create();
     $user->element->update($elementAttributes);
 
@@ -66,7 +66,7 @@ test('authenticate rejects unavailable Eloquent users', function (array $element
     'archived' => [['archived' => true]],
 ]);
 
-test('authenticate without CP access', function () {
+test('authenticate without CP access', function (): void {
     Edition::set(Edition::Pro);
 
     $user = UserModel::factory()->createElement([
@@ -81,7 +81,7 @@ test('authenticate without CP access', function () {
     expect($this->auth->authError)->toBe(AuthError::NoCpAccess);
 });
 
-test('authenticate without maintenance access', function (bool $isCpRequest, AuthError $expectedError) {
+test('authenticate without maintenance access', function (bool $isCpRequest, AuthError $expectedError): void {
     Edition::set(Edition::Pro);
 
     $user = UserModel::factory()->createElement([
@@ -103,10 +103,10 @@ test('authenticate without maintenance access', function (bool $isCpRequest, Aut
     'site' => [false, AuthError::NoSiteOfflineAccess],
 ]);
 
-test('authenticating event can block auth', function () {
+test('authenticating event can block auth', function (): void {
     $user = UserModel::factory()->createElement();
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event): void {
         $event->authError = AuthError::InvalidCredentials;
     });
 
@@ -116,10 +116,10 @@ test('authenticating event can block auth', function () {
     expect($this->auth->authError)->toBe(AuthError::InvalidCredentials);
 });
 
-test('authenticating event can skip password check', function () {
+test('authenticating event can skip password check', function (): void {
     $user = UserModel::factory()->createElement();
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) use ($user) {
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) use ($user): void {
         $event->performAuthentication = $event->user?->id !== $user->id;
     });
 

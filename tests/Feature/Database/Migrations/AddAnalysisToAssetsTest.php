@@ -20,17 +20,17 @@ function runAddAnalysisToAssetsMigration(): void
 function addPreAnalysisAssetColumns(): void
 {
     dropAssetImageTypeColumn();
-    Schema::table(Table::ASSETS, function (Blueprint $table) {
+    Schema::table(Table::ASSETS, function (Blueprint $table): void {
         $table->dropColumn('analysis');
     });
-    Schema::table(Table::ASSETS, function (Blueprint $table) {
+    Schema::table(Table::ASSETS, function (Blueprint $table): void {
         $table->json('colors')->nullable();
         $table->json('keywords')->nullable();
         $table->text('visibleText')->nullable();
     });
 }
 
-it('moves images’ colors, keywords, and visible text into analysis', function () {
+it('moves images’ colors, keywords, and visible text into analysis', function (): void {
     $tagged = Asset::factory()->create(['kind' => 'image']);
     $sampled = Asset::factory()->create(['kind' => 'image']);
     $document = Asset::factory()->create(['kind' => 'pdf']);
@@ -70,7 +70,7 @@ it('moves images’ colors, keywords, and visible text into analysis', function 
         ->and(Schema::hasColumns(Table::ASSETS, ['visibleText']))->toBeFalse();
 });
 
-it('leaves up-to-date installs alone', function () {
+it('leaves up-to-date installs alone', function (): void {
     $asset = Asset::factory()->create(['kind' => 'image']);
     DB::table(Table::ASSETS)->where('id', $asset->id)->update(['analysis' => json_encode(['keywords' => ['harbor']])]);
 

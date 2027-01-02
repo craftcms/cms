@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Field\Data\JsonData;
 
-it('preserves JSON values including former error keys', function (mixed $value) {
+it('preserves JSON values including former error keys', function (mixed $value): void {
     $data = new JsonData($value);
 
     expect(json_decode($data->getJson(), true, flags: JSON_THROW_ON_ERROR))->toBe($value);
@@ -34,13 +34,13 @@ it('preserves JSON values including former error keys', function (mixed $value) 
     'null' => [null],
 ]);
 
-it('returns null for missing method calls without parameters', function () {
+it('returns null for missing method calls without parameters', function (): void {
     $data = new JsonData(['foo' => 'bar']);
 
     expect($data->missingMethod())->toBeNull();
 });
 
-it('throws for missing method calls with parameters', function () {
+it('throws for missing method calls with parameters', function (): void {
     $data = new JsonData(['foo' => 'bar']);
 
     $data->missingMethod('value');

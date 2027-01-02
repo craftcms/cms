@@ -6,11 +6,11 @@ use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetInstance(TestPlugin::class);
 });
 
-it('registers configured widget types', function () {
+it('registers configured widget types', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

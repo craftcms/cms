@@ -13,13 +13,13 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::config()->disallowRobots(false);
 
     Route::middleware(['web', 'craft', 'craft.web'])->match(['GET', 'HEAD', 'POST'], 'preview-page', fn () => 'page');
 });
 
-it('redirects requests with a preview param but no valid token to the URL without it', function (string $query, string $location) {
+it('redirects requests with a preview param but no valid token to the URL without it', function (string $query, string $location): void {
     $this->get("/preview-page?$query")
         ->assertStatus(301)
         ->assertHeader('Location', $location)
@@ -41,7 +41,7 @@ it('redirects requests with a preview param but no valid token to the URL withou
     'array key' => ['foo=bar&x-craft-preview[a]=1', '/preview-page?foo=bar'],
 ]);
 
-it('lets shared caches store site redirects', function () {
+it('lets shared caches store site redirects', function (): void {
     $response = $this->get('/some-page?x-craft-preview=foo')
         ->assertStatus(301)
         ->assertHeader('Location', '/some-page')
@@ -52,13 +52,13 @@ it('lets shared caches store site redirects', function () {
         ->and($response->headers->hasCacheControlDirective('private'))->toBeFalse();
 });
 
-it('redirects on plugin routes in the craft group', function () {
+it('redirects on plugin routes in the craft group', function (): void {
     Route::middleware(['web', 'craft'])->get('plugin-page', fn () => 'page');
 
     $this->get('/plugin-page?x-craft-preview=foo')->assertStatus(301)->assertHeader('Location', '/plugin-page');
 });
 
-it('leaves action and control panel requests alone', function (string $url) {
+it('leaves action and control panel requests alone', function (string $url): void {
     Route::middleware(['web', 'craft'])->get(Cms::config()->routing->cpTrigger.'/plugin-page', fn () => 'page');
 
     $this->get(str_replace('{cpTrigger}', Cms::config()->routing->cpTrigger, $url))->assertOk();
@@ -68,32 +68,32 @@ it('leaves action and control panel requests alone', function (string $url) {
     'control panel' => '/{cpTrigger}/plugin-page?x-craft-preview=1',
 ]);
 
-it('rejects expired tokens rather than redirecting', function () {
+it('rejects expired tokens rather than redirecting', function (): void {
     $token = app(RouteTokens::class)->createToken('preview-page');
     RouteToken::where('token', $token)->update(['expiryDate' => now()->subSecond()]);
 
     $this->get("/preview-page?x-craft-live-preview=foo&token=$token")->assertStatus(400);
 });
 
-it('redirects HEAD requests', function () {
+it('redirects HEAD requests', function (): void {
     $this->call('HEAD', '/preview-page?x-craft-preview=foo')
         ->assertStatus(301)
         ->assertHeader('Location', '/preview-page');
 });
 
-it('leaves other methods alone, as a redirect would drop their body', function () {
+it('leaves other methods alone, as a redirect would drop their body', function (): void {
     $this->withoutMiddleware(PreventRequestForgery::class)
         ->post('/preview-page?x-craft-preview=foo')
         ->assertOk();
 });
 
-it('leaves requests with a valid token alone', function () {
+it('leaves requests with a valid token alone', function (): void {
     $token = app(RouteTokens::class)->createToken('preview-page');
 
     $this->get("/?x-craft-preview=foo&token=$token")->assertOk()->assertSee('page');
 });
 
-it('sends the usual headers with site token redirects', function () {
+it('sends the usual headers with site token redirects', function (): void {
     $siteToken = Crypt::encrypt(Sites::getPrimarySite()->id.':'.time());
 
     $response = $this->get('/preview-page?'.http_build_query([
@@ -106,7 +106,7 @@ it('sends the usual headers with site token redirects', function () {
         ->and($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
-it('keeps over-nested params without an error', function () {
+it('keeps over-nested params without an error', function (): void {
     // PHP only warns about over-nested names with `display_errors` off, as Laravel sets it outside tests
     $nested = 'a'.str_repeat('[b]', 70).'=1';
     $request = Request::create('/preview-page?x-craft-preview=foo');
@@ -123,7 +123,7 @@ it('keeps over-nested params without an error', function () {
         ->and($response->headers->get('Location'))->toBe("/preview-page?$nested");
 });
 
-it('keeps the redirect on the same host', function (string $requestUri) {
+it('keeps the redirect on the same host', function (string $requestUri): void {
     $request = Request::create('/preview-page?x-craft-preview=foo', server: ['HTTP_HOST' => 'evil.example']);
     $request->server->set('REQUEST_URI', $requestUri);
 

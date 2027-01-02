@@ -21,11 +21,11 @@ function defaultUserPopulatorProviderDefinition(): ProviderDefinition
     );
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(GeneralConfig::class)->users->useEmailAsUsername = false;
 });
 
-test('it fills the email and full name', function () {
+test('it fills the email and full name', function (): void {
     $user = User::findOne();
     $user->email = null;
     $user->fullName = null;
@@ -55,7 +55,7 @@ test('it resolves usernames from the configured fallbacks', function (
     bool $useEmailAsUsername,
     array $attributes,
     string $expectedUsername,
-) {
+): void {
     app(GeneralConfig::class)->users->useEmailAsUsername = $useEmailAsUsername;
 
     $user = User::findOne();

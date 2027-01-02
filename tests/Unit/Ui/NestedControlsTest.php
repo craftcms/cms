@@ -49,7 +49,7 @@ function nestedControlsContext(): UiContext
     );
 }
 
-it('resolves nested UI scopes recursively with one ancestor atomic group', function () {
+it('resolves nested UI scopes recursively with one ancestor atomic group', function (): void {
     $payload = app(UiResolver::class)->resolve(nestedControlsUi(), nestedControlsContext());
     $matrix = $payload->nodes[0]->control;
     $entryUi = $matrix->uis[0];
@@ -70,7 +70,7 @@ it('resolves nested UI scopes recursively with one ancestor atomic group', funct
         ]]);
 });
 
-it('returns a nested UI payload for a dependent refresh scope', function () {
+it('returns a nested UI payload for a dependent refresh scope', function (): void {
     $payload = app(UiResolver::class)->resolve(nestedControlsUi(), nestedControlsContext());
     $scope = ['settings', 'matrix', 'entries', 'block-a'];
     $nested = $payload->forScope($scope);
@@ -82,7 +82,7 @@ it('returns a nested UI payload for a dependent refresh scope', function () {
         ->and($nested->globalErrors)->toBe([]);
 });
 
-it('mounts an isolated nested control with its values, scopes, and validation errors in an HTML form', function () {
+it('mounts an isolated nested control with its values, scopes, and validation errors in an HTML form', function (): void {
     $context = nestedControlsContext();
     $values = $context->values;
     $values['settings']['other'] = 'Unrelated owner text';
@@ -145,7 +145,7 @@ function nestedTabsCrawler(): Crawler
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('shows the first tab in each nested HTML UI independently of its parent', function () {
+it('shows the first tab in each nested HTML UI independently of its parent', function (): void {
     $crawler = nestedTabsCrawler();
 
     expect($crawler->filter('craft-content-block-input section[data-ui-tab="content"]:not(.hidden)'))->toHaveCount(2)
@@ -156,7 +156,7 @@ it('shows the first tab in each nested HTML UI independently of its parent', fun
         ->and($crawler->filter('section#settings-ui-tab-settings.hidden input[value="Page title"]'))->toHaveCount(1);
 });
 
-it('gives nested HTML tab panels distinct IDs across instances and their parent', function () {
+it('gives nested HTML tab panels distinct IDs across instances and their parent', function (): void {
     $crawler = nestedTabsCrawler();
     $ids = $crawler->filter('section[data-ui-tab]')->extract(['id']);
 
@@ -168,7 +168,7 @@ it('gives nested HTML tab panels distinct IDs across instances and their parent'
         ->and($crawler->filter('section#settings-footer-ui-tab-details[aria-label="Details"]'))->toHaveCount(1);
 });
 
-it('declares which Controls hold nested UIs', function () {
+it('declares which Controls hold nested UIs', function (): void {
     $payload = app(UiResolver::class)->resolve(nestedControlsUi(), nestedControlsContext());
     $matrix = $payload->nodes[0]->control;
     $contentBlock = $matrix->uis[0]->nodes[1]->control;
@@ -183,7 +183,7 @@ it('declares which Controls hold nested UIs', function () {
         ->and($heading->jsonSerialize())->not->toHaveKey('nestsUis');
 });
 
-it('uses explicit empty canonical values', function () {
+it('uses explicit empty canonical values', function (): void {
     $ui = Ui::make([
         Field::make()->control(NestedElementBlocks::make('matrix')->entryTypes(['text' => 'Text'])),
         Field::make()->control(ContentBlock::make('content')),
@@ -196,7 +196,7 @@ it('uses explicit empty canonical values', function () {
     ]]);
 });
 
-it('tells the Content Block input which view mode to draw', function (string $viewMode) {
+it('tells the Content Block input which view mode to draw', function (string $viewMode): void {
     $ui = Ui::make([
         Field::make('Content', ContentBlock::make('content')
             ->viewMode($viewMode)
@@ -212,7 +212,7 @@ it('tells the Content Block input which view mode to draw', function (string $vi
         ->and($input->filter('[data-content-block]')->attr('class'))->toBeNull();
 })->with(['grouped', 'pane', 'inline']);
 
-it('offers to clear a Content Block unless it is not clearable', function (bool $clearable, int $buttons) {
+it('offers to clear a Content Block unless it is not clearable', function (bool $clearable, int $buttons): void {
     $ui = Ui::make([
         Field::make('Content', ContentBlock::make('content')
             ->clearable($clearable)

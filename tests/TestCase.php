@@ -275,7 +275,7 @@ class TestCase extends Orchestra
             File::ensureDirectoryExists($compiledViewsPath);
             $app->make(ConfigRepository::class)->set('view.compiled', $compiledViewsPath);
 
-            $app->afterResolving(ProjectConfig::class, function (ProjectConfig $projectConfig) use ($projectConfigFolder) {
+            $app->afterResolving(ProjectConfig::class, function (ProjectConfig $projectConfig) use ($projectConfigFolder): void {
                 $projectConfig->folderName = $projectConfigFolder;
                 $projectConfig->writeYamlAutomatically = false;
             });
@@ -288,7 +288,7 @@ class TestCase extends Orchestra
 
         $this->loadEnvironmentVariables($app);
 
-        tap($app->make(ConfigRepository::class), function (ConfigRepository $config) {
+        tap($app->make(ConfigRepository::class), function (ConfigRepository $config): void {
             $config->set('inertia.pages.paths', [__DIR__.'/../resources/js/pages']);
 
             $connection = env('DB_CONNECTION', 'testing');

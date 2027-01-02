@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\mock;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // Default cache options aren't registered while tests are running, but craft:up clears this one.
     ClearCaches::add('compiled-templates', [
         'label' => 'Compiled templates',
@@ -33,12 +33,12 @@ beforeEach(function () {
     ));
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ClearCaches::flushState();
     UpCommand::flushState();
 });
 
-it('runs registered tasks in the order they were added, with their output below their task lines', function () {
+it('runs registered tasks in the order they were added, with their output below their task lines', function (): void {
     Artisan::registerCommand(new class extends Command
     {
         protected $signature = 'test:up-task';
@@ -49,7 +49,7 @@ it('runs registered tasks in the order they were added, with their output below 
         }
     });
 
-    UpCommand::add('Running a closure', function (Factory $components) {
+    UpCommand::add('Running a closure', function (Factory $components): void {
         $components->warn('Closure warning');
     });
     UpCommand::add('Running a command', 'test:up-task');
@@ -58,13 +58,13 @@ it('runs registered tasks in the order they were added, with their output below 
         ->and(Artisan::output())->toMatch('/Running a closure[^\n]*DONE\R.*Closure warning.*Running a command[^\n]*DONE\R.*Command message/s');
 });
 
-it('fails when a registered task fails, but still runs the tasks after it', function (Closure|string $failingTask) {
+it('fails when a registered task fails, but still runs the tasks after it', function (Closure|string $failingTask): void {
     $ran = false;
 
     Artisan::registerCommand(new ClosureCommand('test:up-failing-task', fn () => 1));
 
     UpCommand::add('Failing', $failingTask);
-    UpCommand::add('Succeeding', function () use (&$ran) {
+    UpCommand::add('Succeeding', function () use (&$ran): void {
         $ran = true;
     });
 
@@ -77,7 +77,7 @@ it('fails when a registered task fails, but still runs the tasks after it', func
     'command exiting non-zero' => ['test:up-failing-task'],
 ]);
 
-it('skips the database backup before content migrations with --noBackup', function () {
+it('skips the database backup before content migrations with --noBackup', function (): void {
     mock(Backups::class)->shouldNotReceive('backup');
 
     $databasePath = app()->databasePath();
@@ -96,7 +96,7 @@ it('skips the database backup before content migrations with --noBackup', functi
     expect(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_up_content_migration')->whereNull('track')->exists())->toBeTrue();
 });
 
-it('clears compiled Blade views', function () {
+it('clears compiled Blade views', function (): void {
     // Composer installs package files with their commit's mtime, so an updated
     // Blade view can be older than its stale compiled copy, which Laravel would
     // otherwise keep serving.
@@ -112,7 +112,7 @@ it('clears compiled Blade views', function () {
     expect(File::exists($staleView))->toBeFalse();
 });
 
-it('succeeds when no compiled views directory is configured', function () {
+it('succeeds when no compiled views directory is configured', function (): void {
     config(['view.compiled' => false]);
 
     artisan('craft:up', ['--noBackup' => true])
@@ -120,13 +120,13 @@ it('succeeds when no compiled views directory is configured', function () {
         ->assertSuccessful();
 });
 
-it('lists licensing issues and only continues if confirmed', function (bool $confirmed) {
+it('lists licensing issues and only continues if confirmed', function (bool $confirmed): void {
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []], headers: [
         'X-Craft-License-Info' => 'craft:1;pro;astray',
     ])]);
 
     $ran = false;
-    UpCommand::add('Tracking', function () use (&$ran) {
+    UpCommand::add('Tracking', function () use (&$ran): void {
         $ran = true;
     });
 
@@ -145,7 +145,7 @@ it('lists licensing issues and only continues if confirmed', function (bool $con
     'declined' => false,
 ]);
 
-it('updates the license info again at the end when something changed', function (bool $changed) {
+it('updates the license info again at the end when something changed', function (bool $changed): void {
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
 
     if ($changed) {

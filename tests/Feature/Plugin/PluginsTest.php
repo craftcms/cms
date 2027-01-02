@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Fluent;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TestPlugin::$useSettings = true;
     TestPlugin::$beforeSaveSettings = true;
     TestPlugin::$onAfterSaveSettings = null;
@@ -51,7 +51,7 @@ beforeEach(function () {
     TemplateMode::set(TemplateMode::Cp);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory(storage_path('framework/testing/test-plugin-assets'));
     File::deleteDirectory(public_path('vendor/craftcms/test-plugin'));
     TestPlugin::$customPublishables = [];
@@ -98,7 +98,7 @@ function configureTestPluginAssets(): array
     ];
 }
 
-it('can load plugins', function () {
+it('can load plugins', function (): void {
     app()->forgetInstance(Plugins::class);
     $this->plugins = app(Plugins::class);
 
@@ -109,21 +109,21 @@ it('can load plugins', function () {
     expect($this->plugins->arePluginsLoaded())->toBeTrue();
 });
 
-test('plugins are singletons', function () {
+test('plugins are singletons', function (): void {
     expect(TestPlugin::getInstance())
         ->toBe(TestPlugin::getInstance());
 });
 
-it('dispatches plugin lifecycle events', function () {
+it('dispatches plugin lifecycle events', function (): void {
     app()->forgetInstance(Plugins::class);
     $this->plugins = app(Plugins::class);
 
     $events = [];
 
-    Event::listen(PluginsLoading::class, function (PluginsLoading $event) use (&$events) {
+    Event::listen(PluginsLoading::class, function (PluginsLoading $event) use (&$events): void {
         $events[] = PluginsLoading::class;
     });
-    Event::listen(PluginsRegistered::class, function (PluginsRegistered $event) use (&$events) {
+    Event::listen(PluginsRegistered::class, function (PluginsRegistered $event) use (&$events): void {
         $events[] = PluginsRegistered::class;
     });
 
@@ -135,23 +135,23 @@ it('dispatches plugin lifecycle events', function () {
     ]);
 });
 
-it('can get a plugin by handle', function () {
+it('can get a plugin by handle', function (): void {
     expect($this->plugins->getPlugin('test-plugin'))->toBeInstanceOf(TestPlugin::class);
 });
 
-it('can get a plugin by package name', function () {
+it('can get a plugin by package name', function (): void {
     expect($this->plugins->getPluginByPackageName('craftcms/test-plugin'))->toBeInstanceOf(TestPlugin::class);
 });
 
-it('can get plugin handle by class', function () {
+it('can get plugin handle by class', function (): void {
     expect($this->plugins->getPluginHandleByClass(TestPlugin::class))->toBe('test-plugin');
 });
 
-it('can get all plugins', function () {
+it('can get all plugins', function (): void {
     expect($this->plugins->getAllPlugins())->toHaveKey('test-plugin');
 });
 
-it('normalizes forced-disabled plugin configuration', function (string|array|null $disabledPlugins, bool $isForceDisabled) {
+it('normalizes forced-disabled plugin configuration', function (string|array|null $disabledPlugins, bool $isForceDisabled): void {
     Cms::config()->disabledPlugins = $disabledPlugins;
     app()->forgetInstance(Plugins::class);
     loadTestPlugin();
@@ -172,7 +172,7 @@ it('normalizes forced-disabled plugin configuration', function (string|array|nul
     'wildcard' => ['*', true],
 ]);
 
-it('can enable and disable a plugin', function () {
+it('can enable and disable a plugin', function (): void {
     expect($this->plugins->isPluginEnabled('test-plugin'))->toBeFalse();
     expect($this->plugins->isPluginDisabled('test-plugin'))->toBeTrue();
 
@@ -187,7 +187,7 @@ it('can enable and disable a plugin', function () {
     expect($this->plugins->isPluginDisabled('test-plugin'))->toBeTrue();
 });
 
-it('can uninstall and install a plugin', function () {
+it('can uninstall and install a plugin', function (): void {
     expect($this->plugins->isPluginInstalled('test-plugin'))->toBeTrue();
 
     $this->plugins->enablePlugin('test-plugin');
@@ -201,7 +201,7 @@ it('can uninstall and install a plugin', function () {
     expect($this->plugins->isPluginEnabled('test-plugin'))->toBeTrue();
 });
 
-it('restores project config permissions after plugin lifecycle failures', function (string $operation, string $event, bool $installed, bool $readOnly) {
+it('restores project config permissions after plugin lifecycle failures', function (string $operation, string $event, bool $installed, bool $readOnly): void {
     $this->plugins->enablePlugin('test-plugin');
 
     if ($operation === 'installPlugin') {
@@ -230,7 +230,7 @@ it('restores project config permissions after plugin lifecycle failures', functi
     'after uninstallation' => ['uninstallPlugin', PluginUninstalled::class, false],
 ])->with([true, false]);
 
-it('publishes configured files when enabling a plugin', function () {
+it('publishes configured files when enabling a plugin', function (): void {
     $paths = configureTestPluginAssets();
 
     $this->plugins->enablePlugin('test-plugin');
@@ -240,7 +240,7 @@ it('publishes configured files when enabling a plugin', function () {
     }
 });
 
-it('publishes configured files when installing a plugin', function () {
+it('publishes configured files when installing a plugin', function (): void {
     $this->plugins->enablePlugin('test-plugin');
     $this->plugins->uninstallPlugin('test-plugin');
 
@@ -253,7 +253,7 @@ it('publishes configured files when installing a plugin', function () {
     }
 });
 
-it('cleanly republishes configured files for enabled plugins', function () {
+it('cleanly republishes configured files for enabled plugins', function (): void {
     $paths = configureTestPluginAssets();
 
     $this->plugins->enablePlugin('test-plugin');
@@ -270,7 +270,7 @@ it('cleanly republishes configured files for enabled plugins', function () {
     }
 });
 
-it('allows implicit commits during uninstall', function () {
+it('allows implicit commits during uninstall', function (): void {
     $this->plugins->enablePlugin('test-plugin');
 
     $manager = DB::getFacadeRoot();
@@ -298,13 +298,13 @@ it('allows implicit commits during uninstall', function () {
     expect($this->plugins->isPluginInstalled('test-plugin'))->toBeFalse();
 });
 
-it('cannot uninstall a plugin that is not enabled', function () {
+it('cannot uninstall a plugin that is not enabled', function (): void {
     expect($this->plugins->isPluginEnabled('test-plugin'))->toBeFalse();
 
     $this->plugins->uninstallPlugin('test-plugin');
 })->throws(InvalidPluginException::class, 'Uninstalling disabled plugins is not allowed.');
 
-it('can force uninstall a plugin whose package was removed', function () {
+it('can force uninstall a plugin whose package was removed', function (): void {
     DB::table(Table::PLUGINS)->insert([
         'handle' => 'removed-plugin',
         'version' => '1.0.0',
@@ -343,13 +343,13 @@ it('can force uninstall a plugin whose package was removed', function () {
         ->and(app(ProjectConfig::class)->get(ProjectConfig::PATH_PLUGINS.'.removed-plugin'))->toBeNull();
 });
 
-it('cannot switch to an edition that doesnt exist', function () {
+it('cannot switch to an edition that doesnt exist', function (): void {
     expect($this->plugins->getPlugin('test-plugin')->edition)->toBe('standard');
 
     $this->plugins->switchEdition('test-plugin', 'notavalidedition');
 })->throws(InvalidArgumentException::class, 'Invalid plugin edition: notavalidedition');
 
-it('can switch editions', function () {
+it('can switch editions', function (): void {
     expect($this->plugins->getPlugin('test-plugin')->edition)->toBe('standard');
 
     $this->plugins->switchEdition('test-plugin', 'pro');
@@ -357,7 +357,7 @@ it('can switch editions', function () {
     expect($this->plugins->getPlugin('test-plugin')->edition)->toBe('pro');
 });
 
-it('can save settings', function () {
+it('can save settings', function (): void {
     Event::fake();
 
     $plugin = $this->plugins->getPlugin('test-plugin');
@@ -372,7 +372,7 @@ it('can save settings', function () {
     Event::assertDispatched(PluginSettingsSaved::class);
 });
 
-it('applies array and object configuration over stored settings without changing the input object', function (string $kind, ?string $expectedBar) {
+it('applies array and object configuration over stored settings without changing the input object', function (string $kind, ?string $expectedBar): void {
     app()->offsetUnset(TestPlugin::class);
     $craftConfig = Config::get('craft', []);
     unset($craftConfig['test-plugin']);
@@ -411,7 +411,7 @@ it('applies array and object configuration over stored settings without changing
     'explicit null' => ['explicit null', null],
 ]);
 
-it('hydrates plugin-static configuration before register and boot while keeping static calls fresh', function () {
+it('hydrates plugin-static configuration before register and boot while keeping static calls fresh', function (): void {
     $composerInfo = $this->plugins->getComposerPluginInfo('test-plugin');
     $composerInfo['class'] = FluentTestPlugin::class;
     new ReflectionProperty(Plugins::class, 'composerPluginInfo')->setValue($this->plugins, ['test-plugin' => $composerInfo]);
@@ -441,7 +441,7 @@ it('hydrates plugin-static configuration before register and boot while keeping 
         ->and($input->foo)->toBe('File');
 });
 
-it('uses full defaults and shallow nested replacement without replaying fluent setters', function (bool $object) {
+it('uses full defaults and shallow nested replacement without replaying fluent setters', function (bool $object): void {
     app()->offsetUnset(TestPlugin::class);
     app()->bind(TestPlugin::class, fn () => new class(app()) extends TestPlugin
     {
@@ -466,7 +466,7 @@ it('uses full defaults and shallow nested replacement without replaying fluent s
         ->and($plugin->getSettings()->nested)->toBe(['file' => true]);
 })->with(['array' => false, 'object' => true]);
 
-it('hydrates the factory model with typecasting rather than adopting the input class', function () {
+it('hydrates the factory model with typecasting rather than adopting the input class', function (): void {
     app()->offsetUnset(TestPlugin::class);
     $input = new class extends PluginSettings
     {
@@ -486,7 +486,7 @@ it('hydrates the factory model with typecasting rather than adopting the input c
         ->and(Config::get('craft.test-plugin'))->toBe(['foo' => 42, 'bar' => '', 'unknown' => 'ignored']);
 });
 
-it('retains later pluginConfigs precedence for object input', function () {
+it('retains later pluginConfigs precedence for object input', function (): void {
     app()->offsetUnset(TestPlugin::class);
     $input = new TestPluginSettings()->foo('File');
     Config::set('craft.test-plugin', $input);
@@ -499,7 +499,7 @@ it('retains later pluginConfigs precedence for object input', function () {
         ->and($input->foo)->toBe('File');
 });
 
-it('rejects unsupported configuration with its key and actual type', function (Closure $makeInput) {
+it('rejects unsupported configuration with its key and actual type', function (Closure $makeInput): void {
     $input = $makeInput();
     Config::set('craft.test-plugin', $input);
 
@@ -518,7 +518,7 @@ it('rejects unsupported configuration with its key and actual type', function (C
     'late settings object' => [fn () => new TestPluginSettings],
 ]);
 
-it('keeps configuration compatible with plugins without settings', function (Closure $makeInput) {
+it('keeps configuration compatible with plugins without settings', function (Closure $makeInput): void {
     app()->offsetUnset(TestPlugin::class);
     TestPlugin::$useSettings = false;
     Config::set('craft.test-plugin', $makeInput());
@@ -531,7 +531,7 @@ it('keeps configuration compatible with plugins without settings', function (Clo
     'sparse array' => [fn () => ['foo' => 'File']],
 ]);
 
-it('accepts an empty snapshot when the plugin has a model', function () {
+it('accepts an empty snapshot when the plugin has a model', function (): void {
     app()->offsetUnset(TestPlugin::class);
     Config::set('craft.test-plugin', new class extends PluginSettings {});
     new ConfigServiceProvider(app())->register();
@@ -539,14 +539,14 @@ it('accepts an empty snapshot when the plugin has a model', function () {
     expect($this->plugins->createPlugin('test-plugin', [])->getSettings())->toBeInstanceOf(TestPluginSettings::class);
 });
 
-it('does not read file overrides without installed information', function () {
+it('does not read file overrides without installed information', function (): void {
     app()->offsetUnset(TestPlugin::class);
     Config::set('craft.test-plugin', fn () => throw new RuntimeException('Not evaluated'));
 
     expect($this->plugins->createPlugin('test-plugin')->getSettings()->foo)->toBeNull();
 });
 
-it('saves submitted settings without overridden file values or mutating configuration input', function () {
+it('saves submitted settings without overridden file values or mutating configuration input', function (): void {
     app()->offsetUnset(TestPlugin::class);
     $input = new TestPluginSettings()->foo('File foo')->bar('File bar');
     Config::set('craft.test-plugin', $input);
@@ -563,7 +563,7 @@ it('saves submitted settings without overridden file values or mutating configur
         ->and($input->validationData())->toBe(['foo' => 'File foo', 'bar' => 'File bar']);
 });
 
-it('keeps stored values of settings overridden by configuration when saving', function (array $stored, array $expected) {
+it('keeps stored values of settings overridden by configuration when saving', function (array $stored, array $expected): void {
     app(ProjectConfig::class)->set('plugins.test-plugin.settings', $stored);
     Config::set('craft.test-plugin', ['bar' => 'File bar']);
     $plugin = $this->plugins->createPlugin('test-plugin', ['settings' => $stored]);
@@ -577,7 +577,7 @@ it('keeps stored values of settings overridden by configuration when saving', fu
     'not stored' => [['foo' => 'CP foo'], ['foo' => 'Submitted']],
 ]);
 
-it('saves validation data outside the configured settings when configuration data is customized', function () {
+it('saves validation data outside the configured settings when configuration data is customized', function (): void {
     app()->offsetUnset(TestPlugin::class);
     $plugin = new class(app()) extends TestPlugin
     {
@@ -610,7 +610,7 @@ it('saves validation data outside the configured settings when configuration dat
         ->and($input->validationData())->toBe(['foo' => 'Input foo', 'bar' => 'Input bar']);
 });
 
-it('retains live mutations but does not stage failed or canceled settings saves', function (string $failure) {
+it('retains live mutations but does not stage failed or canceled settings saves', function (string $failure): void {
     app()->offsetUnset(TestPlugin::class);
     $input = new TestPluginSettings()->foo('File')->bar('File bar');
     Config::set('craft.test-plugin', $input);
@@ -621,7 +621,7 @@ it('retains live mutations but does not stage failed or canceled settings saves'
         TestPlugin::$beforeSaveSettings = false;
     }
     if ($failure === 'event') {
-        Event::listen(SavingPluginSettings::class, function (SavingPluginSettings $event) {
+        Event::listen(SavingPluginSettings::class, function (SavingPluginSettings $event): void {
             $event->isValid = false;
         });
     }
@@ -635,10 +635,10 @@ it('retains live mutations but does not stage failed or canceled settings saves'
         ->and($input->validationData())->toBe(['foo' => 'File', 'bar' => 'File bar']);
 })->with(['validation', 'hook', 'event']);
 
-it('can run a hook on afterSaveSettings', function () {
+it('can run a hook on afterSaveSettings', function (): void {
     $triggered = false;
 
-    TestPlugin::$onAfterSaveSettings = function () use (&$triggered) {
+    TestPlugin::$onAfterSaveSettings = function () use (&$triggered): void {
         $triggered = true;
     };
 
@@ -648,7 +648,7 @@ it('can run a hook on afterSaveSettings', function () {
     expect($triggered)->toBeTrue();
 });
 
-it('cannot save settings when the plugin doesnt use them', function () {
+it('cannot save settings when the plugin doesnt use them', function (): void {
     TestPlugin::$useSettings = false;
 
     $plugin = $this->plugins->getPlugin('test-plugin');
@@ -658,7 +658,7 @@ it('cannot save settings when the plugin doesnt use them', function () {
     expect($this->plugins->savePluginSettings($plugin, ['foo' => 'bar']))->toBeFalse();
 });
 
-it('can determine if the version number changed', function () {
+it('can determine if the version number changed', function (): void {
     /** @var TestPlugin $plugin */
     $plugin = $this->plugins->getPlugin('test-plugin');
 
@@ -669,7 +669,7 @@ it('can determine if the version number changed', function () {
     expect($this->plugins->hasPluginVersionNumberChanged($plugin))->toBeTrue();
 });
 
-it('can determine if a plugin update is pending', function () {
+it('can determine if a plugin update is pending', function (): void {
     /** @var TestPlugin $plugin */
     $plugin = $this->plugins->getPlugin('test-plugin');
 
@@ -680,7 +680,7 @@ it('can determine if a plugin update is pending', function () {
     expect($this->plugins->isPluginUpdatePending($plugin))->toBeTrue();
 });
 
-it('reports a plugin update when one of its migration files hasn’t run, without a schema version change', function () {
+it('reports a plugin update when one of its migration files hasn’t run, without a schema version change', function (): void {
     /** @var TestPlugin $plugin */
     $plugin = $this->plugins->getPlugin('test-plugin');
     $schemaVersion = $plugin->schemaVersion;
@@ -706,7 +706,7 @@ it('reports a plugin update when one of its migration files hasn’t run, withou
     }
 });
 
-it('records project config changes from plugin migrations under the plugin', function (bool $alreadyRecorded) {
+it('records project config changes from plugin migrations under the plugin', function (bool $alreadyRecorded): void {
     /** @var TestPlugin $plugin */
     $plugin = $this->plugins->getPlugin('test-plugin');
     $name = '2026_01_01_000000_test_plugin_config_change';
@@ -746,7 +746,7 @@ it('records project config changes from plugin migrations under the plugin', fun
     'already recorded' => [true],
 ]);
 
-it('can update version info', function () {
+it('can update version info', function (): void {
     /** @var TestPlugin $plugin */
     $plugin = $this->plugins->getPlugin('test-plugin');
 
@@ -762,19 +762,19 @@ it('can update version info', function () {
     expect($this->plugins->getStoredPluginInfo('test-plugin')['schemaVersion'])->toBe('1.0.2');
 });
 
-it('can get composer plugin info', function () {
+it('can get composer plugin info', function (): void {
     expect($this->plugins->getComposerPluginInfo('test-plugin'))->not()->toBeNull();
 });
 
-it('can get all plugin info', function () {
+it('can get all plugin info', function (): void {
     expect($this->plugins->getAllPluginInfo())->toHaveKey('test-plugin');
 });
 
-it('does not report issues for a valid plugin', function () {
+it('does not report issues for a valid plugin', function (): void {
     expect($this->plugins->hasIssues('test-plugin'))->toBeFalse();
 });
 
-it('can get and set the license key', function () {
+it('can get and set the license key', function (): void {
     expect($this->plugins->getPluginLicenseKey('test-plugin'))->toBeNull();
 
     $this->plugins->setPluginLicenseKey('test-plugin', $key = Str::random(24));
@@ -783,7 +783,7 @@ it('can get and set the license key', function () {
         ->toBe($this->plugins->normalizePluginLicenseKey($key));
 });
 
-it('reads refreshed plugin license metadata after production hydration', function (bool $canTest, bool $enabled) {
+it('reads refreshed plugin license metadata after production hydration', function (bool $canTest, bool $enabled): void {
     $this->plugins->enablePlugin('test-plugin');
     $this->plugins->uninstallPlugin('test-plugin');
     $this->plugins->installPlugin('test-plugin');
@@ -812,7 +812,7 @@ it('reads refreshed plugin license metadata after production hydration', functio
     }
 })->with([true, false])->with([true, false]);
 
-it('can get the plugin icon', function () {
+it('can get the plugin icon', function (): void {
     expect($this->plugins->getPluginIconSvg('test-plugin'))
         ->toBe(file_get_contents(dirname(__DIR__, 2).'/TestClasses/TestPlugin/src/icon.svg'));
 });

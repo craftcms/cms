@@ -14,11 +14,11 @@ use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->actingAs(User::findOne());
 });
 
-it('preserves content after a failed save and shows a successful retry once in the timeline', function () {
+it('preserves content after a failed save and shows a successful retry once in the timeline', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Original title']);
     DB::table(Table::ACTIVITYEVENTS)->delete();
     Exceptions::fake();
@@ -51,7 +51,7 @@ it('preserves content after a failed save and shows a successful retry once in t
         ->assertJsonPath('events.0.changes.0.new', 'Changed title');
 });
 
-it('rolls back entry and draft edits when activity recording fails', function (bool $draft, string $exceptionType) {
+it('rolls back entry and draft edits when activity recording fails', function (bool $draft, string $exceptionType): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Original title']);
 
     if ($draft) {
@@ -72,7 +72,7 @@ it('rolls back entry and draft edits when activity recording fails', function (b
 })->with(['canonical entry' => false, 'named draft' => true])
     ->with([RuntimeException::class, InvalidArgumentException::class]);
 
-it('rolls back draft creation when activity recording fails', function () {
+it('rolls back draft creation when activity recording fails', function (): void {
     $entry = EntryModel::factory()->createElement();
     $elementCount = DB::table(Table::ELEMENTS)->count();
     ActivityEvent::creating(fn () => throw new RuntimeException('Activity insert failed.'));
@@ -85,7 +85,7 @@ it('rolls back draft creation when activity recording fails', function () {
         ->and(ActivityEvent::query()->count())->toBe(0);
 });
 
-it('rolls back draft application when activity recording fails', function () {
+it('rolls back draft application when activity recording fails', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Original title']);
     $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
     $draft->title = 'Changed title';
@@ -102,7 +102,7 @@ it('rolls back draft application when activity recording fails', function () {
         ->and(ActivityEvent::query()->count())->toBe(0);
 });
 
-it('rolls back unpublished draft creation when activity recording fails', function () {
+it('rolls back unpublished draft creation when activity recording fails', function (): void {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ACTIVITYEVENTS)->delete();
     ActivityEvent::creating(fn () => throw new RuntimeException('Activity insert failed.'));
@@ -115,7 +115,7 @@ it('rolls back unpublished draft creation when activity recording fails', functi
         ->and(ActivityEvent::query()->count())->toBe(0);
 });
 
-it('returns validation failures without leaving an unpublished draft row', function () {
+it('returns validation failures without leaving an unpublished draft row', function (): void {
     $entry = EntryModel::factory()->createElement();
     $entry->title = str_repeat('x', 256);
     DB::table(Table::ACTIVITYEVENTS)->delete();

@@ -690,7 +690,7 @@ it('requires write access for upload sessions', function (array $scopes, int $st
     'write' => [['mcp:write'], 200],
 ]);
 
-it('doesn’t register Passport’s device authorization routes', function () {
+it('doesn’t register Passport’s device authorization routes', function (): void {
     expect(Route::has('passport.device'))->toBeFalse()
         ->and(Route::has('passport.device.code'))->toBeFalse()
         ->and(Route::has('passport.device.authorizations.authorize'))->toBeFalse();

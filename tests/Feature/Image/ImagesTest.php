@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\File;
 use Intervention\Image\FileExtension;
 use Intervention\Image\Interfaces\DriverInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->service = app(Images::class);
     $this->fixturesPath = dirname(__DIR__, 2).'/_data/assets/files';
     $this->sandboxPath = storage_path('framework/testing/images-service');
@@ -31,36 +31,36 @@ beforeEach(function () {
     $this->service->setSupportedImageFormats(['jpg', 'jpeg', 'gif', 'png']);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     $this->service->setSupportedImageFormats(['jpg', 'jpeg', 'gif', 'png']);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect(ImagesFacade::getFacadeRoot())->toBe(app(Images::class))
         ->and($this->service)->toBe(app(Images::class));
 });
 
-it('reports the active driver', function () {
+it('reports the active driver', function (): void {
     expect($this->service->getDriver())->toBeInstanceOf(ImageDriver::class)
         ->and($this->service->getIsGd())->toBe($this->service->getDriver() === ImageDriver::Gd)
         ->and($this->service->getIsImagick())->toBe($this->service->getDriver() === ImageDriver::Imagick)
         ->and($this->service->getIsVips())->toBe($this->service->getDriver() === ImageDriver::Vips);
 });
 
-describe('loadImage', function () {
-    it('returns raster for non-svg images', function () {
+describe('loadImage', function (): void {
+    it('returns raster for non-svg images', function (): void {
         $image = $this->service->loadImage($this->fixturesPath.'/google.png');
 
         expect($image)->toBeInstanceOf(Raster::class);
     });
 
-    it('returns svg for svg images', function () {
+    it('returns svg for svg images', function (): void {
         $image = $this->service->loadImage($this->fixturesPath.'/craft-logo.svg');
 
         expect($image)->toBeInstanceOf(Svg::class);
     });
 
-    it('rasterizes svg when requested', function () {
+    it('rasterizes svg when requested', function (): void {
         if (! $this->service->getCanRasterizeSvg()) {
             $this->markTestSkipped('Rasterized SVG loading is not supported by the active image driver.');
         }
@@ -70,7 +70,7 @@ describe('loadImage', function () {
         expect($image)->toBeInstanceOf(Raster::class);
     });
 
-    it('replaces percentage width and height attributes on SVG files', function () {
+    it('replaces percentage width and height attributes on SVG files', function (): void {
         $path = $this->fixturesPath.'/svg-pcts.svg';
         /** @var Svg $image */
         $image = $this->service->loadImage($path);
@@ -82,7 +82,7 @@ describe('loadImage', function () {
     });
 });
 
-it('sanitizes dirty svgs', function () {
+it('sanitizes dirty svgs', function (): void {
     $path = $this->sandboxPath.'/dirty-svg.svg';
 
     $this->service->cleanImage($path);
@@ -93,7 +93,7 @@ it('sanitizes dirty svgs', function () {
         ->and($contents)->not->toContain('<this>');
 });
 
-it('respects sanitizeSvgUploads config setting', function () {
+it('respects sanitizeSvgUploads config setting', function (): void {
     $path = $this->sandboxPath.'/dirty-svg.svg';
     $original = Cms::config()->assets->sanitizeSvgUploads;
 
@@ -111,7 +111,7 @@ it('respects sanitizeSvgUploads config setting', function () {
     }
 });
 
-it('includes baseline supported image formats', function () {
+it('includes baseline supported image formats', function (): void {
     $formats = $this->service->getSupportedImageFormats();
 
     expect($formats)->toContain('jpg', 'jpeg', 'gif', 'png');
@@ -129,7 +129,7 @@ it('includes baseline supported image formats', function () {
     }
 });
 
-it('discovers additional image formats once and preserves configured formats and driver changes', function () {
+it('discovers additional image formats once and preserves configured formats and driver changes', function (): void {
     $driver = Mockery::mock(DriverInterface::class);
     $calls = [];
     $driver->shouldReceive('supports')->andReturnUsing(function (FileExtension $extension) use (&$calls): bool {
@@ -157,12 +157,12 @@ it('discovers additional image formats once and preserves configured formats and
     expect($this->service->getSupportedImageFormats())->toBe(['custom', 'avif']);
 });
 
-it('returns true for memory checks on svg and empty files', function () {
+it('returns true for memory checks on svg and empty files', function (): void {
     expect($this->service->checkMemoryForImage($this->sandboxPath.'/craft-logo.svg'))->toBeTrue()
         ->and($this->service->checkMemoryForImage($this->sandboxPath.'/empty-file.text'))->toBeTrue();
 });
 
-it('returns null or false for exif methods on unsupported files', function () {
+it('returns null or false for exif methods on unsupported files', function (): void {
     $path = $this->sandboxPath.'/craft-logo.svg';
 
     expect($this->service->getExifData($path))->toBeNull()
@@ -170,7 +170,7 @@ it('returns null or false for exif methods on unsupported files', function () {
         ->and($this->service->stripOrientationFromExifData($path))->toBeFalse();
 });
 
-it('respects the images.transformGifs config setting', function () {
+it('respects the images.transformGifs config setting', function (): void {
     if (! $this->service->getIsImagick()) {
         $this->markTestSkipped('Need Imagick to verify GIF transform behavior.');
     }
@@ -194,7 +194,7 @@ it('respects the images.transformGifs config setting', function () {
     }
 });
 
-it('returns expected exif data when imagick and exif are available', function () {
+it('returns expected exif data when imagick and exif are available', function (): void {
     if (! $this->service->getIsImagick()) {
         $this->markTestSkipped('Need Imagick to verify EXIF metadata.');
     }
@@ -214,7 +214,7 @@ it('returns expected exif data when imagick and exif are available', function ()
     ]);
 });
 
-it('cleans orientation with imagick when available', function () {
+it('cleans orientation with imagick when available', function (): void {
     if (! $this->service->getIsImagick()) {
         $this->markTestSkipped('Need Imagick to verify orientation cleanup.');
     }
@@ -228,7 +228,7 @@ it('cleans orientation with imagick when available', function () {
     expect($image->getImageOrientation())->toBe(0);
 });
 
-it('keeps the pixels of indexed PNGs when cleaning them with imagick', function () {
+it('keeps the pixels of indexed PNGs when cleaning them with imagick', function (): void {
     if (! $this->service->getIsImagick()) {
         $this->markTestSkipped('Need Imagick to verify PNG palettes.');
     }
@@ -256,7 +256,7 @@ it('keeps the pixels of indexed PNGs when cleaning them with imagick', function 
         ->and($cleaned->getImageSignature())->toBe($source->getImageSignature());
 });
 
-it('keeps the levels of 16-bit greyscale PNGs when cleaning them with imagick', function () {
+it('keeps the levels of 16-bit greyscale PNGs when cleaning them with imagick', function (): void {
     if (! $this->service->getIsImagick()) {
         $this->markTestSkipped('Need Imagick to verify PNG bit depths.');
     }
@@ -287,7 +287,7 @@ it('keeps the levels of 16-bit greyscale PNGs when cleaning them with imagick', 
         ->and($levels($cleaned))->toBe($levels($source));
 });
 
-it('removes orientation exif data when imagick and exif are available', function () {
+it('removes orientation exif data when imagick and exif are available', function (): void {
     if (! $this->service->getIsImagick()) {
         $this->markTestSkipped('Need Imagick to verify EXIF cleanup.');
     }
@@ -305,7 +305,7 @@ it('removes orientation exif data when imagick and exif are available', function
     expect($exifData)->not->toHaveKey('ifd0.Orientation');
 });
 
-describe('colors', function () {
+describe('colors', function (): void {
     /**
      * @param  array{int, int, int}  $background
      * @param  array{int, int, int, int, int, int, int}|null  $rectangle  x1, y1, x2, y2, r, g, b
@@ -326,7 +326,7 @@ describe('colors', function () {
         return $path;
     }
 
-    it('samples a single-color image', function () {
+    it('samples a single-color image', function (): void {
         $path = colorsFixture($this->sandboxPath.'/red.png', [200, 30, 40]);
 
         expect($this->service->colors($path)->toArray())->toBe([
@@ -338,14 +338,14 @@ describe('colors', function () {
         ]);
     });
 
-    it('lists the image’s main colors, most dominant first', function () {
+    it('lists the image’s main colors, most dominant first', function (): void {
         $path = colorsFixture($this->sandboxPath.'/split-palette.png', [200, 30, 40], [100, 0, 199, 149, 30, 80, 200], width: 300, height: 150);
 
         // Blends of the two, from where they meet, may follow
         expect(array_slice($this->service->colors($path)->palette, 0, 2))->toBe(['#c81e28', '#1e50c8']);
     });
 
-    it('clusters the same main colors as the browser', function () {
+    it('clusters the same main colors as the browser', function (): void {
         // The same image the browser sampler’s tests use, so the two stay in step
         $image = imagecreatetruecolor(40, 30);
 
@@ -365,14 +365,14 @@ describe('colors', function () {
         ]);
     });
 
-    it('averages each region of the image into the grid', function () {
+    it('averages each region of the image into the grid', function (): void {
         $path = colorsFixture($this->sandboxPath.'/split.png', [200, 30, 40], [100, 0, 199, 149, 30, 80, 200], width: 200, height: 150);
 
         expect($this->service->colors($path)->grid)
             ->toBe(array_fill(0, 3, ['#c81e28', '#c81e28', '#1e50c8', '#1e50c8']));
     });
 
-    it('averages each region in linear light', function () {
+    it('averages each region in linear light', function (): void {
         $image = imagecreatetruecolor(8, 3);
         for ($x = 0; $x < 8; $x++) {
             imagefilledrectangle($image, $x, 0, $x, 2, $x % 2 ? imagecolorallocate($image, 255, 255, 255) : imagecolorallocate($image, 0, 0, 0));
@@ -382,7 +382,7 @@ describe('colors', function () {
         expect($this->service->colors($path)->grid)->toBe(array_fill(0, 3, array_fill(0, 4, '#bcbcbc')));
     });
 
-    it('keeps transparent regions transparent in the grid', function () {
+    it('keeps transparent regions transparent in the grid', function (): void {
         $image = imagecreatetruecolor(200, 150);
         imagealphablending($image, false);
         imagesavealpha($image, true);
@@ -398,44 +398,44 @@ describe('colors', function () {
         expect($alphas)->toBe(array_fill(0, 3, ['ff', 'ff', '00', '00']));
     });
 
-    it('turns the grid on its side for portrait images', function () {
+    it('turns the grid on its side for portrait images', function (): void {
         $path = colorsFixture($this->sandboxPath.'/portrait.png', [200, 30, 40], width: 150, height: 200);
 
         expect($this->service->colors($path)->grid)
             ->toBe(array_fill(0, 4, array_fill(0, 3, '#c81e28')));
     });
 
-    it('passes over a white backdrop for the dominant color in front of it', function () {
+    it('passes over a white backdrop for the dominant color in front of it', function (): void {
         $path = colorsFixture($this->sandboxPath.'/white.png', [255, 255, 255], [60, 60, 120, 120, 30, 80, 200]);
 
         expect($this->service->colors($path)->dominant)->toBe('#1e50c8');
     });
 
-    it('passes over a black backdrop for the dominant color in front of it', function () {
+    it('passes over a black backdrop for the dominant color in front of it', function (): void {
         $path = colorsFixture($this->sandboxPath.'/black.png', [0, 0, 0], [0, 0, 40, 40, 240, 140, 20]);
 
         expect($this->service->colors($path)->dominant)->toBe('#f08c14');
     });
 
-    it('falls back to a white dominant color when there’s nothing else', function () {
+    it('falls back to a white dominant color when there’s nothing else', function (): void {
         $path = colorsFixture($this->sandboxPath.'/all-white.png', [255, 255, 255]);
 
         expect($this->service->colors($path)->dominant)->toBe('#ffffff');
     });
 
-    it('treats images without an alpha channel as opaque', function () {
+    it('treats images without an alpha channel as opaque', function (): void {
         expect(array_merge(...$this->service->colors($this->fixturesPath.'/background.jpg')->grid))
             ->each->toMatch('/^#[0-9a-f]{6}$/');
     });
 
-    it('returns empty colors for files it can’t read as images', function () {
+    it('returns empty colors for files it can’t read as images', function (): void {
         expect($this->service->colors($this->sandboxPath.'/empty-file.text'))->toEqual(new ImageColors)
             ->and($this->service->colors($this->sandboxPath.'/missing.png'))->toEqual(new ImageColors);
     });
 });
 
-describe('sample', function () {
-    it('fingerprints copies of an image alike, even once they’re resized and recompressed', function () {
+describe('sample', function (): void {
+    it('fingerprints copies of an image alike, even once they’re resized and recompressed', function (): void {
         $original = $this->fixturesPath.'/background.jpg';
         $copy = $this->sandboxPath.'/copy.jpg';
         $this->service->loadImage($original)->scaleToFit(320, null)->setQuality(40)->saveAs($copy);
@@ -448,7 +448,7 @@ describe('sample', function () {
             ->and(ImageHash::distance($hash, $this->service->sample($this->fixturesPath.'/ign.jpg')->hash))->toBeGreaterThan(15);
     });
 
-    it('has no hash for files it can’t read', function () {
+    it('has no hash for files it can’t read', function (): void {
         expect($this->service->sample($this->sandboxPath.'/empty-file.text'))->toEqual(new ImageSample);
     });
 });

@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Tests\Feature\Support;
 use CraftCms\Cms\Support\Security;
 use Illuminate\Support\Facades\Request;
 
-test('isSensitive', function (string $key, bool $expected) {
+test('isSensitive', function (string $key, bool $expected): void {
     expect(new Security()->isSensitive($key))->toBe($expected);
 })->with([
     ['password', true],
@@ -23,7 +23,7 @@ test('isSensitive', function (string $key, bool $expected) {
     ['handle', false],
 ]);
 
-test('redactIfSensitive', function (mixed $expected, string $name, mixed $value, array $sensitiveKeywords) {
+test('redactIfSensitive', function (mixed $expected, string $name, mixed $value, array $sensitiveKeywords): void {
     expect(new Security($sensitiveKeywords)->redactIfSensitive($name, $value))->toBe($expected);
 })->with([
     ['••••••••••••••••••••', 'Name', 'test stuff craft cms', []],
@@ -47,7 +47,7 @@ test('redactIfSensitive', function (mixed $expected, string $name, mixed $value,
     ['•••••••••••••••••••', 'NOT_STUFF_CRAFT_CMS', 'not stuff craft cms', ['NOT_STUFF']],
 ]);
 
-test('isSystemDir', function () {
+test('isSystemDir', function (): void {
     $configPath = config_path('craft');
     $vendorPath = base_path('vendor');
     $security = new Security;
@@ -60,7 +60,7 @@ test('isSystemDir', function () {
     expect($security->isSystemDir('/tmp/random-path'))->toBeFalse();
 });
 
-test('isRestrictedDir on Windows', function () {
+test('isRestrictedDir on Windows', function (): void {
     $security = new Security;
     $windowsPath = Request::server('SystemRoot') ?? 'C:\\Windows';
 
@@ -69,7 +69,7 @@ test('isRestrictedDir on Windows', function () {
         ->and($security->isRestrictedDir($windowsPath.'-other'.DIRECTORY_SEPARATOR.'uploads'))->toBeFalse();
 })->skipOnLinux()->skipOnMac();
 
-test('custom sensitive keywords', function () {
+test('custom sensitive keywords', function (): void {
     $security = new Security(['banana', 'apple']);
 
     expect($security->isSensitive('banana'))->toBeTrue();

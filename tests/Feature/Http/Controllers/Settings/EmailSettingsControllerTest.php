@@ -18,11 +18,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-afterEach(function () {
+afterEach(function (): void {
     putenv('EMAIL_SETTINGS_FROM_EMAIL');
     putenv('EMAIL_SETTINGS_FROM_NAME');
     putenv('EMAIL_SETTINGS_MAILER');
@@ -30,7 +30,7 @@ afterEach(function () {
     putenv('EMAIL_SETTINGS_SITE_EMAIL');
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([EmailSettingsController::class, 'index']))
@@ -40,7 +40,7 @@ it('requires authentication', function () {
         ->assertRedirect();
 });
 
-it('can show the email settings screen', function () {
+it('can show the email settings screen', function (): void {
     get(action([EmailSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/Email')
@@ -52,7 +52,7 @@ it('can show the email settings screen', function () {
         ->assertOk();
 });
 
-it('shows a readonly settings screen when admin changes is disabled', function () {
+it('shows a readonly settings screen when admin changes is disabled', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([EmailSettingsController::class, 'index']))
@@ -66,7 +66,7 @@ it('shows a readonly settings screen when admin changes is disabled', function (
         ->assertOk();
 });
 
-it('includes configured overrides for every site in the UI', function () {
+it('includes configured overrides for every site in the UI', function (): void {
     $site = Site::factory()->create(['name' => 'French']);
     Sites::refreshSites();
     ProjectConfig::set('email', [
@@ -90,7 +90,7 @@ it('includes configured overrides for every site in the UI', function () {
         ->assertOk();
 });
 
-it('escapes site names rendered as table headings', function () {
+it('escapes site names rendered as table headings', function (): void {
     $site = Site::factory()->create(['name' => '<img src=x onerror=alert(1)>']);
     Sites::refreshSites();
 
@@ -99,7 +99,7 @@ it('escapes site names rendered as table headings', function () {
             ->where("ui.values.siteOverrides.{$site->uid}.site", '&lt;img src=x onerror=alert(1)&gt;'));
 });
 
-it('can save email settings', function () {
+it('can save email settings', function (): void {
     post(action([EmailSettingsController::class, 'store']), [
         'fromEmail' => 'test@example.com',
         'fromName' => 'Test Sender',
@@ -116,7 +116,7 @@ it('can save email settings', function () {
         ->and($config['template'])->toBe('_emails/layout');
 });
 
-it('keeps transport adapter settings when saving email settings', function () {
+it('keeps transport adapter settings when saving email settings', function (): void {
     ProjectConfig::set('email', [
         'fromEmail' => 'old@example.com',
         'fromName' => 'Old Sender',
@@ -136,7 +136,7 @@ it('keeps transport adapter settings when saving email settings', function () {
         ->and($config['transportSettings'])->toBe(['domain' => '$MAILGUN_DOMAIN']);
 });
 
-it('can save email settings with an environment variable from email', function () {
+it('can save email settings with an environment variable from email', function (): void {
     putenv('EMAIL_SETTINGS_FROM_EMAIL=test@example.com');
 
     post(action([EmailSettingsController::class, 'store']), [
@@ -148,7 +148,7 @@ it('can save email settings with an environment variable from email', function (
     expect(ProjectConfig::get('email')['fromEmail'])->toBe('$EMAIL_SETTINGS_FROM_EMAIL');
 });
 
-it('validates resolved environment variable from email values', function () {
+it('validates resolved environment variable from email values', function (): void {
     putenv('EMAIL_SETTINGS_FROM_EMAIL=not-an-email');
 
     post(action([EmailSettingsController::class, 'store']), [
@@ -157,21 +157,21 @@ it('validates resolved environment variable from email values', function () {
     ])->assertSessionHasErrors('fromEmail');
 });
 
-it('fails required validation for missing from email environment variables', function () {
+it('fails required validation for missing from email environment variables', function (): void {
     post(action([EmailSettingsController::class, 'store']), [
         'fromEmail' => '$EMAIL_SETTINGS_MISSING',
         'fromName' => 'Test Sender',
     ])->assertSessionHasErrors('fromEmail');
 });
 
-it('fails required validation for missing sender name environment variables', function () {
+it('fails required validation for missing sender name environment variables', function (): void {
     post(action([EmailSettingsController::class, 'store']), [
         'fromEmail' => 'test@example.com',
         'fromName' => '$EMAIL_SETTINGS_FROM_NAME',
     ])->assertSessionHasErrors('fromName');
 });
 
-it('can save email settings with an environment variable mailer', function () {
+it('can save email settings with an environment variable mailer', function (): void {
     putenv('EMAIL_SETTINGS_MAILER=envsmtp');
     config(['mail.mailers.envsmtp' => ['transport' => 'smtp']]);
 
@@ -185,7 +185,7 @@ it('can save email settings with an environment variable mailer', function () {
     expect(ProjectConfig::get('email')['mailer'])->toBe('$EMAIL_SETTINGS_MAILER');
 });
 
-it('validates resolved environment variable mailer values', function () {
+it('validates resolved environment variable mailer values', function (): void {
     putenv('EMAIL_SETTINGS_MAILER=missing-mailer');
 
     post(action([EmailSettingsController::class, 'store']), [
@@ -195,7 +195,7 @@ it('validates resolved environment variable mailer values', function () {
     ])->assertSessionHasErrors('mailer');
 });
 
-it('can save email settings with site overrides', function () {
+it('can save email settings with site overrides', function (): void {
     $site = Sites::getPrimarySite();
 
     post(action([EmailSettingsController::class, 'store']), [
@@ -216,7 +216,7 @@ it('can save email settings with site overrides', function () {
         ->and($config['siteOverrides'][$site->uid]['fromName'])->toBe('Site Sender');
 });
 
-it('can save email settings with environment variable site overrides', function () {
+it('can save email settings with environment variable site overrides', function (): void {
     putenv('EMAIL_SETTINGS_SITE_EMAIL=site@example.com');
     $site = Sites::getPrimarySite();
 
@@ -234,7 +234,7 @@ it('can save email settings with environment variable site overrides', function 
     expect(ProjectConfig::get('email')['siteOverrides'][$site->uid]['fromEmail'])->toBe('$EMAIL_SETTINGS_SITE_EMAIL');
 });
 
-it('can save email settings with template site overrides', function () {
+it('can save email settings with template site overrides', function (): void {
     $site = Sites::getPrimarySite();
 
     post(action([EmailSettingsController::class, 'store']), [
@@ -256,14 +256,14 @@ it('can save email settings with template site overrides', function () {
         ->and($config['siteOverrides'][$site->uid]['template'])->toBe('_emails/site-layout');
 });
 
-it('validates required fields', function () {
+it('validates required fields', function (): void {
     post(action([EmailSettingsController::class, 'store']), [
         'fromEmail' => '',
         'fromName' => '',
     ])->assertSessionHasErrors(['fromEmail', 'fromName']);
 });
 
-it('can send a test email', function () {
+it('can send a test email', function (): void {
     Mail::fake();
 
     post(action([EmailSettingsController::class, 'test']), [
@@ -277,7 +277,7 @@ it('can send a test email', function () {
     );
 });
 
-it('validates test email recipient', function () {
+it('validates test email recipient', function (): void {
     post(action([EmailSettingsController::class, 'test']), [
         'to' => 'not-an-email',
     ])->assertSessionHasErrors('to');

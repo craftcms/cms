@@ -14,7 +14,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
     $this->cpTrigger = Cms::config()->routing->cpTrigger;
 
@@ -37,12 +37,12 @@ function singleNavSources(array $sources): void
     app()->forgetScopedInstances();
 }
 
-it('opens a single’s entry from its source', function () {
+it('opens a single’s entry from its source', function (): void {
     get(cp_url("content/entries/{$this->single->handle}"))
         ->assertRedirect(Entry::find()->id($this->entry->id)->one()->getCpEditUrl());
 });
 
-it('opens a single’s entry from its source when it isn’t live', function () {
+it('opens a single’s entry from its source when it isn’t live', function (): void {
     $single = Section::factory()->create(['type' => SectionType::Single, 'handle' => 'upcoming']);
     $entry = EntryModel::factory()->forSection($single)->pending()->create();
 
@@ -50,7 +50,7 @@ it('opens a single’s entry from its source when it isn’t live', function () 
         ->assertRedirect(Entry::find()->id($entry->id)->status(null)->one()->getCpEditUrl());
 });
 
-it('opens a page on its single when that’s the source it shows', function () {
+it('opens a page on its single when that’s the source it shows', function (): void {
     singleNavSources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
         ['type' => ElementSources::TYPE_NATIVE, 'key' => "section:{$this->single->uid}", 'page' => 'Site'],
@@ -60,7 +60,7 @@ it('opens a page on its single when that’s the source it shows', function () {
         ->assertRedirect(Entry::find()->id($this->entry->id)->one()->getCpEditUrl());
 });
 
-it('keeps a single’s index when it’s named by ?source=', function () {
+it('keeps a single’s index when it’s named by ?source=', function (): void {
     get(cp_url('content/entries?source='.rawurlencode("section:{$this->single->uid}")))
         ->assertOk();
 });

@@ -9,7 +9,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders the configured heading level and defaults to level two', function () {
+it('renders the configured heading level and defaults to level two', function (): void {
     $ui = Ui::make([
         Heading::make('custom', 'Custom')->level(3)->description('Supporting copy.'),
         Heading::make('default', 'Default'),

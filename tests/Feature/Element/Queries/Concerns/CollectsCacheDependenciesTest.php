@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
 
 use function Pest\Laravel\travelTo;
 
-it('gathers cache tags used after a query was executed', function () {
+it('gathers cache tags used after a query was executed', function (): void {
     startCacheCollection();
 
     $entry = Entry::factory()->create();
@@ -33,7 +33,7 @@ it('gathers cache tags used after a query was executed', function () {
     expect($dependency->tags)->toContain('element::'.$entry->id);
 });
 
-it('only adds ids when less than 100 ids have been requested', function () {
+it('only adds ids when less than 100 ids have been requested', function (): void {
     startCacheCollection();
 
     entryQuery()->id(range(1, 100))->all();
@@ -55,10 +55,10 @@ it('only adds ids when less than 100 ids have been requested', function () {
     expect($dependency->tags)->not()->toContain('element::100');
 });
 
-it('can define extra cache tags', function () {
+it('can define extra cache tags', function (): void {
     startCacheCollection();
 
-    Event::listen(ElementQueryCacheTagsResolving::class, function (ElementQueryCacheTagsResolving $event) {
+    Event::listen(ElementQueryCacheTagsResolving::class, function (ElementQueryCacheTagsResolving $event): void {
         $event->tags[] = 'foo';
     });
 
@@ -74,7 +74,7 @@ it('can define extra cache tags', function () {
     ));
 });
 
-it('gathers cache tags when preparing a query aborts it', function (string $method) {
+it('gathers cache tags when preparing a query aborts it', function (string $method): void {
     $entry = Entry::factory()->create();
 
     startCacheCollection();
@@ -85,7 +85,7 @@ it('gathers cache tags when preparing a query aborts it', function (string $meth
         ->and($dependency->tags)->toContain(sprintf('element::%s::section:%s', EntryElement::class, $entry->sectionId));
 })->with(['all', 'count', 'exists', 'ids']);
 
-it('gathers cache tags when a query returns its result override', function () {
+it('gathers cache tags when a query returns its result override', function (): void {
     $entry = Entry::factory()->create();
     $query = entryQuery()->sectionId($entry->sectionId);
     $query->setResultOverride([]);
@@ -98,7 +98,7 @@ it('gathers cache tags when a query returns its result override', function () {
         ->and($dependency->tags)->toContain(sprintf('element::%s::section:%s', EntryElement::class, $entry->sectionId));
 });
 
-it('registers when an entry the query matches expires, whatever the query’s shape', function (Closure $query) {
+it('registers when an entry the query matches expires, whatever the query’s shape', function (Closure $query): void {
     travelTo(Date::parse('2026-01-01 09:30:00'));
     $live = Entry::factory()->create(['postDate' => Date::parse('2026-01-01 09:00:00')]);
     $expiring = Entry::factory()->forSection($live->section)->create([
@@ -124,7 +124,7 @@ it('registers when an entry the query matches expires, whatever the query’s sh
     'structure column condition in beforeQuery()' => [fn (int $live, int $expiring, int $structureId) => entryQuery()->structureId($structureId)->beforeQuery(fn ($q) => $q->where('structureelements.level', 1))->count()],
 ]);
 
-it('leaves the cache to its usual duration when a query depends on a listener’s join', function () {
+it('leaves the cache to its usual duration when a query depends on a listener’s join', function (): void {
     travelTo(Date::parse('2026-01-01 09:30:00'));
     Entry::factory()->create(['postDate' => Date::parse('2026-01-01 09:00:00')]);
     Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:30')]);
@@ -141,7 +141,7 @@ it('leaves the cache to its usual duration when a query depends on a listener’
     Log::shouldHaveReceived('warning')->once();
 });
 
-it('doesn’t cache a result that’s already stale when the minute changes as the query runs', function () {
+it('doesn’t cache a result that’s already stale when the minute changes as the query runs', function (): void {
     travelTo(Date::parse('2026-01-01 09:59:59'));
     Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:00')]);
     Event::listen(ElementQueryPrepared::class, fn () => travelTo(Date::parse('2026-01-01 10:00:00')));
@@ -154,7 +154,7 @@ it('doesn’t cache a result that’s already stale when the minute changes as t
         ->and($duration)->toBe(0);
 });
 
-it('doesn’t count a lookup in a transaction as a write', function () {
+it('doesn’t count a lookup in a transaction as a write', function (): void {
     travelTo(Date::parse('2026-01-01 09:30:00'));
     Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:30')]);
 
@@ -172,7 +172,7 @@ it('doesn’t count a lookup in a transaction as a write', function () {
     expect($modified)->toBeFalse();
 });
 
-it('looks up when entries go live even when a listener sets the query’s status', function () {
+it('looks up when entries go live even when a listener sets the query’s status', function (): void {
     travelTo(Date::parse('2026-01-01 09:30:00'));
     $entry = Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:30')]);
     Event::listen(ElementQueryPreparing::class, fn (ElementQueryPreparing $event) => $event->query->status('live'));
@@ -184,7 +184,7 @@ it('looks up when entries go live even when a listener sets the query’s status
     expect($duration)->toBe(1800);
 });
 
-it('keeps nested caches intact when a listener collects cache tags while a lookup runs', function () {
+it('keeps nested caches intact when a listener collects cache tags while a lookup runs', function (): void {
     travelTo(Date::parse('2026-01-01 09:30:00'));
     $entry = Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:30')]);
     $related = Entry::factory()->create(['postDate' => Date::parse('2026-01-01 09:00:00')]);
@@ -198,7 +198,7 @@ it('keeps nested caches intact when a listener collects cache tags while a looku
         'uid' => Str::uuid()->toString(),
     ]);
     // The relatedTo() subquery is prepared again within each lookup, and dispatches its events
-    Event::listen(ElementQueryPreparing::class, function () {
+    Event::listen(ElementQueryPreparing::class, function (): void {
         startCacheCollection();
         stopCacheCollection();
     });
@@ -214,11 +214,11 @@ it('keeps nested caches intact when a listener collects cache tags while a looku
         ->and($outer->tags)->toBe($inner->tags);
 });
 
-it('doesn’t repeat a query’s search to look up when its results change', function () {
+it('doesn’t repeat a query’s search to look up when its results change', function (): void {
     $entry = Entry::factory()->indexed()->title('Zebra crossing')->create();
     Entry::factory()->forSection($entry->section)->pending()->create();
     $searches = 0;
-    Event::listen(SearchPerformed::class, function () use (&$searches) {
+    Event::listen(SearchPerformed::class, function () use (&$searches): void {
         $searches++;
     });
 

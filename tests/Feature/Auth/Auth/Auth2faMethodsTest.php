@@ -107,14 +107,14 @@ class SetupAuthMethod extends BaseAuthMethod
     public function remove(): void {}
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::fake();
     app()->forgetScopedInstances();
     $this->auth = app(AuthMethods::class);
     Session::flush();
 });
 
-test('getAllMethods returns TOTP and RecoveryCodes', function () {
+test('getAllMethods returns TOTP and RecoveryCodes', function (): void {
     $user = User::factory()->createElement();
 
     $methods = $this->auth->getAllMethods($user)->map(fn ($method) => $method::class);
@@ -123,13 +123,13 @@ test('getAllMethods returns TOTP and RecoveryCodes', function () {
     expect($methods)->toContain(RecoveryCodes::class);
 });
 
-test('getAllMethods with no user returns empty', function () {
+test('getAllMethods with no user returns empty', function (): void {
     $methods = $this->auth->getAllMethods(null);
 
     expect($methods)->toBeEmpty();
 });
 
-test('getActiveMethods returns only active methods', function () {
+test('getActiveMethods returns only active methods', function (): void {
     $user = User::factory()->createElement();
 
     $methods = $this->auth->getActiveMethods($user);
@@ -137,7 +137,7 @@ test('getActiveMethods returns only active methods', function () {
     expect($methods)->toBeInstanceOf(Collection::class);
 });
 
-test('getAvailableMethods excludes RecoveryCodes alone', function () {
+test('getAvailableMethods excludes RecoveryCodes alone', function (): void {
     $user = User::factory()->createElement();
 
     $methods = $this->auth->getAvailableMethods($user);
@@ -152,7 +152,7 @@ test('getAvailableMethods excludes RecoveryCodes alone', function () {
     }
 });
 
-test('hasActiveMethod returns true when active', function () {
+test('hasActiveMethod returns true when active', function (): void {
     $user = User::factory()->createElement();
 
     $result = $this->auth->hasActiveMethod($user);
@@ -160,7 +160,7 @@ test('hasActiveMethod returns true when active', function () {
     expect($result)->toBeBool();
 });
 
-test('hasActiveMethod returns false when none', function () {
+test('hasActiveMethod returns false when none', function (): void {
     $user = User::factory()->createElement();
 
     $result = $this->auth->hasActiveMethod($user);
@@ -168,7 +168,7 @@ test('hasActiveMethod returns false when none', function () {
     expect($result)->toBeFalse();
 });
 
-test('getMethod returns correct method by class', function () {
+test('getMethod returns correct method by class', function (): void {
     $user = User::factory()->createElement();
 
     $totpMethod = $this->auth->getMethod(TOTP::class, $user);
@@ -176,7 +176,7 @@ test('getMethod returns correct method by class', function () {
     expect($totpMethod)->not()->toBeNull();
 });
 
-test('getMethod throws for invalid class', function () {
+test('getMethod throws for invalid class', function (): void {
     $user = User::factory()->createElement();
 
     $this->expectException(InvalidArgumentException::class);
@@ -184,7 +184,7 @@ test('getMethod throws for invalid class', function () {
     $this->auth->getMethod('Invalid\\Class\\DoesNotExist', $user);
 });
 
-test('methods are sorted with RecoveryCodes last', function () {
+test('methods are sorted with RecoveryCodes last', function (): void {
     $user = User::factory()->createElement();
 
     $methods = $this->auth->getAllMethods($user);
@@ -193,7 +193,7 @@ test('methods are sorted with RecoveryCodes last', function () {
     expect($lastMethod)->not()->toBeNull();
 });
 
-test('custom methods can be registered', function () {
+test('custom methods can be registered', function (): void {
     $user = User::factory()->createElement();
 
     app(AuthMethods::class)->register(CustomAuthMethod::class);
@@ -212,7 +212,7 @@ class CustomAuthMethod extends TOTP
     }
 }
 
-test('verifyMethod runs verification in a dedicated database transaction', function () {
+test('verifyMethod runs verification in a dedicated database transaction', function (): void {
     $user = User::factory()->createElement();
     $auth = app(AuthMethods::class);
     $auth->register(TransactionAwareAuthMethod::class);
@@ -224,7 +224,7 @@ test('verifyMethod runs verification in a dedicated database transaction', funct
         ->and(TransactionAwareAuthMethod::$transactionLevel)->toBeGreaterThan($transactionLevel);
 });
 
-test('setting up a method destroys the user’s other sessions', function (bool $wasActive, int $expectedSessions) {
+test('setting up a method destroys the user’s other sessions', function (bool $wasActive, int $expectedSessions): void {
     $user = User::factory()->createElement();
     actingAs($user);
     request()->setLaravelSession(app(Illuminate\Contracts\Session\Session::class));
@@ -248,7 +248,7 @@ test('setting up a method destroys the user’s other sessions', function (bool 
     'already active' => [true, 2],
 ]);
 
-test('is2faRequired returns false for Solo', function () {
+test('is2faRequired returns false for Solo', function (): void {
     ProjectConfig::set('users.require2fa', 'all');
 
     $user = User::factory()->createElement();
@@ -260,7 +260,7 @@ test('is2faRequired returns false for Solo', function () {
     expect($result)->toBeFalse();
 });
 
-test('is2faRequired with require2fa=all', function () {
+test('is2faRequired with require2fa=all', function (): void {
     Edition::set(Edition::Pro);
 
     ProjectConfig::set('users.require2fa', 'all');
@@ -272,7 +272,7 @@ test('is2faRequired with require2fa=all', function () {
     expect($result)->toBeTrue();
 });
 
-test('is2faRequired with require2fa=admins admin', function () {
+test('is2faRequired with require2fa=admins admin', function (): void {
     Edition::set(Edition::Pro);
 
     ProjectConfig::set('users.require2fa', ['admins']);
@@ -284,7 +284,7 @@ test('is2faRequired with require2fa=admins admin', function () {
     expect($result)->toBeTrue();
 });
 
-test('is2faRequired with require2fa=admins non-admin', function () {
+test('is2faRequired with require2fa=admins non-admin', function (): void {
     Edition::set(Edition::Pro);
 
     ProjectConfig::set('users.require2fa', ['admins']);
@@ -296,7 +296,7 @@ test('is2faRequired with require2fa=admins non-admin', function () {
     expect($result)->toBeFalse();
 });
 
-test('is2faRequired with require2fa=userGroup in group', function () {
+test('is2faRequired with require2fa=userGroup in group', function (): void {
     Edition::set(Edition::Pro);
 
     $group = UserGroup::factory()->create();
@@ -310,7 +310,7 @@ test('is2faRequired with require2fa=userGroup in group', function () {
     expect($result)->toBeTrue();
 });
 
-test('is2faRequired with require2fa=userGroup not in group', function () {
+test('is2faRequired with require2fa=userGroup not in group', function (): void {
     Edition::set(Edition::Pro);
 
     $group = UserGroup::factory()->create();

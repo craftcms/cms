@@ -30,7 +30,7 @@ use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withSession;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->entryTypes = app(EntryTypes::class);
@@ -38,7 +38,7 @@ beforeEach(function () {
     EntryType::factory()->create();
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([EntryTypesController::class, 'index']))->assertRedirect();
@@ -52,7 +52,7 @@ it('requires authentication', function () {
     deleteJson(action([EntryTypesController::class, 'destroy'], [EntryType::first()->id]))->assertUnauthorized();
 });
 
-it('requires admin changes', function () {
+it('requires admin changes', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([EntryTypesController::class, 'edit'], [EntryType::first()->id]))
@@ -71,7 +71,7 @@ it('requires admin changes', function () {
     deleteJson(action([EntryTypesController::class, 'destroy'], [EntryType::first()->id]))->assertForbidden();
 });
 
-test('index serves chips, copyable handles, usages, and permitted actions', function (bool $allowAdminChanges, ?int $perPage) {
+test('index serves chips, copyable handles, usages, and permitted actions', function (bool $allowAdminChanges, ?int $perPage): void {
     Cms::config()->allowAdminChanges = $allowAdminChanges;
     $entryType = EntryType::firstOrFail();
     $entryType->update([
@@ -124,7 +124,7 @@ test('index serves chips, copyable handles, usages, and permitted actions', func
     }
 })->with(['writable' => [true, 2], 'read-only' => [false, null]]);
 
-it('requires admin access for the entry type index', function () {
+it('requires admin access for the entry type index', function (): void {
     $user = UserModel::firstOrFail();
     $user->update(['admin' => false]);
     UserPermissions::saveUserPermissions($user->id, ['accessCp']);
@@ -133,7 +133,7 @@ it('requires admin access for the entry type index', function () {
     get(action([EntryTypesController::class, 'index']))->assertForbidden();
 });
 
-it('searches, sorts, and paginates entry type rows', function (string $field, string $direction, string $expectedHandle) {
+it('searches, sorts, and paginates entry type rows', function (string $field, string $direction, string $expectedHandle): void {
     EntryType::firstOrFail()->update(['name' => 'Middle Article', 'handle' => 'middleArticle']);
     EntryType::factory()->create(['name' => 'First Article', 'handle' => 'zzzArticle']);
     EntryType::factory()->create(['name' => 'Last Article', 'handle' => 'aaaArticle']);
@@ -169,7 +169,7 @@ it('searches, sorts, and paginates entry type rows', function (string $field, st
     'descending usages retain name ordering' => ['usages', 'desc', 'zzzArticle'],
 ]);
 
-it('finds entry types by handle and returns no rows for an unmatched search', function (string $search, bool $matches) {
+it('finds entry types by handle and returns no rows for an unmatched search', function (string $search, bool $matches): void {
     EntryType::firstOrFail()->update(['name' => 'Editorial', 'handle' => 'articleContent']);
     EntryType::factory()->create(['name' => 'Other', 'handle' => 'other']);
 
@@ -188,7 +188,7 @@ it('finds entry types by handle and returns no rows for an unmatched search', fu
     'unmatched search' => ['nonexistentEntryType', false],
 ]);
 
-test('create can be loaded', function () {
+test('create can be loaded', function (): void {
     get(action([EntryTypesController::class, 'create']))
         ->assertOk()
         ->assertSee(t('Create a new entry type'))
@@ -209,7 +209,7 @@ test('create can be loaded', function () {
             }));
 });
 
-it('offers the palette colors for the entry type color', function () {
+it('offers the palette colors for the entry type color', function (): void {
     get(action([EntryTypesController::class, 'create']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -230,7 +230,7 @@ it('offers the palette colors for the entry type color', function () {
             }));
 });
 
-it('refreshes fields that depend on the entry type settings', function () {
+it('refreshes fields that depend on the entry type settings', function (): void {
     Site::factory()->create();
     app(Sites::class)->refreshSites();
 
@@ -276,7 +276,7 @@ it('refreshes fields that depend on the entry type settings', function () {
         ->toContain(['slugTranslationKeyFormat']);
 });
 
-it('keeps custom field suggestions when the title translation method changes', function () {
+it('keeps custom field suggestions when the title translation method changes', function (): void {
     Site::factory()->create();
     app(Sites::class)->refreshSites();
     $field = Field::factory()->create(['handle' => 'subtitle']);
@@ -299,7 +299,7 @@ it('keeps custom field suggestions when the title translation method changes', f
     }
 });
 
-it('refreshes a single-site UI without translation controls', function () {
+it('refreshes a single-site UI without translation controls', function (): void {
     postJson(action([EntryTypesController::class, 'renderUi']), [
         'values' => [
             'allowLineBreaksInTitles' => false,
@@ -313,7 +313,7 @@ it('refreshes a single-site UI without translation controls', function () {
     ])->assertOk();
 });
 
-test('create returns the Inertia page for a slideout', function () {
+test('create returns the Inertia page for a slideout', function (): void {
     get(action([EntryTypesController::class, 'create']), [
         'Accept' => 'application/json',
         'X-Craft-Container-Id' => 'entry-type-slideout',
@@ -325,7 +325,7 @@ test('create returns the Inertia page for a slideout', function () {
         ->assertJsonPath('formAttributes.action', Url::cpUrl('settings/entry-types'));
 });
 
-test('it can edit an entry type', function () {
+test('it can edit an entry type', function (): void {
     $entryType = $this->entryTypes->getEntryTypeById(EntryType::first()->id);
 
     get(action([EntryTypesController::class, 'edit'], [$entryType->id]))
@@ -333,7 +333,7 @@ test('it can edit an entry type', function () {
         ->assertSee($entryType->name);
 });
 
-test('it ignores stale flashed field layouts when editing an entry type', function () {
+test('it ignores stale flashed field layouts when editing an entry type', function (): void {
     $entryType = $this->entryTypes->getEntryTypeById(EntryType::first()->id);
 
     withSession(['oldFieldLayout' => []]);
@@ -343,7 +343,7 @@ test('it ignores stale flashed field layouts when editing an entry type', functi
         ->assertSee($entryType->name);
 });
 
-it('404s when an entry type does not exist', function () {
+it('404s when an entry type does not exist', function (): void {
     $missingId = EntryType::withTrashed()->max('id') + 1;
 
     get(action([EntryTypesController::class, 'edit'], [$missingId]))
@@ -358,7 +358,7 @@ function validEntryTypeData(array $overrides = []): array
     ], $overrides);
 }
 
-it('can save an entry type', function () {
+it('can save an entry type', function (): void {
     expect(EntryType::count())->toBe(1);
 
     $response = postJson(
@@ -385,7 +385,7 @@ it('can save an entry type', function () {
     $response->assertRedirect($entryType->getCpEditUrl());
 });
 
-it('restores the default UI label format when the format is cleared', function () {
+it('restores the default UI label format when the format is cleared', function (): void {
     $entryType = EntryType::factory()->create(['handle' => 'article', 'uiLabelFormat' => '{slug}']);
 
     postJson(action([EntryTypesController::class, 'store']), [
@@ -396,7 +396,7 @@ it('restores the default UI label format when the format is cleared', function (
     expect($entryType->refresh()->uiLabelFormat)->toBe('{title}');
 });
 
-test('values are validated', function (string $attribute, string $value = '') {
+test('values are validated', function (string $attribute, string $value = ''): void {
     post(action([EntryTypesController::class, 'store']), validEntryTypeData([
         $attribute => $value,
     ]))->assertSessionHasErrors($attribute);
@@ -417,7 +417,7 @@ test('values are validated', function (string $attribute, string $value = '') {
     ['color', 'not-a-color'],
 ]);
 
-test('handle needs to be unique', function () {
+test('handle needs to be unique', function (): void {
     post(action([EntryTypesController::class, 'store']), validEntryTypeData())
         ->assertSessionHasNoErrors();
 
@@ -425,7 +425,7 @@ test('handle needs to be unique', function () {
         ->assertSessionHasErrors('handle');
 });
 
-test('handle needs to be unique without trashed', function () {
+test('handle needs to be unique without trashed', function (): void {
     post(action([EntryTypesController::class, 'store']), validEntryTypeData())
         ->assertSessionHasNoErrors();
 
@@ -435,7 +435,7 @@ test('handle needs to be unique without trashed', function () {
         ->assertSessionHasNoErrors();
 });
 
-it('can delete an entry type', function () {
+it('can delete an entry type', function (): void {
     $newEntryType = EntryType::factory()->create();
 
     ProjectConfig::rebuild();
@@ -447,7 +447,7 @@ it('can delete an entry type', function () {
     expect(EntryType::count())->toBe(1);
 });
 
-it('renders the entry type select', function () {
+it('renders the entry type select', function (): void {
     $entryType = EntryType::first();
     $other = EntryType::factory()->create([
         'handle' => 'otherType',
@@ -477,7 +477,7 @@ it('renders the entry type select', function () {
         ->toContain('>otherType</span>');
 });
 
-it('keeps extra value keys when rendering the entry type select', function () {
+it('keeps extra value keys when rendering the entry type select', function (): void {
     $entryType = EntryType::first();
 
     $html = postJson(action([EntryTypesController::class, 'renderSelect']), [
@@ -495,13 +495,13 @@ it('keeps extra value keys when rendering the entry type select', function () {
     ]);
 });
 
-it('can render override settings', function () {
+it('can render override settings', function (): void {
     postJson(action([EntryTypesController::class, 'renderOverrideSettings']), [
         'id' => EntryType::first()->id,
     ])->assertOk();
 });
 
-it('can apply override settings', function () {
+it('can apply override settings', function (): void {
     postJson(action([EntryTypesController::class, 'applyOverrideSettings']), [
         'id' => EntryType::first()->id,
         'settings' => http_build_query([
@@ -514,7 +514,7 @@ it('can apply override settings', function () {
         ->assertSee('Overridden name');
 });
 
-it('validates the applied override settings', function () {
+it('validates the applied override settings', function (): void {
     postJson(action([EntryTypesController::class, 'applyOverrideSettings']), [
         'id' => EntryType::first()->id,
         'settings' => http_build_query([

@@ -25,7 +25,7 @@ use Pest\Browser\Api\AwaitableWebpage;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::first());
 
     $summary = Field::factory()->create(['name' => 'Summary', 'handle' => 'summary', 'type' => PlainText::class]);
@@ -111,7 +111,7 @@ function savedDraft(EntryElement $draft): ?EntryElement
     return EntryElement::find()->drafts()->provisionalDrafts(null)->draftId($draft->draftId)->status(null)->one();
 }
 
-it('compares a draft with the current entry from the Versions panel', function () {
+it('compares a draft with the current entry from the Versions panel', function (): void {
     $draft = compareDraft('Opens in May');
 
     $page = visit(parse_url($this->entry->getCpEditUrl(), PHP_URL_PATH)."?draftId=$draft->draftId")
@@ -125,7 +125,7 @@ it('compares a draft with the current entry from the Versions panel', function (
     assertNoAccessibilityIssues(assertNoJavaScriptErrors($page));
 });
 
-it('copies a field’s value from the older version, and undoes it', function () {
+it('copies a field’s value from the older version, and undoes it', function (): void {
     $draft = compareDraft('Opens in May');
 
     $page = visitCompare($draft)
@@ -146,7 +146,7 @@ it('copies a field’s value from the older version, and undoes it', function ()
     assertNoJavaScriptErrors($page);
 });
 
-it('offers no copy once a table is edited back to the older version’s value, after its edit autosaved', function () {
+it('offers no copy once a table is edited back to the older version’s value, after its edit autosaved', function (): void {
     // The user's unsaved edits, compared with the current entry, which they don't differ from yet.
     $draft = Drafts::createDraft($this->entry, auth()->id(), provisional: true);
     $cell = 'role=group[name=/showing/i] >> role=group[name=/^Programme/] >> role=textbox[name=/Event/]';
@@ -169,7 +169,7 @@ it('offers no copy once a table is edited back to the older version’s value, a
     assertNoJavaScriptErrors($page);
 });
 
-it('copies a field’s value from the newer version into the older one, which is edited too', function () {
+it('copies a field’s value from the newer version into the older one, which is edited too', function (): void {
     $draft = compareDraft('Opens in May');
 
     $page = visitCompare($draft)
@@ -186,7 +186,7 @@ it('copies a field’s value from the newer version into the older one, which is
     assertNoJavaScriptErrors($page);
 });
 
-it('compares two entries chosen in their index', function () {
+it('compares two entries chosen in their index', function (): void {
     $other = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'Shadow and Form']);
     $other->setFieldValue('summary', 'Opens in June');
@@ -208,7 +208,7 @@ it('compares two entries chosen in their index', function () {
     assertNoJavaScriptErrors($page);
 });
 
-it('names the sides by their letters when two entries share a title', function () {
+it('names the sides by their letters when two entries share a title', function (): void {
     $other = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'Light and Line']);
     $other->setFieldValue('summary', 'Opens in June');
@@ -224,7 +224,7 @@ it('names the sides by their letters when two entries share a title', function (
     assertNoJavaScriptErrors($page);
 });
 
-it('saves the side a value was copied into with Cmd/Ctrl+S', function () {
+it('saves the side a value was copied into with Cmd/Ctrl+S', function (): void {
     $other = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'Shadow and Form']);
     $other->setFieldValue('summary', 'Opens in June');
@@ -243,7 +243,7 @@ it('saves the side a value was copied into with Cmd/Ctrl+S', function () {
     assertNoJavaScriptErrors($page);
 });
 
-it('marks a field a condition shows on the page changed when it differs from the other side’s', function () {
+it('marks a field a condition shows on the page changed when it differs from the other side’s', function (): void {
     $venue = Field::factory()->create(['name' => 'Venue', 'handle' => 'venue', 'type' => PlainText::class]);
     Fields::refreshFields();
 
@@ -285,7 +285,7 @@ it('marks a field a condition shows on the page changed when it differs from the
     assertNoJavaScriptErrors($page);
 });
 
-it('doesn’t let one side be edited while the other saves, which would lose the edit', function () {
+it('doesn’t let one side be edited while the other saves, which would lose the edit', function (): void {
     $other = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'Shadow and Form']);
     expect(Elements::saveElement($other))->toBeTrue();
@@ -326,7 +326,7 @@ it('doesn’t let one side be edited while the other saves, which would lose the
     assertNoJavaScriptErrors($page);
 });
 
-it('keeps each side’s radio buttons to that side', function () {
+it('keeps each side’s radio buttons to that side', function (): void {
     $tone = Field::factory()->create([
         'name' => 'Tone',
         'handle' => 'tone',
@@ -371,7 +371,7 @@ it('keeps each side’s radio buttons to that side', function () {
     assertNoJavaScriptErrors($page);
 });
 
-it('keeps what keyboard focus moves to clear of the version menus in the stacked layout', function () {
+it('keeps what keyboard focus moves to clear of the version menus in the stacked layout', function (): void {
     $draft = compareDraft('Opens in May');
 
     // Narrow enough to stack the sides, and short enough that the page scrolls.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Models\Asset;
 
-it('finds assets with non-ASCII filenames', function () {
+it('finds assets with non-ASCII filenames', function (): void {
     Asset::factory()->create(['filename' => 'plain-file.jpg']);
     Asset::factory()->create(['filename' => 'café.jpg']);
 

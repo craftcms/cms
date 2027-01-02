@@ -33,7 +33,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -42,13 +42,13 @@ function relationInputHtml(Users|Assets $field): string
     return (fn () => $this->inputHtml($this->normalizeValue(null, null), null, false))->call($field);
 }
 
-it('renders the element select custom element', function () {
+it('renders the element select custom element', function (): void {
     $field = new Users(['handle' => 'reviewers']);
 
     expect(relationInputHtml($field))->toContain('<craft-element-select-input ');
 });
 
-it('refuses a template-based input without the adapter', function () {
+it('refuses a template-based input without the adapter', function (): void {
     $field = new class(['handle' => 'reviewers']) extends Users
     {
         protected string $inputTemplate = 'my-plugin/_input';
@@ -58,7 +58,7 @@ it('refuses a template-based input without the adapter', function () {
         ->toThrow(LogicException::class, 'only craftcms/yii2-adapter supports');
 });
 
-it('passes the asset upload and folder settings to the asset selector', function () {
+it('passes the asset upload and folder settings to the asset selector', function (): void {
     $html = (fn () => $this->elementSelectHtml([
         'id' => 'files',
         'name' => 'files',
@@ -86,7 +86,7 @@ it('passes the asset upload and folder settings to the asset selector', function
     ]);
 });
 
-it('limits an Assets field control to its restricted location and selection settings', function () {
+it('limits an Assets field control to its restricted location and selection settings', function (): void {
     $restrictedVolume = Volume::factory()->create();
     VolumeFolder::factory()->create(['volumeId' => $restrictedVolume->id, 'path' => '']);
     Volume::factory()->create();
@@ -130,7 +130,7 @@ it('limits an Assets field control to its restricted location and selection sett
         ->and($settings['referenceElementId'])->toBe($entry->id);
 });
 
-it('opens an Assets field control’s selector in its upload folder', function () {
+it('opens an Assets field control’s selector in its upload folder', function (): void {
     $volume = Volume::factory()->create();
     $root = VolumeFolder::factory()->create(['volumeId' => $volume->id, 'path' => '']);
     $uploads = VolumeFolder::factory()->create([
@@ -164,7 +164,7 @@ it('opens an Assets field control’s selector in its upload folder', function (
         ->and(Arr::last($settings['modalSettings']['defaultSourcePath'])['folderId'])->toBe($uploads->id);
 });
 
-it('searches an Entries field’s one section, and creates entries in it unless its condition asks for more than viewable ones', function (bool $viewable, bool $canCreate) {
+it('searches an Entries field’s one section, and creates entries in it unless its condition asks for more than viewable ones', function (bool $viewable, bool $canCreate): void {
     $section = Section::factory()->create();
     Sections::refreshSections();
     $entry = EntryModel::factory()->createElement();
@@ -193,7 +193,7 @@ it('searches an Entries field’s one section, and creates entries in it unless 
     'not viewable' => [false, false],
 ]);
 
-it('only offers to create entries in the target site when the user can edit it', function (bool $canEditTargetSite) {
+it('only offers to create entries in the target site when the user can edit it', function (bool $canEditTargetSite): void {
     $section = Section::factory()->create();
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
@@ -217,7 +217,7 @@ it('only offers to create entries in the target site when the user can edit it',
     'not editable' => [false],
 ]);
 
-it('searches an Assets field’s volume, and its subfolders when the field allows them, with the field’s selection criteria', function (array $config, bool $includeSubfolders) {
+it('searches an Assets field’s volume, and its subfolders when the field allows them, with the field’s selection criteria', function (array $config, bool $includeSubfolders): void {
     $volume = Volume::factory()->create();
     $root = VolumeFolder::factory()->create(['volumeId' => $volume->id, 'path' => '']);
     $field = new Assets([

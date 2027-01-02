@@ -7,8 +7,8 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
-describe('password-reset rate limiter', function () {
-    it('does not throttle when loginName is empty', function () {
+describe('password-reset rate limiter', function (): void {
+    it('does not throttle when loginName is empty', function (): void {
         $request = Request::create('/actions/users/send-password-reset-email', 'POST', [
             'loginName' => '',
         ]);
@@ -21,7 +21,7 @@ describe('password-reset rate limiter', function () {
             ->and($limit->maxAttempts)->toBe(PHP_INT_MAX);
     });
 
-    it('does not throttle when loginName is missing', function () {
+    it('does not throttle when loginName is missing', function (): void {
         $request = Request::create('/actions/users/send-password-reset-email', 'POST');
 
         $limiter = RateLimiter::limiter('password-reset');
@@ -31,7 +31,7 @@ describe('password-reset rate limiter', function () {
             ->and($limit->maxAttempts)->toBe(PHP_INT_MAX);
     });
 
-    it('throttles to the default rate limit when loginName is provided', function () {
+    it('throttles to the default rate limit when loginName is provided', function (): void {
         $request = Request::create('/actions/users/send-password-reset-email', 'POST', [
             'loginName' => 'test@example.com',
         ]);
@@ -44,7 +44,7 @@ describe('password-reset rate limiter', function () {
             ->and($limit->decaySeconds)->toBe(60);
     });
 
-    it('does not throttle when defaultRateLimit is disabled', function () {
+    it('does not throttle when defaultRateLimit is disabled', function (): void {
         Cms::config()->security->defaultRateLimit = false;
 
         $request = Request::create('/actions/users/send-password-reset-email', 'POST', [
@@ -57,7 +57,7 @@ describe('password-reset rate limiter', function () {
         expect($limit->maxAttempts)->toBe(PHP_INT_MAX);
     });
 
-    it('allows different IPs to make requests independently', function () {
+    it('allows different IPs to make requests independently', function (): void {
         $request1 = Request::create(
             '/actions/users/send-password-reset-email',
             'POST',

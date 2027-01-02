@@ -6,7 +6,7 @@ use CraftCms\Cms\Email\Mailables\CraftMailable;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sites;
 
-it('applies email settings from project config with site overrides', function () {
+it('applies email settings from project config with site overrides', function (): void {
     $site = Sites::getPrimarySite();
 
     ProjectConfig::set('email', array_merge(
@@ -44,7 +44,7 @@ it('applies email settings from project config with site overrides', function ()
         ->usesMailer('postmark')->toBeTrue();
 });
 
-it('applies email settings only once even when rendered multiple times', function () {
+it('applies email settings only once even when rendered multiple times', function (): void {
     ProjectConfig::set('email', array_merge(
         ProjectConfig::get('email') ?? [],
         [

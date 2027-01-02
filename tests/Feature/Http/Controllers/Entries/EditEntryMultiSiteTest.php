@@ -27,7 +27,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $layout = FieldLayout::make(Entry::class)
@@ -59,7 +59,7 @@ beforeEach(function () {
         ]);
 });
 
-it('leads the breadcrumbs with a site switcher', function () {
+it('leads the breadcrumbs with a site switcher', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -81,7 +81,7 @@ it('leads the breadcrumbs with a site switcher', function () {
         );
 });
 
-it('points each site switcher link at the same element on that site', function () {
+it('points each site switcher link at the same element on that site', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -101,7 +101,7 @@ it('points each site switcher link at the same element on that site', function (
         );
 });
 
-it('points the site switcher at the edit page when an autosave rebuilds the screen', function () {
+it('points the site switcher at the edit page when an autosave rebuilds the screen', function (): void {
     $response = postJson(cp_url('actions/elements/save-draft'), [
         'elementType' => Entry::class,
         'elementId' => $this->entry->id,
@@ -118,7 +118,7 @@ it('points the site switcher at the edit page when an autosave rebuilds the scre
     ]);
 });
 
-it('renders a Sites pane with a status switch for each site', function () {
+it('renders a Sites pane with a status switch for each site', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -138,7 +138,7 @@ it('renders a Sites pane with a status switch for each site', function () {
         );
 });
 
-it('links each other site in the Sites pane to the Compare screen against it', function () {
+it('links each other site in the Sites pane to the Compare screen against it', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -157,7 +157,7 @@ it('links each other site in the Sites pane to the Compare screen against it', f
         );
 });
 
-it('omits the site switcher and per-site switches when the section is single-site', function () {
+it('omits the site switcher and per-site switches when the section is single-site', function (): void {
     $section = Section::factory()->withEntryTypes($this->entryType)->create(['handle' => 'solo']);
     Sections::refreshSections();
 
@@ -180,7 +180,7 @@ it('omits the site switcher and per-site switches when the section is single-sit
         );
 });
 
-it('lists every site the section is enabled for in the Sites pane', function () {
+it('lists every site the section is enabled for in the Sites pane', function (): void {
     $extraSite = Site::factory()->create();
     Sites::refreshSites();
     SectionSiteSettings::factory()->create([
@@ -204,7 +204,7 @@ it('lists every site the section is enabled for in the Sites pane', function () 
         );
 });
 
-it('doesn’t link a site only the draft has to the Compare screen', function () {
+it('doesn’t link a site only the draft has to the Compare screen', function (): void {
     $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), 'Translation');
     DB::table(Table::ELEMENTS_SITES)
         ->where('elementId', $this->entry->id)

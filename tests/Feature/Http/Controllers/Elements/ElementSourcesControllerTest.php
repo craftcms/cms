@@ -74,13 +74,13 @@ function uiControls(array $ui): array
     return $controls;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     app(Fields::class)->refreshFields();
 });
 
-it('returns fully normalized source customization data', function () {
+it('returns fully normalized source customization data', function (): void {
     $primarySite = Sites::getPrimarySite();
     // The Sites field is only offered on a multi-site install.
     Site::factory()->create();
@@ -267,7 +267,7 @@ it('returns fully normalized source customization data', function () {
         ->toContain('field:'.$field->uid);
 });
 
-it('re-resolves a source UI from posted settings', function () {
+it('re-resolves a source UI from posted settings', function (): void {
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, TestElementSourcesElement::class), [
         [
             'type' => ElementSources::TYPE_NATIVE,
@@ -287,7 +287,7 @@ it('re-resolves a source UI from posted settings', function () {
     expect(control($ui, ['sources', 'structured', 'defaultSort', 'dir'])['mode'])->toBe('disabled');
 });
 
-it('holds structure order ascending, since the direction control is disabled for it', function () {
+it('holds structure order ascending, since the direction control is disabled for it', function (): void {
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, TestElementSourcesElement::class), [
         [
             'type' => ElementSources::TYPE_NATIVE,
@@ -307,7 +307,7 @@ it('holds structure order ascending, since the direction control is disabled for
     expect($ui['values']['sources']['structured']['defaultSort']['dir'])->toBe('asc');
 });
 
-it('gives each sort attribute its default direction', function () {
+it('gives each sort attribute its default direction', function (): void {
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, TestElementSourcesElement::class), [
         [
             'type' => ElementSources::TYPE_NATIVE,
@@ -330,7 +330,7 @@ it('gives each sort attribute its default direction', function () {
         ))->toBeTrue();
 });
 
-it('stores normalized source settings for multi-page sources', function () {
+it('stores normalized source settings for multi-page sources', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
     $projectConfig->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, TestElementSourcesElement::class), [
@@ -446,7 +446,7 @@ it('stores normalized source settings for multi-page sources', function () {
         ]));
 });
 
-it('preserves blank heading values when storing and returning source settings', function () {
+it('preserves blank heading values when storing and returning source settings', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
     $response = postJson(action([ElementSourcesController::class, 'store']), [
@@ -521,7 +521,7 @@ it('preserves blank heading values when storing and returning source settings', 
         ->assertJsonPath('sources.0.heading', '');
 });
 
-it('stores a blank custom source label', function () {
+it('stores a blank custom source label', function (): void {
     postJson(action([ElementSourcesController::class, 'store']), [
         'elementType' => Entry::class,
         'sourceOrder' => ['*', 'custom:blank'],
@@ -539,7 +539,7 @@ it('stores a blank custom source label', function () {
     expect($config['custom:blank']['label'] ?? null)->toBe('');
 });
 
-it('stores custom source conditions with the source’s element type', function () {
+it('stores custom source conditions with the source’s element type', function (): void {
     postJson(action([ElementSourcesController::class, 'store']), [
         'elementType' => User::class,
         'sourceOrder' => ['*', 'custom:admins'],
@@ -560,7 +560,7 @@ it('stores custom source conditions with the source’s element type', function 
     expect($config['custom:admins']['condition']['elementType'] ?? null)->toBe(User::class);
 });
 
-it('builds custom source conditions for the source’s element type when their config has none', function () {
+it('builds custom source conditions for the source’s element type when their config has none', function (): void {
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, User::class), [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
         [
@@ -586,7 +586,7 @@ it('builds custom source conditions for the source’s element type when their c
         ->and(array_column($builder['ruleTypes'], 'label'))->toContain('Status', 'Admin');
 });
 
-it('keeps rules the source’s element type doesn’t allow in conditions saved without one', function () {
+it('keeps rules the source’s element type doesn’t allow in conditions saved without one', function (): void {
     Site::factory()->create(['handle' => 'second', 'name' => 'Second']);
     Sites::refreshSites();
 
@@ -623,7 +623,7 @@ it('keeps rules the source’s element type doesn’t allow in conditions saved 
         ->toBe(LanguageConditionRule::class);
 });
 
-it('stores single-page source settings without page reordering', function () {
+it('stores single-page source settings without page reordering', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
     $response = postJson(action([ElementSourcesController::class, 'store']), [
@@ -651,7 +651,7 @@ it('stores single-page source settings without page reordering', function () {
         ->and($projectConfig->get(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCE_PAGES, TestSinglePageElementSourcesElement::class)))->toBeNull();
 });
 
-it('normalizes posted table attribute options to attribute keys', function () {
+it('normalizes posted table attribute options to attribute keys', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
     $response = postJson(action([ElementSourcesController::class, 'store']), [
@@ -778,7 +778,7 @@ class TestSinglePageElementSourcesElement extends TestElementSourcesElement
     }
 }
 
-it('records an “all” source scope by omitting the key', function () {
+it('records an “all” source scope by omitting the key', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
     postJson(action([ElementSourcesController::class, 'store']), [
@@ -809,7 +809,7 @@ it('records an “all” source scope by omitting the key', function () {
     expect($config['custom:everywhere'])->not->toHaveKeys(['sites', 'userGroups']);
 });
 
-it('normalizes the UI defaultSort shape and an empty source scope', function () {
+it('normalizes the UI defaultSort shape and an empty source scope', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
     postJson(action([ElementSourcesController::class, 'store']), [
@@ -849,7 +849,7 @@ it('normalizes the UI defaultSort shape and an empty source scope', function () 
         ->and($config['custom:scoped']['userGroups'])->toBeFalse();
 });
 
-it('offers a count toggle only on sources that can show one', function () {
+it('offers a count toggle only on sources that can show one', function (): void {
     $ui = fn (string $elementType, string $key) => postJson(action([ElementSourcesController::class, 'ui']), [
         'elementType' => $elementType,
         'sourceKey' => $key,
@@ -870,7 +870,7 @@ it('offers a count toggle only on sources that can show one', function () {
         ->and(control($ui(TestElementSourcesElement::class, 'structured'), ['sources', 'structured', 'showBadgeCount']))->toBeNull();
 });
 
-it('stores the count toggle', function () {
+it('stores the count toggle', function (): void {
     postJson(action([ElementSourcesController::class, 'store']), [
         'elementType' => Entry::class,
         'sourceOrder' => ['*'],
@@ -888,7 +888,7 @@ it('stores the count toggle', function () {
     expect($config[0]['showBadgeCount'])->toBeTrue();
 });
 
-it('lists new entry pages beside the pages they were added next to in saved navigations', function () {
+it('lists new entry pages beside the pages they were added next to in saved navigations', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $navigations = app(CustomNavigations::class);
     $customSource = fn (string $label) => [
@@ -953,7 +953,7 @@ it('lists new entry pages beside the pages they were added next to in saved navi
     ]);
 });
 
-it('lists a new entry page in the section its neighbor ends up in', function () {
+it('lists a new entry page in the section its neighbor ends up in', function (): void {
     $navigations = app(CustomNavigations::class);
     $customSource = fn (string $label) => [
         'label' => $label,
@@ -988,7 +988,7 @@ it('lists a new entry page in the section its neighbor ends up in', function () 
     ])->and($navigations->getGroupNavigation($group->uid)['nav'])->toEqual($groupNav);
 });
 
-it('leaves a saved navigation alone when a page’s disabled sources are enabled', function () {
+it('leaves a saved navigation alone when a page’s disabled sources are enabled', function (): void {
     $single = Section::factory()->create(['type' => SectionType::Single]);
     $navigations = app(CustomNavigations::class);
 

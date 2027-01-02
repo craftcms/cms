@@ -9,16 +9,16 @@ use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use CraftCms\Cms\Utility\Utility;
 use Illuminate\Support\Collection;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetInstance(TestPlugin::class);
     Volumes::shouldReceive('getAllVolumes')->andReturn(Collection::make());
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ClearCaches::flushState();
 });
 
-it('registers configured utility types', function () {
+it('registers configured utility types', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -30,7 +30,7 @@ it('registers configured utility types', function () {
     expect(app(Utilities::class)->getAllUtilityTypes())->toContain(TestPluginUtilityType::class);
 });
 
-it('registers configured cache options and tags', function () {
+it('registers configured cache options and tags', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

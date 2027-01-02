@@ -14,18 +14,18 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('unauthorized users cannot access database backup utility', function () {
+test('unauthorized users cannot access database backup utility', function (): void {
     Cms::config()->cp->disabledUtilities = [DbBackup::id()];
 
     postJson(action(DbBackupController::class))
         ->assertForbidden();
 });
 
-test('download backup returns a file when requested', function () {
+test('download backup returns a file when requested', function (): void {
     Cms::config()->backups->command = 'touch {file}';
 
     $response = post(
@@ -38,7 +38,7 @@ test('download backup returns a file when requested', function () {
     expect($response->headers->get('Content-Type'))->toStartWith('application/zip');
 });
 
-test('download backup request over inertia is redirected', function () {
+test('download backup request over inertia is redirected', function (): void {
     Cms::config()->backups->command = 'touch {file}';
 
     post(
@@ -51,7 +51,7 @@ test('download backup request over inertia is redirected', function () {
     )->assertRedirect();
 });
 
-test('an inertia visit is sent to download the backup it created', function () {
+test('an inertia visit is sent to download the backup it created', function (): void {
     Cms::config()->backups->command = 'touch {file}';
 
     $response = post(
@@ -75,7 +75,7 @@ test('an inertia visit is sent to download the backup it created', function () {
     get($location)->assertNotFound();
 });
 
-test('a JSON request gets a URL to download the backup it created', function () {
+test('a JSON request gets a URL to download the backup it created', function (): void {
     Cms::config()->backups->command = 'touch {file}';
 
     $response = postJson(action(DbBackupController::class), ['downloadBackup' => true]);
@@ -86,7 +86,7 @@ test('a JSON request gets a URL to download the backup it created', function () 
     get($response->json('downloadUrl'))->assertOk()->assertDownload();
 });
 
-test('overlapping backups each download their own file', function () {
+test('overlapping backups each download their own file', function (): void {
     Cms::config()->backups->command = 'echo backup-1 > {file}';
     $first = postJson(action(DbBackupController::class), ['downloadBackup' => true])->json('downloadUrl');
     Cms::config()->backups->command = 'echo backup-2 > {file}';
@@ -99,7 +99,7 @@ test('overlapping backups each download their own file', function () {
         ->and($contents($first))->toContain('backup-1');
 });
 
-test('only the user who made a backup can download it', function () {
+test('only the user who made a backup can download it', function (): void {
     Cms::config()->backups->command = 'touch {file}';
 
     $owner = User::findOne();

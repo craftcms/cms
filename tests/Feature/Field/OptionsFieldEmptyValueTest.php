@@ -14,7 +14,7 @@ use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Support\Facades\Event;
 use Symfony\Component\DomCrawler\Crawler;
 
-test('an option saved without a value is treated as a blank option', function () {
+test('an option saved without a value is treated as a blank option', function (): void {
     $field = new Dropdown([
         'options' => [
             ['label' => 'None', 'default' => ''],
@@ -26,7 +26,7 @@ test('an option saved without a value is treated as a blank option', function ()
         ->and($field->normalizeValue(null, null)->value)->toBe('');
 });
 
-test('a blank option value posted as null is saved as an empty string', function () {
+test('a blank option value posted as null is saved as an empty string', function (): void {
     $fields = app(Fields::class);
 
     $fields->saveField($field = $fields->createField([
@@ -44,7 +44,7 @@ test('a blank option value posted as null is saved as an empty string', function
     expect($fields->getFieldById($field->id)->getSettings()['options'][0]['value'])->toBe('');
 });
 
-test('a dropdown with its own blank option does not get another one', function () {
+test('a dropdown with its own blank option does not get another one', function (): void {
     $field = new Dropdown([
         'options' => [
             ['label' => 'Please select', 'value' => '', 'default' => ''],
@@ -55,7 +55,7 @@ test('a dropdown with its own blank option does not get another one', function (
     expect($field->uiControl(new FieldContext('value'))->props()['placeholder'])->toBeFalse();
 });
 
-test('a dropdown without a blank option keeps the leading blank', function () {
+test('a dropdown without a blank option keeps the leading blank', function (): void {
     $field = new Dropdown([
         'options' => [
             ['label' => 'A', 'value' => 'a', 'default' => ''],
@@ -65,9 +65,9 @@ test('a dropdown without a blank option keeps the leading blank', function () {
     expect($field->uiControl(new FieldContext('value'))->props())->not->toHaveKey('placeholder');
 });
 
-test('an empty required dropdown selects its empty state, not its first option', function (array $options, string $selectedValue, bool $listenerAddsBlankOption = false) {
+test('an empty required dropdown selects its empty state, not its first option', function (array $options, string $selectedValue, bool $listenerAddsBlankOption = false): void {
     if ($listenerAddsBlankOption) {
-        Event::listen(function (InputOptionsResolving $event) {
+        Event::listen(function (InputOptionsResolving $event): void {
             $event->options[] = ['label' => 'None', 'value' => ''];
         });
     }

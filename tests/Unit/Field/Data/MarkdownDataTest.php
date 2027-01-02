@@ -10,7 +10,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
-it('exposes raw markdown and renders html with the configured flavor', function () {
+it('exposes raw markdown and renders html with the configured flavor', function (): void {
     $value = new MarkdownData("line one\nline two", 'gfm-comment');
 
     expect($value)->toBeInstanceOf(SafeHtml::class)
@@ -25,7 +25,7 @@ it('exposes raw markdown and renders html with the configured flavor', function 
         ->and($value->serialize())->toBe("line one\nline two");
 });
 
-it('renders empty markdown as an empty string', function () {
+it('renders empty markdown as an empty string', function (): void {
     $value = new MarkdownData('', 'gfm');
 
     expect($value->getHtml())->toBe('')
@@ -33,20 +33,20 @@ it('renders empty markdown as an empty string', function () {
         ->and($value->serialize())->toBe('');
 });
 
-it('can encode markdown before rendering', function () {
+it('can encode markdown before rendering', function (): void {
     $value = new MarkdownData('<b>**bold**</b>', 'pre-encoded', encode: true);
 
     expect($value->getRaw())->toBe('<b>**bold**</b>')
         ->and($value->getHtml())->toBe("<p>&lt;b&gt;<strong>bold</strong>&lt;/b&gt;</p>\n");
 });
 
-it('can render inline-only markdown', function () {
+it('can render inline-only markdown', function (): void {
     $value = new MarkdownData('**bold**', 'gfm', inlineOnly: true);
 
     expect($value->getHtml())->toBe('<strong>bold</strong>');
 });
 
-it('can sanitize rendered html', function () {
+it('can sanitize rendered html', function (): void {
     HtmlSanitizers::extend('paragraphs-only', new HtmlSanitizer(
         (new HtmlSanitizerConfig)->allowElement('p')
     ));
@@ -57,7 +57,7 @@ it('can sanitize rendered html', function () {
         ->and($value->getHtml())->toBe("<p>Hi</p>\n");
 });
 
-it('parses element reference tags before rendering markdown', function () {
+it('parses element reference tags before rendering markdown', function (): void {
     Elements::shouldReceive('parseRefs')
         ->once()
         ->with('![Alt]({asset:1@2:url})')

@@ -23,7 +23,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -34,7 +34,7 @@ beforeEach(function () {
  * (duplicate key on the sites table) if the canonical entry gained a new site while the draft's own
  * copy of the nested block was already forked off (edited) for the sites that existed at that time.
  */
-it('applies a draft after the canonical entry gains a new site for a nested content block', function () {
+it('applies a draft after the canonical entry gains a new site for a nested content block', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Block Text',
         'handle' => 'blockText',

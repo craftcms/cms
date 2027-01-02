@@ -9,7 +9,7 @@ use CraftCms\Cms\SystemMessage\SystemMessages;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 
-it('renders mail wrapper views from the laravel mailable', function () {
+it('renders mail wrapper views from the laravel mailable', function (): void {
     $user = UserModel::factory()->createElement();
     $user = User::find()->id($user->id)->one();
 
@@ -21,7 +21,7 @@ it('renders mail wrapper views from the laravel mailable', function () {
     expect($html)->not->toContain('{{');
 });
 
-it('uses the affiliated site when building mail outside site requests', function () {
+it('uses the affiliated site when building mail outside site requests', function (): void {
     $site = Sites::getPrimarySite();
     $user = UserModel::factory()->createElement([
         'affiliatedSiteId' => $site->id,
@@ -37,7 +37,7 @@ it('uses the affiliated site when building mail outside site requests', function
     expect($mailable->siteId)->toBe($site->id);
 });
 
-it('renders system messages through the configured site template and preserves the plain-text body', function () {
+it('renders system messages through the configured site template and preserves the plain-text body', function (): void {
     Aliases::set('@templates', dirname(__DIR__, 2).'/Support/templates');
     ProjectConfig::set('email', array_merge(
         ProjectConfig::get('email') ?? [],
@@ -67,7 +67,7 @@ it('renders system messages through the configured site template and preserves t
         ->and(trim($plainText))->toBe($renderedMessage->textBody);
 });
 
-it('renders system messages through a site-specific template override', function () {
+it('renders system messages through a site-specific template override', function (): void {
     $site = Sites::getPrimarySite();
 
     Aliases::set('@templates', dirname(__DIR__, 2).'/Support/templates');
@@ -99,7 +99,7 @@ it('renders system messages through a site-specific template override', function
         ->and($html)->not->toContain('<table class="wrapper"');
 });
 
-it('falls back to the global template when no site-specific override is set', function () {
+it('falls back to the global template when no site-specific override is set', function (): void {
     $site = Sites::getPrimarySite();
 
     Aliases::set('@templates', dirname(__DIR__, 2).'/Support/templates');
@@ -132,7 +132,7 @@ it('falls back to the global template when no site-specific override is set', fu
         ->and($html)->not->toContain('<table class="wrapper"');
 });
 
-it('uses the default markdown template when no template is configured', function (?string $template) {
+it('uses the default markdown template when no template is configured', function (?string $template): void {
     ProjectConfig::set('email', array_merge(
         ProjectConfig::get('email') ?? [],
         ['template' => $template],

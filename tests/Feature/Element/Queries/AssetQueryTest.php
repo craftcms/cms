@@ -8,7 +8,7 @@ use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 
 use function Pest\Laravel\actingAs;
 
-test('editable/savable returns 0 when having no access', function (string $method) {
+test('editable/savable returns 0 when having no access', function (string $method): void {
     actingAs(User::find()->one());
 
     Edition::set(Edition::Pro);
@@ -26,7 +26,7 @@ test('editable/savable returns 0 when having no access', function (string $metho
     'savable',
 ]);
 
-test('it adds the volume as a cache tag', function () {
+test('it adds the volume as a cache tag', function (): void {
     startCacheCollection();
 
     $asset = AssetModel::factory()->create();
@@ -39,7 +39,7 @@ test('it adds the volume as a cache tag', function () {
     expect($dependency->tags)->toContain('element::'.Asset::class.'::volume:'.$asset->volumeId);
 });
 
-test('size accepts nested param values', function (mixed $size, array $expected) {
+test('size accepts nested param values', function (mixed $size, array $expected): void {
     foreach ([400, 1_000, 2_000, 3_000, 4_000] as $bytes) {
         AssetModel::factory()->create(['size' => $bytes]);
     }

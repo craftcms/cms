@@ -27,7 +27,7 @@ function createUploadSessionForGarbageCollection(DateTimeInterface $expiresAt, s
     return $session;
 }
 
-it('removes expired upload sessions and their temporary files', function () {
+it('removes expired upload sessions and their temporary files', function (): void {
     Storage::fake('uploads');
     $expired = createUploadSessionForGarbageCollection(now()->subSecond());
     $active = createUploadSessionForGarbageCollection(now()->addHour());
@@ -39,7 +39,7 @@ it('removes expired upload sessions and their temporary files', function () {
     Storage::disk('uploads')->assertExists($active->prefix().'/parts/0');
 });
 
-it('fails when an expired upload session cannot be cleaned up', function () {
+it('fails when an expired upload session cannot be cleaned up', function (): void {
     Storage::fake('uploads');
     $session = createUploadSessionForGarbageCollection(now()->subSecond(), uploader: 'missing');
 

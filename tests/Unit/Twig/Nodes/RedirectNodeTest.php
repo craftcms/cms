@@ -8,7 +8,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\ConstantExpression;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new RedirectNode(
         [
             'path' => new ConstantExpression('/dashboard', 1),
@@ -22,7 +22,7 @@ it('compiles', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with flash error', function () {
+it('compiles with flash error', function (): void {
     $node = new RedirectNode(
         [
             'path' => new ConstantExpression('/login', 1),
@@ -37,7 +37,7 @@ it('compiles with flash error', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with flash notice', function () {
+it('compiles with flash notice', function (): void {
     $node = new RedirectNode(
         [
             'path' => new ConstantExpression('/home', 1),
@@ -52,7 +52,7 @@ it('compiles with flash notice', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with both flash error and notice', function () {
+it('compiles with both flash error and notice', function (): void {
     $node = new RedirectNode(
         [
             'path' => new ConstantExpression('/somewhere', 1),

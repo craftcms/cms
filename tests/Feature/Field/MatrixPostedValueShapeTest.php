@@ -82,7 +82,7 @@ function matrixShapeFixture(array $settings = []): array
     return [$entry, $blockType];
 }
 
-test('a Matrix entry keeps its title when nested fields are malformed', function () {
+test('a Matrix entry keeps its title when nested fields are malformed', function (): void {
     [$entry, $type] = matrixShapeFixture();
     $entry->setFieldValueFromRequest('shapeMatrix', ['new1' => ['type' => $type->handle, 'title' => 'Block', 'fields' => 'x']]);
     expect($entry->getFieldValue('shapeMatrix')->one()->title)->toBe('Block');
@@ -109,7 +109,7 @@ function matrixShapeBlockUids(EntryElement $entry): array
 
 beforeEach(fn () => actingAs(User::findOne()));
 
-it('creates a block when the UI control prefixes both halves of the envelope', function () {
+it('creates a block when the UI control prefixes both halves of the envelope', function (): void {
     [$entry, $blockType] = matrixShapeFixture();
     $uid = Str::uuid()->toString();
 
@@ -122,7 +122,7 @@ it('creates a block when the UI control prefixes both halves of the envelope', f
     expect(matrixShapeBlockUids($entry))->toBe([$uid]);
 });
 
-it('creates a block when only the entries keys are prefixed', function () {
+it('creates a block when only the entries keys are prefixed', function (): void {
     [$entry, $blockType] = matrixShapeFixture();
     $uid = Str::uuid()->toString();
 
@@ -136,7 +136,7 @@ it('creates a block when only the entries keys are prefixed', function () {
     expect(matrixShapeBlockUids($entry))->toBe([$uid]);
 });
 
-it('keeps existing blocks while adding a new one', function () {
+it('keeps existing blocks while adding a new one', function (): void {
     [$entry, $blockType] = matrixShapeFixture();
     $existing = Str::uuid()->toString();
 
@@ -158,7 +158,7 @@ it('keeps existing blocks while adding a new one', function () {
     expect(matrixShapeBlockUids($entry))->toBe([$existing, $added]);
 });
 
-it('reorders blocks when only a prefixed sortOrder is posted', function () {
+it('reorders blocks when only a prefixed sortOrder is posted', function (): void {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
 
@@ -177,7 +177,7 @@ it('reorders blocks when only a prefixed sortOrder is posted', function () {
     expect(matrixShapeBlockUids($entry))->toBe([$second, $first]);
 });
 
-it('retains nested cards when only a sibling field in an outer block is edited', function () {
+it('retains nested cards when only a sibling field in an outer block is edited', function (): void {
     actingAs(User::findOne());
 
     $text = Field::factory()->create(['handle' => 'siblingText', 'type' => PlainText::class]);
@@ -238,7 +238,7 @@ it('retains nested cards when only a sibling field in an outer block is edited',
     expect(SessionAuth::checkAuthorization("manageNestedElements::{$block->id}::field:nestedCards"))->toBeFalse();
 });
 
-it('only marks the nested fields whose posted values changed as dirty', function () {
+it('only marks the nested fields whose posted values changed as dirty', function (): void {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
     $value = fn (string $firstText) => [
@@ -261,7 +261,7 @@ it('only marks the nested fields whose posted values changed as dirty', function
         ->and($secondBlock->getDirtyFields())->toBe([]);
 });
 
-it('keeps a block edited in a draft when the canonical block’s identity is posted', function (bool $postUids) {
+it('keeps a block edited in a draft when the canonical block’s identity is posted', function (bool $postUids): void {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
 
@@ -300,7 +300,7 @@ it('keeps a block edited in a draft when the canonical block’s identity is pos
     'UUIDs' => [true],
 ]);
 
-it('reads a draft’s copy of a block from where its canonical identity was posted', function (bool $postUids) {
+it('reads a draft’s copy of a block from where its canonical identity was posted', function (bool $postUids): void {
     [$entry, $blockType] = matrixShapeFixture();
     $uid = Str::uuid()->toString();
 
@@ -334,7 +334,7 @@ it('reads a draft’s copy of a block from where its canonical identity was post
     'UUIDs' => [true],
 ]);
 
-it('saves only the blocks a delta posts, and keeps the rest', function () {
+it('saves only the blocks a delta posts, and keeps the rest', function (): void {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
 
@@ -347,7 +347,7 @@ it('saves only the blocks a delta posts, and keeps the rest', function () {
     ]);
 
     $saved = [];
-    Event::listen(ElementSaved::class, function (ElementSaved $event) use (&$saved) {
+    Event::listen(ElementSaved::class, function (ElementSaved $event) use (&$saved): void {
         $saved[] = $event->element->uid;
     });
 
@@ -367,7 +367,7 @@ it('saves only the blocks a delta posts, and keeps the rest', function () {
         ->toBe([['First', 'One'], ['Second', 'Edited']]);
 });
 
-it('validates and renders nested blocks without a query for each outer block', function () {
+it('validates and renders nested blocks without a query for each outer block', function (): void {
     $text = Field::factory()->create(['handle' => 'perBlockText', 'type' => PlainText::class]);
     $innerType = EntryType::factory()->withField($text)
         ->create(['handle' => 'perBlockInnerType', 'hasTitleField' => true]);
@@ -430,7 +430,7 @@ it('validates and renders nested blocks without a query for each outer block', f
     expect($queriesFor(4))->toBe($queriesFor(2));
 });
 
-it('checks only the blocks a draft save writes', function () {
+it('checks only the blocks a draft save writes', function (): void {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
 
@@ -445,7 +445,7 @@ it('checks only the blocks a draft save writes', function () {
     $draftId = app(Drafts::class)->createDraft(entryQuery()->id($entry->id)->one(), auth()->id(), provisional: true)->draftId;
 
     // A rule added once the blocks are saved, which the first one now breaks.
-    Event::listen(function (ValidationRulesResolving $event) {
+    Event::listen(function (ValidationRulesResolving $event): void {
         if ($event->subject instanceof EntryElement && $event->subject->ownerId !== null) {
             $event->addRule('title', 'not_in:Stale,Rejected');
         }
@@ -476,7 +476,7 @@ it('checks only the blocks a draft save writes', function () {
         ->and($saveDraft(null))->toBeFalse();
 });
 
-it('renders the blocks a Matrix field shows once its entries are validated', function () {
+it('renders the blocks a Matrix field shows once its entries are validated', function (): void {
     [$entry, $blockType] = matrixShapeFixture(['viewMode' => Matrix::VIEW_MODE_BLOCKS]);
     $uid = Str::uuid()->toString();
 
@@ -496,7 +496,7 @@ it('renders the blocks a Matrix field shows once its entries are validated', fun
     expect($ui->values['fields']['shapeMatrix']['sortOrder'])->toBe([$uid]);
 });
 
-it('renders the blocks of each Matrix field that shares a handle with another', function () {
+it('renders the blocks of each Matrix field that shares a handle with another', function (): void {
     [$first, $blockType] = matrixShapeFixture(['viewMode' => Matrix::VIEW_MODE_BLOCKS]);
     $other = Field::factory()->create([
         'handle' => 'otherShapeMatrix',
@@ -524,7 +524,7 @@ it('renders the blocks of each Matrix field that shares a handle with another', 
     }
 });
 
-it('renders each site’s own blocks for owners fetched across sites', function () {
+it('renders each site’s own blocks for owners fetched across sites', function (): void {
     [$entry, $blockType] = matrixShapeFixture(['viewMode' => Matrix::VIEW_MODE_BLOCKS, 'propagationMethod' => 'none']);
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
@@ -550,7 +550,7 @@ it('renders each site’s own blocks for owners fetched across sites', function 
     }
 });
 
-it('gives a new owner’s posted blocks each site’s own owner URI', function () {
+it('gives a new owner’s posted blocks each site’s own owner URI', function (): void {
     $primarySite = Sites::getPrimarySite();
     $secondSite = Site::factory()->create();
     Sites::refreshSites();

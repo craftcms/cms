@@ -10,7 +10,7 @@ use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\TextNode;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new TagNode([
         'name' => new ConstantExpression('div', 1),
         'content' => new TextNode('Hello World', 1),
@@ -20,7 +20,7 @@ it('compiles', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with options', function () {
+it('compiles with options', function (): void {
     $node = new TagNode([
         'name' => new ConstantExpression('div', 1),
         'content' => new TextNode('Hello World', 1),

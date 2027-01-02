@@ -37,7 +37,7 @@ use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -134,24 +134,24 @@ function nestedElementsControllerOwnerSortOrders(int $ownerId): array
         ->all();
 }
 
-it('requires login for nested element routes', function () {
+it('requires login for nested element routes', function (): void {
     auth()->logout();
 
     postJson(action([NestedElementsController::class, 'reorder']))->assertUnauthorized();
     postJson(action([NestedElementsController::class, 'destroy']))->assertUnauthorized();
 });
 
-it('validates the required owner params', function () {
+it('validates the required owner params', function (): void {
     postJson(action([NestedElementsController::class, 'reorder']), [])
         ->assertJsonValidationErrors(['ownerElementType', 'ownerId', 'ownerSiteId', 'attribute']);
 });
 
-it('validates the required owner params for delete requests', function () {
+it('validates the required owner params for delete requests', function (): void {
     postJson(action([NestedElementsController::class, 'destroy']), [])
         ->assertJsonValidationErrors(['ownerElementType', 'ownerId', 'ownerSiteId', 'attribute']);
 });
 
-it('returns 400 for invalid owner params', function () {
+it('returns 400 for invalid owner params', function (): void {
     postJson(action([NestedElementsController::class, 'reorder']), [
         'ownerElementType' => User::class,
         'ownerId' => 999999,
@@ -162,7 +162,7 @@ it('returns 400 for invalid owner params', function () {
     ])->assertBadRequest();
 });
 
-it('forbids nested element requests without session authorization', function () {
+it('forbids nested element requests without session authorization', function (): void {
     $owner = User::findOne();
 
     postJson(action([NestedElementsController::class, 'reorder']), [
@@ -172,7 +172,7 @@ it('forbids nested element requests without session authorization', function () 
     ])->assertForbidden();
 });
 
-it('accepts canonical nested element authorization for provisional draft owners', function () {
+it('accepts canonical nested element authorization for provisional draft owners', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = nestedElementsControllerCreateMatrixOwnerFixture();
 
     $nestedEntry = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 1, 'Draft block');
@@ -192,7 +192,7 @@ it('accepts canonical nested element authorization for provisional draft owners'
     ])->assertOk();
 });
 
-it('grants card reordering when compiling the field and changes only the prepared draft order', function () {
+it('grants card reordering when compiling the field and changes only the prepared draft order', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = nestedElementsControllerCreateMatrixOwnerFixture();
     $first = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
     $second = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 2, 'Second');
@@ -210,7 +210,7 @@ it('grants card reordering when compiling the field and changes only the prepare
         ->and(nestedElementsControllerOwnerSortOrders($owner->id))->toBe([$first->id => 1, $second->id => 2]);
 });
 
-it('does not grant or accept card reordering for users who cannot save the owner', function () {
+it('does not grant or accept card reordering for users who cannot save the owner', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'section' => $section] = nestedElementsControllerCreateMatrixOwnerFixture();
     $first = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
     $second = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 2, 'Second');
@@ -251,7 +251,7 @@ it('does not grant or accept card reordering for users who cannot save the owner
     ]);
 });
 
-it('validates reorder params', function () {
+it('validates reorder params', function (): void {
     $owner = User::findOne();
 
     $this->withSession([
@@ -263,7 +263,7 @@ it('validates reorder params', function () {
         ->assertJsonValidationErrors(['elementIds', 'offset']);
 });
 
-it('reorders collection-backed nested elements', function () {
+it('reorders collection-backed nested elements', function (): void {
     $owner = User::findOne();
     $first = AddressModel::factory()->withOwnedElement($owner, 1)->createElement();
     $second = AddressModel::factory()->withOwnedElement($owner, 2)->createElement();
@@ -289,7 +289,7 @@ it('reorders collection-backed nested elements', function () {
     ]);
 });
 
-it('reorders only entries in the requested Matrix field', function () {
+it('reorders only entries in the requested Matrix field', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = nestedElementsControllerCreateMatrixOwnerFixture();
 
     $first = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
@@ -316,7 +316,7 @@ it('reorders only entries in the requested Matrix field', function () {
     ]);
 });
 
-it('validates destroy params', function () {
+it('validates destroy params', function (): void {
     $owner = User::findOne();
 
     $this->withSession([
@@ -325,7 +325,7 @@ it('validates destroy params', function () {
         ->assertJsonValidationErrors(['elementId']);
 });
 
-it('returns 400 when the nested element cannot be found', function () {
+it('returns 400 when the nested element cannot be found', function (): void {
     $owner = User::findOne();
 
     $this->withSession([
@@ -336,7 +336,7 @@ it('returns 400 when the nested element cannot be found', function () {
     ])->assertStatus(400);
 });
 
-it('deletes only the ownership when the nested element primarily belongs to another owner', function () {
+it('deletes only the ownership when the nested element primarily belongs to another owner', function (): void {
     [
         'owner' => $owner,
         'field' => $field,
@@ -375,11 +375,11 @@ it('deletes only the ownership when the nested element primarily belongs to anot
         ->toBeNull();
 });
 
-it('returns a failure response when deleting a primary nested element fails', function () {
+it('returns a failure response when deleting a primary nested element fails', function (): void {
     $owner = User::find()->id(User::findOne()->id)->one();
     $address = AddressModel::factory()->withOwnedElement($owner, 1)->createElement();
 
-    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($address) {
+    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($address): void {
         if ($event->element->id !== $address->id) {
             return;
         }
@@ -397,7 +397,7 @@ it('returns a failure response when deleting a primary nested element fails', fu
         ->assertJsonPath('message', t('Couldn’t delete {type}.', ['type' => $address::lowerDisplayName()]));
 });
 
-it('deletes query-backed nested elements that primarily belong to the owner', function () {
+it('deletes query-backed nested elements that primarily belong to the owner', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = nestedElementsControllerCreateMatrixOwnerFixture();
 
     $nestedEntry = nestedElementsControllerCreateMatrixNestedEntry($owner, $field, $entryType, 1, 'Block');
@@ -415,7 +415,7 @@ it('deletes query-backed nested elements that primarily belong to the owner', fu
         ->not->toBeNull();
 });
 
-it('withdraws a review when someone outside it deletes a primary nested element', function () {
+it('withdraws a review when someone outside it deletes a primary nested element', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = nestedElementsControllerCreateMatrixOwnerFixture();
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',

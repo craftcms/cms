@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     Queue::fake();
 
@@ -73,7 +73,7 @@ beforeEach(function () {
     ]);
 });
 
-it('moves an asset within a volume the user can save to', function () {
+it('moves an asset within a volume the user can save to', function (): void {
     $user = ($this->actAs)(["saveAssets:{$this->volumeA->uid}", "viewAssets:{$this->volumeA->uid}"]);
     $asset = ($this->ownAsset)($user, $this->volumeA->id, $this->rootA->id, 'save-asset-a');
 
@@ -83,7 +83,7 @@ it('moves an asset within a volume the user can save to', function () {
     Storage::disk('save-asset-a')->assertExists('sub/document.txt');
 });
 
-it('does not move an asset into a volume the user can’t save to', function (array $params) {
+it('does not move an asset into a volume the user can’t save to', function (array $params): void {
     $user = ($this->actAs)(["saveAssets:{$this->volumeA->uid}", "viewAssets:{$this->volumeA->uid}"]);
     $asset = ($this->ownAsset)($user, $this->volumeA->id, $this->rootA->id, 'save-asset-a');
 
@@ -103,7 +103,7 @@ it('does not move an asset into a volume the user can’t save to', function (ar
     ],
 ]);
 
-it('moves an asset into another volume the user can save to', function () {
+it('moves an asset into another volume the user can save to', function (): void {
     $user = ($this->actAs)([
         "saveAssets:{$this->volumeA->uid}",
         "viewAssets:{$this->volumeA->uid}",
@@ -120,7 +120,7 @@ it('moves an asset into another volume the user can save to', function () {
     Storage::disk('save-asset-b')->assertExists('document.txt');
 });
 
-it('ignores a posted folderId and volumeId', function (array $params) {
+it('ignores a posted folderId and volumeId', function (array $params): void {
     $user = ($this->actAs)([
         "saveAssets:{$this->volumeA->uid}",
         "viewAssets:{$this->volumeA->uid}",
@@ -141,7 +141,7 @@ it('ignores a posted folderId and volumeId', function (array $params) {
     'volumeId' => fn () => ['volumeId' => $this->volumeB->id, 'title' => 'Renamed title'],
 ]);
 
-it('does not move a temporary upload into a volume the user can’t save to', function () {
+it('does not move a temporary upload into a volume the user can’t save to', function (): void {
     $user = ($this->actAs)([]);
     $tempFolder = app(Assets::class)->getUserTemporaryUploadFolder($user);
     $asset = ($this->ownAsset)($user, null, $tempFolder->id, 'save-asset-temp', $tempFolder->path);
@@ -152,7 +152,7 @@ it('does not move a temporary upload into a volume the user can’t save to', fu
     Storage::disk('save-asset-b')->assertMissing('document.txt');
 });
 
-it('moves a temporary upload into a volume the user can save to', function () {
+it('moves a temporary upload into a volume the user can save to', function (): void {
     $user = ($this->actAs)(["viewAssets:{$this->volumeB->uid}", "saveAssets:{$this->volumeB->uid}"]);
     $tempFolder = app(Assets::class)->getUserTemporaryUploadFolder($user);
     $asset = ($this->ownAsset)($user, null, $tempFolder->id, 'save-asset-temp', $tempFolder->path);
@@ -163,7 +163,7 @@ it('moves a temporary upload into a volume the user can save to', function () {
     Storage::disk('save-asset-b')->assertExists('document.txt');
 });
 
-it('does not move a temporary upload into another user’s temporary folder', function () {
+it('does not move a temporary upload into another user’s temporary folder', function (): void {
     $user = ($this->actAs)([]);
     $otherUser = User::findOne(UserModel::factory()->active()->create(['admin' => false])->id);
     $tempFolder = app(Assets::class)->getUserTemporaryUploadFolder($user);
@@ -176,7 +176,7 @@ it('does not move a temporary upload into another user’s temporary folder', fu
     Storage::disk('save-asset-temp')->assertMissing("{$otherTempFolder->path}document.txt");
 });
 
-it('requires permission to save assets in a volume that shares the temporary upload disk', function () {
+it('requires permission to save assets in a volume that shares the temporary upload disk', function (): void {
     $user = ($this->actAs)([]);
     $root = app(Folders::class)->getRootFolderByVolumeId($this->tempDiskVolume->id);
     $asset = ($this->ownAsset)($user, $this->tempDiskVolume->id, $root->id, 'save-asset-temp');
@@ -189,7 +189,7 @@ it('requires permission to save assets in a volume that shares the temporary upl
     expect(Gate::forUser($permitted)->allows('save', $asset))->toBeTrue();
 });
 
-it('requires permission to save assets in the original volume when the volume ID changes', function () {
+it('requires permission to save assets in the original volume when the volume ID changes', function (): void {
     $user = ($this->actAs)(["viewAssets:{$this->volumeB->uid}", "saveAssets:{$this->volumeB->uid}"]);
     $asset = ($this->ownAsset)($user, $this->volumeA->id, $this->rootA->id, 'save-asset-a');
 
@@ -198,7 +198,7 @@ it('requires permission to save assets in the original volume when the volume ID
     expect(Gate::forUser($user)->allows('save', $asset))->toBeFalse();
 });
 
-it('ignores a posted filename', function () {
+it('ignores a posted filename', function (): void {
     $user = ($this->actAs)(["saveAssets:{$this->volumeA->uid}", "viewAssets:{$this->volumeA->uid}"]);
     $asset = ($this->ownAsset)($user, $this->volumeA->id, $this->rootA->id, 'save-asset-a');
 
@@ -209,7 +209,7 @@ it('ignores a posted filename', function () {
         ->and($saved->title)->toBe('Renamed title');
 });
 
-it('renames an asset with a posted newFilename', function () {
+it('renames an asset with a posted newFilename', function (): void {
     $user = ($this->actAs)(["saveAssets:{$this->volumeA->uid}", "viewAssets:{$this->volumeA->uid}"]);
     $asset = ($this->ownAsset)($user, $this->volumeA->id, $this->rootA->id, 'save-asset-a');
 

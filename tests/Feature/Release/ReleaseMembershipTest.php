@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-it('attaches and detaches a saved draft of a non-entry element', function () {
+it('attaches and detaches a saved draft of a non-entry element', function (): void {
     $actor = User::findOne();
     actingAs($actor);
 

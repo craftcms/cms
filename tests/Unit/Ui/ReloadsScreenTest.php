@@ -8,7 +8,7 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 
-it('tells the client which controls fetch the screen again when they change', function () {
+it('tells the client which controls fetch the screen again when they change', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Language', Text::make('language')->reloadsScreen()),
         Field::make('Subject', Text::make('subject')),

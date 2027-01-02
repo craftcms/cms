@@ -135,12 +135,12 @@ function idsMatchingRelatedToRule(RelatedToConditionRule $rule, int $siteId): ar
     return $query->ids();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-describe('TitleConditionRule', function () {
-    it('matchElement returns true when title matches', function () {
+describe('TitleConditionRule', function (): void {
+    it('matchElement returns true when title matches', function (): void {
         $entry = createEntryWithAttributes(['title' => 'Alpha']);
 
         [, $rule] = createElementRule(TitleConditionRule::class, [
@@ -151,7 +151,7 @@ describe('TitleConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when title does not match', function () {
+    it('matchElement returns false when title does not match', function (): void {
         $entry = createEntryWithAttributes(['title' => 'Beta']);
 
         [, $rule] = createElementRule(TitleConditionRule::class, [
@@ -162,7 +162,7 @@ describe('TitleConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by title', function (string $title, string $value, string $operator = '=') {
+    it('modifyQuery filters entries by title', function (string $title, string $value, string $operator = '='): void {
         createEntryWithAttributes(['title' => $title]);
         createEntryWithAttributes(['title' => 'Beta']);
 
@@ -187,8 +187,8 @@ describe('TitleConditionRule', function () {
     ]);
 });
 
-describe('SlugConditionRule', function () {
-    it('matchElement returns true when slug matches', function () {
+describe('SlugConditionRule', function (): void {
+    it('matchElement returns true when slug matches', function (): void {
         $entry = createEntryWithAttributes(['slug' => 'my-slug']);
 
         [, $rule] = createElementRule(SlugConditionRule::class, [
@@ -199,7 +199,7 @@ describe('SlugConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when slug does not match', function () {
+    it('matchElement returns false when slug does not match', function (): void {
         $entry = createEntryWithAttributes(['slug' => 'other-slug']);
 
         [, $rule] = createElementRule(SlugConditionRule::class, [
@@ -210,7 +210,7 @@ describe('SlugConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by slug', function () {
+    it('modifyQuery filters entries by slug', function (): void {
         createEntryWithAttributes(['slug' => 'alpha']);
         createEntryWithAttributes(['slug' => 'beta']);
 
@@ -228,7 +228,7 @@ describe('SlugConditionRule', function () {
             ->and($query->one()->slug)->toBe('alpha');
     });
 
-    it('treats temp slugs as empty', function () {
+    it('treats temp slugs as empty', function (): void {
         $entry = createEntryWithAttributes(['slug' => '__temp_abc123']);
 
         [, $rule] = createElementRule(SlugConditionRule::class, [
@@ -239,8 +239,8 @@ describe('SlugConditionRule', function () {
     });
 });
 
-describe('IdConditionRule', function () {
-    it('matchElement returns true when id matches', function () {
+describe('IdConditionRule', function (): void {
+    it('matchElement returns true when id matches', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(IdConditionRule::class, [
@@ -251,7 +251,7 @@ describe('IdConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when id does not match', function () {
+    it('matchElement returns false when id does not match', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(IdConditionRule::class, [
@@ -262,7 +262,7 @@ describe('IdConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by id', function () {
+    it('modifyQuery filters entries by id', function (): void {
         $entry1 = createEntryWithAttributes();
         createEntryWithAttributes();
 
@@ -280,13 +280,13 @@ describe('IdConditionRule', function () {
             ->and($query->one()->id)->toBe($entry1->id);
     });
 
-    it('does not support project config', function () {
+    it('does not support project config', function (): void {
         expect(IdConditionRule::supportsProjectConfig())->toBeFalse();
     });
 });
 
-describe('StatusConditionRule', function () {
-    it('matchElement returns true when status is in selected values', function () {
+describe('StatusConditionRule', function (): void {
+    it('matchElement returns true when status is in selected values', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(StatusConditionRule::class, [
@@ -297,7 +297,7 @@ describe('StatusConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when status is not in selected values', function () {
+    it('matchElement returns false when status is not in selected values', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(StatusConditionRule::class, [
@@ -308,7 +308,7 @@ describe('StatusConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by status', function () {
+    it('modifyQuery filters entries by status', function (): void {
         EntryModel::factory()->count(2)->create();
 
         [, $rule] = createElementRule(StatusConditionRule::class, [
@@ -325,8 +325,8 @@ describe('StatusConditionRule', function () {
     });
 });
 
-describe('DateCreatedConditionRule', function () {
-    it('matchElement returns true with not-empty when entry has dateCreated', function () {
+describe('DateCreatedConditionRule', function (): void {
+    it('matchElement returns true with not-empty when entry has dateCreated', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(DateCreatedConditionRule::class, [
@@ -336,7 +336,7 @@ describe('DateCreatedConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false with empty when entry has dateCreated', function () {
+    it('matchElement returns false with empty when entry has dateCreated', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(DateCreatedConditionRule::class, [
@@ -346,7 +346,7 @@ describe('DateCreatedConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery with not-empty returns all entries', function () {
+    it('modifyQuery with not-empty returns all entries', function (): void {
         EntryModel::factory()->count(2)->create();
 
         [$condition, $rule] = createElementRule(DateCreatedConditionRule::class, [
@@ -362,8 +362,8 @@ describe('DateCreatedConditionRule', function () {
     });
 });
 
-describe('HasUrlConditionRule', function () {
-    it('matchElement returns true when element has URL and value is true', function () {
+describe('HasUrlConditionRule', function (): void {
+    it('matchElement returns true when element has URL and value is true', function (): void {
         $entry = createEntryWithAttributes(['uri' => 'test-uri']);
 
         [, $rule] = createElementRule(HasUrlConditionRule::class, [
@@ -375,7 +375,7 @@ describe('HasUrlConditionRule', function () {
         expect($rule->matchElement($entry))->toBe($hasUrl);
     });
 
-    it('matchElement returns true when element has no URL and value is false', function (?string $uri) {
+    it('matchElement returns true when element has no URL and value is false', function (?string $uri): void {
         $entry = createEntryWithAttributes();
         $entry->uri = $uri;
 
@@ -386,7 +386,7 @@ describe('HasUrlConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     })->with([null, '']);
 
-    it('modifyQuery with value true filters to entries with URI', function () {
+    it('modifyQuery with value true filters to entries with URI', function (): void {
         createEntryWithAttributes(['uri' => 'has-uri']);
         createEntryWithAttributes(['uri' => null]);
 
@@ -405,7 +405,7 @@ describe('HasUrlConditionRule', function () {
         }
     });
 
-    it('modifyQuery with value false filters to entries without URI', function () {
+    it('modifyQuery with value false filters to entries without URI', function (): void {
         createEntryWithAttributes(['uri' => 'has-uri']);
         createEntryWithAttributes(['uri' => null]);
 
@@ -424,8 +424,8 @@ describe('HasUrlConditionRule', function () {
     });
 });
 
-describe('DateUpdatedConditionRule', function () {
-    it('matchElement returns true with not-empty when entry has dateUpdated', function () {
+describe('DateUpdatedConditionRule', function (): void {
+    it('matchElement returns true with not-empty when entry has dateUpdated', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(DateUpdatedConditionRule::class, [
@@ -435,7 +435,7 @@ describe('DateUpdatedConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false with empty when entry has dateUpdated', function () {
+    it('matchElement returns false with empty when entry has dateUpdated', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(DateUpdatedConditionRule::class, [
@@ -445,7 +445,7 @@ describe('DateUpdatedConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery with not-empty returns all entries', function () {
+    it('modifyQuery with not-empty returns all entries', function (): void {
         EntryModel::factory()->count(2)->create();
 
         [$condition, $rule] = createElementRule(DateUpdatedConditionRule::class, [
@@ -461,8 +461,8 @@ describe('DateUpdatedConditionRule', function () {
     });
 });
 
-describe('UriConditionRule', function () {
-    it('matchElement returns true when uri matches', function () {
+describe('UriConditionRule', function (): void {
+    it('matchElement returns true when uri matches', function (): void {
         $entry = createEntryWithAttributes(['uri' => 'my-uri']);
 
         [, $rule] = createElementRule(UriConditionRule::class, [
@@ -473,7 +473,7 @@ describe('UriConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when uri does not match', function () {
+    it('matchElement returns false when uri does not match', function (): void {
         $entry = createEntryWithAttributes(['uri' => 'other-uri']);
 
         [, $rule] = createElementRule(UriConditionRule::class, [
@@ -484,7 +484,7 @@ describe('UriConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by uri', function () {
+    it('modifyQuery filters entries by uri', function (): void {
         createEntryWithAttributes(['uri' => 'alpha-uri']);
         createEntryWithAttributes(['uri' => 'beta-uri']);
 
@@ -503,8 +503,8 @@ describe('UriConditionRule', function () {
     });
 });
 
-describe('LanguageConditionRule', function () {
-    it('matchElement returns true when language matches', function () {
+describe('LanguageConditionRule', function (): void {
+    it('matchElement returns true when language matches', function (): void {
         $entry = createEntryWithAttributes();
         $language = $entry->getLanguage();
 
@@ -516,7 +516,7 @@ describe('LanguageConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when language does not match', function () {
+    it('matchElement returns false when language does not match', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(LanguageConditionRule::class, [
@@ -527,7 +527,7 @@ describe('LanguageConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery returns entries when the real language is used', function () {
+    it('modifyQuery returns entries when the real language is used', function (): void {
         $entry = createEntryWithAttributes();
         $language = $entry->getLanguage();
 
@@ -542,7 +542,7 @@ describe('LanguageConditionRule', function () {
         expect($query->count())->toBeGreaterThan(0);
     });
 
-    it('matches Odia, whose language code is also a query operator', function (string $operator, bool $matches) {
+    it('matches Odia, whose language code is also a query operator', function (string $operator, bool $matches): void {
         $odia = Site::factory()->create(['handle' => 'odia', 'language' => 'or']);
         Sites::refreshSites();
 
@@ -564,7 +564,7 @@ describe('LanguageConditionRule', function () {
         'not in' => ['ni', false],
     ]);
 
-    it('matches nothing when a saved condition names a language no site uses', function (string $operator, Closure $values) {
+    it('matches nothing when a saved condition names a language no site uses', function (string $operator, Closure $values): void {
         Site::factory()->create(['handle' => 'german', 'language' => 'de']);
         Sites::refreshSites();
 
@@ -593,7 +593,7 @@ describe('LanguageConditionRule', function () {
         'excluding every site language' => ['ni', fn () => Sites::getAllSites()->pluck('language')->unique()->values()->all()],
     ]);
 
-    it('filters nothing when no languages are selected', function (string $operator) {
+    it('filters nothing when no languages are selected', function (string $operator): void {
         Site::factory()->create(['handle' => 'german', 'language' => 'de']);
         Sites::refreshSites();
 
@@ -624,8 +624,8 @@ describe('LanguageConditionRule', function () {
     ]);
 });
 
-describe('SiteConditionRule', function () {
-    it('matchElement returns true when site matches', function () {
+describe('SiteConditionRule', function (): void {
+    it('matchElement returns true when site matches', function (): void {
         $entry = createEntryWithAttributes();
         $siteUid = Sites::getPrimarySite()->uid;
 
@@ -637,7 +637,7 @@ describe('SiteConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when site does not match', function () {
+    it('matchElement returns false when site does not match', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(SiteConditionRule::class, [
@@ -648,7 +648,7 @@ describe('SiteConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by site', function () {
+    it('modifyQuery filters entries by site', function (): void {
         createEntryWithAttributes();
         $siteUid = Sites::getPrimarySite()->uid;
 
@@ -668,8 +668,8 @@ describe('SiteConditionRule', function () {
     });
 });
 
-describe('SiteGroupConditionRule', function () {
-    it('matchElement returns true when site group matches', function () {
+describe('SiteGroupConditionRule', function (): void {
+    it('matchElement returns true when site group matches', function (): void {
         $entry = createEntryWithAttributes();
         $groupUid = Sites::getPrimarySite()->getGroup()->uid;
 
@@ -681,7 +681,7 @@ describe('SiteGroupConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when site group does not match', function () {
+    it('matchElement returns false when site group does not match', function (): void {
         $entry = createEntryWithAttributes();
 
         [, $rule] = createElementRule(SiteGroupConditionRule::class, [
@@ -692,7 +692,7 @@ describe('SiteGroupConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by site group', function () {
+    it('modifyQuery filters entries by site group', function (): void {
         createEntryWithAttributes();
         $groupUid = Sites::getPrimarySite()->getGroup()->uid;
 
@@ -707,7 +707,7 @@ describe('SiteGroupConditionRule', function () {
         expect($query->count())->toBeGreaterThan(0);
     });
 
-    it('modifyQuery excludes entries in sites of the selected site groups', function () {
+    it('modifyQuery excludes entries in sites of the selected site groups', function (): void {
         createEntryWithAttributes();
         $groupUid = Sites::getPrimarySite()->getGroup()->uid;
 
@@ -723,8 +723,8 @@ describe('SiteGroupConditionRule', function () {
     });
 });
 
-describe('HasDescendantsRule', function () {
-    it('matchElement returns true when element has descendants and value is true', function () {
+describe('HasDescendantsRule', function (): void {
+    it('matchElement returns true when element has descendants and value is true', function (): void {
         ['root' => $root] = createStructureHierarchy();
 
         [, $rule] = createElementRule(HasDescendantsRule::class, [
@@ -734,7 +734,7 @@ describe('HasDescendantsRule', function () {
         expect($rule->matchElement($root))->toBeTrue();
     });
 
-    it('matchElement returns false when element has no descendants and value is true', function () {
+    it('matchElement returns false when element has no descendants and value is true', function (): void {
         ['nested' => $nested] = createStructureHierarchy();
 
         [, $rule] = createElementRule(HasDescendantsRule::class, [
@@ -744,7 +744,7 @@ describe('HasDescendantsRule', function () {
         expect($rule->matchElement($nested[0]))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by whether they have descendants', function () {
+    it('modifyQuery filters entries by whether they have descendants', function (): void {
         ['structure' => $structure, 'root' => $root] = createStructureHierarchy();
 
         [, $rule] = createElementRule(HasDescendantsRule::class, [
@@ -765,8 +765,8 @@ describe('HasDescendantsRule', function () {
     });
 });
 
-describe('LevelConditionRule', function () {
-    it('matchElement returns true when level matches', function () {
+describe('LevelConditionRule', function (): void {
+    it('matchElement returns true when level matches', function (): void {
         ['children' => $children] = createStructureHierarchy();
 
         [, $rule] = createElementRule(LevelConditionRule::class, [
@@ -777,7 +777,7 @@ describe('LevelConditionRule', function () {
         expect($rule->matchElement($children[0]))->toBeTrue();
     });
 
-    it('matchElement returns false when level does not match', function () {
+    it('matchElement returns false when level does not match', function (): void {
         ['root' => $root] = createStructureHierarchy();
 
         [, $rule] = createElementRule(LevelConditionRule::class, [
@@ -788,7 +788,7 @@ describe('LevelConditionRule', function () {
         expect($rule->matchElement($root))->toBeFalse();
     });
 
-    it('modifyQuery filters entries by level', function () {
+    it('modifyQuery filters entries by level', function (): void {
         ['structure' => $structure] = createStructureHierarchy();
 
         [, $rule] = createElementRule(LevelConditionRule::class, [
@@ -807,8 +807,8 @@ describe('LevelConditionRule', function () {
     });
 });
 
-describe('RelatedToConditionRule', function () {
-    it('matchElement returns true when entry is related to the given element', function () {
+describe('RelatedToConditionRule', function (): void {
+    it('matchElement returns true when entry is related to the given element', function (): void {
         [$entry, $entries] = createRelatedEntries();
 
         [, $rule] = createElementRule(RelatedToConditionRule::class, [
@@ -818,7 +818,7 @@ describe('RelatedToConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('matchElement returns false when entry is not related to the given element', function () {
+    it('matchElement returns false when entry is not related to the given element', function (): void {
         [$entry, $entries] = createRelatedEntries();
 
         [, $rule] = createElementRule(RelatedToConditionRule::class, [
@@ -828,7 +828,7 @@ describe('RelatedToConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('modifyQuery filters entries related to the given element', function () {
+    it('modifyQuery filters entries related to the given element', function (): void {
         [$entry, $entries] = createRelatedEntries();
 
         [$condition, $rule] = createElementRule(RelatedToConditionRule::class, [
@@ -844,7 +844,7 @@ describe('RelatedToConditionRule', function () {
             ->and($query->one()?->id)->toBe($entry->id);
     });
 
-    it('ignores relations from other sites', function () {
+    it('ignores relations from other sites', function (): void {
         [$entry, $entries] = createRelationInOtherSiteOnly();
 
         [, $rule] = createElementRule(RelatedToConditionRule::class, [
@@ -856,8 +856,8 @@ describe('RelatedToConditionRule', function () {
     });
 });
 
-describe('NotRelatedToConditionRule', function () {
-    it('matchElement returns false when entry is related to the given element', function () {
+describe('NotRelatedToConditionRule', function (): void {
+    it('matchElement returns false when entry is related to the given element', function (): void {
         [$entry, $entries] = createRelatedEntries();
 
         [, $rule] = createElementRule(NotRelatedToConditionRule::class, [
@@ -867,7 +867,7 @@ describe('NotRelatedToConditionRule', function () {
         expect($rule->matchElement($entry))->toBeFalse();
     });
 
-    it('matchElement returns true when entry is not related to the given element', function () {
+    it('matchElement returns true when entry is not related to the given element', function (): void {
         [$entry, $entries] = createRelatedEntries();
 
         [, $rule] = createElementRule(NotRelatedToConditionRule::class, [
@@ -877,7 +877,7 @@ describe('NotRelatedToConditionRule', function () {
         expect($rule->matchElement($entry))->toBeTrue();
     });
 
-    it('modifyQuery excludes entries related to the given element', function () {
+    it('modifyQuery excludes entries related to the given element', function (): void {
         [$entry, $entries] = createRelatedEntries();
 
         [$condition, $rule] = createElementRule(NotRelatedToConditionRule::class, [
@@ -893,7 +893,7 @@ describe('NotRelatedToConditionRule', function () {
             ->and($query->ids())->not->toContain($entry->id);
     });
 
-    it('ignores relations from other sites', function () {
+    it('ignores relations from other sites', function (): void {
         [$entry, $entries] = createRelationInOtherSiteOnly();
 
         [, $rule] = createElementRule(NotRelatedToConditionRule::class, [

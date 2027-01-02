@@ -6,7 +6,7 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Database\Table;
 use Illuminate\Support\Facades\DB;
 
-it('generates image types from images’ analysis, and keeps them up to date', function () {
+it('generates image types from images’ analysis, and keeps them up to date', function (): void {
     $asset = Asset::factory()->create(['kind' => 'image']);
     dropAssetImageTypeColumn();
     DB::table(Table::ASSETS)->where('id', $asset->id)->update(['analysis' => json_encode(['type' => 'diagram'])]);

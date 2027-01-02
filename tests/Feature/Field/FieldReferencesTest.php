@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -53,7 +53,7 @@ function markdownReferenceFixture(string $value)
     return $result;
 }
 
-it('tracks valid numeric and named markdown reference tags', function () {
+it('tracks valid numeric and named markdown reference tags', function (): void {
     $target = EntryModel::factory()->createElement();
     $slugTarget = EntryModel::factory()->createElement(['slug' => 'slug-target']);
     $slugRef = $slugTarget->getSection()->handle.'/'.$slugTarget->slug;
@@ -80,7 +80,7 @@ it('tracks valid numeric and named markdown reference tags', function () {
     ]);
 });
 
-it('tracks and replaces markdown reference tags whose refs look like emoji shortcodes', function () {
+it('tracks and replaces markdown reference tags whose refs look like emoji shortcodes', function (): void {
     $target = EntryModel::factory()->createElement(['slug' => 'smile']);
     $newTarget = EntryModel::factory()->createElement();
     $result = markdownReferenceFixture('{entry:smile:url}');
@@ -91,7 +91,7 @@ it('tracks and replaces markdown reference tags whose refs look like emoji short
         ->and($source->getFieldValue('body')->getRaw())->toBe("{entry:$newTarget->id:url}");
 });
 
-it('updates and removes markdown reference rows when content changes', function () {
+it('updates and removes markdown reference rows when content changes', function (): void {
     $oldTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
     $result = markdownReferenceFixture("{entry:$oldTarget->id:url}");
@@ -108,7 +108,7 @@ it('updates and removes markdown reference rows when content changes', function 
     expect(DB::table(Table::FIELDREFERENCES)->count())->toBe(0);
 });
 
-it('tracks drafts but not revisions', function () {
+it('tracks drafts but not revisions', function (): void {
     $target = EntryModel::factory()->createElement();
     $result = markdownReferenceFixture('No references');
     $source = $result->element;
@@ -125,7 +125,7 @@ it('tracks drafts but not revisions', function () {
         ->and(DB::table(Table::FIELDREFERENCES)->where('sourceId', $revisionId)->exists())->toBeFalse();
 });
 
-it('ignores soft-deleted source elements in blockers', function () {
+it('ignores soft-deleted source elements in blockers', function (): void {
     $target = EntryModel::factory()->createElement();
     $result = markdownReferenceFixture("{entry:$target->id:url}");
 
@@ -137,7 +137,7 @@ it('ignores soft-deleted source elements in blockers', function () {
         ->and(new FieldReferencesDeletionBlocker(ElementCollection::make([$target]), false)->isActive())->toBeFalse();
 });
 
-it('cleans references when tracking fields are deleted', function () {
+it('cleans references when tracking fields are deleted', function (): void {
     $target = EntryModel::factory()->createElement();
     $field = Fields::createField([
         'type' => MarkdownField::class,
@@ -160,7 +160,7 @@ it('cleans references when tracking fields are deleted', function () {
     expect(DB::table(Table::FIELDREFERENCES)->count())->toBe(0);
 });
 
-it('cleans references when tracking fields are converted to non-tracking fields', function () {
+it('cleans references when tracking fields are converted to non-tracking fields', function (): void {
     $target = EntryModel::factory()->createElement();
     $field = Fields::createField([
         'type' => MarkdownField::class,
@@ -189,7 +189,7 @@ it('cleans references when tracking fields are converted to non-tracking fields'
     expect(DB::table(Table::FIELDREFERENCES)->count())->toBe(0);
 });
 
-it('cleans references when field layout instances are removed', function () {
+it('cleans references when field layout instances are removed', function (): void {
     $target = EntryModel::factory()->createElement();
     $result = markdownReferenceFixture("{entry:$target->id:url}");
     $layout = $result->element->getFieldLayout();
@@ -202,7 +202,7 @@ it('cleans references when field layout instances are removed', function () {
     expect(DB::table(Table::FIELDREFERENCES)->count())->toBe(0);
 });
 
-it('queues reference replacement from the delete elements controller', function () {
+it('queues reference replacement from the delete elements controller', function (): void {
     Queue::fake();
 
     $oldTarget = EntryModel::factory()->createElement();

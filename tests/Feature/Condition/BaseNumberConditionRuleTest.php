@@ -8,7 +8,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use Illuminate\Database\Query\Builder;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->entries = collect([
         EntryModel::factory()->create(),
         EntryModel::factory()->create(),
@@ -33,15 +33,15 @@ function createRule(ElementCondition $condition, string $operator, string $value
     return $rule;
 }
 
-describe('matchElement', function () {
-    test('equals operator matches element with same ID', function () {
+describe('matchElement', function (): void {
+    test('equals operator matches element with same ID', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, '=', (string) $element->id);
 
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    test('equals operator does not match element with different ID', function () {
+    test('equals operator does not match element with different ID', function (): void {
         $element = $this->elements->first();
         $other = $this->elements->last();
         $rule = createRule($this->condition, '=', (string) $other->id);
@@ -49,14 +49,14 @@ describe('matchElement', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    test('not equals operator does not match element with same ID', function () {
+    test('not equals operator does not match element with same ID', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, '!=', (string) $element->id);
 
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    test('not equals operator matches element with different ID', function () {
+    test('not equals operator matches element with different ID', function (): void {
         $element = $this->elements->first();
         $other = $this->elements->last();
         $rule = createRule($this->condition, '!=', (string) $other->id);
@@ -64,7 +64,7 @@ describe('matchElement', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    test('less than operator', function () {
+    test('less than operator', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, '<', (string) ($element->id + 1));
 
@@ -75,7 +75,7 @@ describe('matchElement', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    test('less than or equal operator', function () {
+    test('less than or equal operator', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, '<=', (string) $element->id);
 
@@ -86,7 +86,7 @@ describe('matchElement', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    test('greater than operator', function () {
+    test('greater than operator', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, '>', (string) ($element->id - 1));
 
@@ -97,7 +97,7 @@ describe('matchElement', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    test('greater than or equal operator', function () {
+    test('greater than or equal operator', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, '>=', (string) $element->id);
 
@@ -108,7 +108,7 @@ describe('matchElement', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    test('between operator matches when value is within bounds', function () {
+    test('between operator matches when value is within bounds', function (): void {
         $element = $this->elements[1];
         $min = (string) $this->elements->first()->id;
         $max = (string) $this->elements->last()->id;
@@ -118,35 +118,35 @@ describe('matchElement', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    test('between operator matches when value equals lower bound', function () {
+    test('between operator matches when value equals lower bound', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, 'between', (string) $element->id, (string) $this->elements->last()->id);
 
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    test('between operator matches when value equals upper bound', function () {
+    test('between operator matches when value equals upper bound', function (): void {
         $element = $this->elements->last();
         $rule = createRule($this->condition, 'between', (string) $this->elements->first()->id, (string) $element->id);
 
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    test('between operator does not match when value is below lower bound', function () {
+    test('between operator does not match when value is below lower bound', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, 'between', (string) ($element->id + 1), (string) $this->elements->last()->id);
 
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    test('between operator does not match when value is above upper bound', function () {
+    test('between operator does not match when value is above upper bound', function (): void {
         $element = $this->elements->last();
         $rule = createRule($this->condition, 'between', (string) $this->elements->first()->id, (string) ($element->id - 1));
 
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    test('between operator with only min set matches values at or above min', function () {
+    test('between operator with only min set matches values at or above min', function (): void {
         $element = $this->elements->last();
         $rule = createRule($this->condition, 'between', (string) $this->elements->first()->id);
 
@@ -158,7 +158,7 @@ describe('matchElement', function () {
         expect($rule->matchElement($lowElement))->toBeFalse();
     });
 
-    test('between operator with only max set matches values at or below max', function () {
+    test('between operator with only max set matches values at or below max', function (): void {
         $element = $this->elements->first();
         $rule = createRule($this->condition, 'between', '', (string) $this->elements->last()->id);
 
@@ -177,25 +177,25 @@ describe('matchElement', function () {
             ->and($query->count())->toBe(0);
     });
 
-    test('between operator with neither bound set matches everything', function () {
+    test('between operator with neither bound set matches everything', function (): void {
         $rule = createRule($this->condition, 'between');
 
-        $this->elements->each(function ($element) use ($rule) {
+        $this->elements->each(function ($element) use ($rule): void {
             expect($rule->matchElement($element))->toBeTrue();
         });
     });
 
-    test('empty value with non-between operator matches everything', function () {
+    test('empty value with non-between operator matches everything', function (): void {
         $rule = createRule($this->condition, '=', '');
 
-        $this->elements->each(function ($element) use ($rule) {
+        $this->elements->each(function ($element) use ($rule): void {
             expect($rule->matchElement($element))->toBeTrue();
         });
     });
 });
 
-describe('modifyQuery', function () {
-    test('is one of accepts a single ID', function () {
+describe('modifyQuery', function (): void {
+    test('is one of accepts a single ID', function (): void {
         $id = $this->entries->first()->id;
         $rule = createRule($this->condition, 'in', (string) $id);
         $query = Entry::find();
@@ -204,7 +204,7 @@ describe('modifyQuery', function () {
         expect($query->ids())->toBe([$id]);
     });
 
-    test('equals operator filters to matching entry', function () {
+    test('equals operator filters to matching entry', function (): void {
         $entry = $this->entries->first();
         $rule = createRule($this->condition, '=', (string) $entry->id);
 
@@ -217,7 +217,7 @@ describe('modifyQuery', function () {
             ->and($results[0]->id)->toBe($entry->id);
     });
 
-    test('not equals operator excludes matching entry', function () {
+    test('not equals operator excludes matching entry', function (): void {
         $entry = $this->entries->first();
         $rule = createRule($this->condition, '!=', (string) $entry->id);
 
@@ -230,7 +230,7 @@ describe('modifyQuery', function () {
             ->and(collect($results)->pluck('id')->toArray())->not->toContain($entry->id);
     });
 
-    test('greater than operator filters correctly', function () {
+    test('greater than operator filters correctly', function (): void {
         $entry = $this->entries->first();
         $rule = createRule($this->condition, '>', (string) $entry->id);
 
@@ -243,7 +243,7 @@ describe('modifyQuery', function () {
             ->and($results)->toHaveCount(2);
     });
 
-    test('less than or equal operator filters correctly', function () {
+    test('less than or equal operator filters correctly', function (): void {
         $entry = $this->entries[1];
         $rule = createRule($this->condition, '<=', (string) $entry->id);
 
@@ -256,7 +256,7 @@ describe('modifyQuery', function () {
             ->and($results)->toHaveCount(2);
     });
 
-    test('between operator with both bounds filters correctly', function () {
+    test('between operator with both bounds filters correctly', function (): void {
         $min = (string) $this->entries->first()->id;
         $max = (string) $this->entries->last()->id;
         $rule = createRule($this->condition, 'between', $min, $max);
@@ -269,7 +269,7 @@ describe('modifyQuery', function () {
         expect($results)->toHaveCount(3);
     });
 
-    test('between operator with only min filters correctly', function () {
+    test('between operator with only min filters correctly', function (): void {
         $min = (string) $this->entries[1]->id;
         $rule = createRule($this->condition, 'between', $min);
 
@@ -282,7 +282,7 @@ describe('modifyQuery', function () {
             ->and(collect($results)->every(fn ($el) => $el->id >= (int) $min))->toBeTrue();
     });
 
-    test('between operator with only max filters correctly', function () {
+    test('between operator with only max filters correctly', function (): void {
         $max = (string) $this->entries[1]->id;
         $rule = createRule($this->condition, 'between', '', $max);
 
@@ -294,7 +294,7 @@ describe('modifyQuery', function () {
         expect(collect($results)->every(fn ($el) => $el->id <= (int) $max))->toBeTrue();
     });
 
-    test('between operator with neither bound returns all entries', function () {
+    test('between operator with neither bound returns all entries', function (): void {
         $rule = createRule($this->condition, 'between');
 
         $query = Entry::find();
@@ -306,8 +306,8 @@ describe('modifyQuery', function () {
     });
 });
 
-describe('getConfig', function () {
-    it('includes expected keys in config', function (string $operator, string $value, string $maxValue, string $key, mixed $expectedValue) {
+describe('getConfig', function (): void {
+    it('includes expected keys in config', function (string $operator, string $value, string $maxValue, string $key, mixed $expectedValue): void {
         $rule = createRule($this->condition, $operator, $value, $maxValue);
         $config = $rule->getConfig();
 
@@ -320,8 +320,8 @@ describe('getConfig', function () {
     ]);
 });
 
-describe('supportsProjectConfig', function () {
-    test('returns false for IdConditionRule', function () {
+describe('supportsProjectConfig', function (): void {
+    test('returns false for IdConditionRule', function (): void {
         expect(IdConditionRule::supportsProjectConfig())->toBeFalse();
     });
 });

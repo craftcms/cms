@@ -46,7 +46,7 @@ function captureEntriesAuthorsCommands(Closure $callback): array
 {
     $commands = [];
 
-    DB::listen(function (QueryExecuted $query) use (&$commands) {
+    DB::listen(function (QueryExecuted $query) use (&$commands): void {
         $sql = strtolower(ltrim($query->sql));
         if (! str_contains($sql, 'entries_authors')) {
             return;
@@ -64,22 +64,22 @@ function captureEntriesAuthorsCommands(Closure $callback): array
     return $commands;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->entries = app(Entries::class);
 });
 
-it('can get an entry by id', function () {
+it('can get an entry by id', function (): void {
     $entry = Entry::factory()->create();
 
     expect($this->entries->getEntryById($entry->id))->toBeInstanceOf(EntryElement::class);
 });
 
-it('returns null when entry does not exist', function () {
+it('returns null when entry does not exist', function (): void {
     expect($this->entries->getEntryById(999))->toBeNull();
     expect($this->entries->getEntryById(0))->toBeNull();
 });
 
-it('can get an entry in a specific site', function () {
+it('can get an entry in a specific site', function (): void {
     $entry = Entry::factory()->create();
 
     $secondSite = Site::factory()->create();
@@ -88,7 +88,7 @@ it('can get an entry in a specific site', function () {
     expect($this->entries->getEntryById($entry->id, $secondSite->id))->toBeNull();
 });
 
-it('can get single entries by handle', function () {
+it('can get single entries by handle', function (): void {
     $singleSection = Section::factory()->create([
         'handle' => 'contact',
         'type' => SectionType::Single,
@@ -103,7 +103,7 @@ it('can get single entries by handle', function () {
     expect($this->entries->getSingleEntriesByHandle(['contact']))->not()->toBeEmpty();
 });
 
-it('can move an entry to a different section', function () {
+it('can move an entry to a different section', function (): void {
     Event::fake([
         EntryMovingToSection::class,
         EntryMovedToSection::class,
@@ -137,7 +137,7 @@ it('can move an entry to a different section', function () {
     Event::assertDispatchedOnce(EntryMovedToSection::class);
 });
 
-it('only changes an entry’s section by moving it', function () {
+it('only changes an entry’s section by moving it', function (): void {
     actingAs(UserElement::findOne());
     $drafts = app(Drafts::class);
     $entryType = EntryType::factory()->create();
@@ -166,7 +166,7 @@ it('only changes an entry’s section by moving it', function () {
         ->and($this->entries->getEntryById($entry->id)->sectionId)->toBe($section1->id);
 });
 
-it('cannot move if the entry is not saved', function () {
+it('cannot move if the entry is not saved', function (): void {
     $section = Section::factory()->create();
     $entry = Entry::factory()->forSection($section)->create();
     $entry = $this->entries->getEntryById($entry->id);
@@ -178,7 +178,7 @@ it('cannot move if the entry is not saved', function () {
     expect($this->entries->moveEntryToSection($entry, Sections::getAllSections()->first()));
 });
 
-it('cannot move a nested entry', function () {
+it('cannot move a nested entry', function (): void {
     $section = Section::factory()->create();
     $entry = Entry::factory()->forSection($section)->create();
     $entry = $this->entries->getEntryById($entry->id);
@@ -190,7 +190,7 @@ it('cannot move a nested entry', function () {
     expect($this->entries->moveEntryToSection($entry, Sections::getAllSections()->first()));
 });
 
-it('cannot move an entry to a section that does not support its type', function () {
+it('cannot move an entry to a section that does not support its type', function (): void {
     $entryType = EntryType::factory()->create();
     $otherEntryType = EntryType::factory()->create();
     $sourceSection = Section::factory()->withEntryTypes($entryType)->create();
@@ -205,7 +205,7 @@ it('cannot move an entry to a section that does not support its type', function 
     expect($this->entries->getEntryById($entry->id)->sectionId)->toBe($sourceSection->id);
 });
 
-it('can reassign entries to a new author', function () {
+it('can reassign entries to a new author', function (): void {
     Event::fake([CacheTagsInvalidated::class]);
 
     $oldAuthor = User::factory()->create();
@@ -235,14 +235,14 @@ it('can reassign entries to a new author', function () {
     Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === ['element::'.EntryElement::class]);
 });
 
-it('cannot reassign entries to the same author', function () {
+it('cannot reassign entries to the same author', function (): void {
     $author = User::factory()->create();
 
     expect(fn () => $this->entries->reassignEntries($author->id, $author->id))
         ->toThrow(InvalidArgumentException::class, 'The new author must be different from the old author.');
 });
 
-it('does not reassign entries that already have the new author', function () {
+it('does not reassign entries that already have the new author', function (): void {
     $oldAuthor = User::factory()->create();
     $newAuthor = User::factory()->create();
 
@@ -260,7 +260,7 @@ it('does not reassign entries that already have the new author', function () {
         ->all())->toBe([$oldAuthor->id, $newAuthor->id]);
 });
 
-it('can reassign entries from multiple old authors', function () {
+it('can reassign entries from multiple old authors', function (): void {
     $oldAuthorA = User::factory()->create();
     $oldAuthorB = User::factory()->create();
     $newAuthor = User::factory()->create();
@@ -281,7 +281,7 @@ it('can reassign entries from multiple old authors', function () {
         ->all())->toBe([$newAuthor->id, $newAuthor->id]);
 });
 
-it('preserves lazily loaded authors across reads and saves', function (string $getter) {
+it('preserves lazily loaded authors across reads and saves', function (string $getter): void {
     Edition::set(Edition::Pro);
 
     $entryType = EntryType::factory()->create();
@@ -301,7 +301,7 @@ it('preserves lazily loaded authors across reads and saves', function (string $g
     expect($entry->{$getter}())->toBe($entry->{$getter}());
 
     $queryCount = 0;
-    DB::listen(function (QueryExecuted $query) use (&$queryCount) {
+    DB::listen(function (QueryExecuted $query) use (&$queryCount): void {
         $queryCount++;
     });
 
@@ -318,7 +318,7 @@ it('preserves lazily loaded authors across reads and saves', function (string $g
         ->orderBy('sortOrder')->pluck('authorId')->all())->toBe($expectedIds);
 })->with(['getAuthors', 'getAuthor', 'getAuthorIds', 'getAuthorId']);
 
-it('loads authors for a clone of an entry from a multi-result query', function () {
+it('loads authors for a clone of an entry from a multi-result query', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
         'type' => SectionType::Channel,
@@ -344,7 +344,7 @@ it('loads authors for a clone of an entry from a multi-result query', function (
     expect($clone->errors()->has('authorIds'))->toBeFalse();
 });
 
-it('keeps a single entry’s expiry date when saving it', function () {
+it('keeps a single entry’s expiry date when saving it', function (): void {
     $section = Section::factory()->create(['type' => SectionType::Single]);
     $entry = Entry::factory()->forSection($section)->createElement();
     $entry->expiryDate = new DateTime('2030-01-01 00:00:00');
@@ -353,7 +353,7 @@ it('keeps a single entry’s expiry date when saving it', function () {
         ->and(EntryElement::find()->id($entry->id)->status(null)->one()->expiryDate?->format('Y-m-d'))->toBe('2030-01-01');
 });
 
-it('does not delete missing author rows when saving an entry’s authors for the first time', function () {
+it('does not delete missing author rows when saving an entry’s authors for the first time', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
         'type' => SectionType::Channel,
@@ -379,7 +379,7 @@ it('does not delete missing author rows when saving an entry’s authors for the
         ->all())->toBe([$author->id]);
 });
 
-it('deletes existing author rows when an entry’s authors change', function () {
+it('deletes existing author rows when an entry’s authors change', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
         'type' => SectionType::Channel,
@@ -407,7 +407,7 @@ it('deletes existing author rows when an entry’s authors change', function () 
         ->all())->toBe([$newAuthor->id]);
 });
 
-it('records only the entry attributes that changed', function () {
+it('records only the entry attributes that changed', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
         'type' => SectionType::Channel,
@@ -443,7 +443,7 @@ it('records only the entry attributes that changed', function () {
         ->and($changedAttributes($entry))->toBe(['postDate']);
 });
 
-it('keeps the draft’s ID when merging canonical changes', function () {
+it('keeps the draft’s ID when merging canonical changes', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
         'type' => SectionType::Channel,
@@ -471,7 +471,7 @@ it('keeps the draft’s ID when merging canonical changes', function () {
         ->and(EntryElement::find()->id($entry->id)->status(null)->one()->getIsDraft())->toBeFalse();
 });
 
-it('records changed authors only on the save that changes them', function () {
+it('records changed authors only on the save that changes them', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
         'type' => SectionType::Channel,
@@ -504,7 +504,7 @@ it('records changed authors only on the save that changes them', function () {
     expect($authorsChanged())->toBeTrue();
 });
 
-it('formats dates that title formats print in the site’s locale', function () {
+it('formats dates that title formats print in the site’s locale', function (): void {
     Sites::getPrimarySite()->setLanguage('de');
     $entry = Entry::factory()
         ->withField('startDate', Date::class, ['showTime' => true])
@@ -521,7 +521,7 @@ it('formats dates that title formats print in the site’s locale', function () 
         ->and($entry->title)->toBe('09.10.2026, 10:00 PDT | 28.02.2027 | 04.03.2026, 05:06 | 2026');
 });
 
-it('formats dates that UI label formats print in the current locale', function () {
+it('formats dates that UI label formats print in the current locale', function (): void {
     app()->setLocale('de');
     $entry = Entry::factory()
         ->withField('startDate', Date::class, ['showTime' => true])
@@ -533,7 +533,7 @@ it('formats dates that UI label formats print in the current locale', function (
     expect($entry->getUiLabel())->toBe('09.10.2026, 10:00 PDT | 04.03.2026, 05:06 | 2026');
 });
 
-it('gives every site the new section’s URIs when moving an entry', function (bool $archived) {
+it('gives every site the new section’s URIs when moving an entry', function (bool $archived): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -568,7 +568,7 @@ it('gives every site the new section’s URIs when moving an entry', function (b
     'archived entry' => true,
 ]);
 
-it('keeps another site’s URI when the new section’s URI would collide there', function () {
+it('keeps another site’s URI when the new section’s URI would collide there', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -592,7 +592,7 @@ it('keeps another site’s URI when the new section’s URI would collide there'
         ->and(elementUri($existing->id, $otherSiteId))->toBe('new-b/fixed');
 });
 
-it('takes an entry’s drafts and revisions out of the sites its new section doesn’t support', function () {
+it('takes an entry’s drafts and revisions out of the sites its new section doesn’t support', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -616,7 +616,7 @@ it('takes an entry’s drafts and revisions out of the sites its new section doe
         ->and(DB::table(Table::ENTRIES)->where('id', $archivedDraft->id)->value('sectionId'))->toBe($newSection->id);
 });
 
-it('keeps a trashed entry’s sites when moving it', function () {
+it('keeps a trashed entry’s sites when moving it', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -632,7 +632,7 @@ it('keeps a trashed entry’s sites when moving it', function () {
     expect(elementSiteIds([$entry->id]))->toBe([$primarySiteId, $otherSiteId]);
 });
 
-it('keeps a Custom propagation entry’s other sites when archiving it', function () {
+it('keeps a Custom propagation entry’s other sites when archiving it', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -649,7 +649,7 @@ it('keeps a Custom propagation entry’s other sites when archiving it', functio
         ->and(elementSiteIds([$entry->id]))->toBe([$primarySiteId, $otherSiteId]);
 });
 
-it('takes drafts out of sites only they were saved in when their entry moves', function () {
+it('takes drafts out of sites only they were saved in when their entry moves', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -676,7 +676,7 @@ it('takes drafts out of sites only they were saved in when their entry moves', f
     expect(elementSiteIds([$draft->id]))->toBe([$primarySiteId]);
 });
 
-it('takes drafts out of their preferred site when their entry’s new section drops it', function () {
+it('takes drafts out of their preferred site when their entry’s new section drops it', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -694,7 +694,7 @@ it('takes drafts out of their preferred site when their entry’s new section dr
     expect(elementSiteIds([$draft->id]))->toBe([$otherSiteId]);
 });
 
-it('keeps an archived draft’s sites when its entry moves between Custom propagation sections', function () {
+it('keeps an archived draft’s sites when its entry moves between Custom propagation sections', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     $thirdSiteId = Site::factory()->create()->id;
@@ -717,7 +717,7 @@ it('keeps an archived draft’s sites when its entry moves between Custom propag
     expect(elementSiteIds([$archivedDraft->id]))->toBe([$primarySiteId, $otherSiteId]);
 });
 
-it('takes trashed drafts out of the sites their entry’s new section doesn’t support', function () {
+it('takes trashed drafts out of the sites their entry’s new section doesn’t support', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -736,7 +736,7 @@ it('takes trashed drafts out of the sites their entry’s new section doesn’t 
     expect(elementSiteIds([$trashedDraft->id]))->toBe([$primarySiteId]);
 });
 
-it('makes drafts searchable in the sites only their entry’s new section supports', function () {
+it('makes drafts searchable in the sites only their entry’s new section supports', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -754,7 +754,7 @@ it('makes drafts searchable in the sites only their entry’s new section suppor
     expect(EntryElement::find()->drafts()->siteId($otherSiteId)->search('moving')->ids())->toBe([$draft->id]);
 });
 
-it('stores generated field values in the sites a moved entry is added to', function () {
+it('stores generated field values in the sites a moved entry is added to', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -777,7 +777,7 @@ it('stores generated field values in the sites a moved entry is added to', funct
     expect(Json::decode($content)['generated'] ?? null)->toBe("moving $otherSiteId");
 });
 
-it('adds a moved entry to the sites only its new section supports', function () {
+it('adds a moved entry to the sites only its new section supports', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -809,7 +809,7 @@ function elementSiteIds(array $elementIds): array
         ->all();
 }
 
-it('updates child URIs when moving an entry out of a structure', function () {
+it('updates child URIs when moving an entry out of a structure', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $structureSection = createSectionWithUriFormats(SectionType::Structure, $entryType, [
@@ -827,7 +827,7 @@ it('updates child URIs when moving an entry out of a structure', function () {
         ->and(elementUri($child->id, $siteId))->toBe('pages/child');
 });
 
-it('updates child URIs in each site when moving an entry out of a structure', function () {
+it('updates child URIs in each site when moving an entry out of a structure', function (): void {
     $siteA = Sites::getPrimarySite()->id;
     $siteB = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -856,7 +856,7 @@ it('updates child URIs in each site when moving an entry out of a structure', fu
         ->and(elementUri($siteBChild->id, $siteB))->toBe('pages/site-b-child');
 });
 
-it('updates URIs in both sites when moving a structure entry', function (string $status) {
+it('updates URIs in both sites when moving a structure entry', function (string $status): void {
     $siteA = Sites::getPrimarySite()->id;
     $siteB = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -879,7 +879,7 @@ it('updates URIs in both sites when moving a structure entry', function (string 
         ->and(elementUri($child->id, $siteB))->toBe('parent/child');
 })->with(['disabled', 'pending', 'expired', 'live']);
 
-it('builds each site’s URI from that site’s parent when propagating a new structure entry', function () {
+it('builds each site’s URI from that site’s parent when propagating a new structure entry', function (): void {
     $siteA = Sites::getPrimarySite()->id;
     $siteB = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -896,7 +896,7 @@ it('builds each site’s URI from that site’s parent when propagating a new st
         ->and(elementUri($grandchild->id, $siteB))->toBe('pages/parent/child/grandchild');
 });
 
-it('ignores ancestors eager-loaded for another site when propagating a structure entry', function () {
+it('ignores ancestors eager-loaded for another site when propagating a structure entry', function (): void {
     $siteA = Sites::getPrimarySite()->id;
     $siteB = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -914,7 +914,7 @@ it('ignores ancestors eager-loaded for another site when propagating a structure
         ->and(elementUri($child->id, $siteB))->toBe('pages/parent/child');
 });
 
-it('places an entry under a parent that only exists in another site', function () {
+it('places an entry under a parent that only exists in another site', function (): void {
     $siteA = Sites::getPrimarySite()->id;
     $siteB = Site::factory()->create()->id;
     Sites::refreshSites();

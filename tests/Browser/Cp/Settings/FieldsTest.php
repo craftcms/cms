@@ -13,7 +13,7 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(fn () => actingAs(User::first()));
 
-it('creates a plain text field and keeps editing it', function () {
+it('creates a plain text field and keeps editing it', function (): void {
     $page = visitCp('settings/fields')
         ->click('#cp-content-header >> role=link[name="New field"]')
         ->type('input[name="name"]', 'My Plain Text Field')
@@ -30,7 +30,7 @@ it('creates a plain text field and keeps editing it', function () {
     $page->assertPathEndsWith("/settings/fields/edit/$field->id");
 });
 
-it('removes group headings when switching a Dropdown to Radio Buttons', function () {
+it('removes group headings when switching a Dropdown to Radio Buttons', function (): void {
     Fields::saveField($field = new Dropdown([
         'name' => 'Ink',
         'handle' => 'ink',
@@ -75,7 +75,7 @@ it('removes group headings when switching a Dropdown to Radio Buttons', function
         ->and($saved->settings['options'][1]['default'])->toBeTrue();
 });
 
-it('keeps options in their groups after inserting and deleting rows in Radio Buttons', function () {
+it('keeps options in their groups after inserting and deleting rows in Radio Buttons', function (): void {
     Fields::saveField($field = new Dropdown([
         'name' => 'Ink',
         'handle' => 'ink',
@@ -109,7 +109,7 @@ it('keeps options in their groups after inserting and deleting rows in Radio But
         ->assertNoJavaScriptErrors();
 });
 
-it('saves both groups and edited labels when switching a Dropdown to Multi-select', function () {
+it('saves both groups and edited labels when switching a Dropdown to Multi-select', function (): void {
     Fields::saveField($field = new Dropdown([
         'name' => 'Ink',
         'handle' => 'ink',
@@ -141,7 +141,7 @@ it('saves both groups and edited labels when switching a Dropdown to Multi-selec
     expect(Field::findOrFail($field->id)->type)->toBe(MultiSelect::class);
 });
 
-it('forgets the original headings after saving Radio Buttons in a slideout', function () {
+it('forgets the original headings after saving Radio Buttons in a slideout', function (): void {
     Fields::saveField($field = new Dropdown([
         'name' => 'Ink',
         'handle' => 'ink',
@@ -164,10 +164,10 @@ it('forgets the original headings after saving Radio Buttons in a slideout', fun
         ->assertNoJavaScriptErrors();
 });
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders the field pages', function (string $path, string $heading) {
+    it('renders the field pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'fields' => ['settings/fields', 'Fields'],

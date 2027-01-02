@@ -7,11 +7,11 @@ use CraftCms\Cms\Support\DateTimeHelper;
 
 require_once __DIR__.'/GraphqlCommandTestHelpers.php';
 
-beforeEach(function () {
+beforeEach(function (): void {
     resetGraphqlCommandState();
 });
 
-it('creates a token with explicit options', function () {
+it('creates a token with explicit options', function (): void {
     $schema = saveGraphqlCommandSchema(['name' => 'CLI Schema']);
     $expectedExpiry = DateTimeHelper::toDateTime('2030-01-01')?->format('Y-m-d');
 
@@ -26,7 +26,7 @@ it('creates a token with explicit options', function () {
         ->and($token->expiryDate?->format('Y-m-d'))->toBe($expectedExpiry);
 });
 
-it('prompts for a schema when the schema uid is not provided', function () {
+it('prompts for a schema when the schema uid is not provided', function (): void {
     $schema = saveGraphqlCommandSchema(['name' => 'Chosen Schema']);
     $selection = "{$schema->name} ({$schema->uid})";
 
@@ -40,7 +40,7 @@ it('prompts for a schema when the schema uid is not provided', function () {
     expect(app(Gql::class)->getTokenByName('Selected Token')?->schemaId)->toBe($schema->id);
 });
 
-it('prompts for a token name when one is not provided', function () {
+it('prompts for a token name when one is not provided', function (): void {
     $schema = saveGraphqlCommandSchema(['name' => 'Prompt Schema']);
 
     $this->artisan("craft:graphql:create-token {$schema->uid}")
@@ -52,7 +52,7 @@ it('prompts for a token name when one is not provided', function () {
     expect(app(Gql::class)->getTokenByName('Prompted Token'))->not->toBeNull();
 });
 
-it('supports interactively setting an expiry date', function () {
+it('supports interactively setting an expiry date', function (): void {
     $schema = saveGraphqlCommandSchema(['name' => 'Expiring Schema']);
     $expectedExpiry = DateTimeHelper::toDateTime('2031-02-03')?->format('Y-m-d');
 
@@ -66,7 +66,7 @@ it('supports interactively setting an expiry date', function () {
     expect(app(Gql::class)->getTokenByName('Expiring Token')?->expiryDate?->format('Y-m-d'))->toBe($expectedExpiry);
 });
 
-it('fails for an invalid expiry date', function () {
+it('fails for an invalid expiry date', function (): void {
     $schema = saveGraphqlCommandSchema(['name' => 'Invalid Expiry Schema']);
 
     $this->artisan("craft:graphql:create-token {$schema->uid} --name=\"Broken Token\" --expiry=\"not-a-date\"")

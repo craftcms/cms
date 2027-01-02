@@ -24,7 +24,7 @@ use ReflectionProperty;
 
 use function Pest\Laravel\post;
 
-test('queued notifications can be sent to user elements', function () {
+test('queued notifications can be sent to user elements', function (): void {
     config()->set('queue.default', 'database');
     config()->set('auth.providers.users.model', QueuedNotificationUser::class);
     Auth::forgetGuards();
@@ -43,11 +43,11 @@ test('queued notifications can be sent to user elements', function () {
     ]);
 });
 
-test('queued verification keeps account identity and sends only to the pending address', function (bool $replacePending) {
+test('queued verification keeps account identity and sends only to the pending address', function (bool $replacePending): void {
     config()->set('queue.default', 'database');
     $mail = null;
     $channel = Mockery::mock(MailChannel::class);
-    $channel->shouldReceive('send')->once()->andReturnUsing(function ($user, $notification) use (&$mail) {
+    $channel->shouldReceive('send')->once()->andReturnUsing(function ($user, $notification) use (&$mail): void {
         $mail = $notification->toMail($user);
     });
     app()->instance(MailChannel::class, $channel);

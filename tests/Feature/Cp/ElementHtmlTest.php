@@ -42,13 +42,13 @@ use Illuminate\Support\Facades\Event;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\travel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     $this->elementHtml = app(ElementHtml::class);
 });
 
-describe('elementChipHtml', function () {
-    it('fits thumbnails in both chip sizes', function (string $size, ?string $appearance, int $pixels) {
+describe('elementChipHtml', function (): void {
+    it('fits thumbnails in both chip sizes', function (string $size, ?string $appearance, int $pixels): void {
         $entry = Entry::factory()->withField('thumbnail', ModeThumbnailField::class, value: 'fit')
             ->createElementWithFields()->element;
         $layout = $entry->getFieldLayout();
@@ -62,7 +62,7 @@ describe('elementChipHtml', function () {
         'large' => ['large', null, 120],
     ]);
 
-    it('leaves out the thumbnail when the element has none', function () {
+    it('leaves out the thumbnail when the element has none', function (): void {
         $entry = Entry::factory()->createElement();
 
         $html = $this->elementHtml->elementChipHtml($entry);
@@ -72,7 +72,7 @@ describe('elementChipHtml', function () {
             ->and($html)->toContain('"showThumb":true');
     });
 
-    it('prompts a user’s copy-URL menu item with the URL it copies', function (Closure $user, string $label, string $prompt) {
+    it('prompts a user’s copy-URL menu item with the URL it copies', function (Closure $user, string $label, string $prompt): void {
         $html = $this->elementHtml->elementChipHtml($user(), ['showActionMenu' => true]);
 
         $dom = new DOMDocument;
@@ -86,7 +86,7 @@ describe('elementChipHtml', function () {
         'password reset' => [fn () => UserModel::factory()->createElement(), 'Copy password reset URL…', 'Copy the password reset URL'],
     ]);
 
-    it('renders field and index variants with expected controls', function () {
+    it('renders field and index variants with expected controls', function (): void {
         $user = User::findOne(1);
 
         expect($user)->toBeInstanceOf(User::class);
@@ -109,7 +109,7 @@ describe('elementChipHtml', function () {
             ->and((bool) preg_match($labelPattern, (string) $this->elementHtml->elementChipHtml($user, ['showLabel' => false])))->toBeFalse();
     });
 
-    it('adds error marker in field context and trashed data when trashed', function () {
+    it('adds error marker in field context and trashed data when trashed', function (): void {
         $user = User::findOne(1);
 
         expect($user)->toBeInstanceOf(User::class);
@@ -130,11 +130,11 @@ describe('elementChipHtml', function () {
             ->and($trashedHtml)->toContain('data-trashed');
     });
 
-    it('dispatches and allows overriding ElementChipHtmlResolving', function () {
+    it('dispatches and allows overriding ElementChipHtmlResolving', function (): void {
         $user = User::findOne(1);
         expect($user)->toBeInstanceOf(User::class);
 
-        Event::listen(function (ElementChipHtmlResolving $event) {
+        Event::listen(function (ElementChipHtmlResolving $event): void {
             $event->html = '<div>overridden-chip</div>';
         });
 
@@ -143,7 +143,7 @@ describe('elementChipHtml', function () {
         expect($html)->toBe('<div>overridden-chip</div>');
     });
 
-    it('links custom element labels when the element authorizes viewing', function () {
+    it('links custom element labels when the element authorizes viewing', function (): void {
         $element = new ElementHtmlTestElement;
         $element->id = 123;
         $element->title = 'Payment #123';
@@ -156,7 +156,7 @@ describe('elementChipHtml', function () {
             ->and($html)->toContain('/custom-elements/123');
     });
 
-    it('truncates a draft’s title on its own, so its draft label can wrap below it', function () {
+    it('truncates a draft’s title on its own, so its draft label can wrap below it', function (): void {
         $canonical = Entry::factory()->createElement(['title' => 'Original']);
         $draft = app(Drafts::class)->createDraft(canonical: $canonical, creatorId: 1, name: 'Spring programme');
 
@@ -166,7 +166,7 @@ describe('elementChipHtml', function () {
             ->toMatch('/<craft-truncate id="[^"]+" class="label"><span class="label-link">Original<\/span><\/craft-truncate>/');
     });
 
-    it('lets a selectable chip render its own labelled checkbox', function () {
+    it('lets a selectable chip render its own labelled checkbox', function (): void {
         $user = User::findOne();
 
         $html = $this->elementHtml->elementChipHtml($user, ['selectable' => true]);
@@ -180,8 +180,8 @@ describe('elementChipHtml', function () {
     });
 });
 
-describe('presentation', function () {
-    it('gives list views chip data without card markup', function () {
+describe('presentation', function (): void {
+    it('gives list views chip data without card markup', function (): void {
         $entry = Entry::factory()->createElement();
 
         $presentation = $this->elementHtml->presentation($entry);
@@ -192,7 +192,7 @@ describe('presentation', function () {
             ->and($presentation)->not->toHaveKey('cardHeaderHtml');
     });
 
-    it('adds card parts for card views', function () {
+    it('adds card parts for card views', function (): void {
         $entry = Entry::factory()->createElement();
 
         expect($this->elementHtml->presentation($entry, 'cards'))
@@ -200,8 +200,8 @@ describe('presentation', function () {
     });
 });
 
-describe('elementCardHtml', function () {
-    it('uses fit consistently for inline and separate thumbnails and presence', function (string $supportedMode) {
+describe('elementCardHtml', function (): void {
+    it('uses fit consistently for inline and separate thumbnails and presence', function (string $supportedMode): void {
         $entry = Entry::factory()->withField('thumbnail', ModeThumbnailField::class, value: $supportedMode)
             ->createElementWithFields()->element;
         $layout = $entry->getFieldLayout();
@@ -224,7 +224,7 @@ describe('elementCardHtml', function () {
         }
     })->with(['fit provider' => 'fit', 'crop-only provider' => 'crop']);
 
-    it('hides the action menu of a card whose only action is Edit, which its edit button covers', function (Closure $element, bool $hidden) {
+    it('hides the action menu of a card whose only action is Edit, which its edit button covers', function (Closure $element, bool $hidden): void {
         $html = $this->elementHtml->elementCardHtml($element(), ['showActionMenu' => true]);
 
         expect($html)->toContainTag('craft-action-menu', ['hidden' => $hidden]);
@@ -233,7 +233,7 @@ describe('elementCardHtml', function () {
         'an entry, with View and Copy too' => [fn () => Entry::factory()->createElement(), false],
     ]);
 
-    it('renders hidden input in field context', function () {
+    it('renders hidden input in field context', function (): void {
         $user = User::findOne(1);
         expect($user)->toBeInstanceOf(User::class);
 
@@ -246,7 +246,7 @@ describe('elementCardHtml', function () {
             ->and($html)->toContain('name="myFieldName[]"');
     });
 
-    it('covers an asset’s card only with an opaque image that can fill it', function (string $filename, int $width, int $height, bool $covered, string $color = '#3a6ea5') {
+    it('covers an asset’s card only with an opaque image that can fill it', function (string $filename, int $width, int $height, bool $covered, string $color = '#3a6ea5'): void {
         new ControlPanelAssetTransformDriver()->register();
         useAssetTransformer('test');
         $asset = Asset::factory()->createElement(['filename' => $filename, 'width' => $width, 'height' => $height]);
@@ -269,7 +269,7 @@ describe('elementCardHtml', function () {
         'transparent' => ['logo.png', 800, 600, false, '#3a6ea580'],
     ]);
 
-    it('covers an element’s card with the image its thumbnail field shows, with the cover or auto thumb style', function (int $width, string $style, bool $covered) {
+    it('covers an element’s card with the image its thumbnail field shows, with the cover or auto thumb style', function (int $width, string $style, bool $covered): void {
         new ControlPanelAssetTransformDriver()->register();
         useAssetTransformer('test');
         $luminance = [[[0.1, 0.6]], [[0.02, 0.3]]];
@@ -296,7 +296,7 @@ describe('elementCardHtml', function () {
         'normal thumb style' => [800, 'normal', false],
     ]);
 
-    it('covers an element’s card with the image from its first thumb source that has a thumbnail', function (bool $firstHasThumb, bool $covered) {
+    it('covers an element’s card with the image from its first thumb source that has a thumbnail', function (bool $firstHasThumb, bool $covered): void {
         new ControlPanelAssetTransformDriver()->register();
         useAssetTransformer('test');
         $asset = Asset::factory()->createElement([
@@ -319,7 +319,7 @@ describe('elementCardHtml', function () {
         'first source has a non-asset thumbnail' => [true, false],
     ]);
 
-    it('covers an element’s card with the image from a thumb source within a Content Block', function () {
+    it('covers an element’s card with the image from a thumb source within a Content Block', function (): void {
         new ControlPanelAssetTransformDriver()->register();
         useAssetTransformer('test');
         $asset = Asset::factory()->createElement([
@@ -352,7 +352,7 @@ describe('elementCardHtml', function () {
         expect($this->elementHtml->elementCardAttributes($entry)['cover-src'] ?? null)->toBe('/transforms/800x600.webp');
     });
 
-    it('covers a user’s card with their photo, with the cover thumb style', function (string $style, bool $covered) {
+    it('covers a user’s card with their photo, with the cover thumb style', function (string $style, bool $covered): void {
         new ControlPanelAssetTransformDriver()->register();
         useAssetTransformer('test');
         $user = UserModel::factory()->createElement();
@@ -372,7 +372,7 @@ describe('elementCardHtml', function () {
         'normal' => ['normal', false],
     ]);
 
-    it('keeps an asset’s normal card when its volume uses the normal thumb style', function () {
+    it('keeps an asset’s normal card when its volume uses the normal thumb style', function (): void {
         new ControlPanelAssetTransformDriver()->register();
         useAssetTransformer('test');
         $asset = Asset::factory()->createElement(['filename' => 'photo.jpg', 'width' => 800, 'height' => 600]);
@@ -382,7 +382,7 @@ describe('elementCardHtml', function () {
         expect($this->elementHtml->elementCardAttributes($asset)['cover-src'] ?? null)->toBeNull();
     });
 
-    it('covers asset cards with any image thumbnail, but not folder cards, when the volume uses the cover thumb style', function (string $filename, int $width, bool $isFolder, bool $covered) {
+    it('covers asset cards with any image thumbnail, but not folder cards, when the volume uses the cover thumb style', function (string $filename, int $width, bool $isFolder, bool $covered): void {
         new ControlPanelAssetTransformDriver()->register();
         useAssetTransformer('test');
         $asset = Asset::factory()->createElement(['filename' => $filename, 'width' => $width, 'height' => 600]);
@@ -397,10 +397,10 @@ describe('elementCardHtml', function () {
         'folder' => ['photo.jpg', 800, true, false],
     ]);
 
-    it('lets ElementCardPartsResolving listeners change the cards of both card renderers', function () {
+    it('lets ElementCardPartsResolving listeners change the cards of both card renderers', function (): void {
         $user = User::findOne(1);
 
-        Event::listen(function (ElementCardPartsResolving $event) {
+        Event::listen(function (ElementCardPartsResolving $event): void {
             $event->parts->attributes['class'][] = 'listener-class';
             $event->parts->contentHtml .= '<p>listener-content</p>';
         });
@@ -414,12 +414,12 @@ describe('elementCardHtml', function () {
             ->and($data['cardContentHtml'])->toContain('<p>listener-content</p>');
     });
 
-    it('gives listeners the same parts for both card renderers', function () {
+    it('gives listeners the same parts for both card renderers', function (): void {
         $user = User::findOne(1);
         $config = ['id' => 'card-fixed', 'selectable' => true];
         $parts = [];
 
-        Event::listen(function (ElementCardPartsResolving $event) use (&$parts) {
+        Event::listen(function (ElementCardPartsResolving $event) use (&$parts): void {
             $parts[] = clone $event->parts;
         });
 
@@ -435,8 +435,8 @@ describe('elementCardHtml', function () {
     });
 });
 
-describe('elementCardLabelHtml', function () {
-    beforeEach(function () {
+describe('elementCardLabelHtml', function (): void {
+    beforeEach(function (): void {
         $this->createPage = function (bool $enableVersioning, Site ...$otherSites): EntryElement {
             $blockType = EntryTypeModel::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
             $blocksField = Field::factory()->create([
@@ -474,7 +474,7 @@ describe('elementCardLabelHtml', function () {
             ->all();
     });
 
-    it('marks the nested entries added or edited in an owner revision since its previous one', function (bool $enableVersioning) {
+    it('marks the nested entries added or edited in an owner revision since its previous one', function (bool $enableVersioning): void {
         $page = ($this->createPage)($enableVersioning);
         [$a, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
 
@@ -504,7 +504,7 @@ describe('elementCardLabelHtml', function () {
         'unversioned nested entries' => false,
     ]);
 
-    it('marks the nested entries disabled for the site in an owner revision', function () {
+    it('marks the nested entries disabled for the site in an owner revision', function (): void {
         $otherSite = Site::factory()->create();
         Sites::refreshSites();
         $page = ($this->createPage)(true, $otherSite);
@@ -532,7 +532,7 @@ describe('elementCardLabelHtml', function () {
             ]);
     });
 
-    it('marks the nested entries whose native attributes changed in an owner revision', function () {
+    it('marks the nested entries whose native attributes changed in an owner revision', function (): void {
         $page = ($this->createPage)(true);
         [$a, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
 
@@ -554,7 +554,7 @@ describe('elementCardLabelHtml', function () {
             ]);
     });
 
-    it('doesn’t mark the nested entries in a restored owner revision whose stored status only went out of date', function () {
+    it('doesn’t mark the nested entries in a restored owner revision whose stored status only went out of date', function (): void {
         app(GeneralConfig::class)->staticStatuses = true;
         $page = ($this->createPage)(true);
         [, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
@@ -583,7 +583,7 @@ describe('elementCardLabelHtml', function () {
             ]);
     });
 
-    it('doesn’t mark the nested entries whose stored fields only changed order', function () {
+    it('doesn’t mark the nested entries whose stored fields only changed order', function (): void {
         $fields = collect(['first', 'second'])->map(fn (string $handle) => Field::factory()->create(['handle' => $handle, 'type' => PlainText::class]));
         $blockType = EntryTypeModel::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab($fields->map(fn (Field $field) => new CustomField(config: ['fieldUid' => $field->uid]))->all()))->create(['handle' => 'twoFields', 'hasTitleField' => true]);
         $blocksField = Field::factory()->create([
@@ -631,7 +631,7 @@ describe('elementCardLabelHtml', function () {
             ]);
     });
 
-    it('compares the nested entries in cards of different types whose fields share a handle', function () {
+    it('compares the nested entries in cards of different types whose fields share a handle', function (): void {
         $leafType = EntryTypeModel::factory()->create(['handle' => 'leaf', 'hasTitleField' => true]);
         $blockTypes = collect(['first', 'second'])->map(function (string $handle) use ($leafType) {
             $innerField = Field::factory()->create([
@@ -687,7 +687,7 @@ describe('elementCardLabelHtml', function () {
         ]);
     });
 
-    it('compares the content blocks in a restored owner revision’s cards without a query per card', function () {
+    it('compares the content blocks in a restored owner revision’s cards without a query per card', function (): void {
         $related = Entry::factory()->createElement(['title' => 'Related']);
         $relatedField = Field::factory()->create(['handle' => 'related', 'type' => EntriesField::class]);
         $leafType = EntryTypeModel::factory()->create(['handle' => 'leaf', 'hasTitleField' => true]);
@@ -783,7 +783,7 @@ describe('elementCardLabelHtml', function () {
         expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
     });
 
-    it('compares the nested entries in a restored owner revision’s cards without a query per card', function () {
+    it('compares the nested entries in a restored owner revision’s cards without a query per card', function (): void {
         $related = Entry::factory()->createElement(['title' => 'Related']);
         $relatedField = Field::factory()->create(['handle' => 'related', 'type' => EntriesField::class]);
         $leafType = EntryTypeModel::factory()->withField($relatedField)->create(['handle' => 'leaf', 'hasTitleField' => true]);
@@ -850,7 +850,7 @@ describe('elementCardLabelHtml', function () {
         expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
     });
 
-    it('marks the nested entries whose disabled nested entries changed in an owner revision', function () {
+    it('marks the nested entries whose disabled nested entries changed in an owner revision', function (): void {
         $leafType = EntryTypeModel::factory()->create(['handle' => 'leaf', 'hasTitleField' => true]);
         $innerField = Field::factory()->create([
             'handle' => 'inner',
@@ -904,7 +904,7 @@ describe('elementCardLabelHtml', function () {
             ]);
     });
 
-    it('compares a restored owner revision’s nested entries without a query per card', function () {
+    it('compares a restored owner revision’s nested entries without a query per card', function (): void {
         $related = Entry::factory()->createElement(['title' => 'Related']);
         $relatedField = Field::factory()->create(['handle' => 'related', 'type' => EntriesField::class]);
         $blockType = EntryTypeModel::factory()->withField($relatedField)->create(['handle' => 'relatedBlock', 'hasTitleField' => true]);
@@ -953,7 +953,7 @@ describe('elementCardLabelHtml', function () {
             ->and(DB::getQueryLog())->toBe([]);
     });
 
-    it('marks only the nested entries a restored owner revision changed', function (bool $enableVersioning) {
+    it('marks only the nested entries a restored owner revision changed', function (bool $enableVersioning): void {
         $page = ($this->createPage)($enableVersioning);
         [$a, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
 
@@ -991,7 +991,7 @@ describe('elementCardLabelHtml', function () {
         'unversioned nested entries' => false,
     ]);
 
-    it('marks the nested entries added or edited in a draft', function () {
+    it('marks the nested entries added or edited in a draft', function (): void {
         $page = ($this->createPage)(true);
         $draft = app(Drafts::class)->createDraft($page, auth()->id());
         [$a, $b] = EntryElement::find()->ownerId($draft->id)->drafts(null)->orderBy('sortOrder')->all();

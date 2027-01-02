@@ -47,7 +47,7 @@ function renderChipWithActionItems(array $items): string
     ]);
 }
 
-it('renders a craft-action-menu instead of the legacy disclosure markup', function () {
+it('renders a craft-action-menu instead of the legacy disclosure markup', function (): void {
     $html = renderChipWithActionItems([]);
 
     expect($html)->toContainTag('craft-action-menu', ['icon' => 'ellipsis'])
@@ -59,14 +59,14 @@ it('renders a craft-action-menu instead of the legacy disclosure markup', functi
         ->and($html)->not->toContain('formsubmit');
 });
 
-it('always renders the menu, hidden while it has zero items, so JS can inject into it later', function () {
+it('always renders the menu, hidden while it has zero items, so JS can inject into it later', function (): void {
     $html = renderChipWithActionItems([]);
 
     expect($html)->toContain('<craft-action-menu hidden icon="ellipsis">')
         ->and($html)->toContain('<div slot="content"></div>');
 });
 
-it('maps a basic item to a craft-action-item with its icon', function () {
+it('maps a basic item to a craft-action-item with its icon', function (): void {
     $html = renderChipWithActionItems([
         ['id' => 'action-foo', 'label' => 'Foo', 'icon' => 'star'],
     ]);
@@ -76,7 +76,7 @@ it('maps a basic item to a craft-action-item with its icon', function () {
         ->and($html)->toContain('>Foo<');
 });
 
-it('tags edit items with data-edit-action and copy items with data-copy-action', function () {
+it('tags edit items with data-edit-action and copy items with data-copy-action', function (): void {
     $html = renderChipWithActionItems([
         ['id' => 'action-edit-1', 'label' => 'Edit'],
         ['id' => 'action-copy-1', 'label' => 'Copy'],
@@ -86,7 +86,7 @@ it('tags edit items with data-edit-action and copy items with data-copy-action',
         ->and($html)->toContain('data-copy-action');
 });
 
-it('marks destructive items with variant="danger"', function () {
+it('marks destructive items with variant="danger"', function (): void {
     // Destructive items are excluded from chips/cards by default (per
     // `Actionable::getActionMenuItems()`'s doc comment) — `showInChips` opts
     // one back in.
@@ -97,7 +97,7 @@ it('marks destructive items with variant="danger"', function () {
     expect($html)->toContain('variant="danger"');
 });
 
-it('renders link items with an href and no action', function () {
+it('renders link items with an href and no action', function (): void {
     $html = renderChipWithActionItems([
         ['label' => 'View', 'url' => 'https://example.com'],
     ]);
@@ -105,7 +105,7 @@ it('renders link items with an href and no action', function () {
     expect($html)->toContain('href="https://example.com"');
 });
 
-it('renders hidden items with the hidden attribute', function () {
+it('renders hidden items with the hidden attribute', function (): void {
     $html = renderChipWithActionItems([
         ['label' => 'Hidden thing', 'hidden' => true],
     ]);
@@ -113,7 +113,7 @@ it('renders hidden items with the hidden attribute', function () {
     expect($html)->toMatch('/<craft-action-item[^>]*\bhidden\b/');
 });
 
-it('maps action/params/confirm to a craft-action-item action object instead of formsubmit, naming the confirm dialog after the item', function () {
+it('maps action/params/confirm to a craft-action-item action object instead of formsubmit, naming the confirm dialog after the item', function (): void {
     $html = renderChipWithActionItems([
         [
             'label' => 'Delete',
@@ -136,7 +136,7 @@ it('maps action/params/confirm to a craft-action-item action object instead of f
         ->and($html)->not->toContain('formsubmit');
 });
 
-it('renders a description or handle as a secondary line', function () {
+it('renders a description or handle as a secondary line', function (): void {
     $html = renderChipWithActionItems([
         ['label' => 'With description', 'description' => 'A description'],
         ['label' => 'With handle', 'handle' => 'aHandle'],
@@ -147,7 +147,7 @@ it('renders a description or handle as a secondary line', function () {
         ->and($html)->toContain('aHandle');
 });
 
-it('filters out non-showInChips items and preserves attributes', function () {
+it('filters out non-showInChips items and preserves attributes', function (): void {
     $html = renderChipWithActionItems([
         ['label' => 'Hidden from chips', 'showInChips' => false],
         [

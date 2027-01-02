@@ -22,7 +22,7 @@ use Yiisoft\Translator\IntlMessageFormatter;
 
 use function Pest\Laravel\actingAs;
 
-it('lists the entry types available in each site, as new entries would get them', function () {
+it('lists the entry types available in each site, as new entries would get them', function (): void {
     Edition::set(Edition::Pro);
 
     $article = EntryType::factory()->create(['handle' => 'article']);
@@ -57,7 +57,7 @@ it('lists the entry types available in each site, as new entries would get them'
         ->and(array_unique($authorIds, SORT_REGULAR))->toBe([[$user->id]]);
 });
 
-it('sends the section and entry type names as the control panel shows them, translated', function () {
+it('sends the section and entry type names as the control panel shows them, translated', function (): void {
     $entryType = EntryType::factory()->create(['handle' => 'article', 'name' => 'Article']);
     $section = Section::factory()->withEntryTypes($entryType)->create(['name' => 'Blog']);
     actingAs(User::factory()->create(['admin' => true]));

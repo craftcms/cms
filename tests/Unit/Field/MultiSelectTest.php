@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\MultiSelect;
 
-it('offers its options in a multiple-choice combobox holding every selected value', function () {
+it('offers its options in a multiple-choice combobox holding every selected value', function (): void {
     $field = new MultiSelect([
         'options' => [
             ['label' => 'A', 'value' => 'a', 'default' => false],
@@ -21,7 +21,7 @@ it('offers its options in a multiple-choice combobox holding every selected valu
         ->and($control->getValue())->toBe(['base64:'.base64_encode('a'), 'base64:'.base64_encode('c')]);
 });
 
-it('passes option groups, icons and colors to the combobox, with a hash on each color', function () {
+it('passes option groups, icons and colors to the combobox, with a hash on each color', function (): void {
     $field = new MultiSelect([
         'options' => [
             ['label' => 'Plain', 'value' => 'plain', 'default' => false],

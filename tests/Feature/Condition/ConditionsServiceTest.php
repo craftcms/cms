@@ -22,19 +22,19 @@ use CraftCms\Cms\Support\Json;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->service = app(Conditions::class);
 });
 
-describe('createCondition', function () {
-    it('creates a condition from a class string', function () {
+describe('createCondition', function (): void {
+    it('creates a condition from a class string', function (): void {
         $condition = $this->service->createCondition(ElementCondition::class);
 
         expect($condition)->toBeInstanceOf(ElementCondition::class)
             ->and($condition)->toBeInstanceOf(ConditionInterface::class);
     });
 
-    it('creates a condition from a config array', function () {
+    it('creates a condition from a config array', function (): void {
         $condition = $this->service->createCondition([
             'class' => ElementCondition::class,
         ]);
@@ -42,7 +42,7 @@ describe('createCondition', function () {
         expect($condition)->toBeInstanceOf(ElementCondition::class);
     });
 
-    it('merges a condition builder JSON config and ignores one that is not an object', function () {
+    it('merges a condition builder JSON config and ignores one that is not an object', function (): void {
         $rules = [['class' => SlugConditionRule::class, 'uid' => 'slug', 'operator' => '=', 'value' => 'foo']];
 
         $condition = $this->service->createCondition([
@@ -63,37 +63,37 @@ describe('createCondition', function () {
             ->and($condition->getConditionRules()->getRules())->toHaveCount(1);
     });
 
-    it('throws InvalidArgumentException for a non-existent class', function () {
+    it('throws InvalidArgumentException for a non-existent class', function (): void {
         $this->service->createCondition('NotAValidClass');
     })->throws(InvalidArgumentException::class, 'Invalid condition class');
 
-    it('throws InvalidArgumentException for a class that does not implement ConditionInterface', function () {
+    it('throws InvalidArgumentException for a class that does not implement ConditionInterface', function (): void {
         $this->service->createCondition(stdClass::class);
     })->throws(InvalidArgumentException::class, 'Invalid condition class');
 
-    it('returns a different instance each time', function () {
+    it('returns a different instance each time', function (): void {
         $condition1 = $this->service->createCondition(ElementCondition::class);
         $condition2 = $this->service->createCondition(ElementCondition::class);
 
         expect($condition1)->not->toBe($condition2);
     });
 
-    it('creates a condition with empty conditionRules by default', function () {
+    it('creates a condition with empty conditionRules by default', function (): void {
         $condition = $this->service->createCondition(ElementCondition::class);
 
         expect($condition->getConditionRules()->getRules())->toBeEmpty();
     });
 });
 
-describe('createConditionRule', function () {
-    it('creates a condition rule from a class string', function () {
+describe('createConditionRule', function (): void {
+    it('creates a condition rule from a class string', function (): void {
         $rule = $this->service->createConditionRule(TitleConditionRule::class);
 
         expect($rule)->toBeInstanceOf(TitleConditionRule::class)
             ->and($rule)->toBeInstanceOf(ConditionRuleInterface::class);
     });
 
-    it('creates a condition rule from a config array', function () {
+    it('creates a condition rule from a config array', function (): void {
         $rule = $this->service->createConditionRule([
             'class' => TitleConditionRule::class,
         ]);
@@ -101,15 +101,15 @@ describe('createConditionRule', function () {
         expect($rule)->toBeInstanceOf(TitleConditionRule::class);
     });
 
-    it('throws InvalidArgumentException for a non-existent class', function () {
+    it('throws InvalidArgumentException for a non-existent class', function (): void {
         $this->service->createConditionRule('NotAValidClass');
     })->throws(InvalidArgumentException::class, 'Invalid condition rule class');
 
-    it('throws InvalidArgumentException for a class that does not implement ConditionRuleInterface', function () {
+    it('throws InvalidArgumentException for a class that does not implement ConditionRuleInterface', function (): void {
         $this->service->createConditionRule(stdClass::class);
     })->throws(InvalidArgumentException::class, 'Invalid condition rule class');
 
-    it('handles a type key with a class string (condition builder)', function () {
+    it('handles a type key with a class string (condition builder)', function (): void {
         $rule = $this->service->createConditionRule([
             'type' => SlugConditionRule::class,
         ]);
@@ -117,7 +117,7 @@ describe('createConditionRule', function () {
         expect($rule)->toBeInstanceOf(SlugConditionRule::class);
     });
 
-    it('handles a type key with JSON-encoded class (condition builder)', function () {
+    it('handles a type key with JSON-encoded class (condition builder)', function (): void {
         $type = json_encode([
             'class' => TitleConditionRule::class,
         ]);
@@ -129,7 +129,7 @@ describe('createConditionRule', function () {
         expect($rule)->toBeInstanceOf(TitleConditionRule::class);
     });
 
-    it('uses type class over original class when type changes', function () {
+    it('uses type class over original class when type changes', function (): void {
         $rule = $this->service->createConditionRule([
             'class' => TitleConditionRule::class,
             'type' => SlugConditionRule::class,
@@ -138,7 +138,7 @@ describe('createConditionRule', function () {
         expect($rule)->toBeInstanceOf(SlugConditionRule::class);
     });
 
-    it('keeps the same class when type matches class', function () {
+    it('keeps the same class when type matches class', function (): void {
         $rule = $this->service->createConditionRule([
             'class' => TitleConditionRule::class,
             'type' => TitleConditionRule::class,
@@ -147,7 +147,7 @@ describe('createConditionRule', function () {
         expect($rule)->toBeInstanceOf(TitleConditionRule::class);
     });
 
-    it('filters incompatible attributes when type changes to a different hierarchy', function () {
+    it('filters incompatible attributes when type changes to a different hierarchy', function (): void {
         // TitleConditionRule inherits `value` (string) from BaseTextConditionRule
         // HasUrlConditionRule inherits `value` (bool) from BaseLightswitchConditionRule
         // The declaring classes differ, so `value` should be filtered out from config
@@ -168,7 +168,7 @@ describe('createConditionRule', function () {
         expect($rule->getConfig())->not->toHaveKey('operator');
     });
 
-    it('does not filter attributes when switching between rules in the same hierarchy', function () {
+    it('does not filter attributes when switching between rules in the same hierarchy', function (): void {
         // Both TitleConditionRule and SlugConditionRule extend BaseTextConditionRule
         // All shared attributes (operator, value) have the same declaring class
         $config = [
@@ -187,14 +187,14 @@ describe('createConditionRule', function () {
         expect($rule->operator)->toBe('bw');
     });
 
-    it('assigns a uid to the created rule', function () {
+    it('assigns a uid to the created rule', function (): void {
         $rule = $this->service->createConditionRule(TitleConditionRule::class);
 
         expect($rule->uid)->toBeString()->not->toBeEmpty();
     });
 });
 
-it('round trips submitted text membership values through the saved JSON config', function () {
+it('round trips submitted text membership values through the saved JSON config', function (): void {
     $rule = $this->service->createConditionRule([
         'class' => TitleConditionRule::class,
         'operator' => 'in',
@@ -206,7 +206,7 @@ it('round trips submitted text membership values through the saved JSON config',
     expect($restored->getConfig())->toBe($rule->getConfig());
 });
 
-it('accepts clearing a membership control', function () {
+it('accepts clearing a membership control', function (): void {
     $rule = $this->service->createConditionRule([
         'class' => TitleConditionRule::class,
         'operator' => 'in',
@@ -216,7 +216,7 @@ it('accepts clearing a membership control', function () {
     expect($rule->getConfig()['value'])->toBe('');
 });
 
-it('switches custom field identity when both fields use the same rule class', function () {
+it('switches custom field identity when both fields use the same rule class', function (): void {
     $oldField = (string) Str::uuid();
     $newField = (string) Str::uuid();
     $newLayoutElement = (string) Str::uuid();
@@ -237,7 +237,7 @@ it('switches custom field identity when both fields use the same rule class', fu
         ->toMatchArray(['fieldUid' => $newField, 'layoutElementUid' => $newLayoutElement, 'operator' => 'bw', 'value' => 'Keep']);
 });
 
-it('rejects invalid layout conditions before saving', function () {
+it('rejects invalid layout conditions before saving', function (): void {
     $condition = new ElementCondition(Entry::class);
     $rule = $condition->createConditionRule(['class' => TitleConditionRule::class, 'operator' => 'invalid']);
     $condition->addConditionRule($rule);
@@ -249,7 +249,7 @@ it('rejects invalid layout conditions before saving', function () {
         ->and($layout->id)->toBeNull();
 });
 
-it('resolves field rules that still reference a swapped-out field', function () {
+it('resolves field rules that still reference a swapped-out field', function (): void {
     $fields = app(Fields::class);
     $newField = $fields->createField(['type' => PlainText::class, 'name' => 'Headline', 'handle' => 'headline']);
     $fields->saveField($newField);
@@ -281,7 +281,7 @@ it('resolves field rules that still reference a swapped-out field', function () 
     expect($rule->getLabel())->toBe('Swapped headline');
 });
 
-it('offers one rule for each label a field has across layouts', function () {
+it('offers one rule for each label a field has across layouts', function (): void {
     $fields = app(Fields::class);
     $field = $fields->createField(['type' => PlainText::class, 'name' => 'Headline', 'handle' => 'headline']);
     $fields->saveField($field);
@@ -303,8 +303,8 @@ it('offers one rule for each label a field has across layouts', function () {
     expect($labels)->toBe(['Headline', 'Teaser headline']);
 });
 
-describe('createConditionFromRequest', function () {
-    beforeEach(function () {
+describe('createConditionFromRequest', function (): void {
+    beforeEach(function (): void {
         $this->authorConfig = fn (array|string $elementIds) => [
             'class' => EntryCondition::class,
             'elementType' => Entry::class,
@@ -314,7 +314,7 @@ describe('createConditionFromRequest', function () {
         ];
     });
 
-    it('rejects unsigned element ID templates, including in nested groups', function (array $rules) {
+    it('rejects unsigned element ID templates, including in nested groups', function (array $rules): void {
         $this->service->createConditionFromRequest([
             'class' => EntryCondition::class,
             'elementType' => Entry::class,
@@ -329,20 +329,20 @@ describe('createConditionFromRequest', function () {
         ]]],
     ]);
 
-    it('allows unsigned literal element IDs', function () {
+    it('allows unsigned literal element IDs', function (): void {
         $condition = $this->service->createConditionFromRequest(($this->authorConfig)([1]));
 
         expect($condition->getConditionRules()->getRules()[0]->getElementIds(false))->toBe([1]);
     });
 
-    it('trusts templates in configs it signed', function () {
+    it('trusts templates in configs it signed', function (): void {
         $config = $this->service->configForRequest($this->service->createCondition(($this->authorConfig)('{{ object.authorId }}')));
         $condition = $this->service->createConditionFromRequest($config);
 
         expect($condition->getConditionRules()->getRules()[0]->getElementIds(false))->toBe('{{ object.authorId }}');
     });
 
-    it('ignores a signed config that the app key did not encrypt', function () {
+    it('ignores a signed config that the app key did not encrypt', function (): void {
         $config = $this->service->configForRequest($this->service->createCondition(($this->authorConfig)('{{ object.authorId }}')));
         $cipher = config('app.cipher');
         $config['signedConfig'] = new Encrypter(Encrypter::generateKey($cipher), $cipher)->encryptString(Json::encode($config));
@@ -351,7 +351,7 @@ describe('createConditionFromRequest', function () {
     })->throws(InvalidArgumentException::class);
 });
 
-it('validates element select rules without evaluating their element ID templates', function () {
+it('validates element select rules without evaluating their element ID templates', function (): void {
     $rule = new class(['elementIds' => '{{ object.authorId }}']) extends AuthorConditionRule
     {
         private static int $parses = 0;

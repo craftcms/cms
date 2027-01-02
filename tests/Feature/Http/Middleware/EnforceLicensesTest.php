@@ -16,13 +16,13 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->middleware = app(EnforceLicenses::class);
 
     TemplateMode::set(TemplateMode::Cp);
 });
 
-it('passes through if no user is authenticated', function () {
+it('passes through if no user is authenticated', function (): void {
     $request = Request::create('foo');
     $request->setUserResolver(fn () => null);
 
@@ -31,7 +31,7 @@ it('passes through if no user is authenticated', function () {
     expect($result)->toBe('bar');
 });
 
-it('passes through if edition can test', function () {
+it('passes through if edition can test', function (): void {
     $request = Request::create('foo');
     $request->setUserResolver(fn () => Mockery::mock(CraftUser::class));
 
@@ -40,7 +40,7 @@ it('passes through if edition can test', function () {
     expect($result)->toBe('bar');
 });
 
-it('passes through if no license issues', function () {
+it('passes through if no license issues', function (): void {
     putenv('CRAFT_NO_TRIALS=true');
 
     $mockLicense = Mockery::mock(License::class)->makePartial();
@@ -60,7 +60,7 @@ it('passes through if no license issues', function () {
     putenv('CRAFT_NO_TRIALS');
 });
 
-it('shows licensing screen when license issues exist', function () {
+it('shows licensing screen when license issues exist', function (): void {
     putenv('CRAFT_NO_TRIALS=true');
 
     $licenseIssues = [['Issue 1', 'Description 1', 'sku1']];
@@ -88,7 +88,7 @@ it('shows licensing screen when license issues exist', function () {
     putenv('CRAFT_NO_TRIALS');
 });
 
-it('lets action requests through, so the licensing screen’s own requests work', function () {
+it('lets action requests through, so the licensing screen’s own requests work', function (): void {
     putenv('CRAFT_NO_TRIALS=true');
 
     $mockLicense = Mockery::mock(License::class)->makePartial();
@@ -104,7 +104,7 @@ it('lets action requests through, so the licensing screen’s own requests work'
     putenv('CRAFT_NO_TRIALS');
 });
 
-it('shows the licensing screen when the shun cookie is malformed', function (string $cookie) {
+it('shows the licensing screen when the shun cookie is malformed', function (string $cookie): void {
     putenv('CRAFT_NO_TRIALS=true');
 
     $licenseIssues = [['Issue 1', 'Description 1', ['type' => 'cms-edition', 'edition' => 'pro', 'licenseId' => 1]]];

@@ -23,7 +23,7 @@ use function Pest\Laravel\delete;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     FakeOAuthProvider::reset();
     app(GeneralConfig::class)->users->oauthProviders([]);
@@ -114,7 +114,7 @@ function signInProviderRemoveCurrentPassword(): User
     return signInProviderUser();
 }
 
-it('requires login', function () {
+it('requires login', function (): void {
     configureSignInProvider();
 
     Auth::logout();
@@ -124,11 +124,11 @@ it('requires login', function () {
     delete(cp_url('myaccount/sign-in-providers/test'))->assertRedirect();
 });
 
-it('returns 404 when no providers are configured', function () {
+it('returns 404 when no providers are configured', function (): void {
     get(cp_url('myaccount/sign-in-providers'))->assertNotFound();
 });
 
-it('shows configured providers', function () {
+it('shows configured providers', function (): void {
     configureSignInProvider();
 
     get(cp_url('myaccount/sign-in-providers'))
@@ -144,7 +144,7 @@ it('shows configured providers', function () {
             ->has('subnav'));
 });
 
-it('shows brand icons for common socialite providers', function () {
+it('shows brand icons for common socialite providers', function (): void {
     app(GeneralConfig::class)->users->oauthProviders([
         'company-github' => [
             'driver' => 'github',
@@ -161,7 +161,7 @@ it('shows brand icons for common socialite providers', function () {
             ->where('providers.0.icon', 'github'));
 });
 
-it('uses configured provider icons before driver icons', function () {
+it('uses configured provider icons before driver icons', function (): void {
     configureSignInProvider([
         'driver' => 'github',
         'icon' => 'custom-provider-icon',
@@ -173,7 +173,7 @@ it('uses configured provider icons before driver icons', function () {
             ->where('providers.0.icon', 'custom-provider-icon'));
 });
 
-it('shows the account security nav for sso only users', function () {
+it('shows the account security nav for sso only users', function (): void {
     configureSignInProvider();
 
     signInProviderRemoveCurrentPassword();
@@ -188,7 +188,7 @@ it('shows the account security nav for sso only users', function () {
             )));
 });
 
-it('marks stateless providers as unavailable for connecting', function () {
+it('marks stateless providers as unavailable for connecting', function (): void {
     configureSignInProvider([
         'stateless' => true,
     ]);
@@ -200,7 +200,7 @@ it('marks stateless providers as unavailable for connecting', function () {
             ->where('providers.0.disabledReason', fn (?string $reason) => str_contains($reason ?? '', 'stateless OAuth')));
 });
 
-it('requires an elevated session to connect a provider', function () {
+it('requires an elevated session to connect a provider', function (): void {
     configureSignInProvider();
     Session::forget('auth.password_confirmed_at');
 
@@ -209,7 +209,7 @@ it('requires an elevated session to connect a provider', function () {
     expect(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
 });
 
-it('does not connect a provider while impersonating', function (bool $impersonatorCanImpersonate) {
+it('does not connect a provider while impersonating', function (bool $impersonatorCanImpersonate): void {
     configureSignInProvider();
     $target = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
     $impersonator = $impersonatorCanImpersonate
@@ -228,7 +228,7 @@ it('does not connect a provider while impersonating', function (bool $impersonat
     'impersonator who lost permission' => [false],
 ]);
 
-it('does not connect stateless providers', function () {
+it('does not connect stateless providers', function (): void {
     configureSignInProvider([
         'stateless' => true,
     ]);
@@ -239,7 +239,7 @@ it('does not connect stateless providers', function () {
     expect(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
 });
 
-it('connects a provider to the current user', function () {
+it('connects a provider to the current user', function (): void {
     configureSignInProvider();
     $user = signInProviderUser();
 
@@ -258,7 +258,7 @@ it('connects a provider to the current user', function () {
         ->and(signInProviderHasIdentity('provider-user-1', $user->id))->toBeTrue();
 });
 
-it('does not duplicate an already connected provider identity', function () {
+it('does not duplicate an already connected provider identity', function (): void {
     configureSignInProvider();
     $user = signInProviderUser();
     app(OAuth::class)->linkIdentity($user, signInProviderDefinition(), 'provider-user-1');
@@ -275,7 +275,7 @@ it('does not duplicate an already connected provider identity', function () {
     expect(signInProviderIdentityCount('provider-user-1'))->toBe(1);
 });
 
-it('does not connect an identity that belongs to another user', function () {
+it('does not connect an identity that belongs to another user', function (): void {
     configureSignInProvider();
     $user = signInProviderUser();
     $otherUser = UserModel::factory()->active()->createElement([
@@ -298,7 +298,7 @@ it('does not connect an identity that belongs to another user', function () {
         ->and(signInProviderHasIdentity('provider-user-1', $user->id))->toBeFalse();
 });
 
-it('does not replace a different identity for the same provider', function () {
+it('does not replace a different identity for the same provider', function (): void {
     configureSignInProvider();
     $user = signInProviderUser();
     app(OAuth::class)->linkIdentity($user, signInProviderDefinition(), 'provider-user-1');
@@ -316,7 +316,7 @@ it('does not replace a different identity for the same provider', function () {
         ->and(signInProviderHasIdentity('provider-user-2', $user->id))->toBeFalse();
 });
 
-it('requires an elevated session to disconnect a provider', function () {
+it('requires an elevated session to disconnect a provider', function (): void {
     configureSignInProvider();
     $user = signInProviderUser();
     app(OAuth::class)->linkIdentity($user, signInProviderDefinition(), 'provider-user-1');
@@ -327,7 +327,7 @@ it('requires an elevated session to disconnect a provider', function () {
     expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeTrue();
 });
 
-it('disconnects only the current user provider identity', function () {
+it('disconnects only the current user provider identity', function (): void {
     configureSignInProvider();
     $user = signInProviderUser();
     $otherUser = UserModel::factory()->active()->createElement([
@@ -346,7 +346,7 @@ it('disconnects only the current user provider identity', function () {
         ->and(signInProviderHasIdentity('provider-user-2', $otherUser->id))->toBeTrue();
 });
 
-it('does not disconnect the last sign in method', function () {
+it('does not disconnect the last sign in method', function (): void {
     configureSignInProvider();
     $user = signInProviderRemoveCurrentPassword();
 
@@ -365,7 +365,7 @@ it('does not disconnect the last sign in method', function () {
     expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeTrue();
 });
 
-it('disconnects the last provider when the user has a passkey', function () {
+it('disconnects the last provider when the user has a passkey', function (): void {
     configureSignInProvider();
     $user = signInProviderRemoveCurrentPassword();
 

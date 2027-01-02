@@ -3,7 +3,7 @@
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\Models\UserGroup;
 
-it('can query users in groups', function () {
+it('can query users in groups', function (): void {
     $userGroup = UserGroup::factory()->create();
     $user = User::factory()->create();
     $userGroup->users()->attach($user);
@@ -17,7 +17,7 @@ it('can query users in groups', function () {
     expect(userQuery()->group('notavalidhandle')->count())->toBe(0);
 });
 
-it('can eager-load user groups', function () {
+it('can eager-load user groups', function (): void {
     $userGroup = UserGroup::factory()->create();
     $user = User::factory()->create();
     $userGroup->users()->attach($user);

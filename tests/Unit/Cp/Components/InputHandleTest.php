@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cp\Components\ComponentRegistry;
 use CraftCms\Cms\Cp\Components\InputHandle;
 
-it('renders the handle input component with handle-safe text behavior', function () {
+it('renders the handle input component with handle-safe text behavior', function (): void {
     $html = InputHandle::make()
         ->id('handle')
         ->name('handle')

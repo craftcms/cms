@@ -22,7 +22,7 @@ use CraftCms\Cms\View\InputNamespace;
 use CraftCms\Cms\View\PageLifecycle;
 use CraftCms\Cms\View\TemplateHooks;
 
-it('binds operation-local services as scoped', function (string $class) {
+it('binds operation-local services as scoped', function (string $class): void {
     $first = app($class);
 
     expect(app($class))->toBe($first);

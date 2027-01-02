@@ -13,7 +13,7 @@ use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\View\TemplateMode;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders sanitized non-interactive template content', function () {
+it('renders sanitized non-interactive template content', function (): void {
     $templatesPath = Aliases::getAll()['@templates'] ?? null;
 
     try {

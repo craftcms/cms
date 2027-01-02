@@ -17,13 +17,13 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->entry = EntryModel::factory()->create();
 
     actingAs(User::findOne());
 });
 
-test('drafts', function () {
+test('drafts', function (): void {
     EntryModel::factory()->create();
 
     $element = Elements::getElementById($this->entry->id);
@@ -36,7 +36,7 @@ test('drafts', function () {
     expect(entryQuery()->draftId($element->draftId)->first())->not()->toBeNull();
 });
 
-test('releaseId returns active member drafts and preserves site and status criteria', function () {
+test('releaseId returns active member drafts and preserves site and status criteria', function (): void {
     $drafts = app(Drafts::class);
     $userId = User::findOne()->id;
 
@@ -93,7 +93,7 @@ test('releaseId returns active member drafts and preserves site and status crite
             ->ids())->toBe([$pending->id]);
 });
 
-test('releaseId only matches releases that have not been published', function (ReleaseStatus $status, bool $matches) {
+test('releaseId only matches releases that have not been published', function (ReleaseStatus $status, bool $matches): void {
     $canonical = EntryModel::factory()->createElement();
     refreshQueryTestEntrySources();
     $member = app(Drafts::class)->createDraft($canonical, User::findOne()->id);
@@ -109,7 +109,7 @@ test('releaseId only matches releases that have not been published', function (R
     'published' => [ReleaseStatus::Published, false],
 ]);
 
-test('releaseId null clears the release criterion without resetting draft selection', function () {
+test('releaseId null clears the release criterion without resetting draft selection', function (): void {
     $drafts = app(Drafts::class);
     $userId = User::findOne()->id;
     $memberCanonical = EntryModel::factory()->createElement();
@@ -129,7 +129,7 @@ test('releaseId null clears the release criterion without resetting draft select
     expect($ids)->toEqualCanonicalizing([$member->id, $nonMember->id]);
 });
 
-test('draftOf', function () {
+test('draftOf', function (): void {
 
     $element = Elements::getElementById($this->entry->id);
 
@@ -145,7 +145,7 @@ test('draftOf', function () {
     entryQuery()->draftOf('foo')->count();
 });
 
-test('draftCreator', function () {
+test('draftCreator', function (): void {
     $user = User::find()->one();
 
     $element = Elements::getElementById($this->entry->id);
@@ -156,7 +156,7 @@ test('draftCreator', function () {
     expect(entryQuery()->draftCreator($user->id + 1)->count())->toBe(0);
 });
 
-test('provisionalDrafts', function () {
+test('provisionalDrafts', function (): void {
     $element = Elements::getElementById($this->entry->id);
     app(Drafts::class)->createDraft($element, provisional: true);
 
@@ -165,7 +165,7 @@ test('provisionalDrafts', function () {
     expect(entryQuery()->drafts()->provisionalDrafts(null)->count())->toBe(1);
 });
 
-test('canonicalsOnly', function () {
+test('canonicalsOnly', function (): void {
     $element = Elements::getElementById($this->entry->id);
     app(Drafts::class)->createDraft($element);
 
@@ -174,14 +174,14 @@ test('canonicalsOnly', function () {
     expect(entryQuery()->drafts()->canonicalsOnly()->count())->toBe(0);
 });
 
-test('savedDraftsOnly', function () {
+test('savedDraftsOnly', function (): void {
     $element = Elements::getElementById($this->entry->id);
     app(Drafts::class)->createDraft($element);
 
     expect(entryQuery()->savedDraftsOnly()->count())->toBe(1);
 });
 
-test('revisions', function () {
+test('revisions', function (): void {
     EntryModel::factory()->create();
 
     $element = Elements::getElementById($this->entry->id);
@@ -195,7 +195,7 @@ test('revisions', function () {
     expect(entryQuery()->revisionOf($element)->first())->not()->toBeNull();
 });
 
-test('revisionCreator', function () {
+test('revisionCreator', function (): void {
     $user = User::find()->one();
 
     $element = Elements::getElementById($this->entry->id);

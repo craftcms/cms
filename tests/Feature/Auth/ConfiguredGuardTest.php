@@ -29,7 +29,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ConfiguredGuardTestUserProvider::$user = null;
 
     config()->set([
@@ -49,7 +49,7 @@ beforeEach(function () {
     Cms::config()->security->authGuard = 'craft';
 });
 
-it('keeps Craft and host authentication isolated', function () {
+it('keeps Craft and host authentication isolated', function (): void {
     $hostUser = new GenericUser(['id' => 42, 'password' => '']);
     ConfiguredGuardTestUserProvider::$user = $hostUser;
     Auth::guard('host')->login($hostUser);
@@ -67,7 +67,7 @@ it('keeps Craft and host authentication isolated', function () {
         ->and(currentUser()?->getCraftUserId())->toBe($craftUser->id);
 });
 
-it('does not treat a host user as authenticated on protected Craft routes', function () {
+it('does not treat a host user as authenticated on protected Craft routes', function (): void {
     $hostUser = new GenericUser(['id' => 42, 'password' => '']);
     ConfiguredGuardTestUserProvider::$user = $hostUser;
     Auth::guard('host')->login($hostUser);
@@ -79,7 +79,7 @@ it('does not treat a host user as authenticated on protected Craft routes', func
         ->and(currentUser())->toBeNull();
 });
 
-it('logs out only the Craft guard', function () {
+it('logs out only the Craft guard', function (): void {
     $hostUser = new GenericUser(['id' => 42, 'password' => '']);
     ConfiguredGuardTestUserProvider::$user = $hostUser;
     Auth::guard('host')->login($hostUser);
@@ -91,7 +91,7 @@ it('logs out only the Craft guard', function () {
         ->and(Auth::guard('craft')->guest())->toBeTrue();
 });
 
-it('restores the host default guard when Craft middleware throws', function () {
+it('restores the host default guard when Craft middleware throws', function (): void {
     expect(fn () => app(UseCraftAuthGuard::class)->handle(
         request(),
         fn () => throw new RuntimeException('Expected failure'),
@@ -100,7 +100,7 @@ it('restores the host default guard when Craft middleware throws', function () {
     expect(Auth::getDefaultDriver())->toBe('host');
 });
 
-it('uses an independently configured password broker', function () {
+it('uses an independently configured password broker', function (): void {
     config()->set('auth.passwords.craft-test', [
         ...config('auth.passwords.users'),
         'provider' => 'craft',
@@ -110,7 +110,7 @@ it('uses an independently configured password broker', function () {
         ->not->toBe(Password::broker());
 });
 
-it('requires Craft password confirmation on protected Craft routes', function () {
+it('requires Craft password confirmation on protected Craft routes', function (): void {
     app(Router::class)->aliasMiddleware('password.confirm', RequirePassword::class);
     Auth::guard('craft')->login(User::firstOrFail());
     Session::put('auth.password_confirmed_at', now()->unix());
@@ -120,7 +120,7 @@ it('requires Craft password confirmation on protected Craft routes', function ()
         ->assertStatus(423);
 });
 
-it('accepts Craft password confirmation on protected Craft routes', function () {
+it('accepts Craft password confirmation on protected Craft routes', function (): void {
     app(Router::class)->aliasMiddleware('password.confirm', RequirePassword::class);
     Auth::guard('craft')->login(User::firstOrFail());
     Session::forget('auth.password_confirmed_at');
@@ -130,7 +130,7 @@ it('accepts Craft password confirmation on protected Craft routes', function () 
         ->assertNotFound();
 });
 
-it('preserves the host session when the Craft password hash changes', function (string $route) {
+it('preserves the host session when the Craft password hash changes', function (string $route): void {
     Route::get('_test/craft-session-auth', fn () => response()->noContent())
         ->middleware(['craft', 'craft.web']);
 
@@ -174,7 +174,7 @@ it('preserves the host session when the Craft password hash changes', function (
         ->and(Session::has('user.pending_2fa_at'))->toBeFalse();
 })->with(['site' => 'site', 'control panel' => 'cp']);
 
-it('fills missing Craft guard and provider configuration defaults', function () {
+it('fills missing Craft guard and provider configuration defaults', function (): void {
     $guard = config('auth.guards.craft');
     $provider = config('auth.providers.craft');
 

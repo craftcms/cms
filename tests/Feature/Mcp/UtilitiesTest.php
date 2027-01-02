@@ -36,10 +36,10 @@ afterEach(function (): void {
 
 it('lists and clears caches', function (): void {
     $cleared = [];
-    ClearCaches::add('widgets', ['label' => 'Widget caches', 'info' => 'Rendered widgets.', 'action' => function () use (&$cleared) {
+    ClearCaches::add('widgets', ['label' => 'Widget caches', 'info' => 'Rendered widgets.', 'action' => function () use (&$cleared): void {
         $cleared[] = 'widgets';
     }]);
-    ClearCaches::add('gadgets', ['label' => 'Gadget caches', 'action' => function () use (&$cleared) {
+    ClearCaches::add('gadgets', ['label' => 'Gadget caches', 'action' => function () use (&$cleared): void {
         $cleared[] = 'gadgets';
     }]);
 

@@ -13,7 +13,7 @@ use CraftCms\Cms\Support\Facades\Gql;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     gqlDisablePublicToken();
 
     $this->fixture = createGraphqlMutationSectionFixture(
@@ -28,7 +28,7 @@ beforeEach(function () {
     Gql::saveToken(new GqlToken(['name' => 'Front end', 'schemaId' => $schema->id, 'accessToken' => 'front-end', 'enabled' => true]));
 });
 
-it('creates a draft with the create draft mutation', function () {
+it('creates a draft with the create draft mutation', function (): void {
     $entry = createGraphqlMutationEntry(
         section: $this->fixture['section'],
         entryType: $this->fixture['entryType'],

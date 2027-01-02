@@ -5,7 +5,7 @@ use CraftCms\Cms\Element\Queries\UserQuery;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 
-it('sorts by username by default', function () {
+it('sorts by username by default', function (): void {
     UserModel::firstOrFail()->update(['username' => 'z']);
     $firstUser = UserModel::firstOrFail();
     $secondUser = UserModel::factory()->create(['username' => 'a']);
@@ -13,7 +13,7 @@ it('sorts by username by default', function () {
     expect(userQuery()->pluck('id')->all())->toBe([$secondUser->id, $firstUser->id]);
 });
 
-it('empty usernames go last', function () {
+it('empty usernames go last', function (): void {
     UserModel::firstOrFail()->update(['username' => null]);
     $firstUser = UserModel::firstOrFail();
     $secondUser = UserModel::factory()->create(['username' => 'z']);
@@ -23,7 +23,7 @@ it('empty usernames go last', function () {
         ->and(userQuery()->inReverse()->ids())->toBe([$secondUser->id, $thirdUser->id, $firstUser->id]);
 });
 
-test('gets active users first', function () {
+test('gets active users first', function (): void {
     $inactive = UserModel::factory()->createElement([
         'active' => false,
         'pending' => false,
@@ -44,7 +44,7 @@ test('gets active users first', function () {
     expect(userQuery()->email('john@example.com')->status(null)->orderBy('email')->pluck('id')->first())->toBe($active->id);
 });
 
-test('gets pending users first', function () {
+test('gets pending users first', function (): void {
     $nonPending = UserModel::factory()->createElement([
         'active' => false,
         'pending' => false,
@@ -65,7 +65,7 @@ test('gets pending users first', function () {
     expect(userQuery()->email('john@example.com')->status(null)->orderBy('email')->pluck('id')->first())->toBe($pending->id);
 });
 
-it('can query by status', function (string $status, array $attributes, int $expectedCount) {
+it('can query by status', function (string $status, array $attributes, int $expectedCount): void {
     Cms::config()->security->cooldownDuration = 0;
 
     UserModel::factory()->create($attributes);
@@ -80,7 +80,7 @@ it('can query by status', function (string $status, array $attributes, int $expe
     [User::STATUS_LOCKED, ['locked' => true], 1],
 ]);
 
-it('leaves users whose cooldown has ended out of the locked status', function () {
+it('leaves users whose cooldown has ended out of the locked status', function (): void {
     Cms::config()->security->cooldownDuration = 300;
 
     UserModel::factory()->create(['locked' => true, 'lockoutDate' => now('UTC')->subMinute()]);

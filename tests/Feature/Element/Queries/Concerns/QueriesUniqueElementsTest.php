@@ -15,7 +15,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
 
-test('unique', function (bool $generic) {
+test('unique', function (bool $generic): void {
     $query = fn () => $generic ? new ElementQuery(EntryElement::class) : entryQuery();
     $site1 = Site::firstOrFail();
     $site2 = Site::factory()->create();
@@ -60,7 +60,7 @@ test('unique', function (bool $generic) {
         ->toBe([$entry->id => $site1->id]);
 })->with(['entry table' => false, 'element table' => true]);
 
-test('unique still deduplicates when siteId changes after the site filter is applied', function () {
+test('unique still deduplicates when siteId changes after the site filter is applied', function (): void {
     $site1 = Site::firstOrFail();
     $site2 = Site::factory()->create();
 

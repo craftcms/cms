@@ -8,7 +8,7 @@ use CraftCms\Cms\Element\Models\Element;
 use CraftCms\Cms\GarbageCollection\Actions\PurgeUnsavedDrafts;
 use Illuminate\Support\Facades\DB;
 
-it('purges unsaved drafts that have gone stale', function () {
+it('purges unsaved drafts that have gone stale', function (): void {
     Cms::config()->garbageCollection->purgeUnsavedDraftsDuration = 60;
 
     $savedDraftId = DB::table(Table::DRAFTS)->insertGetId([

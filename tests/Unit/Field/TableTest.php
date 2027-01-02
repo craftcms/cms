@@ -23,7 +23,7 @@ use CraftCms\Cms\Ui\UiResolver;
 use GraphQL\Type\Definition\Type;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('uses configured default row values for newly added rows', function () {
+it('uses configured default row values for newly added rows', function (): void {
     $field = new Table([
         'columns' => [
             'label' => ['heading' => 'Label', 'handle' => 'label', 'type' => 'singleline'],
@@ -53,7 +53,7 @@ it('uses configured default row values for newly added rows', function () {
         ]);
 });
 
-it('resolves normalized cell values for their form inputs', function (array $column, mixed $value, mixed $expected) {
+it('resolves normalized cell values for their form inputs', function (array $column, mixed $value, mixed $expected): void {
     $field = new Table([
         'handle' => 'details',
         'columns' => ['col1' => ['heading' => 'Value', 'handle' => 'value', ...$column]],
@@ -92,7 +92,7 @@ it('resolves normalized cell values for their form inputs', function (array $col
     ], '', ''],
 ]);
 
-it('keeps the rows that fit when switching to static rows', function () {
+it('keeps the rows that fit when switching to static rows', function (): void {
     $field = new Table([
         'columns' => ['col1' => ['heading' => 'Name', 'type' => 'singleline']],
         'staticRows' => true,
@@ -103,7 +103,7 @@ it('keeps the rows that fit when switching to static rows', function () {
         ->toBe([['col1' => 'Ada', 'rowId' => 'first']]);
 });
 
-it('edits single-line cells in one-row textareas that keep their values on one line', function () {
+it('edits single-line cells in one-row textareas that keep their values on one line', function (): void {
     $field = new Table([
         'handle' => 'details',
         'columns' => ['col1' => ['heading' => 'Value', 'handle' => 'value', 'type' => 'singleline']],
@@ -118,7 +118,7 @@ it('edits single-line cells in one-row textareas that keep their values on one l
         ->and($cell->props)->toMatchArray(['rows' => 1, 'singleLine' => true]);
 });
 
-it('validates optional built-in cell values and reports their table paths', function (string $type, mixed $value, bool $valid) {
+it('validates optional built-in cell values and reports their table paths', function (string $type, mixed $value, bool $valid): void {
     $field = new Table([
         'handle' => 'details',
         'columns' => ['col1' => ['heading' => 'Value', 'handle' => 'value', 'type' => $type]],
@@ -149,7 +149,7 @@ it('validates optional built-in cell values and reports their table paths', func
     'empty money' => ['money', ['value' => '', 'locale' => 'nl-BE'], true],
 ]);
 
-it('describes columns by their cells’ own settings, which pasted rows are checked against', function () {
+it('describes columns by their cells’ own settings, which pasted rows are checked against', function (): void {
     $control = fn (string $currency) => new Table([
         'name' => 'Rows',
         'handle' => 'rows',
@@ -167,7 +167,7 @@ it('describes columns by their cells’ own settings, which pasted rows are chec
         ->and($control('EUR')->getValueScope())->not->toBe($control('USD')->getValueScope());
 });
 
-it('round-trips money cells through localized row forms and scalar storage', function (?string $amount, ?string $expected) {
+it('round-trips money cells through localized row forms and scalar storage', function (?string $amount, ?string $expected): void {
     I18N::withLocale('en-US', 'nl-BE', function () use ($amount, $expected): void {
         $field = new Table([
             'validateHandleUniqueness' => false,
@@ -205,7 +205,7 @@ it('round-trips money cells through localized row forms and scalar storage', fun
     'new' => [null, null],
 ]);
 
-it('rejects unavailable currencies in money column settings', function () {
+it('rejects unavailable currencies in money column settings', function (): void {
     $field = new Table([
         'validateHandleUniqueness' => false,
         'name' => 'Prices',
@@ -217,7 +217,7 @@ it('rejects unavailable currencies in money column settings', function () {
         ->and($field->errors()->has('columns.amount.currency'))->toBeTrue();
 });
 
-it('names link column settings by their labels in validation errors', function () {
+it('names link column settings by their labels in validation errors', function (): void {
     $field = new Table([
         'validateHandleUniqueness' => false,
         'name' => 'Resources',
@@ -229,7 +229,7 @@ it('names link column settings by their labels in validation errors', function (
         ->and($field->errors()->get('columns.col1.types'))->toBe(['The Allowed Link Types field is required.']);
 });
 
-it('keeps column handles scalar while rendering validation errors by cell', function () {
+it('keeps column handles scalar while rendering validation errors by cell', function (): void {
     $field = new Table([
         'validateHandleUniqueness' => false,
         'name' => 'Details',
@@ -282,7 +282,7 @@ it('keeps column handles scalar while rendering validation errors by cell', func
         ->and($payload->nodes[0]->control->props)->not->toHaveKey('errors');
 });
 
-it('uses registered cell settings for value conversion, validation, and GraphQL field types', function () {
+it('uses registered cell settings for value conversion, validation, and GraphQL field types', function (): void {
     app(TableCellTypes::class)->register(ScaledTableCell::class);
     $field = new Table([
         'handle' => 'details',
@@ -310,7 +310,7 @@ it('uses registered cell settings for value conversion, validation, and GraphQL 
     expect($errors)->toBe(['Quantity must be positive.']);
 });
 
-it('preserves unavailable cell settings and raw content until its provider returns', function () {
+it('preserves unavailable cell settings and raw content until its provider returns', function (): void {
     $column = ['heading' => 'Quantity', 'handle' => 'quantity', 'type' => ScaledTableCell::class, 'factor' => 10];
     $field = new Table(['handle' => 'details', 'columns' => ['col1' => $column]]);
     app(TableCellTypes::class)->remove(ScaledTableCell::class);
@@ -337,7 +337,7 @@ it('preserves unavailable cell settings and raw content until its provider retur
     expect($field->normalizeValue($raw, null)[0]['quantity'])->toBe(2.5);
 });
 
-it('rejects unregistered cell types submitted as new column settings', function () {
+it('rejects unregistered cell types submitted as new column settings', function (): void {
     app(TableCellTypes::class)->remove(ScaledTableCell::class);
     $field = new Table([
         'validateHandleUniqueness' => false,
@@ -350,7 +350,7 @@ it('rejects unregistered cell types submitted as new column settings', function 
         ->and($field->columns['col1']['type'])->toBe(ScaledTableCell::class);
 });
 
-it('round-trips link cells through request values, storage, and editor values', function () {
+it('round-trips link cells through request values, storage, and editor values', function (): void {
     $field = new Table([
         'validateHandleUniqueness' => false,
         'handle' => 'links',
@@ -388,7 +388,7 @@ it('round-trips link cells through request values, storage, and editor values', 
         ->and($field->getSearchKeywords($normalized, new Entry))->toContain('https://example.com?page=2');
 });
 
-it('keeps submitted dates and times in the site timezone through storage and the editor', function () {
+it('keeps submitted dates and times in the site timezone through storage and the editor', function (): void {
     $field = new Table([
         'handle' => 'events',
         'columns' => [
@@ -407,7 +407,7 @@ it('keeps submitted dates and times in the site timezone through storage and the
         ->and($control->props()['defaultValues'])->toMatchArray(['col1' => '2026-10-24', 'col2' => '17:00']);
 });
 
-it('validates link cells against their column settings', function (array $value, ?string $expected) {
+it('validates link cells against their column settings', function (array $value, ?string $expected): void {
     $field = new Table([
         'handle' => 'links',
         'columns' => ['col1' => ['heading' => 'Resource', 'handle' => 'resource', 'type' => 'link', 'types' => ['url'], 'maxLength' => 20]],
@@ -425,7 +425,7 @@ it('validates link cells against their column settings', function (array $value,
     'too long' => [['type' => 'url', 'value' => 'https://example.com/long-path'], 'Resource should contain at most 20 characters.'],
 ]);
 
-it('indexes cells that serialize to arrays as words by default', function () {
+it('indexes cells that serialize to arrays as words by default', function (): void {
     $cell = new class extends TableCell
     {
         public function serializeValue(mixed $value, bool $forDb = false): array
@@ -471,7 +471,7 @@ class ScaledTableCell extends TableCell
     }
 }
 
-it('only takes copied values from its own field when its rows are static', function () {
+it('only takes copied values from its own field when its rows are static', function (): void {
     $columns = ['col1' => ['heading' => 'Label', 'handle' => 'label', 'type' => 'singleline']];
     $scope = fn (array $config) => new Table(['uid' => 'table-uid', 'columns' => $columns, ...$config])
         ->uiControl(new FieldContext('details'))->getValueScope();

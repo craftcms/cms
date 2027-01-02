@@ -10,13 +10,13 @@ use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\artisan;
 
-it('drops the configured prefix from a table without an auto-incrementing ID', function () {
+it('drops the configured prefix from a table without an auto-incrementing ID', function (): void {
     $connection = DB::connection();
     $originalPrefix = $connection->getTablePrefix();
     $connection->setTablePrefix('pref_');
 
     try {
-        Schema::create('prefix_test', function (Blueprint $table) {
+        Schema::create('prefix_test', function (Blueprint $table): void {
             $table->string('name');
         });
         DB::table('prefix_test')->insert(['name' => 'Example']);
@@ -35,13 +35,13 @@ it('drops the configured prefix from a table without an auto-incrementing ID', f
     }
 });
 
-it('drops a detected table prefix on an isolated database', function () {
-    withIsolatedSqliteConnectionForDropTablePrefix(function (string $connectionName) {
+it('drops a detected table prefix on an isolated database', function (): void {
+    withIsolatedSqliteConnectionForDropTablePrefix(function (string $connectionName): void {
         $schema = Schema::connection($connectionName);
         $tables = ['pref_elements', 'pref_entries', 'pref_info', 'pref_sections', 'pref_custom'];
 
         foreach ($tables as $tableName) {
-            $schema->create($tableName, function (Blueprint $table) {
+            $schema->create($tableName, function (Blueprint $table): void {
                 $table->string('name')->nullable();
             });
         }
@@ -70,12 +70,12 @@ it('drops a detected table prefix on an isolated database', function () {
     });
 });
 
-it('fails dropping table prefix when no prefix is detected', function () {
-    withIsolatedSqliteConnectionForDropTablePrefix(function (string $connectionName) {
+it('fails dropping table prefix when no prefix is detected', function (): void {
+    withIsolatedSqliteConnectionForDropTablePrefix(function (string $connectionName): void {
         $schema = Schema::connection($connectionName);
 
         foreach (['elements', 'entries', 'info', 'sections'] as $tableName) {
-            $schema->create($tableName, function (Blueprint $table) {
+            $schema->create($tableName, function (Blueprint $table): void {
                 $table->string('name')->nullable();
             });
         }

@@ -8,7 +8,7 @@ use Yiisoft\Translator\Event\MissingTranslationEvent;
 use Yiisoft\Translator\MessageReaderInterface;
 use Yiisoft\Translator\Translator;
 
-test('translator dispatches missing translation events through Laravel', function () {
+test('translator dispatches missing translation events through Laravel', function (): void {
     Event::fake([MissingTranslationEvent::class]);
     app()->forgetInstance(Translator::class);
 
@@ -33,7 +33,7 @@ test('translator dispatches missing translation events through Laravel', functio
         && $event->getMessage() === 'Unavailable message');
 });
 
-test('translator formats parameters for categories without a source', function () {
+test('translator formats parameters for categories without a source', function (): void {
     app()->forgetInstance(Translator::class);
 
     expect(app(Translator::class)->translate('Unknown option: --{name}', ['name' => 'foo'], 'yii'))

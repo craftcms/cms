@@ -8,7 +8,7 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(fn () => actingAs(User::first()));
 
-it('marks the current account page in the account navigation', function () {
+it('marks the current account page in the account navigation', function (): void {
     visitCp('myaccount')
         ->assertAttribute('nav[aria-label="Secondary"] >> role=link[name="Profile"]', 'aria-current', 'page')
         ->click('nav[aria-label="Secondary"] >> role=link[name="Preferences"]')
@@ -17,7 +17,7 @@ it('marks the current account page in the account navigation', function () {
         ->assertAttribute('nav[aria-label="Secondary"] >> role=link[name="Profile"]', 'aria-current', 'false');
 });
 
-it('saves the user’s profile', function () {
+it('saves the user’s profile', function (): void {
     visitCp('myaccount')
         ->assertValue('input[name="username"]', 'craftcms')
         ->assertValue('input[name="email"]', 'support@craftcms.com')
@@ -28,10 +28,10 @@ it('saves the user’s profile', function () {
     expect(User::first()->fullName)->toBe('Ada Lovelace');
 });
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders the account pages', function (string $path, string $heading) {
+    it('renders the account pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'my account' => ['myaccount', 'My Account'],

@@ -21,7 +21,7 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->volumes = app(Volumes::class);
 
     config()->set('filesystems.disks.test-disk', [
@@ -30,12 +30,12 @@ beforeEach(function () {
     ]);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect(VolumesFacade::getFacadeRoot())->toBe(app(Volumes::class));
     expect($this->volumes)->toBe(app(Volumes::class));
 });
 
-it('can get all volumes', function () {
+it('can get all volumes', function (): void {
     expect($this->volumes->getAllVolumes())->toBeEmpty();
     expect($this->volumes->getAllVolumeIds())->toBeEmpty();
     expect($this->volumes->getTotalVolumes())->toBe(0);
@@ -49,7 +49,7 @@ it('can get all volumes', function () {
     expect($this->volumes->getTotalVolumes())->toBe(1);
 });
 
-it('can get viewable volumes in console', function () {
+it('can get viewable volumes in console', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     app()->forgetInstance(Volumes::class);
     $this->volumes = app(Volumes::class);
@@ -60,7 +60,7 @@ it('can get viewable volumes in console', function () {
     expect($this->volumes->getTotalViewableVolumes())->toBe(1);
 });
 
-it('can get a volume by id', function () {
+it('can get a volume by id', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     app()->forgetInstance(Volumes::class);
     $this->volumes = app(Volumes::class);
@@ -69,7 +69,7 @@ it('can get a volume by id', function () {
     expect($this->volumes->getVolumeById(999))->toBeNull();
 });
 
-it('can get a volume by uid', function () {
+it('can get a volume by uid', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     app()->forgetInstance(Volumes::class);
     $this->volumes = app(Volumes::class);
@@ -78,7 +78,7 @@ it('can get a volume by uid', function () {
     expect($this->volumes->getVolumeByUid(Str::uuid()->toString()))->toBeNull();
 });
 
-it('can get a volume by handle', function () {
+it('can get a volume by handle', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     app()->forgetInstance(Volumes::class);
     $this->volumes = app(Volumes::class);
@@ -87,7 +87,7 @@ it('can get a volume by handle', function () {
     expect($this->volumes->getVolumeByHandle('some-other-handle'))->toBeNull();
 });
 
-it('can save a new volume', function () {
+it('can save a new volume', function (): void {
     Event::fake([
         VolumeSaving::class,
         VolumeSaved::class,
@@ -108,7 +108,7 @@ it('can save a new volume', function () {
     expect(Volume::count())->toBe(1);
     expect(Folders::getRootFolderByVolumeId(Volume::firstOrFail()->id))->not->toBeNull();
 
-    tap(Volume::firstOrFail(), function ($volume) {
+    tap(Volume::firstOrFail(), function ($volume): void {
         expect($volume->name)->toBe('Test Volume');
         expect($volume->handle)->toBe('testVolume');
     });
@@ -117,7 +117,7 @@ it('can save a new volume', function () {
     Event::assertDispatchedOnce(VolumeSaved::class);
 });
 
-it('clears an existing volume’s transform index when its asset transformer changes', function () {
+it('clears an existing volume’s transform index when its asset transformer changes', function (): void {
     foreach (['images', 'other'] as $handle) {
         expect($this->volumes->saveVolume(new VolumeData([
             'name' => $handle,
@@ -153,10 +153,10 @@ it('clears an existing volume’s transform index when its asset transformer cha
         ->and(DB::table(Table::IMAGETRANSFORMINDEX)->whereIn('id', [$changed, $untouched])->pluck('id')->all())->toBe([$untouched]);
 });
 
-it('dispatches FolderCreated for a new volume’s root folder with a resolvable volume', function () {
+it('dispatches FolderCreated for a new volume’s root folder with a resolvable volume', function (): void {
     $this->volumes->getAllVolumes();
     $handles = [];
-    Event::listen(function (FolderCreated $event) use (&$handles) {
+    Event::listen(function (FolderCreated $event) use (&$handles): void {
         $handles[] = $event->folder->getVolume()->handle;
     });
 
@@ -169,7 +169,7 @@ it('dispatches FolderCreated for a new volume’s root folder with a resolvable 
     expect($handles)->toBe(['testVolume']);
 });
 
-it('can save an existing volume', function () {
+it('can save an existing volume', function (): void {
     $this->volumes->saveVolume(new VolumeData([
         'name' => 'Original Name',
         'handle' => 'originalHandle',
@@ -196,7 +196,7 @@ it('can save an existing volume', function () {
         ->and(Folders::getFolderByUid($root->uid)->name)->toBe('Updated Name');
 });
 
-it('returns false when validation fails on save', function () {
+it('returns false when validation fails on save', function (): void {
     $result = $this->volumes->saveVolume(new VolumeData([
         'name' => '',
         'handle' => '',
@@ -206,7 +206,7 @@ it('returns false when validation fails on save', function () {
     expect(Volume::count())->toBe(0);
 });
 
-it('can delete a volume by id', function () {
+it('can delete a volume by id', function (): void {
     Event::fake([
         VolumeDeleting::class,
         VolumeDeletionApplied::class,
@@ -243,7 +243,7 @@ it('can delete a volume by id', function () {
     Event::assertDispatchedOnce(VolumeDeleted::class);
 });
 
-it('can delete a volume', function () {
+it('can delete a volume', function (): void {
     Event::fake([
         VolumeDeleting::class,
         VolumeDeletionApplied::class,
@@ -278,11 +278,11 @@ it('can delete a volume', function () {
     Event::assertDispatchedOnce(VolumeDeleted::class);
 });
 
-it('returns false when deleting a non-existent volume by id', function () {
+it('returns false when deleting a non-existent volume by id', function (): void {
     expect($this->volumes->deleteVolumeById(999))->toBeFalse();
 });
 
-it('can reorder volumes', function () {
+it('can reorder volumes', function (): void {
     $this->volumes->saveVolume(new VolumeData([
         'name' => 'Volume A',
         'handle' => 'volumeA',
@@ -316,18 +316,18 @@ it('can reorder volumes', function () {
         ->toBeLessThan($this->volumes->getVolumeByHandle('volumeA')->sortOrder);
 });
 
-it('returns the temporary volume', function () {
+it('returns the temporary volume', function (): void {
     $volume = $this->volumes->getTemporaryVolume();
 
     expect($volume)->toBeInstanceOf(VolumeData::class);
     expect($volume->name)->toBe('Temporary Uploads');
 });
 
-it('returns null for user photo volume when not configured', function () {
+it('returns null for user photo volume when not configured', function (): void {
     expect($this->volumes->getUserPhotoVolume())->toBeNull();
 });
 
-it('stores volume in project config on save', function () {
+it('stores volume in project config on save', function (): void {
     $this->volumes->saveVolume(new VolumeData([
         'name' => 'Config Volume',
         'handle' => 'configVolume',
@@ -347,7 +347,7 @@ it('stores volume in project config on save', function () {
     expect($projectConfigData['handle'])->toBe('configVolume');
 });
 
-it('applies volume project config that still uses the fs key', function () {
+it('applies volume project config that still uses the fs key', function (): void {
     $uid = Str::uuid()->toString();
 
     ProjectConfig::set(CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_VOLUMES.".$uid", [

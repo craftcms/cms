@@ -13,13 +13,13 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->elementExporters = app(ElementExporters::class);
 });
 
-it('creates exporters from strings, arrays, and existing instances', function () {
+it('creates exporters from strings, arrays, and existing instances', function (): void {
     $fromString = $this->elementExporters->createExporter(Raw::class, Entry::class);
     $fromArray = $this->elementExporters->createExporter([
         'type' => Raw::class,
@@ -35,7 +35,7 @@ it('creates exporters from strings, arrays, and existing instances', function ()
         ->and($fromInstance->getFilename())->toBe('entries');
 });
 
-it('resolves canonical exporters for a source', function () {
+it('resolves canonical exporters for a source', function (): void {
     $exporters = $this->elementExporters->availableExporters(Entry::class, '*');
     $types = array_map(fn (ElementExporterInterface $exporter) => $exporter::class, $exporters);
 
@@ -45,7 +45,7 @@ it('resolves canonical exporters for a source', function () {
     ]);
 });
 
-it('serializes exporter configs for the control panel', function () {
+it('serializes exporter configs for the control panel', function (): void {
     $serialized = $this->elementExporters->serializeExporters(
         $this->elementExporters->availableExporters(Entry::class, '*'),
     );
@@ -64,7 +64,7 @@ it('serializes exporter configs for the control panel', function () {
     ]);
 });
 
-it('resolves a cloned matching exporter and returns null when missing', function () {
+it('resolves a cloned matching exporter and returns null when missing', function (): void {
     $exporters = $this->elementExporters->availableExporters(Entry::class, '*');
 
     $resolved = $this->elementExporters->resolveExporter($exporters, Raw::class);
@@ -75,7 +75,7 @@ it('resolves a cloned matching exporter and returns null when missing', function
         ->and($missing)->toBeNull();
 });
 
-it('honors register exporters listeners when building available exporters', function () {
+it('honors register exporters listeners when building available exporters', function (): void {
     $customExporter = new class extends Raw
     {
         public static function displayName(): string
@@ -84,7 +84,7 @@ it('honors register exporters listeners when building available exporters', func
         }
     };
 
-    Event::listen(function (ElementExportersResolving $event) use ($customExporter) {
+    Event::listen(function (ElementExportersResolving $event) use ($customExporter): void {
         if ($event->elementType === Entry::class) {
             $event->exporters[] = clone $customExporter;
         }

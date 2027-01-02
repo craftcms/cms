@@ -44,7 +44,7 @@ use Workbench\App\Workflow\AutomaticApprovalStage;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->actor = User::findOne();
     $this->releases = app(Releases::class);
 
@@ -53,7 +53,7 @@ beforeEach(function () {
 
 afterEach(fn () => Date::setTestNow());
 
-it('keeps edits in the same scheduled release and publishes the current draft content', function () {
+it('keeps edits in the same scheduled release and publishes the current draft content', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $canonical = EntryModel::factory()->createElement(['title' => 'Canonical title']);
@@ -79,7 +79,7 @@ it('keeps edits in the same scheduled release and publishes the current draft co
         ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Updated release content');
 });
 
-it('removes a draft site while retaining its release membership', function () {
+it('removes a draft site while retaining its release membership', function (): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -113,7 +113,7 @@ it('removes a draft site while retaining its release membership', function () {
         ->and(EntryElement::find()->draftId($draft->draftId)->siteId($draft->siteId)->status(null)->one())->not()->toBeNull();
 });
 
-it('lets scheduled releases be adjusted and their drafts applied early, without taking on unready drafts', function () {
+it('lets scheduled releases be adjusted and their drafts applied early, without taking on unready drafts', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $draft = releaseGuardDraft(
@@ -166,7 +166,7 @@ it('lets scheduled releases be adjusted and their drafts applied early, without 
         ->and($release->scheduledById)->toBeNull();
 });
 
-it('publishes an attached draft early through the ordinary apply endpoint and detaches it', function () {
+it('publishes an attached draft early through the ordinary apply endpoint and detaches it', function (): void {
     $canonical = EntryModel::factory()->createElement([
         'title' => 'Canonical title',
         'slug' => 'canonical-title',
@@ -192,7 +192,7 @@ it('publishes an attached draft early through the ordinary apply endpoint and de
         ->and($release->fresh()->status)->toBe(ReleaseStatus::Draft);
 });
 
-it('publishes an approved workflow draft early when the apply request identifies its approval state', function () {
+it('publishes an approved workflow draft early when the apply request identifies its approval state', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $secondSite = Site::factory()->create();
@@ -258,7 +258,7 @@ it('publishes an approved workflow draft early when the apply request identifies
         ->and($release->items()->count())->toBe(0);
 });
 
-it('preserves early-publication membership and content when applying the draft fails validation', function () {
+it('preserves early-publication membership and content when applying the draft fails validation', function (): void {
     $canonical = EntryModel::factory()->createElement([
         'title' => 'Canonical title',
         'slug' => 'canonical-title',
@@ -287,7 +287,7 @@ it('preserves early-publication membership and content when applying the draft f
         ->and($release->items()->count())->toBe(1);
 });
 
-it('offers eligible provisional drafts but requires promotion before attachment', function () {
+it('offers eligible provisional drafts but requires promotion before attachment', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
     $contributor = UserModel::factory()
@@ -330,7 +330,7 @@ it('offers eligible provisional drafts but requires promotion before attachment'
         ->and($release->items()->count())->toBe(1);
 });
 
-it('requires a persisted saved unpublished draft before attachment', function () {
+it('requires a persisted saved unpublished draft before attachment', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
     $draft = EntryModel::factory()
@@ -364,7 +364,7 @@ it('requires a persisted saved unpublished draft before attachment', function ()
         ->and($release->items()->count())->toBe(1);
 });
 
-it('allows contributors to attach publishable drafts but requires release publication permission to schedule', function () {
+it('allows contributors to attach publishable drafts but requires release publication permission to schedule', function (): void {
     $firstType = EntryType::factory()->create();
     $firstSection = Section::factory()->withEntryTypes($firstType)->create();
     $secondType = EntryType::factory()->create();
@@ -411,7 +411,7 @@ it('allows contributors to attach publishable drafts but requires release public
         ->and($releaseAfterSchedule->lastError)->toBeNull();
 });
 
-it('requires current workflow approval when the first draft site is disabled and another is enabled', function () {
+it('requires current workflow approval when the first draft site is disabled and another is enabled', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $secondSite = Site::factory()->create();
@@ -501,7 +501,7 @@ it('requires current workflow approval when the first draft site is disabled and
         ->and($item->fresh()->draftId)->toBe($draft->draftId);
 });
 
-it('merges live nested changes before publishing the root draft', function (bool $prepareNestedChange, string $expectedTitle, string $expectedValue) {
+it('merges live nested changes before publishing the root draft', function (bool $prepareNestedChange, string $expectedTitle, string $expectedValue): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $innerField = Field::factory()->create([
@@ -596,7 +596,7 @@ it('merges live nested changes before publishing the root draft', function (bool
     'draft-owned block' => [true, 'Reviewed nested title', 'Reviewed nested value'],
 ]);
 
-it('edits draft-owned Matrix content while retaining membership and merging live reordering', function () {
+it('edits draft-owned Matrix content while retaining membership and merging live reordering', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $innerField = Field::factory()->create([
@@ -723,7 +723,7 @@ it('edits draft-owned Matrix content while retaining membership and merging live
         ->and($readiness->itemWarnings[$item->id])->toContain('Live changes will be merged into this draft before publication.');
 });
 
-it('removes shared Matrix ownership from an attached draft while retaining its release membership', function () {
+it('removes shared Matrix ownership from an attached draft while retaining its release membership', function (): void {
     ['owner' => $owner, 'child' => $child, 'field' => $field] = releaseGuardSharedMatrixFixture();
     $draft = app(Drafts::class)->createDraft($owner, $this->actor->id, name: 'Shared child release draft');
     $release = $this->releases->create('Shared child release', null, $this->actor);
@@ -752,7 +752,7 @@ it('removes shared Matrix ownership from an attached draft while retaining its r
         ->and($item->fresh()->draftId)->toBe($draft->draftId);
 });
 
-it('allows shared Matrix ownership removal from a live owner and keeps its release ready', function () {
+it('allows shared Matrix ownership removal from a live owner and keeps its release ready', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     ['owner' => $owner, 'child' => $child, 'field' => $field] = releaseGuardSharedMatrixFixture();

@@ -4,7 +4,7 @@ use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 
-it('can query elements by site', function () {
+it('can query elements by site', function (): void {
     $site1 = Site::firstOrFail();
     $site2 = Site::factory()->create();
 

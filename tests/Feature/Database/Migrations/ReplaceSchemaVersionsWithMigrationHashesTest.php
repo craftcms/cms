@@ -12,13 +12,13 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->info = (array) DB::table(Table::INFO)->select(['migrationsHash', 'newestMigration'])->first();
     $this->pluginMigrationsHashes = DB::table(Table::PLUGINS)->pluck('migrationsHash', 'handle');
     $this->migrations = DB::table(Table::MIGRATIONS)->get()->map(fn (object $row) => (array) $row)->all();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     // MySQL commits implicitly on DDL, so the changes made after the columns were dropped outlive the test's transaction
     DB::table(Table::INFO)->update($this->info);
 
@@ -56,7 +56,7 @@ function runReplaceSchemaVersionsWithMigrationHashesMigration(): void
     app()->forgetInstance(Updates::class);
 }
 
-it('replaces the schema versions with migration hashes, and records the migrations that changed the project config', function () {
+it('replaces the schema versions with migration hashes, and records the migrations that changed the project config', function (): void {
     addSchemaVersions();
 
     runReplaceSchemaVersionsWithMigrationHashesMigration();
@@ -70,7 +70,7 @@ it('replaces the schema versions with migration hashes, and records the migratio
         ->and($projectConfig->get(ProjectConfig::PATH_CONFIG_MIGRATIONS))->toBe(['2026_12_08_000000_grant_access_mcp_and_access_graphql_permissions']);
 });
 
-it('leaves a Craft update pending until Craft records its migrations', function () {
+it('leaves a Craft update pending until Craft records its migrations', function (): void {
     addSchemaVersions();
     runReplaceSchemaVersionsWithMigrationHashesMigration();
 
@@ -87,7 +87,7 @@ it('leaves a Craft update pending until Craft records its migrations', function 
         ->and(app(ProjectConfig::class)->get(ProjectConfig::PATH_MIGRATIONS_HASH))->toBe($migrator->getMigrationsHash());
 });
 
-it('doesn’t record migrations that changed the project config when they haven’t run', function () {
+it('doesn’t record migrations that changed the project config when they haven’t run', function (): void {
     addSchemaVersions();
     DB::table(Table::MIGRATIONS)
         ->where('migration', '2026_12_08_000000_grant_access_mcp_and_access_graphql_permissions')

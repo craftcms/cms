@@ -21,7 +21,7 @@ function cardPreview(string $elementType): Crawler
     return new Crawler("<div>$html</div>");
 }
 
-it('shows a sample chip above the card', function () {
+it('shows a sample chip above the card', function (): void {
     $preview = cardPreview(Entry::class);
     $chip = $preview->filter('craft-chip.cvd-chip');
 
@@ -31,7 +31,7 @@ it('shows a sample chip above the card', function () {
         ->and($preview->filter('div > *')->first()->nodeName())->toBe('craft-chip');
 });
 
-it('shows the status in the chip and card for element types with statuses', function (string $elementType, bool $hasStatuses) {
+it('shows the status in the chip and card for element types with statuses', function (string $elementType, bool $hasStatuses): void {
     $preview = cardPreview($elementType);
     $chip = $preview->filter('craft-chip.cvd-chip');
 
@@ -43,14 +43,14 @@ it('shows the status in the chip and card for element types with statuses', func
     'addresses' => [Address::class, false],
 ]);
 
-it('shows the sample entry as live', function () {
+it('shows the sample entry as live', function (): void {
     $preview = cardPreview(Entry::class);
 
     expect($preview->filter('craft-card ul')->text())->toContain('Live')
         ->and($preview->filter('craft-card ul')->text())->not->toContain('Pending');
 });
 
-it('lays out the card’s content as element cards do', function (string $elementType, bool $hasBody) {
+it('lays out the card’s content as element cards do', function (string $elementType, bool $hasBody): void {
     $content = cardPreview($elementType)->filter('craft-card > .card-content');
 
     expect($content->count())->toBe(1)
@@ -63,7 +63,7 @@ it('lays out the card’s content as element cards do', function (string $elemen
     'users' => [User::class, false],
 ]);
 
-it('previews users as an active sample user with a default avatar and no status badge', function () {
+it('previews users as an active sample user with a default avatar and no status badge', function (): void {
     $preview = cardPreview(User::class);
     $chip = $preview->filter('craft-chip.cvd-chip');
     $card = $preview->filter('craft-card');
@@ -77,7 +77,7 @@ it('previews users as an active sample user with a default avatar and no status 
         ->and($card->filter('ul')->count())->toBe(0);
 });
 
-it('shows a thumbnail in the chip when the cards have one', function (string $elementType, bool $hasThumb) {
+it('shows a thumbnail in the chip when the cards have one', function (string $elementType, bool $hasThumb): void {
     $chip = cardPreview($elementType)->filter('craft-chip.cvd-chip');
 
     expect($chip->filter('[slot="thumbnail"]')->count())->toBe((int) $hasThumb)
@@ -87,7 +87,7 @@ it('shows a thumbnail in the chip when the cards have one', function (string $el
     'assets' => [Asset::class, true],
 ]);
 
-it('renders the thumbnail alignment setting as radios shown as buttons', function () {
+it('renders the thumbnail alignment setting as radios shown as buttons', function (): void {
     $layout = new FieldLayout(['type' => Asset::class]);
     $layout->setCardThumbAlignment('start');
     $designer = new Crawler('<div>'.app(CardDesigner::class)->html($layout).'</div>');
@@ -106,7 +106,7 @@ it('renders the thumbnail alignment setting as radios shown as buttons', functio
         ->and($designer->filter('craft-button-group#thumb-alignment')->count())->toBe(0);
 });
 
-it('previews cards in the thumb style, once it applies', function (?string $style, bool $thumbField, bool $cover) {
+it('previews cards in the thumb style, once it applies', function (?string $style, bool $thumbField, bool $cover): void {
     $layout = $thumbField
         ? EntryModel::factory()->withField('images', Assets::class)->createElementWithFields()->element->getFieldLayout()
         : new FieldLayout(['type' => Asset::class]);
@@ -128,7 +128,7 @@ it('previews cards in the thumb style, once it applies', function (?string $styl
     'entry type set to auto' => ['auto', true, true],
 ]);
 
-it('previews an Icon field thumbnail as an icon, never covering the card', function () {
+it('previews an Icon field thumbnail as an icon, never covering the card', function (): void {
     $layout = EntryModel::factory()->withField('icon', Icon::class)->createElementWithFields()->element->getFieldLayout();
     $layout->thumbSources = ['layoutElement:'.$layout->getCustomFieldElements()[0]->uid];
     $layout->setCardThumbStyle('cover');
@@ -141,7 +141,7 @@ it('previews an Icon field thumbnail as an icon, never covering the card', funct
         ->and($preview->filter('img')->count())->toBe(0);
 });
 
-it('previews cards with the sample image for the theme being shown', function (?string $cookie, string $theme, string $luminance) {
+it('previews cards with the sample image for the theme being shown', function (?string $cookie, string $theme, string $luminance): void {
     if ($cookie !== null) {
         request()->cookies->set(Theme::COOKIE, $cookie);
     }
@@ -157,7 +157,7 @@ it('previews cards with the sample image for the theme being shown', function (?
     'dark' => ['dark', 'dark', '[[[0.01,'],
 ]);
 
-it('shows the thumb style setting, and thumb alignment unless there’s no thumbnail or cards are always covered', function (string $type, bool $thumbField, ?string $style, bool $alignmentShown) {
+it('shows the thumb style setting, and thumb alignment unless there’s no thumbnail or cards are always covered', function (string $type, bool $thumbField, ?string $style, bool $alignmentShown): void {
     $layout = $type === Entry::class
         ? EntryModel::factory()->withField('images', Assets::class)->createElementWithFields()->element->getFieldLayout()
         : new FieldLayout(['type' => $type]);
@@ -185,7 +185,7 @@ it('shows the thumb style setting, and thumb alignment unless there’s no thumb
     'entry type with a thumb source set to auto' => [Entry::class, true, 'auto', true],
 ]);
 
-it('gives only entry cards a header in the preview, for their entry type’s label', function (string $type, bool $header) {
+it('gives only entry cards a header in the preview, for their entry type’s label', function (string $type, bool $header): void {
     $card = new Crawler('<div>'.app(CardDesigner::class)->previewHtml(new FieldLayout(['type' => $type])).'</div>')->filter('craft-card');
 
     expect($card->filter('[slot="header"]')->count())->toBe($header ? 1 : 0);
@@ -195,7 +195,7 @@ it('gives only entry cards a header in the preview, for their entry type’s lab
     'user fields' => [User::class, false],
 ]);
 
-it('offers the entry type icon as a thumb source only for entry types', function (string $type, bool $offered) {
+it('offers the entry type icon as a thumb source only for entry types', function (string $type, bool $offered): void {
     $designer = new Crawler('<div>'.app(CardDesigner::class)->html(new FieldLayout(['type' => $type])).'</div>');
     $option = $designer->filter('.thumb-management')->attr('data-icon-option');
 
@@ -209,7 +209,7 @@ it('offers the entry type icon as a thumb source only for entry types', function
     'user fields' => [User::class, false],
 ]);
 
-it('keeps thumb alignment for covered cards only while an icon is a thumb source', function (?string $fieldType, bool $entryTypeIcon, bool $shown) {
+it('keeps thumb alignment for covered cards only while an icon is a thumb source', function (?string $fieldType, bool $entryTypeIcon, bool $shown): void {
     $layout = $fieldType
         ? EntryModel::factory()->withField('thumb', $fieldType)->createElementWithFields()->element->getFieldLayout()
         : new FieldLayout(['type' => Entry::class]);

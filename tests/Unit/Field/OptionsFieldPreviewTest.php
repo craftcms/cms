@@ -10,7 +10,7 @@ use CraftCms\Cms\Field\MultiSelect;
 use CraftCms\Cms\Field\RadioButtons;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('shows option labels and values as text in its preview', function (BaseOptionsField $field, mixed $value) {
+it('shows option labels and values as text in its preview', function (BaseOptionsField $field, mixed $value): void {
     $body = new Crawler($field->getPreviewHtml($field->normalizeValue($value, null), new Entry))->filter('body');
 
     expect($body->filter('i')->count())->toBe(0)

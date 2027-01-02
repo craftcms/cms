@@ -37,7 +37,7 @@ use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->entryType = EntryType::factory()->create();
@@ -72,8 +72,8 @@ dataset('elementRevisionRoutes', [
     ],
 ]);
 
-describe('index', function () {
-    it('requires login for each control panel revisions route', function (Closure $route) {
+describe('index', function (): void {
+    it('requires login for each control panel revisions route', function (Closure $route): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -87,7 +87,7 @@ describe('index', function () {
         get($route($entry))->assertRedirectContains('login');
     })->with('elementRevisionRoutes');
 
-    it('renders the revisions screen for each control panel revisions route', function (Closure $route) {
+    it('renders the revisions screen for each control panel revisions route', function (Closure $route): void {
         $timestamp = now()->startOfMinute();
         Date::setTestNow($timestamp);
 
@@ -118,7 +118,7 @@ describe('index', function () {
                 ->where('ui.nodes.0.props.pagination.total', 1));
     })->with('elementRevisionRoutes');
 
-    it('renders the revisions screen from the revisions URLs of an entry without a slug', function (Closure $url) {
+    it('renders the revisions screen from the revisions URLs of an entry without a slug', function (Closure $url): void {
         $entryType = EntryType::factory()->create([
             'hasTitleField' => false,
             'titleFormat' => null,
@@ -146,7 +146,7 @@ describe('index', function () {
         'generic revisions URL' => [ElementHelper::elementRevisionsUrl(...)],
     ]);
 
-    it('pages through revisions', function () {
+    it('pages through revisions', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -171,7 +171,7 @@ describe('index', function () {
                 ->where('ui.nodes.0.props.pagination.last_page', 2));
     });
 
-    it('returns 400 when the element type does not support revisions', function () {
+    it('returns 400 when the element type does not support revisions', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()->withEntryTypes($entryType)->create([
             'handle' => 'plain',
@@ -189,7 +189,7 @@ describe('index', function () {
         get(cp_url("revisions/$entry->id-$entry->slug"))->assertBadRequest();
     });
 
-    it('returns 400 for unpublished drafts', function () {
+    it('returns 400 for unpublished drafts', function (): void {
         $draft = app(Entry::class);
         $draft->siteId = Sites::getPrimarySite()->id;
         $draft->sectionId = $this->section->id;
@@ -204,14 +204,14 @@ describe('index', function () {
     });
 });
 
-describe('revert', function () {
-    it('requires login', function () {
+describe('revert', function (): void {
+    it('requires login', function (): void {
         Auth::logout();
 
         postJson(action([ElementRevisionsController::class, 'revert']))->assertUnauthorized();
     });
 
-    it('returns 400 when no revision is identified by the request', function () {
+    it('returns 400 when no revision is identified by the request', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -227,7 +227,7 @@ describe('revert', function () {
         ])->assertBadRequest();
     });
 
-    it('forbids reverting a revision when the user cannot save the canonical element', function () {
+    it('forbids reverting a revision when the user cannot save the canonical element', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -255,7 +255,7 @@ describe('revert', function () {
         ])->assertForbidden();
     });
 
-    it('doesn’t revert to a revision whose entry type the section no longer allows', function () {
+    it('doesn’t revert to a revision whose entry type the section no longer allows', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -294,7 +294,7 @@ describe('revert', function () {
             ->and($canonical->title)->toBe('Updated Title');
     });
 
-    it('doesn’t let a nested entry be reverted into a live owner the user can’t save', function () {
+    it('doesn’t let a nested entry be reverted into a live owner the user can’t save', function (): void {
         $blockType = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
         $matrixField = Field::factory()->create([
             'handle' => 'blocks',
@@ -370,7 +370,7 @@ describe('revert', function () {
         postJson(action([ElementRevisionsController::class, 'revert']), $params)->assertOk();
     });
 
-    it('reverts a revision to its canonical element and tracks save activity', function () {
+    it('reverts a revision to its canonical element and tracks save activity', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)

@@ -18,7 +18,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\Field\Time;
 
-test('malformed field values normalize to null', function (string $type, mixed $value, array $settings = []) {
+test('malformed field values normalize to null', function (string $type, mixed $value, array $settings = []): void {
     $field = new $type($settings);
     $this->assertNull($field->normalizeValueFromRequest($value, null));
     $this->assertNull($field->normalizeValue($value, null));
@@ -40,20 +40,20 @@ test('malformed field values normalize to null', function (string $type, mixed $
     [Date::class, ['date' => '2025-06-01', 'tz' => 'Unknown/Zone'], ['showTime' => true, 'showTimeZone' => true]],
 ]);
 
-test('a date field preserves the instant of a nested Carbon datetime', function () {
+test('a date field preserves the instant of a nested Carbon datetime', function (): void {
     $input = now('America/Los_Angeles')->setDateTime(2025, 6, 1, 13, 45);
     $date = new Date()->normalizeValue(['datetime' => $input], null);
     expect($date?->getTimestamp())->toBe($input->getTimestamp());
 });
 
-test('a link keeps its destination when its options are malformed', function () {
+test('a link keeps its destination when its options are malformed', function (): void {
     $field = new Link(['advancedFields' => ['urlSuffix', 'class']]);
     $link = $field->normalizeValue(['value' => 'https://example.com', 'urlSuffix' => ['x'], 'class' => ['x']], null);
     expect($link->getUrl())->toBe('https://example.com')
         ->and($link->class)->toBeNull();
 });
 
-test('posting a list to an email field gives a validation error', function () {
+test('posting a list to an email field gives a validation error', function (): void {
     $entry = Entry::factory()->withField('contactEmail', Email::class, value: 'dev@example.com')->createElementWithFields()->element;
     $entry->setFieldValueFromRequest('contactEmail', ['x']);
 
@@ -61,17 +61,17 @@ test('posting a list to an email field gives a validation error', function () {
         ->and($entry->errors()->get('contactEmail'))->toHaveCount(1);
 });
 
-test('relation fields ignore nested lists of IDs', function () {
+test('relation fields ignore nested lists of IDs', function (): void {
     expect(new Entries()->normalizeValue([[1]], null)->ids())->toBe([]);
 });
 
-test('a content block ignores malformed nested fields', function () {
+test('a content block ignores malformed nested fields', function (): void {
     $entry = Entry::factory()->withField('testBlock', ContentBlock::class)->createElementWithFields(save: false)->element;
     $entry->setFieldValueFromRequest('testBlock', ['fields' => 'x']);
     expect($entry->getFieldValue('testBlock')->getFieldValues())->toBe([]);
 });
 
-test('malformed addresses fail validation and blank country codes keep the default', function () {
+test('malformed addresses fail validation and blank country codes keep the default', function (): void {
     $entry = Entry::factory()->withField('locations', Addresses::class)
         ->withScenario(ElementRules::SCENARIO_LIVE)
         ->createElementWithFields(save: false)->element;

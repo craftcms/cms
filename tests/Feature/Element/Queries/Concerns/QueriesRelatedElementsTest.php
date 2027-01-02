@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-test('related elements', function () {
+test('related elements', function (): void {
     actingAs(User::findOne());
 
     $field = Field::factory()->create([
@@ -62,7 +62,7 @@ test('related elements', function () {
     expect(entryQuery()->notRelatedTo('notavalidelement')->count())->toBe(3);
 });
 
-test('relation fields modify element queries with relation filters', function () {
+test('relation fields modify element queries with relation filters', function (): void {
     actingAs(User::findOne());
 
     $field = Field::factory()->create([
@@ -96,7 +96,7 @@ test('relation fields modify element queries with relation filters', function ()
     $fieldInstance = Fields::getFieldById($field->id);
     $elementQuery = entryQuery()->status(null);
 
-    $elementQuery->where(function (Builder $query) use ($fieldInstance, $entries, $elementQuery) {
+    $elementQuery->where(function (Builder $query) use ($fieldInstance, $entries, $elementQuery): void {
         Entries::modifyQuery($query, [$fieldInstance], $entries[1]->id, $elementQuery);
     });
 
@@ -104,7 +104,7 @@ test('relation fields modify element queries with relation filters', function ()
     expect($elementQuery->one()?->id)->toBe($entry->id);
 });
 
-test('overlapping relation criteria match each entry once in query order', function () {
+test('overlapping relation criteria match each entry once in query order', function (): void {
     $field = Field::factory()->create(['type' => Entries::class]);
     [$a, $b, $onlyA, $both, $onlyB] = EntryModel::factory(5)->create()->modelKeys();
 
@@ -128,7 +128,7 @@ test('overlapping relation criteria match each entry once in query order', funct
         ->and($query()->notRelatedTo(['or', ...$criteria])->ids())->toBe([$b, $a]);
 });
 
-test('AND relation IDs retain field and source site restrictions', function (string $direction, bool $allSites) {
+test('AND relation IDs retain field and source site restrictions', function (string $direction, bool $allSites): void {
     $fields = Field::factory(2)->create(['type' => Entries::class]);
     $site = Site::first();
     $otherSite = Site::factory()->create();
@@ -163,7 +163,7 @@ test('AND relation IDs retain field and source site restrictions', function (str
         ->toEqualCanonicalizing(array_values(array_diff($candidates->modelKeys(), $expected)));
 })->with(['sourceElement', 'targetElement', 'element'])->with([false, true]);
 
-test('relations stored for any of the queried sites match', function (bool $allSites) {
+test('relations stored for any of the queried sites match', function (bool $allSites): void {
     $relationField = Field::factory()->create(['type' => Entries::class]);
     $matrixField = Field::factory()->create(['type' => Matrix::class]);
     Fields::refreshFields();
@@ -197,7 +197,7 @@ test('relations stored for any of the queried sites match', function (bool $allS
         ->and($query()->relatedTo(['targetElement' => $nestedTarget->id, 'field' => $matrixField->id])->ids())->toBe([$owner->id]);
 })->with([false, true]);
 
-test('reference-tracking fields match when named, and all fields match with *', function () {
+test('reference-tracking fields match when named, and all fields match with *', function (): void {
     actingAs(User::findOne());
 
     $target = EntryModel::factory()->createElement();
@@ -226,7 +226,7 @@ test('reference-tracking fields match when named, and all fields match with *', 
         ->and(entryQuery()->notRelatedTo(['targetElement' => $target, 'field' => 'linkTarget'])->ids())->toEqualCanonicalizing([$target->id, $relationSource->id, $tableSource->id]);
 });
 
-test('reference-tracking fields nested in Matrix entries match when named', function () {
+test('reference-tracking fields nested in Matrix entries match when named', function (): void {
     actingAs(User::findOne());
 
     $linkField = Field::factory()->create(['handle' => 'linkTarget', 'type' => Link::class, 'settings' => ['types' => ['entry']]]);

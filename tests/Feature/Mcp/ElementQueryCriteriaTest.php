@@ -11,7 +11,7 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Models\User;
 use Laravel\Passport\Passport;
 
-it('orders by each column and direction without logging a deprecation', function () {
+it('orders by each column and direction without logging a deprecation', function (): void {
     $query = entryQuery();
 
     app(ElementQueryCriteria::class)->apply($query, ['orderBy' => 'postDate DESC, title']);
@@ -23,7 +23,7 @@ it('orders by each column and direction without logging a deprecation', function
         ->and(Deprecator::getRequestLogs())->toBe([]);
 });
 
-it('declares items for every array in tool input schemas', function () {
+it('declares items for every array in tool input schemas', function (): void {
     Edition::set(Edition::Pro);
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
@@ -49,7 +49,7 @@ it('declares items for every array in tool input schemas', function () {
         ->and(collect($tools)->flatMap(fn (array $tool) => $arraysWithoutItems($tool['inputSchema'], $tool['name']))->all())->toBe([]);
 });
 
-it('names every tool in snake_case', function () {
+it('names every tool in snake_case', function (): void {
     Edition::set(Edition::Pro);
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
@@ -62,8 +62,8 @@ it('names every tool in snake_case', function () {
         ->and(array_values(array_filter($names, fn (string $name) => ! preg_match('/^[a-z0-9_]{1,64}$/', $name))))->toBe([]);
 });
 
-describe('query builder criteria', function () {
-    beforeEach(function () {
+describe('query builder criteria', function (): void {
+    beforeEach(function (): void {
         $key = passportKey();
         config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
         Passport::actingAs(User::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
@@ -86,7 +86,7 @@ describe('query builder criteria', function () {
         $GLOBALS['mcpCriteriaCallableProbeCalls'] = 0;
     });
 
-    it('ignores query builder criteria passed to elements_list', function (array $criteria) {
+    it('ignores query builder criteria passed to elements_list', function (array $criteria): void {
         expect(($this->listIds)($criteria))->toBe($this->ids)
             ->and($GLOBALS['mcpCriteriaCallableProbeCalls'])->toBe(0);
     })->with([
@@ -102,12 +102,12 @@ describe('query builder criteria', function () {
         'each callable' => [['each' => 'mcpCriteriaCallableProbe']],
     ]);
 
-    it('accepts column orderBy values', function () {
+    it('accepts column orderBy values', function (): void {
         expect(($this->listIds)(['orderBy' => 'title desc, elements.id']))->toBe(array_reverse($this->ids))
             ->and(($this->listIds)(['orderBy' => 'elements.id desc']))->toBe(array_reverse($this->ids));
     });
 
-    it('rejects expression orderBy values', function (string $tool, array $arguments) {
+    it('rejects expression orderBy values', function (string $tool, array $arguments): void {
         $result = ($this->callTool)($tool, [...$arguments, 'criteria' => ['orderBy' => 'elements.id, (SELECT 1)']]);
 
         expect($result['isError'])->toBeTrue()
@@ -117,7 +117,7 @@ describe('query builder criteria', function () {
         'search_query' => ['search_query', ['query' => 'needle', 'types' => ['entries']]],
     ]);
 
-    it('keeps eager-loading handle lists', function () {
+    it('keeps eager-loading handle lists', function (): void {
         $query = entryQuery();
         $criteria = app(ElementQueryCriteria::class)->apply($query, ['with' => ['assetField', 'matrixField.entries']]);
 
@@ -126,7 +126,7 @@ describe('query builder criteria', function () {
     });
 
     // The tool schemas reject these before apply() runs, so they're tested on apply() directly
-    it('drops unsafe eager-loading values', function (mixed $with) {
+    it('drops unsafe eager-loading values', function (mixed $with): void {
         $query = entryQuery();
         $criteria = app(ElementQueryCriteria::class)->apply($query, ['with' => $with]);
 

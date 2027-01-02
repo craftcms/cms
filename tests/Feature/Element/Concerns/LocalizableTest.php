@@ -96,13 +96,13 @@ class TestNestedLocalizableElement extends TestLocalizableElement implements Nes
     }
 }
 
-describe('getRootOwner', function () {
-    test('returns self if not nested', function () {
+describe('getRootOwner', function (): void {
+    test('returns self if not nested', function (): void {
         $element = new TestLocalizableElement;
         expect($element->getRootOwner())->toBe($element);
     });
 
-    test('returns owner if nested', function () {
+    test('returns owner if nested', function (): void {
         $owner = new TestLocalizableElement;
         $element = new TestNestedLocalizableElement;
         $element->owner = $owner;
@@ -110,7 +110,7 @@ describe('getRootOwner', function () {
         expect($element->getRootOwner())->toBe($owner);
     });
 
-    test('returns root owner if deeply nested', function () {
+    test('returns root owner if deeply nested', function (): void {
         $root = new TestLocalizableElement;
         $middle = new TestNestedLocalizableElement;
         $middle->owner = $root;
@@ -121,8 +121,8 @@ describe('getRootOwner', function () {
     });
 });
 
-describe('getLocalized', function () {
-    test('returns element query excluding current site', function () {
+describe('getLocalized', function (): void {
+    test('returns element query excluding current site', function (): void {
         $element = new TestLocalizableElement;
         $element->id = 123;
         $element->siteId = Sites::getPrimarySite()->id;
@@ -133,7 +133,7 @@ describe('getLocalized', function () {
             ->and($query->id)->toBe(123);
     });
 
-    test('returns eager loaded elements if available', function () {
+    test('returns eager loaded elements if available', function (): void {
         $element = new TestLocalizableElement;
         $localized = new ElementCollection([new TestLocalizableElement]);
 
@@ -145,8 +145,8 @@ describe('getLocalized', function () {
     });
 });
 
-describe('getSite', function () {
-    test('returns site object', function () {
+describe('getSite', function (): void {
+    test('returns site object', function (): void {
         $primarySiteId = Sites::getPrimarySite()->id;
         $element = new TestLocalizableElement;
         $element->siteId = $primarySiteId;
@@ -155,7 +155,7 @@ describe('getSite', function () {
         expect($site->id)->toBe($primarySiteId);
     });
 
-    test('throws exception for invalid site id', function () {
+    test('throws exception for invalid site id', function (): void {
         $element = new TestLocalizableElement;
         $element->siteId = 99999;
 
@@ -163,8 +163,8 @@ describe('getSite', function () {
     });
 });
 
-describe('getLanguage', function () {
-    test('returns site language', function () {
+describe('getLanguage', function (): void {
+    test('returns site language', function (): void {
         $primarySite = Sites::getPrimarySite();
         $element = new TestLocalizableElement;
         $element->siteId = $primarySite->id;
@@ -173,18 +173,18 @@ describe('getLanguage', function () {
     });
 });
 
-describe('Translation Support', function () {
-    test('getIsTitleTranslatable defaults to true', function () {
+describe('Translation Support', function (): void {
+    test('getIsTitleTranslatable defaults to true', function (): void {
         $element = new TestLocalizableElement;
         expect($element->getIsTitleTranslatable())->toBeTrue();
     });
 
-    test('getIsSlugTranslatable defaults to true', function () {
+    test('getIsSlugTranslatable defaults to true', function (): void {
         $element = new TestLocalizableElement;
         expect($element->getIsSlugTranslatable())->toBeTrue();
     });
 
-    test('translation descriptions are strings', function () {
+    test('translation descriptions are strings', function (): void {
         $element = new TestLocalizableElement;
         expect($element->getTitleTranslationDescription())->toBeString()
             ->and($element->getSlugTranslationDescription())->toBeString();

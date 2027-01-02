@@ -30,12 +30,12 @@ use CraftCms\Cms\User\Models\User as UserModel;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-describe('selectableConditionRules', function () {
-    it('returns entry-specific condition rule types', function () {
+describe('selectableConditionRules', function (): void {
+    it('returns entry-specific condition rule types', function (): void {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
         $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
@@ -50,7 +50,7 @@ describe('selectableConditionRules', function () {
             ->toContain(ViewableConditionRule::class);
     });
 
-    it('includes parent ElementCondition rules', function () {
+    it('includes parent ElementCondition rules', function (): void {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
         $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
@@ -65,8 +65,8 @@ describe('selectableConditionRules', function () {
     });
 });
 
-describe('rule config', function () {
-    it('rule getConfig includes class key', function () {
+describe('rule config', function (): void {
+    it('rule getConfig includes class key', function (): void {
         $condition = new EntryCondition(Entry::class);
 
         $rule = $condition->createConditionRule(SectionConditionRule::class);
@@ -78,7 +78,7 @@ describe('rule config', function () {
             ->toHaveKey('class', SectionConditionRule::class);
     });
 
-    it('rule config preserves operator and values', function () {
+    it('rule config preserves operator and values', function (): void {
         $section = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
 
@@ -95,8 +95,8 @@ describe('rule config', function () {
     });
 });
 
-describe('config round-trip', function () {
-    it('preserves rules when recreating via setConditionRules', function () {
+describe('config round-trip', function (): void {
+    it('preserves rules when recreating via setConditionRules', function (): void {
         $condition = new EntryCondition(Entry::class);
 
         $sectionRule = $condition->createConditionRule(SectionConditionRule::class);
@@ -127,8 +127,8 @@ describe('config round-trip', function () {
     });
 });
 
-describe('modifyQuery', function () {
-    it('filters by section rule with notempty operator', function () {
+describe('modifyQuery', function (): void {
+    it('filters by section rule with notempty operator', function (): void {
         $section = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
 
@@ -146,7 +146,7 @@ describe('modifyQuery', function () {
         expect($query->count())->toBeGreaterThanOrEqual(1);
     });
 
-    it('combines post date rule with section notempty rule', function () {
+    it('combines post date rule with section notempty rule', function (): void {
         $section = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
 
@@ -177,8 +177,8 @@ describe('modifyQuery', function () {
     });
 });
 
-describe('matchElement', function () {
-    it('returns true when all rules match', function () {
+describe('matchElement', function (): void {
+    it('returns true when all rules match', function (): void {
         $section = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
 
@@ -204,7 +204,7 @@ describe('matchElement', function () {
         expect($condition->matchElement($element))->toBeTrue();
     });
 
-    it('returns false when any rule does not match (AND logic)', function () {
+    it('returns false when any rule does not match (AND logic)', function (): void {
         $section1 = Section::factory()->create(['type' => SectionType::Channel]);
         $section2 = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
@@ -232,7 +232,7 @@ describe('matchElement', function () {
         expect($condition->matchElement($element))->toBeFalse();
     });
 
-    it('matches with author rule combined with section rule', function () {
+    it('matches with author rule combined with section rule', function (): void {
         $author = UserModel::factory()->create();
         $section = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();

@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Context::forgetHidden('craft.info');
     Context::forgetHidden('craft.isInstalled');
 
@@ -36,7 +36,7 @@ function createInfoTable(): void
 {
     Schema::dropIfExists(Table::INFO);
 
-    Schema::create(Table::INFO, function (Blueprint $table) {
+    Schema::create(Table::INFO, function (Blueprint $table): void {
         $table->integer('id', true);
         $table->string('version', 50);
         $table->string('migrationsHash', 40)->nullable();
@@ -60,7 +60,7 @@ function createInfoRow(string $uid = 'system-uid'): void
     ]);
 }
 
-it('uses the logged-in CP user timezone preference first', function () {
+it('uses the logged-in CP user timezone preference first', function (): void {
     Cms::config()->routing->cpTrigger = 'admin';
     app()->instance('request', Request::create('/admin'));
 
@@ -71,7 +71,7 @@ it('uses the logged-in CP user timezone preference first', function () {
     expect(Cms::timezone())->toBe('Europe/Brussels');
 });
 
-it('resolves the system timezone without CP user preferences', function () {
+it('resolves the system timezone without CP user preferences', function (): void {
     Cms::config()->routing->cpTrigger = 'admin';
     Cms::config()->timezone = null;
     Config::set('app.timezone', 'UTC');
@@ -83,7 +83,7 @@ it('resolves the system timezone without CP user preferences', function () {
     expect(Cms::systemTimezone())->toBe('Europe/Brussels');
 });
 
-it('falls back through configured timezone sources', function (?string $configTimezone, ?string $projectConfigTimezone, string $appTimezone, string $expected) {
+it('falls back through configured timezone sources', function (?string $configTimezone, ?string $projectConfigTimezone, string $appTimezone, string $expected): void {
     Cms::config()->routing->cpTrigger = 'admin';
     Cms::config()->timezone = $configTimezone;
     Config::set('app.timezone', $appTimezone);
@@ -98,7 +98,7 @@ it('falls back through configured timezone sources', function (?string $configTi
     'app config' => [null, null, 'America/New_York', 'America/New_York'],
 ]);
 
-it('sets the PHP default timezone from system timezone sources', function (?string $configTimezone, ?string $projectConfigTimezone, string $appTimezone, string $expected) {
+it('sets the PHP default timezone from system timezone sources', function (?string $configTimezone, ?string $projectConfigTimezone, string $appTimezone, string $expected): void {
     Cms::config()->timezone = $configTimezone;
     Config::set('app.timezone', $appTimezone);
     ProjectConfig::shouldReceive('get')->with('system.timeZone')->andReturn($projectConfigTimezone);
@@ -114,7 +114,7 @@ it('sets the PHP default timezone from system timezone sources', function (?stri
     'app config' => [null, null, 'America/New_York', 'America/New_York'],
 ]);
 
-it('parses environment variables in the configured timezone', function () {
+it('parses environment variables in the configured timezone', function (): void {
     $_SERVER['CRAFT_TEST_TIMEZONE'] = 'Europe/Paris';
     Cms::config()->timezone = '$CRAFT_TEST_TIMEZONE';
     app()->instance('request', Request::create('/site'));
@@ -124,14 +124,14 @@ it('parses environment variables in the configured timezone', function () {
     unset($_SERVER['CRAFT_TEST_TIMEZONE']);
 });
 
-it('falls back to UTC when ICU rejects the timezone', function () {
+it('falls back to UTC when ICU rejects the timezone', function (): void {
     Cms::config()->timezone = 'Not/A_Timezone';
     app()->instance('request', Request::create('/site'));
 
     expect(Cms::timezone())->toBe('UTC');
 });
 
-it('resolves timezone changes after successful ICU validation', function () {
+it('resolves timezone changes after successful ICU validation', function (): void {
     Cms::config()->timezone = '$CRAFT_TEST_TIMEZONE';
 
     try {
@@ -149,7 +149,7 @@ it('resolves timezone changes after successful ICU validation', function () {
     }
 });
 
-it('resolves CP timezone preferences after switching users and request context', function () {
+it('resolves CP timezone preferences after switching users and request context', function (): void {
     Cms::config()->routing->cpTrigger = 'admin';
     Cms::config()->timezone = 'Europe/Paris';
     app()->instance('request', Request::create('/admin'));
@@ -172,7 +172,7 @@ it('resolves CP timezone preferences after switching users and request context',
     expect(Cms::timezone())->toBe('Europe/Paris');
 });
 
-it('uses the accepted language while Craft is not installed', function () {
+it('uses the accepted language while Craft is not installed', function (): void {
     Cms::setIsInstalled(false);
     I18N::shouldReceive('getAppLocaleIds')->once()->andReturn(collect(['fr', 'en']));
     I18N::shouldReceive('normalizeLanguage')->once()->with('fr')->andReturn('fr');
@@ -182,7 +182,7 @@ it('uses the accepted language while Craft is not installed', function () {
     expect(Cms::targetLanguage($request))->toBe('fr');
 });
 
-it('uses the accepted language while a Craft update is pending', function () {
+it('uses the accepted language while a Craft update is pending', function (): void {
     Cms::setIsInstalled();
     Updates::shouldReceive('isCraftUpdatePending')->once()->andReturn(true);
     I18N::shouldReceive('getAppLocaleIds')->once()->andReturn(collect(['de', 'en']));
@@ -193,7 +193,7 @@ it('uses the accepted language while a Craft update is pending', function () {
     expect(Cms::targetLanguage($request))->toBe('de');
 });
 
-it('uses the current site language for site requests', function () {
+it('uses the current site language for site requests', function (): void {
     Cms::setIsInstalled();
     Updates::shouldReceive('isCraftUpdatePending')->once()->andReturn(false);
     Sites::shouldReceive('getCurrentSite')->once()->andReturn(new Site(['language' => 'nl-BE']));
@@ -201,7 +201,7 @@ it('uses the current site language for site requests', function () {
     expect(Cms::targetLanguage(Request::create('/news')))->toBe('nl-BE');
 });
 
-it('uses a valid CP user language preference', function () {
+it('uses a valid CP user language preference', function (): void {
     Cms::setIsInstalled();
     Cms::config()->routing->cpTrigger = 'admin';
     Updates::shouldReceive('isCraftUpdatePending')->once()->andReturn(false);
@@ -214,7 +214,7 @@ it('uses a valid CP user language preference', function () {
     expect(Cms::targetLanguage(Request::create('/admin')))->toBe('pt-BR');
 });
 
-it('falls back to the configured default CP language', function () {
+it('falls back to the configured default CP language', function (): void {
     Cms::setIsInstalled();
     Cms::config()->routing->cpTrigger = 'admin';
     Cms::config()->cp->defaultLanguage = 'es';
@@ -224,7 +224,7 @@ it('falls back to the configured default CP language', function () {
     expect(Cms::targetLanguage(Request::create('/admin')))->toBe('es');
 });
 
-it('falls back to the accepted language when the CP user preference is invalid and no default is configured', function () {
+it('falls back to the accepted language when the CP user preference is invalid and no default is configured', function (): void {
     Cms::setIsInstalled();
     Cms::config()->routing->cpTrigger = 'admin';
     Cms::config()->cp->defaultLanguage = null;
@@ -242,20 +242,20 @@ it('falls back to the accepted language when the CP user preference is invalid a
     expect(Cms::targetLanguage($request))->toBe('it');
 });
 
-it('uses the project config system name first', function () {
+it('uses the project config system name first', function (): void {
     ProjectConfig::shouldReceive('get')->once()->with('system.name')->andReturn('Project Name');
 
     expect(Cms::systemName())->toBe('Project Name');
 });
 
-it('falls back to the primary site system name', function () {
+it('falls back to the primary site system name', function (): void {
     ProjectConfig::shouldReceive('get')->once()->with('system.name')->andReturn(null);
     Sites::shouldReceive('getPrimarySite')->once()->andReturn(new Site(['name' => 'Primary Site']));
 
     expect(Cms::systemName())->toBe('Primary Site');
 });
 
-it('falls back to the app name when there is no configured system or primary site name', function () {
+it('falls back to the app name when there is no configured system or primary site name', function (): void {
     ProjectConfig::shouldReceive('get')->once()->with('system.name')->andReturn(null);
     Sites::shouldReceive('getPrimarySite')->once()->andThrow(new SiteNotFoundException);
     Config::set('app.name', 'Laravel App');
@@ -263,13 +263,13 @@ it('falls back to the app name when there is no configured system or primary sit
     expect(Cms::systemName())->toBe('Laravel App');
 });
 
-it('returns the system UID from the info row', function () {
+it('returns the system UID from the info row', function (): void {
     createInfoRow('test-system-uid');
 
     expect(Cms::systemUid())->toBe('test-system-uid');
 });
 
-it('returns and caches the installed state from the info row', function () {
+it('returns and caches the installed state from the info row', function (): void {
     createInfoRow();
 
     expect(Cms::isInstalled())->toBeTrue();
@@ -279,7 +279,7 @@ it('returns and caches the installed state from the info row', function () {
     expect(Cms::isInstalled())->toBeTrue();
 });
 
-it('can force the installed state cache', function () {
+it('can force the installed state cache', function (): void {
     Cms::setIsInstalled(false);
 
     expect(Cms::isInstalled())->toBeFalse();
@@ -289,7 +289,7 @@ it('can force the installed state cache', function () {
     expect(Cms::isInstalled())->toBeTrue();
 });
 
-it('performs a strict installed check against the database', function () {
+it('performs a strict installed check against the database', function (): void {
     createInfoTable();
     Cms::setIsInstalled();
 
@@ -300,14 +300,14 @@ it('performs a strict installed check against the database', function () {
     expect(Cms::isInstalled(true))->toBeTrue();
 });
 
-it('returns false when the database connection fails during installed checks', function () {
+it('returns false when the database connection fails during installed checks', function (): void {
     DB::shouldReceive('connection')->once()->andThrow(new PDOException('connection failed'));
 
     expect(Cms::isInstalled())->toBeFalse()
         ->and(Context::getHidden('craft.isInstalled'))->toBeFalse();
 });
 
-it('returns true when only the read connection is reachable', function () {
+it('returns true when only the read connection is reachable', function (): void {
     createInfoRow();
     $db = DB::connection();
     $db->setReadPdo($db->getPdo());
@@ -317,7 +317,7 @@ it('returns true when only the read connection is reachable', function () {
     expect(Cms::isInstalled())->toBeTrue();
 });
 
-it('logs and returns false when fetching the info row fails', function () {
+it('logs and returns false when fetching the info row fails', function (): void {
     createInfoTable();
     Log::shouldReceive('error')->once();
 

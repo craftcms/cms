@@ -15,8 +15,8 @@ use Inertia\Testing\AssertableInertia;
 use function CraftCms\Cms\action_url;
 use function Pest\Laravel\get;
 
-describe('renderViewWithFallback', function () {
-    test('username prop is empty when rememberUsernameDuration is disabled', function () {
+describe('renderViewWithFallback', function (): void {
+    test('username prop is empty when rememberUsernameDuration is disabled', function (): void {
         Cms::config()->security->rememberUsernameDuration = 0;
 
         get(action([LoginController::class, 'showLogin']))
@@ -26,8 +26,8 @@ describe('renderViewWithFallback', function () {
             );
     });
 
-    describe('front-end requests', function () {
-        beforeEach(function () {
+    describe('front-end requests', function (): void {
+        beforeEach(function (): void {
             Cms::config()->routing->loginPath = 'member/login';
 
             Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
@@ -38,11 +38,11 @@ describe('renderViewWithFallback', function () {
             TemplateMode::set(TemplateMode::Site);
         });
 
-        afterEach(function () {
+        afterEach(function (): void {
             File::deleteDirectory($this->templatesDir);
         });
 
-        test('renders the site template for the requested path when one exists', function () {
+        test('renders the site template for the requested path when one exists', function (): void {
             File::ensureDirectoryExists($this->templatesDir.'/member');
             File::put($this->templatesDir.'/member/login.twig', 'site-login-template {{ action }}');
 
@@ -51,7 +51,7 @@ describe('renderViewWithFallback', function () {
                 ->assertSeeText('site-login-template '.action_url('users/login'));
         });
 
-        test('renders the site template within each site’s base path, posting to that site', function () {
+        test('renders the site template within each site’s base path, posting to that site', function (): void {
             Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
             Sites::refreshSites();
             Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
@@ -73,7 +73,7 @@ describe('renderViewWithFallback', function () {
                 ->assertSeeText('site-login-template https://localhost/fr/actions/users/login');
         });
 
-        test('falls back to the Inertia page with shared props when no site template exists', function () {
+        test('falls back to the Inertia page with shared props when no site template exists', function (): void {
             get('/member/login')
                 ->assertOk()
                 ->assertInertia(fn (AssertableInertia $page) => $page

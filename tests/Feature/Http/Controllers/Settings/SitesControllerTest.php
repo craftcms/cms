@@ -25,14 +25,14 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->sites = app(Sites::class);
     $this->siteGroups = app(SiteGroups::class);
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([SitesController::class, 'index']))->assertRedirect();
@@ -44,7 +44,7 @@ it('requires authentication', function () {
     deleteJson(action([SitesController::class, 'destroy'], [Site::first()->id]))->assertUnauthorized();
 });
 
-it('requires admin changes', function () {
+it('requires admin changes', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([SitesController::class, 'index']))
@@ -70,11 +70,11 @@ it('requires admin changes', function () {
     deleteJson(action([SitesController::class, 'destroy'], [Site::first()->id]))->assertForbidden();
 });
 
-test('index validates group id when passed', function () {
+test('index validates group id when passed', function (): void {
     get(action([SitesController::class, 'index'], ['groupId' => 999]))->assertNotFound();
 });
 
-test('index shows all sites', function () {
+test('index shows all sites', function (): void {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',
@@ -107,7 +107,7 @@ test('index shows all sites', function () {
         );
 });
 
-test('index can filter by group', function () {
+test('index can filter by group', function (): void {
     $this->siteGroups->saveGroup($group = new CraftCms\Cms\Site\Data\SiteGroup(['name' => 'New group']));
 
     $this->sites->saveSite($newSite = new SiteData([
@@ -139,7 +139,7 @@ test('index can filter by group', function () {
         ->and($query['groupId'])->toBe((string) $group->id);
 });
 
-test('create can be loaded', function () {
+test('create can be loaded', function (): void {
     get(action([SitesController::class, 'create']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/sites/Edit')
@@ -151,7 +151,7 @@ test('create can be loaded', function () {
         ->assertOk();
 });
 
-test('create errors if no groups exist', function () {
+test('create errors if no groups exist', function (): void {
     SiteGroup::query()->delete();
 
     $this->siteGroups->refreshGroups();
@@ -159,11 +159,11 @@ test('create errors if no groups exist', function () {
     get(action([SitesController::class, 'create']))->assertServerError();
 });
 
-test('create validates groupId when passed', function () {
+test('create validates groupId when passed', function (): void {
     get(action([SitesController::class, 'create'], ['groupId' => 999]))->assertNotFound();
 });
 
-test('it can edit a site', function () {
+test('it can edit a site', function (): void {
     $site = $this->sites->getSiteById(Site::first()->id);
 
     get(action([SitesController::class, 'edit'], [$site->id]))
@@ -177,7 +177,7 @@ test('it can edit a site', function () {
         );
 });
 
-it('refreshes base URL visibility from current form values', function () {
+it('refreshes base URL visibility from current form values', function (): void {
     $values = [
         'siteId' => null,
         'group' => SiteGroup::first()->id,
@@ -204,14 +204,14 @@ it('refreshes base URL visibility from current form values', function () {
         ->and(collect(flattenUiNodes($withBaseUrl))->pluck('control.path'))->toContain(['baseUrl']);
 });
 
-it('404s when a site does not exist', function () {
+it('404s when a site does not exist', function (): void {
     $missingId = Site::withTrashed()->max('id') + 1;
 
     get(action([SitesController::class, 'edit'], [$missingId]))
         ->assertNotFound();
 });
 
-it('can save a site', function () {
+it('can save a site', function (): void {
     expect(Site::count())->toBe(1);
 
     $response = post(action([SitesController::class, 'store']), [
@@ -225,7 +225,7 @@ it('can save a site', function () {
     $response->assertRedirect(route('craft.cp.settings.sites.edit', ['site' => Site::where('handle', 'a_new_site')->value('id')]));
 });
 
-it('uses the hidden site ID to update the site without demoting it', function (array $params) {
+it('uses the hidden site ID to update the site without demoting it', function (array $params): void {
     $site = Site::first();
 
     post(action([SitesController::class, 'store']), $params + [
@@ -247,7 +247,7 @@ it('uses the hidden site ID to update the site without demoting it', function (a
     'explicitly disabled primary flag' => [['primary' => false]],
 ]);
 
-test('name is required', function () {
+test('name is required', function (): void {
     post(action([SitesController::class, 'store']), [
         'handle' => 'a_new_site',
         'language' => 'en-US',
@@ -255,7 +255,7 @@ test('name is required', function () {
     ])->assertSessionHasErrors('name');
 });
 
-test('handle is required', function () {
+test('handle is required', function (): void {
     post(action([SitesController::class, 'store']), [
         'name' => 'A new site',
         'language' => 'en-US',
@@ -263,7 +263,7 @@ test('handle is required', function () {
     ])->assertSessionHasErrors('handle');
 });
 
-test('handle needs to be unique', function () {
+test('handle needs to be unique', function (): void {
     Site::factory()->create([
         'handle' => 'a_new_site',
     ]);
@@ -276,7 +276,7 @@ test('handle needs to be unique', function () {
     ])->assertSessionHasErrors('handle');
 });
 
-test('handle can be duplicate if trashed', function () {
+test('handle can be duplicate if trashed', function (): void {
     Site::factory()->create([
         'handle' => 'a_new_site',
         'dateDeleted' => now(),
@@ -290,7 +290,7 @@ test('handle can be duplicate if trashed', function () {
     ])->assertSessionHasNoErrors();
 });
 
-test('language is required', function () {
+test('language is required', function (): void {
     post(action([SitesController::class, 'store']), [
         'name' => 'A new site',
         'handle' => 'a_new_site',
@@ -298,7 +298,7 @@ test('language is required', function () {
     ])->assertSessionHasErrors('language');
 });
 
-test('group is required', function () {
+test('group is required', function (): void {
     post(action([SitesController::class, 'store']), [
         'name' => 'A new site',
         'handle' => 'a_new_site',
@@ -306,7 +306,7 @@ test('group is required', function () {
     ])->assertSessionHasErrors('group');
 });
 
-it('can reorder sites', function (bool $json) {
+it('can reorder sites', function (bool $json): void {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',
@@ -335,7 +335,7 @@ it('can reorder sites', function (bool $json) {
     expect($defaultSite->fresh()->sortOrder)->toBe(2);
 })->with(['JSON' => [true], 'Form redirect' => [false]]);
 
-it('validates site deletion intent', function (array $input, string $field) {
+it('validates site deletion intent', function (array $input, string $field): void {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',
@@ -361,7 +361,7 @@ it('validates site deletion intent', function (array $input, string $field) {
     'invalid mode' => [['contentDestination' => 'invalid'], 'contentDestination'],
 ]);
 
-it('can delete a site', function (string $mode, string $destination, bool $primary = false) {
+it('can delete a site', function (string $mode, string $destination, bool $primary = false): void {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',
@@ -410,7 +410,7 @@ it('can delete a site', function (string $mode, string $destination, bool $prima
     'delete with malformed destination' => ['delete', 'invalid'],
 ]);
 
-it('reports a site deletion that a listener stops', function () {
+it('reports a site deletion that a listener stops', function (): void {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',

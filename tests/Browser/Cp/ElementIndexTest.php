@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::first());
 
     $type = EntryType::factory()->create(['name' => 'Article', 'handle' => 'article']);
@@ -24,14 +24,14 @@ beforeEach(function () {
     }
 });
 
-it('lists the newest entries first', function () {
+it('lists the newest entries first', function (): void {
     visitCp('content/entries/articles')
         ->assertVisible('#main tbody tr:nth-child(1) >> role=link[name="Bravo"]')
         ->assertVisible('#main tbody tr:nth-child(2) >> role=link[name="Alpha"]')
         ->assertVisible('#main tbody tr:nth-child(3) >> role=link[name="Charlie"]');
 });
 
-it('sorts by a column from its header', function () {
+it('sorts by a column from its header', function (): void {
     $page = visitCp('content/entries/articles')
         ->click('#main thead >> role=button[name="Entry"]')
         ->assertVisible('#main tbody tr:nth-child(1) >> role=link[name="Alpha"]')
@@ -42,14 +42,14 @@ it('sorts by a column from its header', function () {
         ->assertVisible('#main tbody tr:nth-child(3) >> role=link[name="Alpha"]');
 });
 
-it('keeps focus on the column header button after sorting', function () {
+it('keeps focus on the column header button after sorting', function (): void {
     visitCp('content/entries/articles')
         ->click('#main thead >> role=button[name="Post Date"]')
         ->assertVisible('#main tbody tr:nth-child(1) >> role=link[name="Charlie"]')
         ->assertScript('document.activeElement.textContent.trim()', 'Post Date');
 });
 
-it('adds a column from the view menu', function () {
+it('adds a column from the view menu', function (): void {
     $page = visitCp('content/entries/articles')
         ->assertMissing('#main thead >> role=button[name="ID"]')
         ->click('#main >> role=button[name="View"]')
@@ -62,7 +62,7 @@ it('adds a column from the view menu', function () {
         ->assertVisible('#main thead >> role=button[name="ID"]');
 });
 
-it('searches the entries', function () {
+it('searches the entries', function (): void {
     visitCp('content/entries/articles')
         ->type('#main input[name="search"]', 'Alpha')
         ->assertQueryStringHas('search', 'Alpha')
@@ -71,7 +71,7 @@ it('searches the entries', function () {
         ->assertDontSeeIn('#main tbody', 'Charlie');
 });
 
-it('disables the selected entries', function () {
+it('disables the selected entries', function (): void {
     visitCp('content/entries/articles')
         ->click('#main >> role=checkbox[name="Select Alpha"]')
         ->click('#main >> role=checkbox[name="Select Bravo"]')
@@ -84,7 +84,7 @@ it('disables the selected entries', function () {
         ->toBe(['Alpha' => false, 'Bravo' => false, 'Charlie' => true]);
 });
 
-it('deletes an entry and restores it from the trash', function () {
+it('deletes an entry and restores it from the trash', function (): void {
     $page = visitCp('content/entries/articles')
         ->click('#main >> role=checkbox[name="Select Alpha"]')
         ->click('#main >> role=button[name="Actions"] >> nth=-1')
@@ -115,7 +115,7 @@ it('deletes an entry and restores it from the trash', function () {
         ->and(EntryElement::find()->title('Alpha')->exists())->toBeTrue();
 });
 
-it('filters the entries by status', function () {
+it('filters the entries by status', function (): void {
     $charlie = EntryElement::find()->title('Charlie')->one();
     $charlie->enabled = false;
     Elements::saveElement($charlie);
@@ -131,7 +131,7 @@ it('filters the entries by status', function () {
         ->assertDontSeeIn('#main tbody', 'Bravo');
 });
 
-it('filters the entries by a condition', function () {
+it('filters the entries by a condition', function (): void {
     $page = visitCp('content/entries/articles')
         ->click('#main >> role=button[name="Filter results"]')
         ->click('role=button[name="Add a filter"]')
@@ -147,7 +147,7 @@ it('filters the entries by a condition', function () {
         ->assertDontSeeIn('#main tbody', 'Charlie');
 });
 
-it('moves between sources with Back and Forward', function () {
+it('moves between sources with Back and Forward', function (): void {
     $type = EntryType::factory()->create(['name' => 'Note', 'handle' => 'note']);
     $section = Section::factory()->withEntryTypes($type)->create(['name' => 'Notes', 'handle' => 'notes']);
     Entry::factory()->forSection($section)->forEntryType($type)->indexed()->createElement(['title' => 'Delta']);

@@ -22,7 +22,7 @@ use Pest\Browser\Support\ComputeUrl;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::first());
 
     $related = Field::factory()->create(['name' => 'Related', 'handle' => 'related', 'type' => Entries::class]);
@@ -61,7 +61,7 @@ function relatedTitles(EntryElement $entry): array
     return EntryElement::find()->id($entry->id)->one()->getFieldValue('related')->collect()->pluck('title')->all();
 }
 
-it('relates entries chosen in the element selector', function () {
+it('relates entries chosen in the element selector', function (): void {
     $home = $this->entries['Home'];
 
     $page = visitCp("content/entries/articles/$home->id")
@@ -80,7 +80,7 @@ it('relates entries chosen in the element selector', function () {
     expect(relatedTitles($home))->toBe(['Alpha', 'Bravo']);
 });
 
-it('reorders and removes related entries', function () {
+it('reorders and removes related entries', function (): void {
     $home = $this->entries['Home'];
     $home->setFieldValue('related', $this->entries->only(['Alpha', 'Bravo', 'Charlie'])->pluck('id')->all());
     Elements::saveElement($home);
@@ -99,7 +99,7 @@ it('reorders and removes related entries', function () {
     expect(relatedTitles($home))->toBe(['Bravo', 'Alpha']);
 });
 
-it('updates a related entry’s chip when the entry is saved in a slideout', function () {
+it('updates a related entry’s chip when the entry is saved in a slideout', function (): void {
     $home = $this->entries['Home'];
     $home->setFieldValue('related', [$this->entries['Alpha']->id]);
     Elements::saveElement($home);
@@ -116,7 +116,7 @@ it('updates a related entry’s chip when the entry is saved in a slideout', fun
         ->assertSeeIn('role=group[name="Related"] >> craft-chip', 'Alpha Prime');
 });
 
-it('shows a related entry’s unsaved changes on its chip', function () {
+it('shows a related entry’s unsaved changes on its chip', function (): void {
     $home = $this->entries['Home'];
     $alpha = $this->entries['Alpha'];
     $home->setFieldValue('related', [$alpha->id]);
@@ -136,7 +136,7 @@ it('shows a related entry’s unsaved changes on its chip', function () {
         ->assertSeeIn($chip, 'Edited');
 });
 
-it('refreshes a server-rendered chip in place when its entry is saved', function () {
+it('refreshes a server-rendered chip in place when its entry is saved', function (): void {
     $alpha = $this->entries['Alpha'];
     $chipHtml = app(ElementHtml::class)->elementChipHtml($alpha, [
         'context' => 'field',
@@ -176,7 +176,7 @@ it('refreshes a server-rendered chip in place when its entry is saved', function
             JS, ['selected' => true, 'input' => (string) $alpha->id, 'actions' => 1, 'focused' => true]);
 });
 
-it('updates a related entry’s chip in another tab when the entry is saved there', function () {
+it('updates a related entry’s chip in another tab when the entry is saved there', function (): void {
     $home = $this->entries['Home'];
     $alpha = $this->entries['Alpha'];
     $home->setFieldValue('related', [$alpha->id]);

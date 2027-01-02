@@ -8,13 +8,13 @@ use CraftCms\Cms\View\TemplateMode;
 
 use function CraftCms\Cms\template;
 
-it('returns empty html for empty menu when omitIfEmpty is true', function () {
+it('returns empty html for empty menu when omitIfEmpty is true', function (): void {
     $html = app(MenuHtml::class)->disclosureMenu([], ['omitIfEmpty' => true]);
 
     expect($html)->toBe('');
 });
 
-it('normalizes item types and nested groups', function () {
+it('normalizes item types and nested groups', function (): void {
     $items = app(MenuHtml::class)->normalizeMenuItems([
         ['url' => '/test', 'label' => 'Link'],
         ['hr' => true],
@@ -27,7 +27,7 @@ it('normalizes item types and nested groups', function () {
         ->and($items[2]['items'][0]['type'])->toBe(MenuItemType::Button->value);
 });
 
-it('renders a craft-action-menu with grouped headings and the selected item marked current', function () {
+it('renders a craft-action-menu with grouped headings and the selected item marked current', function (): void {
     $html = app(MenuHtml::class)->disclosureMenu([
         ['label' => 'Primary', 'url' => '/primary', 'selected' => true],
         ['heading' => 'More sites', 'items' => [
@@ -52,7 +52,7 @@ it('renders a craft-action-menu with grouped headings and the selected item mark
         ->and($html)->not->toContain('menu--disclosure');
 });
 
-it('uses the given invoker when the menu has no button of its own', function () {
+it('uses the given invoker when the menu has no button of its own', function (): void {
     $html = app(MenuHtml::class)->disclosureMenu([['label' => 'Child']], [
         'withButton' => false,
         'invoker' => '<button type="button" class="btn menubtn">Crumb</button>',
@@ -61,7 +61,7 @@ it('uses the given invoker when the menu has no button of its own', function () 
     expect($html)->toContainTag('button', ['slot' => 'invoker', 'class' => 'btn menubtn']);
 });
 
-it('renders the menu when _includes/disclosuremenu is included directly', function () {
+it('renders the menu when _includes/disclosuremenu is included directly', function (): void {
     $html = template('_includes/disclosuremenu', [
         'items' => [['label' => 'Included item', 'url' => '/included']],
         'id' => 'included-menu',
@@ -73,13 +73,13 @@ it('renders the menu when _includes/disclosuremenu is included directly', functi
         ->and($html)->toContain('Included item');
 });
 
-it('names an icon-only menu button when no label is given', function () {
+it('names an icon-only menu button when no label is given', function (): void {
     $html = app(MenuHtml::class)->disclosureMenu([['label' => 'Child']]);
 
     expect($html)->toContainTag('craft-button', ['slot' => 'invoker', 'aria-label' => 'Actions']);
 });
 
-it('renders item info as text rather than a control inside the item', function () {
+it('renders item info as text rather than a control inside the item', function (): void {
     $html = app(MenuHtml::class)->disclosureMenu([
         ['label' => 'Child', 'info' => 'Read the **docs** <script>alert(1)</script>'],
     ]);
@@ -89,7 +89,7 @@ it('renders item info as text rather than a control inside the item', function (
         ->and($html)->toContain('Read the docs');
 });
 
-it('hides a hidden group along with everything in it', function () {
+it('hides a hidden group along with everything in it', function (): void {
     $html = app(MenuHtml::class)->disclosureMenu([
         ['label' => 'Visible', 'id' => 'visible'],
         ['heading' => 'Other sites', 'hidden' => true, 'items' => [
@@ -102,7 +102,7 @@ it('hides a hidden group along with everything in it', function () {
         ->and($html)->toContainTag('craft-action-item', ['id' => 'visible', 'hidden' => false]);
 });
 
-it('keeps the visible text of a button with an icon and a label as its name', function () {
+it('keeps the visible text of a button with an icon and a label as its name', function (): void {
     $html = app(MenuHtml::class)->disclosureMenu([['label' => 'Child']], [
         'buttonHtml' => '<craft-icon name="plus"></craft-icon> Add',
     ]);

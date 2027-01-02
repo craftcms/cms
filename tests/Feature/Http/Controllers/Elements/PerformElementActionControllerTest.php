@@ -38,7 +38,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->performElementAction = fn (array $payload = []) => postJson(
@@ -96,7 +96,7 @@ function embeddedActionFixture(array $titles = ['Nested entry'], ?int $maxEntrie
     ];
 }
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
 
     postJson(action(PerformElementActionController::class), [
@@ -104,13 +104,13 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('validates required request params', function () {
+it('validates required request params', function (): void {
     ($this->performElementAction)([
         'elementType' => Entry::class,
     ])->assertUnprocessable();
 });
 
-it('returns 400 for unsupported actions', function () {
+it('returns 400 for unsupported actions', function (): void {
     ($this->performElementAction)([
         'elementType' => Entry::class,
         'elementAction' => Delete::class,
@@ -119,7 +119,7 @@ it('returns 400 for unsupported actions', function () {
     ])->assertStatus(400);
 });
 
-it('returns native Laravel download responses for download actions', function () {
+it('returns native Laravel download responses for download actions', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     $action = new class extends ElementAction
@@ -143,7 +143,7 @@ it('returns native Laravel download responses for download actions', function ()
         }
     };
 
-    Event::listen(function (ElementActionsResolving $event) use ($action) {
+    Event::listen(function (ElementActionsResolving $event) use ($action): void {
         if ($event->elementType === Entry::class) {
             $event->actions[] = clone $action;
         }
@@ -167,7 +167,7 @@ it('returns native Laravel download responses for download actions', function ()
         ->and($response->getContent())->toBe('downloaded');
 });
 
-it('passes a redirecting action response on as the JSON redirect', function () {
+it('passes a redirecting action response on as the JSON redirect', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     $action = new class extends ElementAction
@@ -180,7 +180,7 @@ it('passes a redirecting action response on as the JSON redirect', function () {
         }
     };
 
-    Event::listen(function (ElementActionsResolving $event) use ($action) {
+    Event::listen(function (ElementActionsResolving $event) use ($action): void {
         if ($event->elementType === Entry::class) {
             $event->actions[] = clone $action;
         }
@@ -195,7 +195,7 @@ it('passes a redirecting action response on as the JSON redirect', function () {
         ->assertJsonPath('redirect', 'https://example.test/somewhere');
 });
 
-it('includes exporter metadata in the refreshed element response', function (string $context) {
+it('includes exporter metadata in the refreshed element response', function (string $context): void {
     $entry = EntryModel::factory()->createElement();
 
     ($this->performElementAction)([
@@ -215,7 +215,7 @@ it('includes exporter metadata in the refreshed element response', function (str
     'legacy embedded index' => ['embedded-index'],
 ]);
 
-it('applies an embedded action only to the derivative owner clone', function () {
+it('applies an embedded action only to the derivative owner clone', function (): void {
     $fixture = embeddedActionFixture();
     $manager = $fixture['control']->props()['manager'];
 
@@ -247,7 +247,7 @@ it('applies an embedded action only to the derivative owner clone', function () 
         ->and(Entry::find()->id($fixture['nested']->id)->status(null)->one()->enabled)->toBeTrue();
 });
 
-it('downloads embedded selections without preparing owner-specific clones', function () {
+it('downloads embedded selections without preparing owner-specific clones', function (): void {
     $fixture = embeddedActionFixture();
     $manager = $fixture['control']->props()['manager'];
 
@@ -266,7 +266,7 @@ it('downloads embedded selections without preparing owner-specific clones', func
         }
     };
 
-    Event::listen(function (ElementActionsResolving $event) use ($action) {
+    Event::listen(function (ElementActionsResolving $event) use ($action): void {
         if ($event->elementType === Entry::class) {
             $event->actions[] = clone $action;
         }
@@ -291,7 +291,7 @@ it('downloads embedded selections without preparing owner-specific clones', func
         ->toBe([$fixture['nested']->id]);
 });
 
-it('rolls back prepared clones when an embedded action reports failure', function () {
+it('rolls back prepared clones when an embedded action reports failure', function (): void {
     $fixture = embeddedActionFixture();
     $manager = $fixture['control']->props()['manager'];
 
@@ -305,7 +305,7 @@ it('rolls back prepared clones when an embedded action reports failure', functio
         }
     };
 
-    Event::listen(function (ElementActionsResolving $event) use ($action) {
+    Event::listen(function (ElementActionsResolving $event) use ($action): void {
         if ($event->elementType === Entry::class) {
             $event->actions[] = clone $action;
         }
@@ -330,7 +330,7 @@ it('rolls back prepared clones when an embedded action reports failure', functio
         ->toBe([$fixture['nested']->id]);
 });
 
-it('deletes only the prepared derivative nested entry', function () {
+it('deletes only the prepared derivative nested entry', function (): void {
     $fixture = embeddedActionFixture();
     $manager = $fixture['control']->props()['manager'];
 
@@ -363,7 +363,7 @@ it('deletes only the prepared derivative nested entry', function () {
         ->not->toBeNull();
 });
 
-it('restores a trashed nested entry from the embedded index', function () {
+it('restores a trashed nested entry from the embedded index', function (): void {
     $fixture = embeddedActionFixture();
     $manager = $fixture['control']->props()['manager'];
     $embeddedAction = fn (string $action, int $elementId, array $criteria = []) => ($this->performElementAction)([
@@ -390,7 +390,7 @@ it('restores a trashed nested entry from the embedded index', function () {
         ->and($draftEntries()->trashed()->ids())->toBeEmpty();
 });
 
-it('rolls back the prepared derivative when nested deletion fails', function () {
+it('rolls back the prepared derivative when nested deletion fails', function (): void {
     $fixture = embeddedActionFixture();
     $manager = $fixture['control']->props()['manager'];
 
@@ -419,7 +419,7 @@ it('rolls back the prepared derivative when nested deletion fails', function () 
         ->not->toBeNull();
 });
 
-it('places each embedded duplicate immediately after its source in selection order', function () {
+it('places each embedded duplicate immediately after its source in selection order', function (): void {
     $fixture = embeddedActionFixture(['Alpha', 'Bravo', 'Charlie']);
     $manager = $fixture['control']->props()['manager'];
     [$alpha, , $charlie] = $fixture['nestedEntries'];
@@ -452,7 +452,7 @@ it('places each embedded duplicate immediately after its source in selection ord
     expect($titles)->toBe(['Alpha', 'Alpha', 'Bravo', 'Charlie', 'Charlie']);
 });
 
-it('duplicates into a derivative owner without preparing the source', function () {
+it('duplicates into a derivative owner without preparing the source', function (): void {
     $fixture = embeddedActionFixture(['Alpha', 'Bravo'], 3);
     $manager = $fixture['control']->props()['manager'];
     $source = $fixture['nestedEntries'][0];
@@ -486,7 +486,7 @@ it('duplicates into a derivative owner without preparing the source', function (
         ->toBe($fixture['owner']->id);
 });
 
-it('stops duplicating when the field maximum is reached', function () {
+it('stops duplicating when the field maximum is reached', function (): void {
     $fixture = embeddedActionFixture(['Alpha', 'Bravo'], 3);
     $manager = $fixture['control']->props()['manager'];
 
@@ -511,7 +511,7 @@ it('stops duplicating when the field maximum is reached', function () {
     expect(array_column($entries, 'title'))->toBe(['Alpha', 'Alpha', 'Bravo']);
 });
 
-it('keeps the Inactive source when suspending all listed users', function () {
+it('keeps the Inactive source when suspending all listed users', function (): void {
     $inactive = UserModel::factory()->create(['active' => false]);
     $active = UserModel::factory()->active()->create();
 
@@ -527,7 +527,7 @@ it('keeps the Inactive source when suspending all listed users', function () {
         ->and($inactive->refresh()->suspended)->toBeFalse();
 });
 
-it('keeps the Active filter when unsuspending all listed users', function () {
+it('keeps the Active filter when unsuspending all listed users', function (): void {
     $suspended = UserModel::factory()->suspended()->create();
 
     ($this->performElementAction)([
@@ -540,7 +540,7 @@ it('keeps the Active filter when unsuspending all listed users', function () {
     expect($suspended->refresh()->suspended)->toBeTrue();
 });
 
-it('performs an action on every listed element but the deselected ones from a queue job', function () {
+it('performs an action on every listed element but the deselected ones from a queue job', function (): void {
     $entries = collect(range(1, ElementActions::SYNC_LIMIT + 2))
         ->map(fn () => EntryModel::factory()->createElement());
     $kept = $entries->first();
@@ -570,7 +570,7 @@ it('performs an action on every listed element but the deselected ones from a qu
         ->and($operationIds->unique()->sole())->toBeString();
 });
 
-it('refuses an action that can’t be queued on more elements than the sync limit', function () {
+it('refuses an action that can’t be queued on more elements than the sync limit', function (): void {
     $action = new class extends ElementAction
     {
         public function supportsQueue(): bool
@@ -584,7 +584,7 @@ it('refuses an action that can’t be queued on more elements than the sync limi
         }
     };
 
-    Event::listen(function (ElementActionsResolving $event) use ($action) {
+    Event::listen(function (ElementActionsResolving $event) use ($action): void {
         if ($event->elementType === Entry::class) {
             $event->actions[] = clone $action;
         }

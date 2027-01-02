@@ -8,8 +8,8 @@ use Twig\Markup;
 
 use function CraftCms\Cms\ui;
 
-describe('attributes', function () {
-    it('renders the tag with label and boolean attributes', function () {
+describe('attributes', function (): void {
+    it('renders the tag with label and boolean attributes', function (): void {
         $html = Field::make()
             ->label('My Label')
             ->required()
@@ -25,7 +25,7 @@ describe('attributes', function () {
             ->and($html)->not->toContain('has-errors');
     });
 
-    it('renders fieldset, read-only, status, orientation, and id', function () {
+    it('renders fieldset, read-only, status, orientation, and id', function (): void {
         $html = Field::make()
             ->id('my-field')
             ->fieldset()
@@ -42,7 +42,7 @@ describe('attributes', function () {
             ->and($html)->toContain('orientation="rtl"');
     });
 
-    it('only renders label-sr-only when set', function () {
+    it('only renders label-sr-only when set', function (): void {
         expect(Field::make()->label('My Label')->toHtml())
             ->not->toContain('label-sr-only');
 
@@ -50,7 +50,7 @@ describe('attributes', function () {
             ->toContain(' label-sr-only');
     });
 
-    it('only renders instructions-sr-only when set', function () {
+    it('only renders instructions-sr-only when set', function (): void {
         expect(Field::make()->instructions('Type { to insert a value.')->toHtml())
             ->not->toContain('instructions-sr-only');
 
@@ -58,7 +58,7 @@ describe('attributes', function () {
             ->toContain(' instructions-sr-only');
     });
 
-    it('only renders width when set', function () {
+    it('only renders width when set', function (): void {
         expect(Field::make()->toHtml())
             ->not->toContain('width');
 
@@ -66,7 +66,7 @@ describe('attributes', function () {
             ->toContain('width="auto"');
     });
 
-    it('only renders instructions-position when after', function () {
+    it('only renders instructions-position when after', function (): void {
         expect(Field::make()->instructions('Hi')->toHtml())
             ->not->toContain('instructions-position');
 
@@ -74,7 +74,7 @@ describe('attributes', function () {
             ->toContain('instructions-position="after"');
     });
 
-    it('merges additional host attributes', function () {
+    it('merges additional host attributes', function (): void {
         $html = Field::make()
             ->attributes(['class' => 'a', 'data-foo' => '1'])
             ->attributes(['class' => 'b'])
@@ -85,20 +85,20 @@ describe('attributes', function () {
     });
 });
 
-describe('slots', function () {
-    it('applies the input slot to a single root element', function () {
+describe('slots', function (): void {
+    it('applies the input slot to a single root element', function (): void {
         $html = Field::make()->input('<input type="text" name="foo">')->toHtml();
 
         expect($html)->toContainTag('input', ['type' => 'text', 'name' => 'foo', 'slot' => 'input']);
     });
 
-    it('wraps non-element input content in a slotted span', function () {
+    it('wraps non-element input content in a slotted span', function (): void {
         $html = Field::make()->input('plain text')->toHtml();
 
         expect($html)->toContain('<span slot="input">plain text</span>');
     });
 
-    it('renders a nested component into the input slot', function () {
+    it('renders a nested component into the input slot', function (): void {
         $html = Field::make()
             ->input(Field::make()->label('Inner'))
             ->toHtml();
@@ -106,14 +106,14 @@ describe('slots', function () {
         expect($html)->toContain('<craft-field slot="input" label="Inner">');
     });
 
-    it('renders markdown instructions into the help-text slot', function () {
+    it('renders markdown instructions into the help-text slot', function (): void {
         $html = Field::make()->instructions('Some **bold** text')->toHtml();
 
         expect($html)->toContain('slot="help-text"')
             ->and($html)->toContain('<strong>bold</strong>');
     });
 
-    it('renders tip and warning slots with inline markdown', function () {
+    it('renders tip and warning slots with inline markdown', function (): void {
         $html = Field::make()->tip('A *tip*')->warning('A warning')->toHtml();
 
         expect($html)->toContain('slot="tip"')
@@ -121,29 +121,29 @@ describe('slots', function () {
             ->and($html)->toContain('slot="warning"');
     });
 
-    it('renders an Htmlable label into the label slot instead of the attribute', function () {
+    it('renders an Htmlable label into the label slot instead of the attribute', function (): void {
         $html = Field::make()->label(new HtmlString('<span>Fancy</span>'))->toHtml();
 
         expect($html)->toContain('<span slot="label">Fancy</span>')
             ->and($html)->not->toContain('label="');
     });
 
-    it('renders a Twig Markup label into the label slot instead of the attribute', function () {
+    it('renders a Twig Markup label into the label slot instead of the attribute', function (): void {
         $html = Field::make()->label(new Markup('<b>All</b>', 'UTF-8'))->toHtml();
 
         expect($html)->toContain('<b slot="label">All</b>')
             ->and($html)->not->toContain('label="');
     });
 
-    it('renders label-extra content', function () {
+    it('renders label-extra content', function (): void {
         $html = Field::make()->labelExtra('<button type="button">Copy</button>')->toHtml();
 
         expect($html)->toContain('<button type="button" slot="label-extra">Copy</button>');
     });
 });
 
-describe('errors', function () {
-    it('renders an escaped error list into the feedback slot and flags has-errors', function () {
+describe('errors', function (): void {
+    it('renders an escaped error list into the feedback slot and flags has-errors', function (): void {
         $html = Field::make()->errors(['Bad one', 'Bad <two>'])->toHtml();
 
         expect($html)->toContain(' has-errors')
@@ -153,13 +153,13 @@ describe('errors', function () {
             ->and($html)->toContain('<li>Bad &lt;two&gt;</li>');
     });
 
-    it('drops the emphasis markers around a field name', function () {
+    it('drops the emphasis markers around a field name', function (): void {
         $html = Field::make()->errors(['The *Date* field is required.'])->toHtml();
 
         expect($html)->toContain('<li>The Date field is required.</li>');
     });
 
-    it('ignores empty error arrays', function () {
+    it('ignores empty error arrays', function (): void {
         $html = Field::make()->errors([])->toHtml();
 
         expect($html)->not->toContain('has-errors')
@@ -167,15 +167,15 @@ describe('errors', function () {
     });
 });
 
-it('casts to string and Htmlable', function () {
+it('casts to string and Htmlable', function (): void {
     $field = Field::make()->label('Cast');
 
     expect((string) $field)->toBe($field->toHtml())
         ->and($field->toHtml())->toContain('label="Cast"');
 });
 
-describe('component inputs', function () {
-    it('names the input after the field and moves the shell to {id}-field', function () {
+describe('component inputs', function (): void {
+    it('names the input after the field and moves the shell to {id}-field', function (): void {
         $html = ui('field', [
             'id' => 'handle',
             'label' => 'Handle',
@@ -187,7 +187,7 @@ describe('component inputs', function () {
             ->toContainTag('input', ['id' => 'handle', 'name' => 'handle', 'slot' => 'input']);
     });
 
-    it('takes the shell id from an input that already has one', function () {
+    it('takes the shell id from an input that already has one', function (): void {
         $html = ui('field', ['input' => ui('textarea', ['id' => 'notes'])])->toHtml();
 
         expect($html)
@@ -195,7 +195,7 @@ describe('component inputs', function () {
             ->toContainTag('textarea', ['id' => 'notes']);
     });
 
-    it('lets an explicit attribute, error key and data win', function () {
+    it('lets an explicit attribute, error key and data win', function (): void {
         $html = ui('field', [
             'id' => 'name',
             'attribute' => 'title',
@@ -211,18 +211,18 @@ describe('component inputs', function () {
         ]);
     });
 
-    it('disables the input along with the field', function () {
+    it('disables the input along with the field', function (): void {
         expect(ui('field', ['id' => 'x', 'disabled' => true, 'input' => ui('input', [])])->toHtml())
             ->toContainTag('input', ['id' => 'x', 'disabled' => true]);
     });
 
-    it('renders the same markup twice', function () {
+    it('renders the same markup twice', function (): void {
         $field = ui('field', ['id' => 'x', 'input' => ui('input', [])]);
 
         expect($field->toHtml())->toBe($field->toHtml());
     });
 
-    it('leaves string inputs alone', function () {
+    it('leaves string inputs alone', function (): void {
         expect(Field::make()->id('x')->input('<input id="y">')->toHtml())
             ->toContainTag('craft-field', ['id' => 'x', 'data-attribute' => false])
             ->toContainTag('input', ['id' => 'y']);

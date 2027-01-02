@@ -45,7 +45,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->secondarySite = Site::factory()->create(['handle' => 'secondary', 'name' => 'Secondary', 'language' => 'fr-FR']);
@@ -78,7 +78,7 @@ beforeEach(function () {
                 new CustomField(config: ['fieldUid' => $taglineField->uid]),
                 new CustomField(config: ['fieldUid' => $programmeField->uid]),
             ));
-            $layout->tab('Visit', function (FieldLayoutTab $tab) use ($venueField) {
+            $layout->tab('Visit', function (FieldLayoutTab $tab) use ($venueField): void {
                 $tab->type = TabType::Sidebar;
                 $tab->add(new CustomField(config: ['fieldUid' => $venueField->uid]));
             });
@@ -159,7 +159,7 @@ function compareMenuLink(array $menu, string $label): array
     return $link;
 }
 
-it('compares a draft with the current entry by default', function () {
+it('compares a draft with the current entry by default', function (): void {
     $entry = comparedEntry(['summary' => 'Shown in the East Gallery', 'venue' => 'Main campus']);
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
     $draft->setFieldValue('summary', 'Shown in the North Wing');
@@ -176,7 +176,7 @@ it('compares a draft with the current entry by default', function () {
             ->where('rows', fn ($rows) => collect($rows)->pluck('changed')->contains(true))
             ->where('to.editor.draftId', $draft->draftId)
             ->where('redirectUrl', fn (string $url) => str_contains(Crypt::decrypt($url), "/compare/$entry->id?draftId=$draft->draftId")))
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             foreach (['from', 'to'] as $side) {
                 expect(changedFields($page, $side))->toMatchArray([
                     'Summary' => true,
@@ -190,7 +190,7 @@ it('compares a draft with the current entry by default', function () {
         });
 });
 
-it('links each version in the editor’s Versions panel to its default comparison, whichever is open', function (string $open) {
+it('links each version in the editor’s Versions panel to its default comparison, whichever is open', function (string $open): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     app(Revisions::class)->createRevision($entry, auth()->id());
     travel(1)->minutes();
@@ -208,7 +208,7 @@ it('links each version in the editor’s Versions panel to its default compariso
     };
     get($opened->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use (&$links) {
+        ->assertInertia(function (AssertableInertia $page) use (&$links): void {
             $links = collect($page->toArray()['props']['contextMenu']['items'])
                 ->where('type', 'link')
                 ->filter(fn (array $item) => $item['label'] !== 'View all revisions')
@@ -228,7 +228,7 @@ it('links each version in the editor’s Versions panel to its default compariso
     ]);
 })->with(['current', 'draft', 'revision']);
 
-it('leads the editor’s action menu with a link comparing the version being viewed with its base', function (string $open, bool $linked) {
+it('leads the editor’s action menu with a link comparing the version being viewed with its base', function (string $open, bool $linked): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     travel(1)->minutes();
     $entry->setFieldValue('summary', 'Opens in April');
@@ -248,7 +248,7 @@ it('leads the editor’s action menu with a link comparing the version being vie
     $lead = null;
     get($open === 'unsaved edits' ? $entry->getCpEditUrl() : $opened->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use (&$lead) {
+        ->assertInertia(function (AssertableInertia $page) use (&$lead): void {
             $lead = $page->toArray()['props']['actionMenu'][0] ?? null;
         });
 
@@ -269,7 +269,7 @@ it('leads the editor’s action menu with a link comparing the version being vie
     'not for the first revision, with nothing before it' => ['first revision', false],
 ]);
 
-it('shows the user’s unsaved edits as the current entry, compared with it as it’s saved', function () {
+it('shows the user’s unsaved edits as the current entry, compared with it as it’s saved', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $edits = app(Drafts::class)->createDraft($entry, auth()->id(), provisional: true);
     $edits->setFieldValue('summary', 'Opens in May');
@@ -285,7 +285,7 @@ it('shows the user’s unsaved edits as the current entry, compared with it as i
             ->where('badged', ['from' => false, 'to' => true]));
 });
 
-it('lists the user’s unsaved edits beside the current entry as saved, and selects whichever each side shows', function () {
+it('lists the user’s unsaved edits beside the current entry as saved, and selects whichever each side shows', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     travel(1)->minutes();
     $entry->setFieldValue('summary', 'Opens in April');
@@ -302,7 +302,7 @@ it('lists the user’s unsaved edits beside the current entry as saved, and sele
     // By default, the edits, compared with the entry as it's saved.
     get(compareScreenUrl($entry, []))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($current) {
+        ->assertInertia(function (AssertableInertia $page) use ($current): void {
             $props = $page->toArray()['props'];
 
             // Each side can't choose what the other shows.
@@ -324,7 +324,7 @@ it('lists the user’s unsaved edits beside the current entry as saved, and sele
             ->where('from.ui.values', fn ($values) => collect($values)->flatten()->contains('Opens in May')));
 });
 
-it('lists only the current entry when the user has no unsaved edits to it', function () {
+it('lists only the current entry when the user has no unsaved edits to it', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
 
@@ -335,7 +335,7 @@ it('lists only the current entry when the user has no unsaved edits to it', func
             ->where('from.edited', false));
 });
 
-it('badges changes on the side that made them, or on both when neither did', function (string $from, string $to, array $badged) {
+it('badges changes on the side that made them, or on both when neither did', function (string $from, string $to, array $badged): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $first = Entry::find()->revisionOf($entry)->status(null)->one();
     travel(1)->minutes();
@@ -360,7 +360,7 @@ it('badges changes on the side that made them, or on both when neither did', fun
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('badged', $badged)
             ->where('rows', fn ($rows) => collect($rows)->pluck('changed')->contains(true)))
-        ->assertInertia(function (AssertableInertia $page) use ($badged) {
+        ->assertInertia(function (AssertableInertia $page) use ($badged): void {
             foreach (['from', 'to'] as $side) {
                 expect(collect(paneFields($page, $side))->pluck('props.labelBadge')->filter()->isNotEmpty())->toBe($badged[$side]);
             }
@@ -374,7 +374,7 @@ it('badges changes on the side that made them, or on both when neither did', fun
     'both of two drafts' => ['other draft', 'draft', ['from' => true, 'to' => true]],
 ]);
 
-it('doesn’t flag a table with date and link columns that both versions hold the same rows in', function () {
+it('doesn’t flag a table with date and link columns that both versions hold the same rows in', function (): void {
     $entry = comparedEntry(['summary' => 'Shown in the East Gallery']);
     $entry->setFieldValue('programme', [
         ['col1' => '2026-10-24', 'col2' => ['type' => 'url', 'value' => 'https://example.com/tickets', 'label' => 'Book tickets']],
@@ -386,7 +386,7 @@ it('doesn’t flag a table with date and link columns that both versions hold th
 
     get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             foreach (['from', 'to'] as $side) {
                 expect(changedFields($page, $side))->toMatchArray([
                     'Summary' => true,
@@ -396,7 +396,7 @@ it('doesn’t flag a table with date and link columns that both versions hold th
         });
 });
 
-it('keeps a field only the older version shows in its place among the rows', function () {
+it('keeps a field only the older version shows in its place among the rows', function (): void {
     $layout = FieldLayout::query()->findOrFail($this->entryType->fieldLayoutId);
     $config = $layout->config;
     $config['tabs'][0]['elements'][1]['elementCondition'] = [
@@ -421,7 +421,7 @@ it('keeps a field only the older version shows in its place among the rows', fun
 
     get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             $labels = collect([...paneFields($page, 'from'), ...paneFields($page, 'to')])
                 ->mapWithKeys(fn (array $node) => [$node['props']['layoutUid'] ?? $node['uid'] => $node['props']['label']]);
             $rows = collect($page->toArray()['props']['rows'])
@@ -436,13 +436,13 @@ it('keeps a field only the older version shows in its place among the rows', fun
         });
 });
 
-it('keeps each field in its tab, along with sidebar tabs, which have no sidebar to go in', function () {
+it('keeps each field in its tab, along with sidebar tabs, which have no sidebar to go in', function (): void {
     $entry = comparedEntry(['summary' => 'Shown in the East Gallery', 'venue' => 'East Gallery']);
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
 
     get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             foreach (['from', 'to'] as $side) {
                 $tabs = collect($page->toArray()['props'][$side]['ui']['nodes'])->map(fn (array $node) => [
                     $node['props']['label'],
@@ -458,7 +458,7 @@ it('keeps each field in its tab, along with sidebar tabs, which have no sidebar 
         });
 });
 
-it('names the element in its heading with its chip, without a status', function () {
+it('names the element in its heading with its chip, without a status', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
 
     get(compareScreenUrl($entry, []))
@@ -471,7 +471,7 @@ it('names the element in its heading with its chip, without a status', function 
                 && ! str_contains($html, 'show-status')));
 });
 
-it('compares a revision with the revision before it', function () {
+it('compares a revision with the revision before it', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $firstId = app(Revisions::class)->createRevision($entry, auth()->id());
     travel(1)->minutes();
@@ -493,7 +493,7 @@ it('compares a revision with the revision before it', function () {
         ]));
 });
 
-it('lists the current entry’s own revision only when it’s being compared', function () {
+it('lists the current entry’s own revision only when it’s being compared', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $firstId = app(Revisions::class)->createRevision($entry, auth()->id());
     travel(1)->minutes();
@@ -520,7 +520,7 @@ it('lists the current entry’s own revision only when it’s being compared', f
         )->toContain("Revision $current->revisionNum"));
 });
 
-it('compares two sites, flagging translations that differ but not fields the sites share', function () {
+it('compares two sites, flagging translations that differ but not fields the sites share', function (): void {
     $entry = comparedEntry(['summary' => 'Twelve works on paper', 'tagline' => 'Drawing as light', 'venue' => 'Main campus']);
     $translation = Entry::find()->id($entry->id)->siteId($this->secondarySite->id)->status(null)->one();
     $translation->setFieldValues(['summary' => 'Douze œuvres sur papier', 'tagline' => 'Drawing as light']);
@@ -539,7 +539,7 @@ it('compares two sites, flagging translations that differ but not fields the sit
         ]));
 });
 
-it('links each version in one side’s menu to a comparison that keeps the other side', function () {
+it('links each version in one side’s menu to a comparison that keeps the other side', function (): void {
     $entry = comparedEntry(['summary' => 'Shown in the East Gallery']);
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
     $revision = Entry::find()
@@ -556,7 +556,7 @@ it('links each version in one side’s menu to a comparison that keeps the other
     $links = [];
     get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use (&$links, $revision) {
+        ->assertInertia(function (AssertableInertia $page) use (&$links, $revision): void {
             $props = $page->toArray()['props'];
             $links = [
                 'fromRevision' => compareMenuLink($props['from']['versionMenu'], "Revision $revision->revisionNum"),
@@ -583,7 +583,7 @@ it('links each version in one side’s menu to a comparison that keeps the other
             ->where('to.label', 'Extended run'));
 });
 
-it('disables the choices that would show the same site and version on both sides', function () {
+it('disables the choices that would show the same site and version on both sides', function (): void {
     $entry = comparedEntry(['summary' => 'Shown in the East Gallery']);
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
     $disabled = fn (array $menu): array => collect($menu)
@@ -596,7 +596,7 @@ it('disables the choices that would show the same site and version on both sides
     // The same site: each side’s version menu disables the other side’s version.
     get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($disabled) {
+        ->assertInertia(function (AssertableInertia $page) use ($disabled): void {
             $props = $page->toArray()['props'];
 
             expect($disabled($props['from']['versionMenu']))->toBe([['button', 'Extended run', false]])
@@ -609,7 +609,7 @@ it('disables the choices that would show the same site and version on both sides
     app()->forgetScopedInstances();
     get(compareScreenUrl($entry, ['siteId' => $this->secondarySite->id, 'fromSiteId' => $entry->siteId]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($disabled, $entry) {
+        ->assertInertia(function (AssertableInertia $page) use ($disabled, $entry): void {
             $props = $page->toArray()['props'];
 
             expect($disabled($props['from']['siteMenu']))->toBe([['button', 'Secondary', false]])
@@ -619,7 +619,7 @@ it('disables the choices that would show the same site and version on both sides
         });
 });
 
-it('returns 404 when the version to compare with belongs to another entry', function () {
+it('returns 404 when the version to compare with belongs to another entry', function (): void {
     $entry = comparedEntry(['summary' => 'Ours']);
     $other = comparedEntry(['summary' => 'Theirs']);
     $otherDraft = app(Drafts::class)->createDraft($other, auth()->id());
@@ -627,7 +627,7 @@ it('returns 404 when the version to compare with belongs to another entry', func
     get(compareScreenUrl($entry, ['from' => "draft-$otherDraft->draftId"]))->assertNotFound();
 });
 
-it('forbids comparing a draft with a current entry the user can’t view', function () {
+it('forbids comparing a draft with a current entry the user can’t view', function (): void {
     $entry = comparedEntry(['summary' => 'Someone else’s']);
     $user = UserModel::factory()
         ->withPermissions([
@@ -643,11 +643,11 @@ it('forbids comparing a draft with a current entry the user can’t view', funct
     get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))->assertForbidden();
 });
 
-it('links each draft in the Versions panel to a comparison without looking up the current entry for each', function () {
+it('links each draft in the Versions panel to a comparison without looking up the current entry for each', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     app(Drafts::class)->createDraft($entry, auth()->id(), 'First');
     $queries = 0;
-    DB::listen(function () use (&$queries) {
+    DB::listen(function () use (&$queries): void {
         $queries++;
     });
     $queriesForEditScreen = function () use ($entry, &$queries): int {
@@ -686,7 +686,7 @@ function comparedAsset(): Asset
 
 }
 
-it('compares two image assets as images, with their files’ details, but not other files', function () {
+it('compares two image assets as images, with their files’ details, but not other files', function (): void {
     // The images have no files to make thumbnails from.
     Event::listen(fn (ThumbUrlResolving $event) => $event->url = "/thumbs/{$event->asset->filename}");
     config()->set('filesystems.disks.compare-test', ['driver' => 'local', 'root' => storage_path('framework/testing/compare')]);
@@ -732,7 +732,7 @@ it('compares two image assets as images, with their files’ details, but not ot
         ->assertInertia(fn (AssertableInertia $page) => $page->where('images', null));
 });
 
-it('links an asset’s other sites to a comparison from its edit screen', function () {
+it('links an asset’s other sites to a comparison from its edit screen', function (): void {
     $asset = comparedAsset();
 
     get(Url::urlWithParams($asset->getCpEditUrl(), ['siteId' => $asset->siteId]))
@@ -746,7 +746,7 @@ it('links an asset’s other sites to a comparison from its edit screen', functi
         }));
 });
 
-it('compares an asset in two sites, with site menus but no version menus, as assets have no drafts or revisions', function () {
+it('compares an asset in two sites, with site menus but no version menus, as assets have no drafts or revisions', function (): void {
     $asset = comparedAsset();
     $primary = Sites::getPrimarySite();
 
@@ -765,7 +765,7 @@ it('compares an asset in two sites, with site menus but no version menus, as ass
             ->where('to.editor.siteId', $asset->siteId));
 });
 
-it('shows a non-localized element without drafts or revisions with no menus, by its label', function () {
+it('shows a non-localized element without drafts or revisions with no menus, by its label', function (): void {
     $user = UserModel::factory()->createElement(['admin' => false, 'firstName' => 'Ada', 'lastName' => 'Lovelace']);
 
     get(route('craft.cp.elements.compare', ['id' => $user->id]))
@@ -781,7 +781,7 @@ it('shows a non-localized element without drafts or revisions with no menus, by 
             ->where('rows', fn (Collection $rows) => $rows->isNotEmpty() && $rows->every(fn (array $row) => $row['fromUid'] === $row['toUid'] && $row['changed'] === false)));
 });
 
-it('lists only the versions and sites the user can view in each side’s menus', function () {
+it('lists only the versions and sites the user can view in each side’s menus', function (): void {
     $entry = comparedEntry(['summary' => 'Someone else’s']);
     app(Revisions::class)->createRevision($entry, auth()->id());
     app(Drafts::class)->createDraft($entry, auth()->id(), 'Their draft');
@@ -808,7 +808,7 @@ it('lists only the versions and sites the user can view in each side’s menus',
             ->where('to.siteMenu', []));
 });
 
-it('edits each side the user can save', function () {
+it('edits each side the user can save', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
     $revision = Entry::find()->revisionOf($entry)->status(null)->one();
@@ -828,7 +828,7 @@ it('edits each side the user can save', function () {
             ->where('to.editor.draftId', $draft->draftId));
 });
 
-it('lets each editor create a preview token without opening its edit page first', function () {
+it('lets each editor create a preview token without opening its edit page first', function (): void {
     $this->section->previewTargets = [['label' => 'Exhibition', 'urlFormat' => 'exhibitions/{slug}', 'refresh' => '1']];
     $this->section->save();
     app(Sections::class)->refreshSections();
@@ -838,7 +838,7 @@ it('lets each editor create a preview token without opening its edit page first'
     $tokenParams = [];
     get(compareScreenUrl($entry, ['draftId' => $draft->draftId]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use (&$tokenParams) {
+        ->assertInertia(function (AssertableInertia $page) use (&$tokenParams): void {
             $props = $page->toArray()['props'];
             $tokenParams = [
                 'from' => $props['from']['editor']['preview']['tokenParams'],
@@ -857,7 +857,7 @@ it('lets each editor create a preview token without opening its edit page first'
     }
 });
 
-it('links each editor’s versions and sites as its edit page does, without the comparison’s query', function () {
+it('links each editor’s versions and sites as its edit page does, without the comparison’s query', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
     $revision = Entry::find()->revisionOf($entry)->status(null)->one();
@@ -874,7 +874,7 @@ it('links each editor’s versions and sites as its edit page does, without the 
     $expected = [];
     get($draft->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use (&$expected, $links) {
+        ->assertInertia(function (AssertableInertia $page) use (&$expected, $links): void {
             $expected = $links($page->toArray()['props']);
         });
     app()->forgetScopedInstances();
@@ -887,7 +887,7 @@ it('links each editor’s versions and sites as its edit page does, without the 
         ->assertInertia(fn (AssertableInertia $page) => expect($links($page->toArray()['props']['to']['editor']))->toBe($expected));
 });
 
-it('checks whether the user can save each side on its own', function () {
+it('checks whether the user can save each side on its own', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $user = UserModel::factory()
         ->withPermissions([
@@ -908,7 +908,7 @@ it('checks whether the user can save each side on its own', function () {
             ->where('to.editor.draftId', $draft->draftId));
 });
 
-it('edits the current entry on only one side when it’s in two sites', function () {
+it('edits the current entry on only one side when it’s in two sites', function (): void {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $translation = Entry::find()->id($entry->id)->siteId($this->secondarySite->id)->status(null)->one();
 
@@ -920,7 +920,7 @@ it('edits the current entry on only one side when it’s in two sites', function
             ->where('to.editor.siteId', $translation->siteId));
 });
 
-it('compares two separate entries, each by its own versions', function () {
+it('compares two separate entries, each by its own versions', function (): void {
     $a = comparedEntry(['summary' => 'Opens in March']);
     $b = comparedEntry(['summary' => 'Opens in May']);
     $b->title = 'Shadow and Form';
@@ -931,7 +931,7 @@ it('compares two separate entries, each by its own versions', function () {
 
     get(Url::urlWithParams(route('craft.cp.elements.compare-elements', ['fromId' => $a->id, 'toId' => $b->id]), ['returnUrl' => $returnUrl]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($a, $b, $draft, $returnUrl) {
+        ->assertInertia(function (AssertableInertia $page) use ($a, $b, $draft, $returnUrl): void {
             $page
                 ->component('elements/Compare')
                 ->where('title', 'Compare “Light and Line” with “Shadow and Form”')
@@ -959,7 +959,7 @@ it('compares two separate entries, each by its own versions', function () {
         });
 });
 
-it('flags every differing value between two separate entries in two sites, as neither is the other’s translation', function () {
+it('flags every differing value between two separate entries in two sites, as neither is the other’s translation', function (): void {
     $a = comparedEntry(['summary' => 'Opens in March', 'tagline' => 'Drawing as light']);
     $b = comparedEntry(['summary' => 'Opens in March', 'tagline' => 'Drawing as light']);
     $translation = Entry::find()->id($b->id)->siteId($this->secondarySite->id)->status(null)->one();
@@ -977,7 +977,7 @@ it('flags every differing value between two separate entries in two sites, as ne
         ]));
 });
 
-it('pairs the fields two entry types share, by their own layouts’ UIDs, for a condition to show later', function () {
+it('pairs the fields two entry types share, by their own layouts’ UIDs, for a condition to show later', function (): void {
     $a = comparedEntry(['summary' => 'Opens in March']);
     $summaryField = $this->summaryField;
     $otherType = EntryType::factory()
@@ -1003,7 +1003,7 @@ it('pairs the fields two entry types share, by their own layouts’ UIDs, for a 
             ->where('counterparts.to', [$summaryUid($b) => $summaryUid($a)]));
 });
 
-it('closes a comparison of two entries on the newer one’s edit page, without a control panel page to return to', function () {
+it('closes a comparison of two entries on the newer one’s edit page, without a control panel page to return to', function (): void {
     $a = comparedEntry(['summary' => 'Opens in March']);
     $b = comparedEntry(['summary' => 'Opens in May']);
 
@@ -1012,7 +1012,7 @@ it('closes a comparison of two entries on the newer one’s edit page, without a
         ->assertInertia(fn (AssertableInertia $page) => $page->where('closeUrl', $b->getCpEditUrl()));
 });
 
-it('forbids comparing with an entry the user can’t view', function () {
+it('forbids comparing with an entry the user can’t view', function (): void {
     $a = comparedEntry(['summary' => 'Opens in March']);
     $b = comparedEntry(['summary' => 'Opens in May']);
     $user = UserModel::factory()

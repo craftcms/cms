@@ -32,21 +32,21 @@ function registerNamedTransformTestDriver(string $driver = 'namedTransformTest')
     return $driver;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->service = app(ImageTransforms::class);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect(ImageTransformsFacade::getFacadeRoot())->toBe(app(ImageTransforms::class));
     expect($this->service)->toBe(app(ImageTransforms::class));
 });
 
-describe('getAllTransforms', function () {
-    it('returns empty collection when no transforms exist', function () {
+describe('getAllTransforms', function (): void {
+    it('returns empty collection when no transforms exist', function (): void {
         expect($this->service->getAllTransforms())->toBeEmpty();
     });
 
-    it('returns all saved transforms', function () {
+    it('returns all saved transforms', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Thumbnail',
             'handle' => 'thumb',
@@ -68,7 +68,7 @@ describe('getAllTransforms', function () {
         expect($transforms)->toHaveCount(2);
     });
 
-    it('orders transforms by name', function () {
+    it('orders transforms by name', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Zebra',
             'handle' => 'zebra',
@@ -89,12 +89,12 @@ describe('getAllTransforms', function () {
     });
 });
 
-describe('getTransformByHandle', function () {
-    it('returns null for non-existent handle', function () {
+describe('getTransformByHandle', function (): void {
+    it('returns null for non-existent handle', function (): void {
         expect($this->service->getTransformByHandle('nonExistent'))->toBeNull();
     });
 
-    it('finds a transform by handle', function () {
+    it('finds a transform by handle', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Thumbnail',
             'handle' => 'thumb',
@@ -111,12 +111,12 @@ describe('getTransformByHandle', function () {
     });
 });
 
-describe('getTransformById', function () {
-    it('returns null for non-existent id', function () {
+describe('getTransformById', function (): void {
+    it('returns null for non-existent id', function (): void {
         expect($this->service->getTransformById(999))->toBeNull();
     });
 
-    it('finds a transform by id', function () {
+    it('finds a transform by id', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Thumbnail',
             'handle' => 'thumb',
@@ -133,12 +133,12 @@ describe('getTransformById', function () {
     });
 });
 
-describe('getTransformByUid', function () {
-    it('returns null for non-existent uid', function () {
+describe('getTransformByUid', function (): void {
+    it('returns null for non-existent uid', function (): void {
         expect($this->service->getTransformByUid('non-existent-uid'))->toBeNull();
     });
 
-    it('finds a transform by uid', function () {
+    it('finds a transform by uid', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Thumbnail',
             'handle' => 'thumb',
@@ -155,8 +155,8 @@ describe('getTransformByUid', function () {
     });
 });
 
-describe('saveTransform', function () {
-    it('canonicalizes letterbox fill without changing non-letterbox fill', function (string $mode, ?string $fill, ?string $expected) {
+describe('saveTransform', function (): void {
+    it('canonicalizes letterbox fill without changing non-letterbox fill', function (string $mode, ?string $fill, ?string $expected): void {
         $transform = new ImageTransform([
             'name' => 'Fill '.$mode,
             'handle' => 'fill'.ucfirst($mode),
@@ -176,7 +176,7 @@ describe('saveTransform', function () {
         'non-letterbox' => ['fit', 'abc', 'abc'],
     ]);
 
-    it('rejects invalid driver parameters', function () {
+    it('rejects invalid driver parameters', function (): void {
         $transformer = registerNamedTransformTestDriver();
         $transform = new ImageTransform([
             'name' => 'Invalid Parameters',
@@ -190,7 +190,7 @@ describe('saveTransform', function () {
             ->and(ImageTransformModel::count())->toBe(0);
     });
 
-    it('preserves stored parameters for a driver that isn’t registered', function () {
+    it('preserves stored parameters for a driver that isn’t registered', function (): void {
         $transformer = 'missing';
         $transform = new ImageTransform([
             'name' => 'Unavailable Parameters',
@@ -209,7 +209,7 @@ describe('saveTransform', function () {
             ?->getParametersForDriver($transformer))->toBe(['blur' => 5]);
     });
 
-    it('filters and round trips driver-specific parameters through project config', function () {
+    it('filters and round trips driver-specific parameters through project config', function (): void {
         $driver = registerNamedTransformTestDriver('roundTripDriver');
         $transform = new ImageTransform([
             'name' => 'Custom',
@@ -235,7 +235,7 @@ describe('saveTransform', function () {
             ]);
     });
 
-    it('canonicalizes legacy top-level parameters without changing their values', function () {
+    it('canonicalizes legacy top-level parameters without changing their values', function (): void {
         $uid = (string) Str::uuid();
 
         ProjectConfig::set("imageTransforms.{$uid}", [
@@ -268,7 +268,7 @@ describe('saveTransform', function () {
         ])->and(ProjectConfig::get("imageTransforms.{$uid}"))->not->toHaveKey('parameters');
     });
 
-    it('preserves custom parameters through metadata changes and saves parameter updates', function () {
+    it('preserves custom parameters through metadata changes and saves parameter updates', function (): void {
         $driver = registerNamedTransformTestDriver('parameterUpdateDriver');
         $transform = new ImageTransform([
             'name' => 'Original',
@@ -295,7 +295,7 @@ describe('saveTransform', function () {
             ->getParametersForDriver($driver))->toBe(['blur' => 2]);
     });
 
-    it('updates the parameter change time only when the project config changes custom parameters', function () {
+    it('updates the parameter change time only when the project config changes custom parameters', function (): void {
         $parameters = [
             'cloudflare' => ['fit' => 'cover', 'dpr' => 2],
             'imgix' => ['auto' => 'format', 'fm' => 'webp'],
@@ -330,7 +330,7 @@ describe('saveTransform', function () {
             ->not->toStartWith('2020-01-01');
     });
 
-    it('saves a new transform', function () {
+    it('saves a new transform', function (): void {
         Event::fake([TransformSaving::class, TransformSaved::class]);
         Event::listen(TransformSaving::class, fn () => null);
         Event::listen(TransformSaved::class, fn () => null);
@@ -350,7 +350,7 @@ describe('saveTransform', function () {
         expect($result)->toBeTrue()
             ->and(ImageTransformModel::count())->toBe(1);
 
-        tap(ImageTransformModel::firstOrFail(), function ($model) {
+        tap(ImageTransformModel::firstOrFail(), function ($model): void {
             expect($model->name)->toBe('Test Transform')
                 ->and($model->handle)->toBe('testTransform')
                 ->and($model->width)->toBe(500)
@@ -362,7 +362,7 @@ describe('saveTransform', function () {
         Event::assertDispatchedOnce(TransformSaved::class);
     });
 
-    it('assigns id to the transform after saving', function () {
+    it('assigns id to the transform after saving', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -377,7 +377,7 @@ describe('saveTransform', function () {
             ->and($transform->id)->toBeInt();
     });
 
-    it('assigns uid to the transform after saving', function () {
+    it('assigns uid to the transform after saving', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -392,7 +392,7 @@ describe('saveTransform', function () {
             ->and($transform->uid)->toBeString();
     });
 
-    it('can update an existing transform', function () {
+    it('can update an existing transform', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Original',
             'handle' => 'original',
@@ -413,7 +413,7 @@ describe('saveTransform', function () {
             ->and($updated->width)->toBe(200);
     });
 
-    it('returns false when validation fails', function () {
+    it('returns false when validation fails', function (): void {
         $result = $this->service->saveTransform(new ImageTransform([
             'name' => '',
             'handle' => '',
@@ -423,7 +423,7 @@ describe('saveTransform', function () {
             ->and(ImageTransformModel::count())->toBe(0);
     });
 
-    it('skips validation when runValidation is false', function () {
+    it('skips validation when runValidation is false', function (): void {
         $result = $this->service->saveTransform(new ImageTransform([
             'name' => 'No Validation',
             'handle' => 'noValidation',
@@ -434,7 +434,7 @@ describe('saveTransform', function () {
             ->and(ImageTransformModel::count())->toBe(1);
     });
 
-    it('fires TransformSaving with isNew true for new transforms', function () {
+    it('fires TransformSaving with isNew true for new transforms', function (): void {
         Event::fake([TransformSaving::class, TransformSaved::class]);
         Event::listen(TransformSaving::class, fn () => null);
         Event::listen(TransformSaved::class, fn () => null);
@@ -448,7 +448,7 @@ describe('saveTransform', function () {
         Event::assertDispatchedOnce(TransformSaving::class);
     });
 
-    it('fires TransformSaved with isNew true for new transforms', function () {
+    it('fires TransformSaved with isNew true for new transforms', function (): void {
         Event::fake([TransformSaving::class, TransformSaved::class]);
         Event::listen(TransformSaving::class, fn () => null);
         Event::listen(TransformSaved::class, fn () => null);
@@ -462,7 +462,7 @@ describe('saveTransform', function () {
         Event::assertDispatchedOnce(TransformSaved::class);
     });
 
-    it('fires TransformSaved with isNew false for existing transforms', function () {
+    it('fires TransformSaved with isNew false for existing transforms', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -499,8 +499,8 @@ class NamedTransformTestDriver implements AssetTransformDriver
     }
 }
 
-describe('deleteTransform', function () {
-    it('deletes a transform', function () {
+describe('deleteTransform', function (): void {
+    it('deletes a transform', function (): void {
         Event::fake([TransformDeleting::class, TransformDeletionApplying::class, TransformDeleted::class]);
         Event::listen(TransformDeleting::class, fn () => null);
         Event::listen(TransformDeletionApplying::class, fn () => null);
@@ -529,7 +529,7 @@ describe('deleteTransform', function () {
         Event::assertDispatchedOnce(TransformDeleted::class);
     });
 
-    it('deletes a transform by id', function () {
+    it('deletes a transform by id', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Delete Me',
             'handle' => 'deleteMe',
@@ -545,13 +545,13 @@ describe('deleteTransform', function () {
             ->and(ImageTransformModel::count())->toBe(0);
     });
 
-    it('returns false when deleting non-existent id', function () {
+    it('returns false when deleting non-existent id', function (): void {
         expect($this->service->deleteTransformById(999))->toBeFalse();
     });
 });
 
-describe('reset', function () {
-    it('clears the memoized transforms', function () {
+describe('reset', function (): void {
+    it('clears the memoized transforms', function (): void {
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',

@@ -299,7 +299,7 @@ function cpDriftAnalyze(): array
     return $rows;
 }
 
-beforeAll(function () {
+beforeAll(function (): void {
     // In CI an existing manifest was restored by a content-keyed actions/cache
     // step (see laravel-ci.yml), so it can't be stale — trust it. Locally,
     // regenerate unconditionally: a stale manifest silently drift-checks
@@ -325,13 +325,13 @@ beforeAll(function () {
     );
 });
 
-it('has a manifest with the expected tagged-element count', function () {
+it('has a manifest with the expected tagged-element count', function (): void {
     // Sanity check we loaded the real (dist) manifest, not the stale root stub.
     expect(count(cpDriftManifestAttributes()))->toBeGreaterThan(40);
 });
 
-describe('convention: every @property declares an explicit attribute', function () {
-    it('has no camelCase property silently observed as a lowercased attribute', function () {
+describe('convention: every @property declares an explicit attribute', function (): void {
+    it('has no camelCase property silently observed as a lowercased attribute', function (): void {
         $risky = cpDriftCamelCaseImplicitAttributes();
 
         $detail = implode("\n  ", array_map(
@@ -351,8 +351,8 @@ describe('convention: every @property declares an explicit attribute', function 
     });
 });
 
-describe('coverage: every WC attribute is emitted by the PHP builder', function () {
-    it('covers all public WC attributes for each registered component', function (string $name) {
+describe('coverage: every WC attribute is emitted by the PHP builder', function (): void {
+    it('covers all public WC attributes for each registered component', function (string $name): void {
         $row = cpDriftAnalyze()[$name];
 
         expect($row['error'])->toBeNull("Builder for \"$name\" threw while reflecting: {$row['error']}");
@@ -380,8 +380,8 @@ describe('coverage: every WC attribute is emitted by the PHP builder', function 
     })->with(array_keys(cpDriftRegistryMap()));
 });
 
-describe('known unresolved gaps (tripwire)', function () {
-    it('confirms documented WC-only gaps still exist (fails when a gap is closed)', function () {
+describe('known unresolved gaps (tripwire)', function (): void {
+    it('confirms documented WC-only gaps still exist (fails when a gap is closed)', function (): void {
         $rows = cpDriftAnalyze();
 
         foreach (cpDriftKnownGaps() as $tag => $attrs) {

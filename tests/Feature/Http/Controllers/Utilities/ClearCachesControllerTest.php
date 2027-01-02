@@ -18,15 +18,15 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ClearCaches::flushState();
 });
 
-test('unauthorized users cannot access cache clearing utility', function () {
+test('unauthorized users cannot access cache clearing utility', function (): void {
     Cms::config()->cp->disabledUtilities = [ClearCaches::id()];
 
     postJson(action([ClearCachesController::class, 'clearCaches']), [
@@ -35,7 +35,7 @@ test('unauthorized users cannot access cache clearing utility', function () {
         ->assertForbidden();
 });
 
-test('can clear specific caches', function () {
+test('can clear specific caches', function (): void {
     ClearCaches::add('first', [
         'label' => 'First cache',
         'action' => fn () => Cache::forget('first-cache'),
@@ -57,7 +57,7 @@ test('can clear specific caches', function () {
         ->and(Cache::has('second-cache'))->toBeTrue();
 });
 
-test('sends the utility’s form back where it came from', function () {
+test('sends the utility’s form back where it came from', function (): void {
     ClearCaches::add('first', [
         'label' => 'First cache',
         'action' => fn () => Cache::forget('first-cache'),
@@ -69,7 +69,7 @@ test('sends the utility’s form back where it came from', function () {
         ->assertRedirectBack();
 });
 
-test('clears every cache when “All” is checked', function () {
+test('clears every cache when “All” is checked', function (): void {
     ClearCaches::add('first', [
         'label' => 'First cache',
         'action' => fn () => Cache::forget('first-cache'),
@@ -83,7 +83,7 @@ test('clears every cache when “All” is checked', function () {
     expect(Cache::has('first-cache'))->toBeFalse();
 });
 
-test('invalidates the listed tags, or all of them', function (array $tags) {
+test('invalidates the listed tags, or all of them', function (array $tags): void {
     ClearCaches::addTag('first-tag', 'First tag');
     $gql = app(Gql::class);
     $gql->setCachedResult('tagged', ['value'], new TagDependency(['first-tag']), 60);
@@ -101,24 +101,24 @@ test('invalidates the listed tags, or all of them', function (array $tags) {
     'all' => [['*']],
 ]);
 
-test('requires caches to clear', function () {
+test('requires caches to clear', function (): void {
     postJson(action([ClearCachesController::class, 'clearCaches']), [
         'caches' => [],
     ])->assertJsonValidationErrors(['caches' => 'Choose the caches to clear.']);
 });
 
-test('requires tags to invalidate', function () {
+test('requires tags to invalidate', function (): void {
     postJson(action([ClearCachesController::class, 'invalidateTags']), [
         'tags' => [],
     ])->assertJsonValidationErrors(['tags' => 'Choose the caches to invalidate.']);
 });
 
-test('requires caches parameter', function () {
+test('requires caches parameter', function (): void {
     postJson(action([ClearCachesController::class, 'clearCaches']), [])
         ->assertJsonValidationErrors(['caches']);
 });
 
-test('sends the invalidation form back where it came from', function () {
+test('sends the invalidation form back where it came from', function (): void {
     Event::fake([CacheTagsInvalidated::class]);
 
     post(action([ClearCachesController::class, 'invalidateTags']), [
@@ -129,7 +129,7 @@ test('sends the invalidation form back where it came from', function () {
     Event::assertDispatched(fn (CacheTagsInvalidated $event) => $event->tags === ['test-tag-1', 'test-tag-2']);
 });
 
-test('reports a failure when the cache store fails to invalidate tags', function () {
+test('reports a failure when the cache store fails to invalidate tags', function (): void {
     failCacheStore();
 
     postJson(action([ClearCachesController::class, 'invalidateTags']), [
@@ -137,7 +137,7 @@ test('reports a failure when the cache store fails to invalidate tags', function
     ])->assertBadRequest();
 });
 
-test('reports the failure as form errors to the utility', function () {
+test('reports the failure as form errors to the utility', function (): void {
     failCacheStore();
 
     post(action([ClearCachesController::class, 'invalidateTags']), [
@@ -147,10 +147,10 @@ test('reports the failure as form errors to the utility', function () {
         ->assertSessionHasErrors('tags');
 });
 
-test('invalidates tags right away inside a transaction', function () {
+test('invalidates tags right away inside a transaction', function (): void {
     DependencyCache::put('tagged', 'value', null, new TagDependency(['test-tag-1']));
 
-    DB::transaction(function () {
+    DB::transaction(function (): void {
         postJson(action([ClearCachesController::class, 'invalidateTags']), [
             'tags' => ['test-tag-1'],
         ])->assertOk();

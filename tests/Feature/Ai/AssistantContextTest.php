@@ -47,7 +47,7 @@ use Laravel\Ai\Tools\Request as ToolRequest;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['ai.providers' => ['anthropic' => ['driver' => 'anthropic', 'key' => 'sk-test']]]);
     app()->instance(Settings::class, new Settings([
         'defaults' => ['text' => ['provider' => 'anthropic']],
@@ -110,7 +110,7 @@ function proposeChangesResult(): array
     return Json::decode(ConversationMessage::query()->where('role', 'assistant')->sole()->tool_results[0]['result']);
 }
 
-it('proposes changes to an element in the context, as the user has it in their editor, without saving them', function () {
+it('proposes changes to an element in the context, as the user has it in their editor, without saving them', function (): void {
     AssistantAgent::fake([
         new ToolCall('call_1', 'propose_changes', ['id' => $this->entry->id, 'fields' => ['summary' => 'New summary']]),
         'Shortened the summary.',
@@ -129,7 +129,7 @@ it('proposes changes to an element in the context, as the user has it in their e
         ->and(Entry::find()->id($this->entry->id)->one()->getFieldValue('summary'))->toBe('Saved summary');
 });
 
-it('proposes a change between values PHP would loosely compare as equal', function () {
+it('proposes a change between values PHP would loosely compare as equal', function (): void {
     AssistantAgent::fake([
         new ToolCall('call_1', 'propose_changes', ['id' => $this->entry->id, 'fields' => ['summary' => '1e1']]),
         'Changed it.',
@@ -148,7 +148,7 @@ it('proposes a change between values PHP would loosely compare as equal', functi
         ->and(proposeChangesResult()['proposals'][0]['diff'])->toBe(['current' => '10', 'proposed' => '1e1']);
 });
 
-it('proposes changes to an element an earlier message was sent with, as its editor last saved it', function () {
+it('proposes changes to an element an earlier message was sent with, as its editor last saved it', function (): void {
     AssistantAgent::fake([
         'Noted.',
         new ToolCall('call_1', 'propose_changes', ['id' => $this->entry->id, 'fields' => ['summary' => 'Short']]),
@@ -179,7 +179,7 @@ it('proposes changes to an element an earlier message was sent with, as its edit
     ]);
 });
 
-it('names the element open in the user’s editor without its content, until the model reads it as they have it there', function () {
+it('names the element open in the user’s editor without its content, until the model reads it as they have it there', function (): void {
     AssistantAgent::fake([
         new ToolCall('call_1', 'read_editor_element', []),
         new ToolCall('call_2', 'propose_changes', ['id' => $this->entry->id, 'fields' => ['summary' => 'New summary']]),
@@ -206,7 +206,7 @@ it('names the element open in the user’s editor without its content, until the
         && ! str_contains($prompt->agent->instructions(), 'Unsaved summary'));
 });
 
-it('names the element open in the user’s editor in place of what an earlier message was sent with of it', function () {
+it('names the element open in the user’s editor in place of what an earlier message was sent with of it', function (): void {
     AssistantAgent::fake(['Noted.', 'Done.']);
     $threadId = (string) Str::uuid();
     $reference = [
@@ -230,7 +230,7 @@ it('names the element open in the user’s editor in place of what an earlier me
         && ! str_contains($prompt->agent->instructions(), 'Saved summary'));
 });
 
-it('previews values that aren’t text as their fields, before and after, with only their own values', function () {
+it('previews values that aren’t text as their fields, before and after, with only their own values', function (): void {
     $featured = Field::factory()->create(['name' => 'Featured', 'handle' => 'featured', 'type' => Lightswitch::class]);
     $notes = Field::factory()->create(['name' => 'Internal notes', 'handle' => 'internalNotes', 'type' => Lightswitch::class]);
     $layout = FieldLayoutModel::factory()->withContentTab([
@@ -259,7 +259,7 @@ it('previews values that aren’t text as their fields, before and after, with o
         ->and(array_values(Arr::dot($proposal['preview']['proposed']['values'])))->toBe([true]);
 });
 
-it('only shows the model the fields the user added', function () {
+it('only shows the model the fields the user added', function (): void {
     $notes = Field::factory()->create(['name' => 'Notes', 'handle' => 'notes', 'type' => PlainText::class]);
     $layout = FieldLayoutModel::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => Fields::getFieldByHandle('summary')->uid]),
@@ -280,7 +280,7 @@ it('only shows the model the fields the user added', function () {
         && ! str_contains($prompt->agent->instructions(), 'Saved notes'));
 });
 
-it('turns away a proposed value its field can’t take, saying why', function () {
+it('turns away a proposed value its field can’t take, saying why', function (): void {
     AssistantAgent::fake([
         new ToolCall('call_1', 'propose_changes', ['id' => $this->entry->id, 'fields' => ['summary' => ['not' => 'text']]]),
         'Done.',
@@ -292,7 +292,7 @@ it('turns away a proposed value its field can’t take, saying why', function ()
         ->and(proposeChangesResult()['message'])->toContain('/summary');
 });
 
-it('says which attributes and fields aren’t in the editor, so it can’t propose them, while proposing the rest', function () {
+it('says which attributes and fields aren’t in the editor, so it can’t propose them, while proposing the rest', function (): void {
     AssistantAgent::fake([
         new ToolCall('call_1', 'propose_changes', ['id' => $this->entry->id, 'attributes' => ['slug' => 'new-slug'], 'fields' => ['summary' => 'New summary']]),
         'Done.',
@@ -304,7 +304,7 @@ it('says which attributes and fields aren’t in the editor, so it can’t propo
         ->and(proposeChangesResult()['message'])->toContain('slug isn’t in the user’s editor');
 });
 
-it('lists the fields an element can add to the context, by the paths a message’s context takes', function () {
+it('lists the fields an element can add to the context, by the paths a message’s context takes', function (): void {
     postJson(action([AssistantController::class, 'contextFields']), [
         'elementType' => Entry::class,
         'elementId' => $this->entry->id,
@@ -314,7 +314,7 @@ it('lists the fields an element can add to the context, by the paths a message�
         ->assertJsonPath('fields', [['value' => 'fields.summary', 'label' => 'Summary']]);
 });
 
-it('only lets the model propose changes to elements the user can save', function () {
+it('only lets the model propose changes to elements the user can save', function (): void {
     actingAs(UserModel::factory()->withPermissions([
         'accessCp',
         Assistant::PERMISSION,
@@ -329,7 +329,7 @@ it('only lets the model propose changes to elements the user can save', function
         && ! in_array('propose_changes', array_map(static fn ($tool): string => $tool->name(), [...$prompt->agent->tools()]), true));
 });
 
-it('offers to add fields to the AI chat to users who can use it', function (bool $canUse) {
+it('offers to add fields to the AI chat to users who can use it', function (bool $canUse): void {
     actingAs(UserModel::factory()->withPermissions(array_filter(['accessCp', $canUse ? Assistant::PERMISSION : null]))->createElement());
 
     $fieldNode = $this->entry->getFieldLayout()->getCustomFieldElements()[0]->uiNode(new FieldLayoutElementContext($this->entry, new UiContext));
@@ -341,7 +341,7 @@ it('offers to add fields to the AI chat to users who can use it', function (bool
     expect($labels->contains('Add to AI chat'))->toBe($canUse);
 })->with(['with the permission' => true, 'without it' => false]);
 
-it('describes the items of other context types to the model, and offers their tools while they’re in the context', function () {
+it('describes the items of other context types to the model, and offers their tools while they’re in the context', function (): void {
     app(AssistantContextTypes::class)->register(TestOrderContext::class);
     AssistantAgent::fake(['Done.']);
 
@@ -360,7 +360,7 @@ it('describes the items of other context types to the model, and offers their to
         && ! in_array('propose_changes', array_map(static fn ($tool): string => $tool->name(), [...$prompt->agent->tools()]), true));
 });
 
-it('leaves out elements that aren’t identified as the editor identifies them', function (array $item) {
+it('leaves out elements that aren’t identified as the editor identifies them', function (array $item): void {
     AssistantAgent::fake(['Hello.']);
 
     postJson(action([AssistantController::class, 'run']), [
@@ -376,7 +376,7 @@ it('leaves out elements that aren’t identified as the editor identifies them',
     'a namespace that isn’t a list of strings' => [['namespace' => [['a']]]],
 ]);
 
-it('fills the context’s places with the elements that resolve, past those that don’t', function () {
+it('fills the context’s places with the elements that resolve, past those that don’t', function (): void {
     AssistantAgent::fake(['Hello.']);
     $entries = collect(range(1, ElementContexts::MAX))->map(fn (int $i): Entry => EntryModel::factory()
         ->forSection($this->section)
@@ -395,7 +395,7 @@ it('fills the context’s places with the elements that resolve, past those that
     AssistantAgent::assertPrompted(static fn (AgentPrompt $prompt): bool => str_contains($prompt->agent->instructions(), 'Entry '.ElementContexts::MAX));
 });
 
-it('resumes with the context the user’s answers to approval requests come with', function () {
+it('resumes with the context the user’s answers to approval requests come with', function (): void {
     AssistantAgent::fake([
         new ToolCall('call_1', 'elements_delete', ['type' => 'entries', 'id' => 999]),
         'Done.',
@@ -430,7 +430,7 @@ function entryWithNotes(): Entry
     )->createElementWithFields()->element;
 }
 
-it('proposes a change to an entry nested in a Matrix field by its own ID, at its place in the editor’s form', function () {
+it('proposes a change to an entry nested in a Matrix field by its own ID, at its place in the editor’s form', function (): void {
     $owner = entryWithNotes();
     $note = $owner->getFieldValue('notes')->one();
     AssistantAgent::fake([
@@ -449,7 +449,7 @@ it('proposes a change to an entry nested in a Matrix field by its own ID, at its
         ->and(Entry::find()->id($note->id)->one()->getFieldValue('text'))->toBe('Old text');
 });
 
-it('keeps nothing that setting a Matrix field’s value on a draft writes', function () {
+it('keeps nothing that setting a Matrix field’s value on a draft writes', function (): void {
     $owner = entryWithNotes();
     $note = $owner->getFieldValue('notes')->one();
     $draft = app(Drafts::class)->createDraft($owner, User::findOne()->id, provisional: true);
@@ -472,7 +472,7 @@ it('keeps nothing that setting a Matrix field’s value on a draft writes', func
         ->and(DB::table(Table::ENTRIES)->count())->toBe($entries);
 });
 
-it('shows where a field is in an element’s editor, by the path of its control', function (string $field, ?array $shown) {
+it('shows where a field is in an element’s editor, by the path of its control', function (string $field, ?array $shown): void {
     request()->setUserResolver(static fn () => auth()->user());
 
     $result = Json::decode(app(ShowField::class)->handle(new ToolRequest(['type' => 'entries', 'id' => $this->entry->id, 'field' => $field])));
@@ -484,7 +484,7 @@ it('shows where a field is in an element’s editor, by the path of its control'
     'not in the editor' => ['body', null],
 ]);
 
-it('only lets admins show settings', function (bool $admin) {
+it('only lets admins show settings', function (bool $admin): void {
     if (! $admin) {
         actingAs(UserModel::factory()->withPermissions(['accessCp', Assistant::PERMISSION, "viewEntries:{$this->section->uid}"])->createElement());
     }
@@ -498,7 +498,7 @@ it('only lets admins show settings', function (bool $admin) {
     'not an admin' => [false],
 ]);
 
-it('shows settings as chips that link to where they’re edited, leaving out those that don’t exist', function () {
+it('shows settings as chips that link to where they’re edited, leaving out those that don’t exist', function (): void {
     $tool = app(ShowComponents::class);
 
     $result = Json::decode($tool->forDisplay($tool->handle(new ToolRequest(['components' => [
@@ -511,7 +511,7 @@ it('shows settings as chips that link to where they’re edited, leaving out tho
         ->and($result['components'][0])->toMatchArray(['type' => 'sections', 'id' => $this->section->id, 'cpEditUrl' => Url::cpUrl("settings/sections/{$this->section->id}")]);
 });
 
-it('shows an element nested in a Matrix field as the entry it’s in, and tells the model', function () {
+it('shows an element nested in a Matrix field as the entry it’s in, and tells the model', function (): void {
     request()->setUserResolver(static fn () => auth()->user());
     $owner = entryWithNotes();
     $note = $owner->getFieldValue('notes')->one();

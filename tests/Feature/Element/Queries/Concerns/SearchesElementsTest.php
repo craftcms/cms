@@ -11,7 +11,7 @@ use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
 
-test('unscored search filters candidates without materializing matching index rows', function () {
+test('unscored search filters candidates without materializing matching index rows', function (): void {
     $entry = EntryModel::factory()->title('Orchard')->slug('orchard')->indexed()->create();
     EntryModel::factory()->title('Orchard elsewhere')->indexed()->create();
 
@@ -28,7 +28,7 @@ test('unscored search filters candidates without materializing matching index ro
     expect($queries->first()['query'])->toContain('exists');
 });
 
-test('unscored search retains site filters and observes index changes', function () {
+test('unscored search retains site filters and observes index changes', function (): void {
     $entry = EntryModel::factory()->title('Orchard')->indexed()->create();
     $siteId = Sites::getCurrentSite()->id;
     $otherSite = Site::factory()->create();
@@ -55,7 +55,7 @@ test('unscored search retains site filters and observes index changes', function
     expect(entryQuery()->search('apple')->ids())->toBe([$entry->id]);
 });
 
-test('MySQL full-text search returns every matching asset across sites without a semijoin', function () {
+test('MySQL full-text search returns every matching asset across sites without a semijoin', function (): void {
     $site = Site::factory()->create(['language' => 'fr']);
     Sites::refreshSites();
 
@@ -80,7 +80,7 @@ test('MySQL full-text search returns every matching asset across sites without a
     expect($query->unique()->count())->toBe(2);
 })->skip(fn () => ! DB::isMysql(true), 'Requires MySQL full-text search.');
 
-test('unscored search paginates unique matching elements', function () {
+test('unscored search paginates unique matching elements', function (): void {
     $entries = EntryModel::factory()->title('Orchard')->slug('orchard')->indexed()->count(3)->create();
 
     $page = entryQuery()->search('orchard')->orderBy('id')->paginate(2, page: 2);
@@ -90,7 +90,7 @@ test('unscored search paginates unique matching elements', function () {
     expect($page->items()[0]->id)->toBe($entries->last()->id);
 });
 
-test('unscored candidate filtering preserves keyword conditions', function (string $term) {
+test('unscored candidate filtering preserves keyword conditions', function (string $term): void {
     EntryModel::factory()->title('Orchard apples')->slug('green-fruit')->indexed()->create();
     EntryModel::factory()->title('Berry fruit')->slug('orchard')->indexed()->create();
     EntryModel::factory()->title('Unrelated')->slug('other')->indexed()->create();
@@ -116,7 +116,7 @@ test('unscored candidate filtering preserves keyword conditions', function (stri
     'missing' => 'nomatchingword',
 ]);
 
-test('search', function () {
+test('search', function (): void {
     $entry1 = EntryModel::factory()->title('Foo')->indexed()->create();
     $entry2 = EntryModel::factory()->title('Bar')->indexed()->create();
 
@@ -124,7 +124,7 @@ test('search', function () {
     expect(entryQuery()->search('Foo')->count())->toBe(1);
 });
 
-test('search with score', function () {
+test('search with score', function (): void {
     $entry1 = EntryModel::factory()->title('Foo')->indexed()->create();
     $entry2 = EntryModel::factory()->title('Bar')->slug('Foo')->indexed()->create();
 
@@ -147,7 +147,7 @@ test('search with score', function () {
     expect($results[1]->id)->toBe($entry2->id);
 });
 
-test('asset search with score', function () {
+test('asset search with score', function (): void {
     $asset = AssetModel::factory()->create([
         'filename' => 'foo-searchable.jpg',
     ]);

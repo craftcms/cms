@@ -33,7 +33,7 @@ use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->entryType = EntryType::factory()->create();
@@ -43,8 +43,8 @@ beforeEach(function () {
     ]);
 });
 
-describe('duplicate', function () {
-    it('requires authentication', function () {
+describe('duplicate', function (): void {
+    it('requires authentication', function (): void {
         Auth::logout();
 
         postJson(action([DuplicateElementController::class, 'duplicate']), [
@@ -52,7 +52,7 @@ describe('duplicate', function () {
         ])->assertUnauthorized();
     });
 
-    it('returns 400 when no element is identified by the request', function () {
+    it('returns 400 when no element is identified by the request', function (): void {
         postJson(action([DuplicateElementController::class, 'duplicate']), [
             'elementType' => Entry::class,
             'elementId' => 999999,
@@ -60,7 +60,7 @@ describe('duplicate', function () {
         ])->assertBadRequest();
     });
 
-    it('returns 400 for revisions', function () {
+    it('returns 400 for revisions', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -78,7 +78,7 @@ describe('duplicate', function () {
         ])->assertBadRequest();
     });
 
-    it('forbids duplicating an element without permission', function () {
+    it('forbids duplicating an element without permission', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -105,7 +105,7 @@ describe('duplicate', function () {
         ])->assertForbidden();
     });
 
-    it('returns a failure response when duplication raises an invalid element exception', function () {
+    it('returns a failure response when duplication raises an invalid element exception', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -134,7 +134,7 @@ describe('duplicate', function () {
             );
     });
 
-    it('duplicates a canonical element', function () {
+    it('duplicates a canonical element', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -169,7 +169,7 @@ describe('duplicate', function () {
             ->and($duplicate->title)->toBe('Canonical Title');
     });
 
-    it('returns the stored creator when saving a canonical element as a new unpublished draft', function () {
+    it('returns the stored creator when saving a canonical element as a new unpublished draft', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -193,7 +193,7 @@ describe('duplicate', function () {
             ->and($response->json('element.draftCreatorId'))->toBe($storedCreatorId);
     });
 
-    it('leaves no unused draft when saving a draft as a new entry', function () {
+    it('leaves no unused draft when saving a draft as a new entry', function (): void {
         $entry = EntryModel::factory()->forSection($this->section)->forEntryType($this->entryType)->createElement();
         $draft = app(Drafts::class)->createDraft($entry, auth()->id());
 
@@ -211,7 +211,7 @@ describe('duplicate', function () {
         expect(Entry::find()->draftId($draft->draftId)->status(null)->one()?->id)->toBe($draft->id);
     });
 
-    it('saves an untitled entry as an unpublished draft on both sites', function () {
+    it('saves an untitled entry as an unpublished draft on both sites', function (): void {
         $this->entryType->update(['hasTitleField' => false]);
         $site = Site::factory()->create();
         SectionSiteSettings::factory()->create([
@@ -240,7 +240,7 @@ describe('duplicate', function () {
         }
     });
 
-    it('duplicates a provisional draft as an unpublished draft and deletes the provisional source', function () {
+    it('duplicates a provisional draft as an unpublished draft and deletes the provisional source', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -279,20 +279,20 @@ describe('duplicate', function () {
     });
 });
 
-describe('bulkDuplicate', function () {
-    it('requires authentication', function () {
+describe('bulkDuplicate', function (): void {
+    it('requires authentication', function (): void {
         Auth::logout();
 
         postJson(action([DuplicateElementController::class, 'bulkDuplicate']))->assertUnauthorized();
     });
 
-    it('validates the payload', function () {
+    it('validates the payload', function (): void {
         postJson(action([DuplicateElementController::class, 'bulkDuplicate']), [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['elements', 'newAttributes']);
     });
 
-    it('skips unidentified elements', function () {
+    it('skips unidentified elements', function (): void {
         postJson(action([DuplicateElementController::class, 'bulkDuplicate']), [
             'elements' => [[
                 'type' => Entry::class,
@@ -312,7 +312,7 @@ describe('bulkDuplicate', function () {
             ->assertCpMessage('success', mb_ucfirst(t('{type} duplicated.', ['type' => Entry::displayName()])));
     });
 
-    it('forbids bulk duplication when the user cannot duplicate the element', function () {
+    it('forbids bulk duplication when the user cannot duplicate the element', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -345,7 +345,7 @@ describe('bulkDuplicate', function () {
         ])->assertForbidden();
     });
 
-    it('does not allow bulk duplicate attributes to target an existing element ID', function () {
+    it('does not allow bulk duplicate attributes to target an existing element ID', function (): void {
         $source = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -390,12 +390,12 @@ describe('bulkDuplicate', function () {
             ->and($target->title)->toBe('Target Title');
     });
 
-    it('keeps bulk duplication atomic and cleans up bulk state', function (?string $failure) {
+    it('keeps bulk duplication atomic and cleans up bulk state', function (?string $failure): void {
         $entries = collect(['First title', 'Second title'])->map(fn (string $title) => EntryModel::factory()
             ->forSection($this->section)->forEntryType($this->entryType)->createElement(['title' => $title]));
         $originalPostDate = DB::table(Table::ENTRIES)->where('id', $entries[0]->id)->value('postDate');
         $deferredCalls = 0;
-        BulkOps::defer(ElementSaved::class, function () use ($entries, &$deferredCalls) {
+        BulkOps::defer(ElementSaved::class, function () use ($entries, &$deferredCalls): void {
             $deferredCalls++;
             DB::table(Table::ENTRIES)->where('id', $entries[0]->id)->update(['postDate' => '2030-01-01 00:00:00']);
         });
@@ -408,14 +408,14 @@ describe('bulkDuplicate', function () {
         }
 
         $persistedIds = [];
-        Event::listen(ElementSaved::class, function (ElementSaved $event) use (&$persistedIds) {
+        Event::listen(ElementSaved::class, function (ElementSaved $event) use (&$persistedIds): void {
             if ($event->element instanceof Entry && $event->element->duplicateOf !== null && $event->element->getIsCanonical()) {
                 $persistedIds[] = $event->element->id;
                 expect(DB::table(Table::ENTRIES)->where('id', $event->element->id)->exists())->toBeTrue();
                 expect(BulkOps::activeKeys())->not->toBeEmpty();
             }
         });
-        Event::listen(ElementSaving::class, function (ElementSaving $event) use ($entries, $failure) {
+        Event::listen(ElementSaving::class, function (ElementSaving $event) use ($entries, $failure): void {
             if ($failure === 'invalid' && $event->element->duplicateOf?->id === $entries[1]->id) {
                 $event->element->errors()->add('title', 'Title is invalid.');
                 $event->isValid = false;
@@ -453,7 +453,7 @@ describe('bulkDuplicate', function () {
         expect(DB::table(Table::BULKOPEVENTS)->count())->toBe(0);
     })->with(['invalid', 'authorization', null]);
 
-    it('keeps drafts as drafts', function (string $source, bool $intoMatrixField, bool $expectDraft) {
+    it('keeps drafts as drafts', function (string $source, bool $intoMatrixField, bool $expectDraft): void {
         $siteId = Sites::getPrimarySite()->id;
 
         if ($source === 'unpublishedDraft') {
@@ -518,7 +518,7 @@ describe('bulkDuplicate', function () {
         'draft into a Matrix field' => ['draft', true, false],
     ]);
 
-    it('keeps a copied provisional draft', function () {
+    it('keeps a copied provisional draft', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -538,7 +538,7 @@ describe('bulkDuplicate', function () {
         expect(Entry::find()->draftId($draft->draftId)->provisionalDrafts()->siteId($draft->siteId)->status(null)->exists())->toBeTrue();
     });
 
-    it('lets users who can only create entries paste drafts but not live entries', function (bool $asDraft) {
+    it('lets users who can only create entries paste drafts but not live entries', function (bool $asDraft): void {
         $site = Sites::getPrimarySite();
         $entry = new Entry([
             'sectionId' => $this->section->id,
@@ -580,7 +580,7 @@ describe('bulkDuplicate', function () {
         'live entry' => [false],
     ]);
 
-    it('duplicates revisions as regular elements', function () {
+    it('duplicates revisions as regular elements', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)

@@ -18,7 +18,7 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->primarySite = Site::first();
     // Two sites with the same language, so a schema can allow one and not the other
     $this->siteB = Site::factory()->create(['language' => 'nl']);
@@ -60,11 +60,11 @@ beforeEach(function () {
     };
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app(Gql::class)->setActiveSchema();
 });
 
-it('limits the language argument to the sites the schema can read', function (string $languages, array $allowed, array $expected) {
+it('limits the language argument to the sites the schema can read', function (string $languages, array $allowed, array $expected): void {
     $allowedSites = array_map(fn (string $prop) => $this->{$prop}, $allowed);
     $expectedHandles = array_map(fn (string $prop) => $this->{$prop}->handle, $expected);
 
@@ -83,7 +83,7 @@ it('limits the language argument to the sites the schema can read', function (st
     'every allowed site with the language' => ['["nl"]', ['primarySite', 'siteB', 'siteC'], ['siteB', 'siteC']],
 ]);
 
-it('limits localized under next to the sites the schema can read', function () {
+it('limits localized under next to the sites the schema can read', function (): void {
     $query = "{ entries(section: \"{$this->section->handle}\") { next { localized { siteHandle prev { siteHandle } next { siteHandle } } } } }";
     $localized = fn (Site ...$sites) => ($this->query)($query, ...$sites)['entries'][0]['next']['localized'];
 
@@ -97,7 +97,7 @@ it('limits localized under next to the sites the schema can read', function () {
     ])->and($localized($this->primarySite))->toBe([]);
 });
 
-it('limits the language argument on eager-loaded relation fields to the sites the schema can read', function () {
+it('limits the language argument on eager-loaded relation fields to the sites the schema can read', function (): void {
     // The source entry and the entry it relates to are both in the primary site
     $related = Field::factory()->create(['handle' => 'siteScopedRelated', 'type' => Entries::class]);
     $entryType = EntryType::factory()

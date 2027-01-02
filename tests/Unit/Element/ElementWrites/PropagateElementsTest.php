@@ -51,7 +51,7 @@ class TestPropagateElementsActionElement extends Element
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $primarySite = new Site;
     $primarySite->id = 1;
     $primarySite->uid = 'site-1';
@@ -130,7 +130,7 @@ beforeEach(function () {
     $this->writes = $this->action;
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app()->forgetInstance(BulkOps::class);
     app()->forgetInstance(SitesService::class);
 
@@ -186,7 +186,7 @@ function createElement(int $id, int $siteId = 1, ?DateTime $dateUpdated = null):
     return $element;
 }
 
-it('propagates elements to supported target sites and dispatches lifecycle events', function () {
+it('propagates elements to supported target sites and dispatches lifecycle events', function (): void {
     fakeBulkOps();
     Event::fake([
         ElementsPropagating::class,
@@ -245,7 +245,7 @@ it('propagates elements to supported target sites and dispatches lifecycle event
     Event::assertDispatched(fn (ElementsPropagated $event): bool => $event->query === $query);
 });
 
-it('reports each element’s position in the propagation events', function () {
+it('reports each element’s position in the propagation events', function (): void {
     fakeBulkOps();
     Event::fake([ElementPropagating::class, ElementPropagated::class]);
 
@@ -266,7 +266,7 @@ it('reports each element’s position in the propagation events', function () {
         ->and($positions(ElementPropagated::class))->toBe([[100, 1], [101, 2]]);
 });
 
-it('filters requested site ids and skips the source site and newer localized elements', function () {
+it('filters requested site ids and skips the source site and newer localized elements', function (): void {
     fakeBulkOps();
 
     $element = createElement(200);
@@ -290,7 +290,7 @@ it('filters requested site ids and skips the source site and newer localized ele
         ->and($this->writes->propagateCalls)->toBeEmpty();
 });
 
-it('rethrows propagation errors when continueOnError is false', function () {
+it('rethrows propagation errors when continueOnError is false', function (): void {
     fakeBulkOps();
 
     $element = createElement(300);
@@ -317,7 +317,7 @@ it('rethrows propagation errors when continueOnError is false', function () {
         ->and($element->afterPropagateCalled)->toBeFalse();
 });
 
-it('continues after propagation errors when continueOnError is true', function () {
+it('continues after propagation errors when continueOnError is true', function (): void {
     fakeBulkOps();
     Event::fake([ElementPropagated::class]);
 
@@ -349,7 +349,7 @@ it('continues after propagation errors when continueOnError is true', function (
         && $event->exception === $exception);
 });
 
-it('swallows aborted queries and still dispatches the final event', function () {
+it('swallows aborted queries and still dispatches the final event', function (): void {
     fakeBulkOps();
     Event::fake([ElementsPropagating::class, ElementsPropagated::class]);
 

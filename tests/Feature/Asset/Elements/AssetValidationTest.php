@@ -7,8 +7,8 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Validation\AssetRules;
 use Illuminate\Support\Facades\Context;
 
-describe('Required field validation', function () {
-    test('filename validation', function (string $value, bool $expectError) {
+describe('Required field validation', function (): void {
+    test('filename validation', function (string $value, bool $expectError): void {
         $asset = AssetModel::factory()->createElement();
         $asset->filename = $value;
 
@@ -20,7 +20,7 @@ describe('Required field validation', function () {
         'valid filename is valid' => ['valid-file.jpg', false],
     ]);
 
-    test('kind validation', function (mixed $value, bool $expectError) {
+    test('kind validation', function (mixed $value, bool $expectError): void {
         $asset = AssetModel::factory()->createElement();
         $asset->kind = $value;
 
@@ -34,8 +34,8 @@ describe('Required field validation', function () {
     ]);
 });
 
-describe('String length validation', function () {
-    test('kind length validation', function (int $length, bool $expectError) {
+describe('String length validation', function (): void {
+    test('kind length validation', function (int $length, bool $expectError): void {
         $asset = AssetModel::factory()->createElement();
         $asset->kind = str_repeat('a', $length);
 
@@ -48,8 +48,8 @@ describe('String length validation', function () {
     ]);
 });
 
-describe('Title validation', function () {
-    test('title length validation', function (string $scenario, int $length, bool $expectError) {
+describe('Title validation', function (): void {
+    test('title length validation', function (string $scenario, int $length, bool $expectError): void {
         $asset = AssetModel::factory()->createElement();
         $asset->title = str_repeat('a', $length);
         $asset->ruleset->useScenario($scenario);
@@ -66,7 +66,7 @@ describe('Title validation', function () {
         '256 chars is invalid' => [256, true],
     ]);
 
-    test('title rejects 4-byte characters when the database cannot store them', function (string $scenario) {
+    test('title rejects 4-byte characters when the database cannot store them', function (string $scenario): void {
         Context::addHidden('craft.supportsMb4', false);
 
         $asset = AssetModel::factory()->createElement();
@@ -83,8 +83,8 @@ describe('Title validation', function () {
     ]);
 });
 
-describe('Safe attribute validation', function () {
-    test('alt accepts string with special chars', function () {
+describe('Safe attribute validation', function (): void {
+    test('alt accepts string with special chars', function (): void {
         $asset = AssetModel::factory()->createElement();
         $asset->alt = 'Some alternative text with special characters: <>&"';
 
@@ -94,8 +94,8 @@ describe('Safe attribute validation', function () {
     });
 });
 
-describe('Scenario-specific required validation', function () {
-    test('newLocation is required on specific scenarios', function (string $scenario, bool $expectError) {
+describe('Scenario-specific required validation', function (): void {
+    test('newLocation is required on specific scenarios', function (string $scenario, bool $expectError): void {
         $asset = AssetModel::factory()->createElement();
         $asset->ruleset->useScenario($scenario);
         $asset->newLocation = null;
@@ -110,7 +110,7 @@ describe('Scenario-specific required validation', function () {
         'default scenario does not require newLocation' => [AssetRules::SCENARIO_DEFAULT, false],
     ]);
 
-    test('tempFilePath is required on specific scenarios', function (string $scenario, bool $expectError) {
+    test('tempFilePath is required on specific scenarios', function (string $scenario, bool $expectError): void {
         $asset = AssetModel::factory()->createElement();
         $asset->ruleset->useScenario($scenario);
         $asset->tempFilePath = null;
@@ -126,8 +126,8 @@ describe('Scenario-specific required validation', function () {
     ]);
 });
 
-describe('SCENARIO_INDEX validation', function () {
-    test('SCENARIO_INDEX has empty validation attributes', function () {
+describe('SCENARIO_INDEX validation', function (): void {
+    test('SCENARIO_INDEX has empty validation attributes', function (): void {
         $asset = AssetModel::factory()->createElement();
         $asset->ruleset->useScenario(AssetRules::SCENARIO_INDEX);
 
@@ -136,7 +136,7 @@ describe('SCENARIO_INDEX validation', function () {
         expect($activeAttributes)->toBe([]);
     });
 
-    test('validation passes with invalid values on SCENARIO_INDEX', function () {
+    test('validation passes with invalid values on SCENARIO_INDEX', function (): void {
         $asset = AssetModel::factory()->createElement();
         $asset->kind = '';
         $asset->filename = '';
@@ -148,8 +148,8 @@ describe('SCENARIO_INDEX validation', function () {
     });
 });
 
-describe('Edge cases', function () {
-    test('unicode characters are handled in alt text', function () {
+describe('Edge cases', function (): void {
+    test('unicode characters are handled in alt text', function (): void {
         $asset = AssetModel::factory()->createElement();
         $asset->alt = 'Image of 山 mountain';
 
@@ -158,7 +158,7 @@ describe('Edge cases', function () {
         expect($asset->errors()->has('alt'))->toBeFalse();
     });
 
-    test('special characters in filenames', function () {
+    test('special characters in filenames', function (): void {
         $asset = AssetModel::factory()->createElement();
         $asset->filename = 'my-image_2024.01.jpg';
 
@@ -167,7 +167,7 @@ describe('Edge cases', function () {
         expect($asset->errors()->has('filename'))->toBeFalse();
     });
 
-    test('multiple validation errors can be collected', function () {
+    test('multiple validation errors can be collected', function (): void {
         $asset = AssetModel::factory()->createElement();
         $asset->filename = '';
         $asset->kind = '';
@@ -178,7 +178,7 @@ describe('Edge cases', function () {
         expect($asset->errors()->has('kind'))->toBeTrue();
     });
 
-    test('valid asset kinds are accepted', function (string $kind) {
+    test('valid asset kinds are accepted', function (string $kind): void {
         $asset = AssetModel::factory()->createElement();
         $asset->kind = $kind;
 

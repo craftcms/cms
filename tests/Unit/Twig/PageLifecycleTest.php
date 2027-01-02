@@ -9,15 +9,15 @@ use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\PageLifecycle;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetScopedInstances();
 
     $this->lifecycle = app(PageLifecycle::class);
     $this->registry = app(HtmlStack::class);
 });
 
-describe('head, beginBody, endBody', function () {
-    it('outputs the correct placeholder', function (string $method, string $placeholder) {
+describe('head, beginBody, endBody', function (): void {
+    it('outputs the correct placeholder', function (string $method, string $placeholder): void {
         ob_start();
         $this->lifecycle->{$method}();
         $output = ob_get_clean();
@@ -30,14 +30,14 @@ describe('head, beginBody, endBody', function () {
     ]);
 });
 
-describe('event dispatching', function () {
-    it('fires PageStarting and PageEnded events in order', function () {
+describe('event dispatching', function (): void {
+    it('fires PageStarting and PageEnded events in order', function (): void {
         $events = [];
 
-        Event::listen(PageStarting::class, function () use (&$events) {
+        Event::listen(PageStarting::class, function () use (&$events): void {
             $events[] = 'PageStarting';
         });
-        Event::listen(PageEnded::class, function () use (&$events) {
+        Event::listen(PageEnded::class, function () use (&$events): void {
             $events[] = 'PageEnded';
         });
 
@@ -46,11 +46,11 @@ describe('event dispatching', function () {
         expect($events)->toBe(['PageStarting', 'PageEnded']);
     });
 
-    it('fires PageStarting before the render callback executes', function () {
+    it('fires PageStarting before the render callback executes', function (): void {
         $beginPageFired = false;
         $beginPageFiredBeforeRender = false;
 
-        Event::listen(PageStarting::class, function () use (&$beginPageFired) {
+        Event::listen(PageStarting::class, function () use (&$beginPageFired): void {
             $beginPageFired = true;
         });
 
@@ -63,11 +63,11 @@ describe('event dispatching', function () {
         expect($beginPageFiredBeforeRender)->toBeTrue();
     });
 
-    it('fires PageEnded after the render callback executes', function () {
+    it('fires PageEnded after the render callback executes', function (): void {
         $renderExecuted = false;
         $renderExecutedBeforeEndPage = false;
 
-        Event::listen(PageEnded::class, function () use (&$renderExecuted, &$renderExecutedBeforeEndPage) {
+        Event::listen(PageEnded::class, function () use (&$renderExecuted, &$renderExecutedBeforeEndPage): void {
             $renderExecutedBeforeEndPage = $renderExecuted;
         });
 
@@ -81,8 +81,8 @@ describe('event dispatching', function () {
     });
 });
 
-describe('placeholder replacement', function () {
-    it('replaces head placeholder with HtmlStack output when PageEnded is not overridden', function () {
+describe('placeholder replacement', function (): void {
+    it('replaces head placeholder with HtmlStack output when PageEnded is not overridden', function (): void {
         $this->registry->css('body { color: red }');
 
         $output = $this->lifecycle->wrap(function () {
@@ -94,7 +94,7 @@ describe('placeholder replacement', function () {
         expect($output)->toContain('<style>body { color: red }</style>');
     });
 
-    it('replaces body begin placeholder with HtmlStack output', function () {
+    it('replaces body begin placeholder with HtmlStack output', function (): void {
         $this->registry->js('var x = 1', Position::BodyBegin);
 
         $output = $this->lifecycle->wrap(function () {
@@ -106,7 +106,7 @@ describe('placeholder replacement', function () {
         expect($output)->toContain('var x = 1;');
     });
 
-    it('replaces body end placeholder with HtmlStack output', function () {
+    it('replaces body end placeholder with HtmlStack output', function (): void {
         $this->registry->js('var y = 2');
 
         $output = $this->lifecycle->wrap(function () {
@@ -118,7 +118,7 @@ describe('placeholder replacement', function () {
         expect($output)->toContain('var y = 2;');
     });
 
-    it('replaces all three placeholders in a single page', function () {
+    it('replaces all three placeholders in a single page', function (): void {
         $this->registry->css('.head {}');
         $this->registry->script('beginScript()', Position::BodyBegin);
         $this->registry->js('var end = 1');
@@ -140,7 +140,7 @@ describe('placeholder replacement', function () {
             ->toContain('content');
     });
 
-    it('renders head JS before body-end JS', function () {
+    it('renders head JS before body-end JS', function (): void {
         $this->registry->js('window.Craft = {};', Position::Head);
         $this->registry->js('Craft.icons = {};', Position::BodyEnd);
 
@@ -155,8 +155,8 @@ describe('placeholder replacement', function () {
             ->toBeLessThan(strpos($output, 'Craft.icons = {};'));
     });
 
-    it('uses PageEnded event overrides when set', function (string $property, string $placeholder, string $html) {
-        Event::listen(PageEnded::class, function (PageEnded $event) use ($property, $html) {
+    it('uses PageEnded event overrides when set', function (string $property, string $placeholder, string $html): void {
+        Event::listen(PageEnded::class, function (PageEnded $event) use ($property, $html): void {
             $event->{$property} = $html;
         });
 
@@ -173,10 +173,10 @@ describe('placeholder replacement', function () {
         'body end html' => ['bodyEndHtml', PageLifecycle::BODY_END_PLACEHOLDER, '<script>console.log("end")</script>'],
     ]);
 
-    it('prefers PageEnded overrides over HtmlStack output', function () {
+    it('prefers PageEnded overrides over HtmlStack output', function (): void {
         $this->registry->css('.from-registry {}');
 
-        Event::listen(PageEnded::class, function (PageEnded $event) {
+        Event::listen(PageEnded::class, function (PageEnded $event): void {
             $event->headHtml = '<meta name="from-event">';
         });
 
@@ -191,7 +191,7 @@ describe('placeholder replacement', function () {
             ->not->toContain('.from-registry');
     });
 
-    it('falls back to HtmlStack when PageEnded properties are null', function () {
+    it('falls back to HtmlStack when PageEnded properties are null', function (): void {
         $this->registry->css('.fallback {}');
 
         $output = $this->lifecycle->wrap(function () {
@@ -203,7 +203,7 @@ describe('placeholder replacement', function () {
         expect($output)->toContain('.fallback');
     });
 
-    it('keeps a position’s assets on the stack when the output has no placeholder for it', function () {
+    it('keeps a position’s assets on the stack when the output has no placeholder for it', function (): void {
         $this->registry->css('.collected {}');
 
         $output = $this->lifecycle->wrap(fn () => '<div>collected screen</div>');
@@ -212,8 +212,8 @@ describe('placeholder replacement', function () {
             ->and($this->registry->headHtml())->toContain('.collected');
     });
 
-    it('puts a PageEnded override back on the stack when the output has no placeholder for it', function () {
-        Event::listen(PageEnded::class, function (PageEnded $event) {
+    it('puts a PageEnded override back on the stack when the output has no placeholder for it', function (): void {
+        Event::listen(PageEnded::class, function (PageEnded $event): void {
             $event->headHtml = '<link rel="stylesheet" href="cp.css">';
             $event->bodyEndHtml = '<script src="jquery.js"></script>';
         });
@@ -225,8 +225,8 @@ describe('placeholder replacement', function () {
             ->and($this->registry->bodyEndHtml())->toContain('jquery.js');
     });
 
-    it('does not put a placeholder’s own override back on the stack', function () {
-        Event::listen(PageEnded::class, function (PageEnded $event) {
+    it('does not put a placeholder’s own override back on the stack', function (): void {
+        Event::listen(PageEnded::class, function (PageEnded $event): void {
             $event->headHtml = '<link rel="stylesheet" href="cp.css">';
         });
 
@@ -240,7 +240,7 @@ describe('placeholder replacement', function () {
             ->and($this->registry->headHtml())->not->toContain('cp.css');
     });
 
-    it('produces empty strings when no assets registered and no PageEnded overrides', function () {
+    it('produces empty strings when no assets registered and no PageEnded overrides', function (): void {
         $output = $this->lifecycle->wrap(function () {
             echo '<head>'.PageLifecycle::HEAD_PLACEHOLDER.'</head>';
             echo '<body>'.PageLifecycle::BODY_BEGIN_PLACEHOLDER;
@@ -253,8 +253,8 @@ describe('placeholder replacement', function () {
     });
 });
 
-describe('output buffering', function () {
-    it('captures echoed output from the render callback', function () {
+describe('output buffering', function (): void {
+    it('captures echoed output from the render callback', function (): void {
         $output = $this->lifecycle->wrap(function () {
             echo 'echoed content';
 
@@ -264,7 +264,7 @@ describe('output buffering', function () {
         expect($output)->toContain('echoed content');
     });
 
-    it('captures both echoed output and returned output', function () {
+    it('captures both echoed output and returned output', function (): void {
         $output = $this->lifecycle->wrap(function () {
             echo 'before ';
 
@@ -275,7 +275,7 @@ describe('output buffering', function () {
             ->toContain('returned');
     });
 
-    it('does not leak output buffering on success', function () {
+    it('does not leak output buffering on success', function (): void {
         $levelBefore = ob_get_level();
 
         $this->lifecycle->wrap(fn () => 'content');
@@ -283,11 +283,11 @@ describe('output buffering', function () {
         expect(ob_get_level())->toBe($levelBefore);
     });
 
-    it('cleans up the output buffer on exception', function () {
+    it('cleans up the output buffer on exception', function (): void {
         $levelBefore = ob_get_level();
 
         try {
-            $this->lifecycle->wrap(function () {
+            $this->lifecycle->wrap(function (): void {
                 throw new RuntimeException('render failed');
             });
         } catch (RuntimeException) {
@@ -296,21 +296,21 @@ describe('output buffering', function () {
         expect(ob_get_level())->toBe($levelBefore);
     });
 
-    it('re-throws exceptions from the render callback', function () {
-        expect(fn () => $this->lifecycle->wrap(function () {
+    it('re-throws exceptions from the render callback', function (): void {
+        expect(fn () => $this->lifecycle->wrap(function (): void {
             throw new RuntimeException('render failed');
         }))->toThrow(RuntimeException::class, 'render failed');
     });
 
-    it('does not fire PageEnded when the render callback throws', function () {
+    it('does not fire PageEnded when the render callback throws', function (): void {
         $endPageFired = false;
 
-        Event::listen(PageEnded::class, function () use (&$endPageFired) {
+        Event::listen(PageEnded::class, function () use (&$endPageFired): void {
             $endPageFired = true;
         });
 
         try {
-            $this->lifecycle->wrap(function () {
+            $this->lifecycle->wrap(function (): void {
                 throw new RuntimeException('render failed');
             });
         } catch (RuntimeException) {
@@ -319,11 +319,11 @@ describe('output buffering', function () {
         expect($endPageFired)->toBeFalse();
     });
 
-    it('does not replace placeholders when the render callback throws', function () {
+    it('does not replace placeholders when the render callback throws', function (): void {
         $this->registry->css('.should-not-appear {}');
 
         try {
-            $this->lifecycle->wrap(function () {
+            $this->lifecycle->wrap(function (): void {
                 echo PageLifecycle::HEAD_PLACEHOLDER;
 
                 throw new RuntimeException('render failed');

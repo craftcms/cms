@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Support\Html;
 use Illuminate\Support\Facades\File;
 
-test('EncodeParams', function (string $expected, string $html, array $variables) {
+test('EncodeParams', function (string $expected, string $html, array $variables): void {
     $this->assertSame($expected, Html::encodeParams($html, $variables));
 })->with(function () {
     $htmlTagString = '<p>Im a paragraph. What am i, {whatIsThis}</p>';
@@ -30,22 +30,22 @@ test('EncodeParams', function (string $expected, string $html, array $variables)
     ];
 });
 
-test('EncodeSpaces', function (string $expected, string $str) {
+test('EncodeSpaces', function (string $expected, string $str): void {
     $this->assertSame($expected, Html::encodeSpaces($str));
 })->with([
     ['foo%20bar', 'foo bar'],
     ['foo%20%20bar', 'foo  bar'],
 ]);
 
-test('Ul', function () {
+test('Ul', function (): void {
     expect((string) Html::ul(['One', 'Two'], ['class' => 'errors']))->toMatchSnapshot();
 });
 
-test('Ol', function () {
+test('Ol', function (): void {
     expect((string) Html::ol(['One', 'Two'], ['class' => 'steps']))->toMatchSnapshot();
 });
 
-test('DisableInputs', function (?string $expected, callable|string|null $html) {
+test('DisableInputs', function (?string $expected, callable|string|null $html): void {
     $this->assertSame($expected, Html::disableInputs($html));
 })->with([
     [

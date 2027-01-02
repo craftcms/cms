@@ -8,7 +8,7 @@ use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-laravel-extension-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir);
     File::put($this->tempDir.'/blade-partial.blade.php', 'Blade {{ $name }}');
@@ -20,23 +20,23 @@ beforeEach(function () {
     app()->forgetScopedInstances();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
-it('renders named Blade views from Twig', function () {
+it('renders named Blade views from Twig', function (): void {
     $output = app(TemplateManager::class)->renderTwigString('{{ blade("laravel-extension-test::blade-partial", {"name": "Twig"}) }}');
 
     expect($output)->toBe('Blade Twig');
 });
 
-it('renders slash-style Blade view names from Twig', function () {
+it('renders slash-style Blade view names from Twig', function (): void {
     $output = app(TemplateManager::class)->renderTwigString('{{ blade("laravel-extension-test::nested/blade-partial", {"name": "Twig"}) }}');
 
     expect($output)->toBe('Nested Blade Twig');
 });
 
-it('renders Vite font tags for the given families from Twig', function () {
+it('renders Vite font tags for the given families from Twig', function (): void {
     $this->withVite();
     $buildDirectory = 'laravel-extension-test-'.uniqid();
     File::ensureDirectoryExists(public_path($buildDirectory));

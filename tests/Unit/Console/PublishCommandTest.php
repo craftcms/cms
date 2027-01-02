@@ -19,7 +19,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Yaml\Yaml;
 
-it('removes stale Craft public assets before publishing', function () {
+it('removes stale Craft public assets before publishing', function (): void {
     $publicPath = storage_path('framework/testing/setup-publish-public');
     $originalPublicPath = public_path();
 
@@ -66,7 +66,7 @@ it('removes stale Craft public assets before publishing', function () {
     }
 });
 
-it('leaves a symlinked public asset directory and its target alone', function () {
+it('leaves a symlinked public asset directory and its target alone', function (): void {
     $publicPath = storage_path('framework/testing/setup-publish-public');
     $targetPath = storage_path('framework/testing/setup-publish-target');
     $originalPublicPath = public_path();
@@ -115,8 +115,8 @@ it('leaves a symlinked public asset directory and its target alone', function ()
     }
 });
 
-describe('without a database', function () {
-    beforeEach(function () {
+describe('without a database', function (): void {
+    beforeEach(function (): void {
         $this->directory = storage_path('framework/testing/setup-publish-'.uniqid());
         $this->originalPublicPath = public_path();
 
@@ -144,14 +144,14 @@ describe('without a database', function () {
         expect(Cms::isInstalled())->toBeFalse();
     });
 
-    afterEach(function () {
+    afterEach(function (): void {
         TestPlugin::$customScripts = [];
         unset(ServiceProvider::$publishes[TestPlugin::class], ServiceProvider::$publishGroups['test-plugin']);
         app()->usePublicPath($this->originalPublicPath);
         File::deleteDirectory($this->directory);
     });
 
-    it('publishes assets of plugins enabled in project config files', function (bool $enabled) {
+    it('publishes assets of plugins enabled in project config files', function (bool $enabled): void {
         File::writeToFile("{$this->directory}/project/project.yaml", Yaml::dump([
             'plugins' => ['test-plugin' => ['enabled' => $enabled, 'schemaVersion' => '1.0.0']],
         ]));
@@ -169,7 +169,7 @@ describe('without a database', function () {
         expect(File::exists("{$this->directory}/public/vendor/craftcms/test-plugin/js/test.js"))->toBe($enabled);
     })->with(['enabled' => true, 'disabled' => false]);
 
-    it('publishes plugins enabled in project config files by their handle tag', function (bool $enabled) {
+    it('publishes plugins enabled in project config files by their handle tag', function (bool $enabled): void {
         File::writeToFile("{$this->directory}/project/project.yaml", Yaml::dump([
             'plugins' => ['test-plugin' => ['enabled' => $enabled, 'schemaVersion' => '1.0.0']],
         ]));
@@ -181,7 +181,7 @@ describe('without a database', function () {
         expect(File::exists("{$this->directory}/public/vendor/craftcms/test-plugin/js/test.js"))->toBe($enabled);
     })->with(['enabled' => true, 'disabled' => false]);
 
-    it('skips plugins that are not native plugins', function () {
+    it('skips plugins that are not native plugins', function (): void {
         File::writeToFile("{$this->directory}/project/project.yaml", Yaml::dump([
             'plugins' => [
                 'legacy-plugin' => ['enabled' => true, 'schemaVersion' => '1.0.0'],

@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Elements\User;
 use function CraftCms\Cms\ui;
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $news = EntryTypeModel::factory()->create([
@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->article = $entryTypes->getEntryTypeById($article->id);
 });
 
-it('renders the selected components as chips', function () {
+it('renders the selected components as chips', function (): void {
     $html = ComponentSelect::make()
         ->id('types')
         ->name('types[]')
@@ -47,7 +47,7 @@ it('renders the selected components as chips', function () {
         ->toContainTag('input', ['type' => 'hidden', 'name' => 'types[]', 'value' => $this->news->id]);
 });
 
-it('emits "false" for default-on settings that are turned off', function () {
+it('emits "false" for default-on settings that are turned off', function (): void {
     $html = ComponentSelect::make()->sortable(false)->selectable(false)->toHtml();
 
     expect($html)->toContainTag('craft-component-select', [
@@ -57,12 +57,12 @@ it('emits "false" for default-on settings that are turned off', function () {
     ]);
 });
 
-it('is not sortable with a limit of 1', function () {
+it('is not sortable with a limit of 1', function (): void {
     expect(ComponentSelect::make()->limit(1)->toHtml())
         ->toContainTag('craft-component-select', ['limit' => '1', 'sortable' => 'false']);
 });
 
-it('hides selected options and renders icons, colors and handles', function () {
+it('hides selected options and renders icons, colors and handles', function (): void {
     $html = ComponentSelect::make()
         ->options([$this->news, $this->article])
         ->values([$this->news])
@@ -75,7 +75,7 @@ it('hides selected options and renders icons, colors and handles', function () {
         ->toContainTag('span', ['class' => 'menu-item-description mt-2xs text-xs font-mono text-quiet']);
 });
 
-it('aligns selected chips’ icons with their labels when they show handles', function () {
+it('aligns selected chips’ icons with their labels when they show handles', function (): void {
     $select = fn () => ComponentSelect::make()->options([$this->news])->values([$this->news]);
 
     expect($select()->showHandles()->toHtml())
@@ -84,13 +84,13 @@ it('aligns selected chips’ icons with their labels when they show handles', fu
         ->not->toContainTag('craft-chip', ['align-items' => 'start']);
 });
 
-it('sorts options by label', function () {
+it('sorts options by label', function (): void {
     $html = ComponentSelect::make()->options([$this->news, $this->article])->toHtml();
 
     expect(strpos($html, '>Article<'))->toBeLessThan(strpos($html, '>News<'));
 });
 
-it('checks selected options in checkbox mode', function () {
+it('checks selected options in checkbox mode', function (): void {
     $html = ComponentSelect::make()
         ->options([$this->news, $this->article])
         ->values([$this->news])
@@ -102,7 +102,7 @@ it('checks selected options in checkbox mode', function () {
         ->toContainTag('craft-action-item', ['data-id' => $this->article->id, 'type' => 'checkbox', 'checked' => false]);
 });
 
-it('makes the menu searchable with more than five options', function () {
+it('makes the menu searchable with more than five options', function (): void {
     $select = ComponentSelect::make()->options(array_fill(0, 6, $this->article));
 
     expect($select->toHtml())->toContainTag('craft-action-menu', ['searchable' => true])
@@ -110,7 +110,7 @@ it('makes the menu searchable with more than five options', function () {
         ->not->toContainTag('craft-action-menu', ['searchable' => true]);
 });
 
-it('offers a Create button unless disabled', function () {
+it('offers a Create button unless disabled', function (): void {
     $select = fn () => ComponentSelect::make()->createAction('settings/entry-types/new');
 
     expect($select()->toHtml())->toContainTag('craft-button', ['command' => '--create-item'])
@@ -119,7 +119,7 @@ it('offers a Create button unless disabled', function () {
         ->toContainTag('craft-button', ['command' => '--choose-item', 'disabled' => true]);
 });
 
-it('is available through the ui() helper', function () {
+it('is available through the ui() helper', function (): void {
     expect((string) ui('component-select', ['name' => 'types[]', 'checkboxOptions' => true]))
         ->toContainTag('craft-component-select', ['name' => 'types[]', 'checkbox-options' => true]);
 });

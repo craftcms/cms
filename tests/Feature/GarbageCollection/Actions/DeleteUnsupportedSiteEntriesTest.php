@@ -11,7 +11,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sections;
 use Illuminate\Support\Facades\DB;
 
-it('deletes only unsupported site rows for each section, including disabled sites', function () {
+it('deletes only unsupported site rows for each section, including disabled sites', function (): void {
     $sites = [Site::first(), Site::factory()->create(), Site::factory()->create(['enabled' => 'false'])];
     $remainingIds = DB::table(Table::ELEMENTS_SITES)->pluck('id')->all();
 

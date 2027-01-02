@@ -18,7 +18,7 @@ function createMatrixRulesEntryType(): EntryTypeModel
         ]);
 }
 
-test('matrix field enforces min entries', function () {
+test('matrix field enforces min entries', function (): void {
     $entryType = createMatrixRulesEntryType();
 
     $result = EntryModel::factory()
@@ -31,7 +31,7 @@ test('matrix field enforces min entries', function () {
     expect($result->element->errors()->has('matrixField'))->toBeTrue();
 });
 
-test('matrix field surfaces nested entry validation errors', function () {
+test('matrix field surfaces nested entry validation errors', function (): void {
     $entryType = createMatrixRulesEntryType();
 
     $value = [

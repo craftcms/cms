@@ -11,17 +11,17 @@ use Illuminate\Support\Facades\Event;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('get cp alerts validates required path', function () {
+test('get cp alerts validates required path', function (): void {
     postJson(action([CpAlertsController::class, 'index']))
         ->assertJsonValidationErrors(['path']);
 });
 
-test('get cp alerts returns alerts for the requested path', function () {
-    Event::listen(function (CpAlertsResolving $event) {
+test('get cp alerts returns alerts for the requested path', function (): void {
+    Event::listen(function (CpAlertsResolving $event): void {
         $event->alerts[] = 'Test alert';
     });
 
@@ -31,12 +31,12 @@ test('get cp alerts returns alerts for the requested path', function () {
         ->assertJsonPath('alerts.0.showIcon', true);
 });
 
-test('shun cp alert validates required message', function () {
+test('shun cp alert validates required message', function (): void {
     postJson(action([CpAlertsController::class, 'destroy']))
         ->assertJsonValidationErrors(['message']);
 });
 
-test('shun cp alert stores the shunned message for the current user', function () {
+test('shun cp alert stores the shunned message for the current user', function (): void {
     postJson(action([CpAlertsController::class, 'destroy']), [
         'message' => 'Hide me',
     ])->assertOk();

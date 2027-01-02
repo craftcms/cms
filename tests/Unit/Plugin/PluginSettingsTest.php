@@ -12,7 +12,7 @@ use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPluginSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 
-it('creates fresh plugin configuration without resolving plugins providers or the database', function () {
+it('creates fresh plugin configuration without resolving plugins providers or the database', function (): void {
     DB::shouldReceive('connection')->never();
     foreach ([Plugins::class, ServiceProvider::class, 'db', 'db.connection'] as $service) {
         app()->beforeResolving($service, fn () => throw new RuntimeException("Unexpected resolution: $service"));
@@ -27,7 +27,7 @@ it('creates fresh plugin configuration without resolving plugins providers or th
         ->and(app()->bound(FluentTestPlugin::class))->toBeFalse();
 });
 
-it('dispatches static config factories independently for distinct plugin types', function () {
+it('dispatches static config factories independently for distinct plugin types', function (): void {
     $otherPlugin = new class(app()) extends Plugin
     {
         protected static function createSettings(): SnapshotPluginSettings
@@ -46,7 +46,7 @@ it('dispatches static config factories independently for distinct plugin types',
         ->and(FluentTestPlugin::config()->foo)->toBeNull();
 });
 
-it('uses the static factory for retained runtime settings and fresh configuration', function () {
+it('uses the static factory for retained runtime settings and fresh configuration', function (): void {
     TestPlugin::$useSettings = true;
     $plugin = new TestPlugin(app());
     $settings = $plugin->getSettings();
@@ -59,7 +59,7 @@ it('uses the static factory for retained runtime settings and fresh configuratio
         ->and($plugin->getSettings()->foo)->toBe('Runtime');
 });
 
-it('keeps plugins without a settings factory valid', function () {
+it('keeps plugins without a settings factory valid', function (): void {
     $plugin = new class(app()) extends Plugin {};
 
     expect($plugin->getSettings())->toBeNull()
@@ -67,7 +67,7 @@ it('keeps plugins without a settings factory valid', function () {
     expect(fn () => $plugin::config())->toThrow(LogicException::class, $plugin::class);
 });
 
-it('retains an absent runtime model without calling the factory again', function () {
+it('retains an absent runtime model without calling the factory again', function (): void {
     $plugin = new class(app()) extends Plugin
     {
         public static int $settingsCreated = 0;
@@ -86,7 +86,7 @@ it('retains an absent runtime model without calling the factory again', function
         ->and($plugin::$settingsCreated)->toBe(1);
 });
 
-it('includes defaults and explicit nulls without exporting builder state', function () {
+it('includes defaults and explicit nulls without exporting builder state', function (): void {
     $settings = new SnapshotPluginSettings;
 
     expect($settings->validationData())->toBe([
@@ -100,7 +100,7 @@ it('includes defaults and explicit nulls without exporting builder state', funct
         ]);
 });
 
-it('delegates configuration data to customized validation data by default', function () {
+it('delegates configuration data to customized validation data by default', function (): void {
     $settings = new class extends TestPluginSettings
     {
         public function validationData(): array

@@ -16,7 +16,7 @@ use function CraftCms\Cms\pageTemplate;
 use function CraftCms\Cms\silence;
 use function CraftCms\Cms\template;
 
-test('normalizeVersion', function (string $expected, string $version) {
+test('normalizeVersion', function (string $expected, string $version): void {
     expect(normalizeVersion($version))->toBe($expected);
 })->with([
     ['21', 'version 21'],
@@ -38,7 +38,7 @@ test('normalizeVersion', function (string $expected, string $version) {
     ['5.7.16', '5.7.16-0ubuntu0.16.04.1'],
 ]);
 
-test('normalizeValue', function (mixed $expected, mixed $value) {
+test('normalizeValue', function (mixed $expected, mixed $value): void {
     expect(normalizeValue($value))->toBe($expected);
 })->with([
     [true, 'true'],
@@ -54,7 +54,7 @@ test('normalizeValue', function (mixed $expected, mixed $value) {
     ['2833563543.1341693581393', '2833563543.1341693581393'], // https://github.com/craftcms/cms/issues/15533
 ]);
 
-test('maxPowerCaptain', function () {
+test('maxPowerCaptain', function (): void {
     $oldMemoryLimit = ini_get('memory_limit');
     $oldMaxExecution = ini_get('max_execution_time');
 
@@ -74,19 +74,19 @@ test('maxPowerCaptain', function () {
     ini_set('max_execution_time', $oldMaxExecution);
 });
 
-test('silence', function () {
+test('silence', function (): void {
     expect(silence(fn () => 'foo'))->toBe('foo');
-    expect(silence(function () {}))->toBeNull();
+    expect(silence(function (): void {}))->toBeNull();
     expect(silence(function (): void {}))->toBeNull();
 });
 
-test('backtraceAsString', function () {
+test('backtraceAsString', function (): void {
     expect(backtraceAsString())->toBeString();
     expect(backtraceAsString())->toContain('backtraceAsString');
 });
 
-describe('template helpers', function () {
-    beforeEach(function () {
+describe('template helpers', function (): void {
+    beforeEach(function (): void {
         $this->tempDir = sys_get_temp_dir().'/craft-template-helper-test-'.uniqid();
         File::ensureDirectoryExists($this->tempDir);
         Aliases::set('@templates', $this->tempDir);
@@ -94,17 +94,17 @@ describe('template helpers', function () {
         app()->forgetScopedInstances();
     });
 
-    afterEach(function () {
+    afterEach(function (): void {
         File::deleteDirectory($this->tempDir);
     });
 
-    test('template renders Blade templates through the neutral renderer', function () {
+    test('template renders Blade templates through the neutral renderer', function (): void {
         File::put($this->tempDir.'/helper.blade.php', 'Blade {{ $name }}');
 
         expect(template('helper', ['name' => 'Craft']))->toBe('Blade Craft');
     });
 
-    test('pageTemplate renders Blade page templates with an explicit renderer', function () {
+    test('pageTemplate renders Blade page templates with an explicit renderer', function (): void {
         File::put($this->tempDir.'/page.blade.php', <<<'BLADE'
 <html>
 <head>@craftHead</head>

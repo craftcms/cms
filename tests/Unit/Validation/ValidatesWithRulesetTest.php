@@ -154,8 +154,8 @@ class PlainValidatable implements Validatable
     }
 }
 
-describe('validate', function () {
-    test('returns true when validation passes', function () {
+describe('validate', function (): void {
+    test('returns true when validation passes', function (): void {
         $component = createValidatableComponent([
             'title' => 'Valid Title',
             'email' => 'test@example.com',
@@ -166,7 +166,7 @@ describe('validate', function () {
         expect($result)->toBeTrue();
     });
 
-    test('returns false when validation fails', function () {
+    test('returns false when validation fails', function (): void {
         $component = createValidatableComponent([
             'title' => null,
         ]);
@@ -176,7 +176,7 @@ describe('validate', function () {
         expect($result)->toBeFalse();
     });
 
-    test('calls prepareForValidation before validating', function () {
+    test('calls prepareForValidation before validating', function (): void {
         $component = createValidatableComponent(['title' => 'Test']);
 
         $component->validate();
@@ -185,7 +185,7 @@ describe('validate', function () {
         expect($component->prepareForValidationCalled)->toBeTrue();
     });
 
-    test('calls subject prepareForValidation from base ruleset', function () {
+    test('calls subject prepareForValidation from base ruleset', function (): void {
         $component = createValidatableComponent(['title' => 'Test'], EmptyRuleset::class);
 
         $component->validate();
@@ -193,7 +193,7 @@ describe('validate', function () {
         expect($component->prepareForValidationCalled)->toBeTrue();
     });
 
-    test('validates with fallback ruleset when no ruleset is configured', function () {
+    test('validates with fallback ruleset when no ruleset is configured', function (): void {
         $component = new PlainValidatable(['title' => 'Test']);
 
         $result = $component->validate();
@@ -205,7 +205,7 @@ describe('validate', function () {
         expect($component->afterValidateCalls)->toBe(1);
     });
 
-    test('stores errors from fallback ruleset when no ruleset is configured', function () {
+    test('stores errors from fallback ruleset when no ruleset is configured', function (): void {
         $component = new PlainValidatable(['title' => null]);
 
         $result = $component->validate();
@@ -218,7 +218,7 @@ describe('validate', function () {
         expect($component->afterValidateCalls)->toBe(1);
     });
 
-    test('passes attribute names to prepareForValidation', function () {
+    test('passes attribute names to prepareForValidation', function (): void {
         $component = createValidatableComponent(['title' => 'Test', 'email' => 'test@example.com']);
 
         $component->validate(['title']);
@@ -226,7 +226,7 @@ describe('validate', function () {
         expect($component->ruleset->prepareForValidationAttributes)->toBe(['title']);
     });
 
-    test('validates only specified attributes', function () {
+    test('validates only specified attributes', function (): void {
         $component = createValidatableComponent([
             'title' => null,
             'email' => 'invalid-email',
@@ -238,7 +238,7 @@ describe('validate', function () {
         expect($component->errors()->has('title'))->toBeFalse();
     });
 
-    test('clears errors by default', function () {
+    test('clears errors by default', function (): void {
         $component = createValidatableComponent(['title' => 'Test']);
         $component->errors()->add('custom', 'Previous error');
 
@@ -247,7 +247,7 @@ describe('validate', function () {
         expect($component->errors()->has('custom'))->toBeFalse();
     });
 
-    test('preserves errors when clearErrors is false', function () {
+    test('preserves errors when clearErrors is false', function (): void {
         $component = createValidatableComponent(['title' => 'Test']);
         $component->validate();
         $component->errors()->add('custom', 'Previous error');
@@ -258,7 +258,7 @@ describe('validate', function () {
         expect($component->errors()->get('custom'))->toBe(['Previous error']);
     });
 
-    test('calls afterValidate', function () {
+    test('calls afterValidate', function (): void {
         $component = createValidatableComponent(['title' => 'Test']);
 
         $component->validate();
@@ -266,7 +266,7 @@ describe('validate', function () {
         expect($component->afterValidateCalled)->toBeTrue();
     });
 
-    test('runs the validation lifecycle once when throwing validation passes', function () {
+    test('runs the validation lifecycle once when throwing validation passes', function (): void {
         $component = new PlainValidatable(['title' => 'Test']);
 
         $result = $component->validate(throw: true);
@@ -277,7 +277,7 @@ describe('validate', function () {
         expect($component->afterValidateCalls)->toBe(1);
     });
 
-    test('runs the validation lifecycle once and preserves errors when throwing validation fails', function () {
+    test('runs the validation lifecycle once and preserves errors when throwing validation fails', function (): void {
         $component = new PlainValidatable(['title' => null]);
         $errors = null;
 
@@ -295,7 +295,7 @@ describe('validate', function () {
         expect($component->afterValidateCalls)->toBe(1);
     });
 
-    test('propagates exceptions from validation hooks after one lifecycle', function () {
+    test('propagates exceptions from validation hooks after one lifecycle', function (): void {
         $component = new PlainValidatable(['title' => 'Test'], throwAfterValidation: true);
 
         expect(fn () => $component->validate(throw: true))
@@ -306,8 +306,8 @@ describe('validate', function () {
     });
 });
 
-describe('errors', function () {
-    test('returns validation errors', function () {
+describe('errors', function (): void {
+    test('returns validation errors', function (): void {
         $component = createValidatableComponent([
             'title' => null,
             'email' => 'invalid',
@@ -319,7 +319,7 @@ describe('errors', function () {
         expect($component->errors()->has('email'))->toBeTrue();
     });
 
-    test('uses custom messages from ruleset', function () {
+    test('uses custom messages from ruleset', function (): void {
         $component = createValidatableComponent(['title' => null]);
 
         $component->validate(['title']);
@@ -328,8 +328,8 @@ describe('errors', function () {
     });
 });
 
-describe('getFirstErrors', function () {
-    test('returns first error for each attribute', function () {
+describe('getFirstErrors', function (): void {
+    test('returns first error for each attribute', function (): void {
         $component = createValidatableComponent([
             'title' => null,
             'email' => 'invalid',
@@ -343,7 +343,7 @@ describe('getFirstErrors', function () {
         expect($firstErrors['title'])->toBe('Title is required.');
     });
 
-    test('returns empty array when no errors', function () {
+    test('returns empty array when no errors', function (): void {
         $component = createValidatableComponent(['title' => 'Valid'], EmptyRuleset::class);
 
         $component->validate();

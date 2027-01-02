@@ -6,7 +6,7 @@ use CraftCms\Cms\Auth\OAuth\Actions\ButtonRenderer;
 use CraftCms\Cms\Auth\OAuth\Data\ButtonData;
 use CraftCms\Cms\Auth\OAuth\Data\ProviderDefinition;
 
-test('it returns safe encoded markup for the login button', function () {
+test('it returns safe encoded markup for the login button', function (): void {
     $renderer = new ButtonRenderer;
 
     $button = $renderer->handle(new ButtonData(

@@ -10,11 +10,11 @@ use CraftCms\Cms\Support\Json;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tokens = app(RouteTokens::class);
 });
 
-it('can create tokens', function () {
+it('can create tokens', function (): void {
     $this->freezeSecond();
 
     $token = $this->tokens->createToken('do/stuff', 1, $expiryDate = now()->addDay());
@@ -28,7 +28,7 @@ it('can create tokens', function () {
     expect(strlen((string) $token))->toBe(32);
 });
 
-it('can create a preview token', function () {
+it('can create a preview token', function (): void {
     $token = $this->tokens->createPreviewToken('do/stuff');
 
     $tokenModel = RouteToken::where('token', $token)->firstOrFail();
@@ -37,7 +37,7 @@ it('can create a preview token', function () {
     expect(strlen((string) $token))->toBe(32);
 });
 
-it('creates tokens with config defaults', function () {
+it('creates tokens with config defaults', function (): void {
     Cms::config()->security->defaultTokenDuration = 10000;
 
     $this->freezeSecond();
@@ -53,7 +53,7 @@ it('creates tokens with config defaults', function () {
     expect($model->expiryDate->timestamp)->toBe(now()->addSeconds(10000)->timestamp);
 });
 
-it('can get a token route', function () {
+it('can get a token route', function (): void {
     $token = $this->tokens->createToken('do/stuff');
 
     $route = $this->tokens->getTokenRoute($token);
@@ -62,7 +62,7 @@ it('can get a token route', function () {
     expect($route[0])->toBe('do/stuff');
 });
 
-it('increments usage count when there is a usage limit', function () {
+it('increments usage count when there is a usage limit', function (): void {
     $token = $this->tokens->createToken('do/stuff', 10);
 
     $model = RouteToken::where('token', $token)->firstOrFail();
@@ -75,7 +75,7 @@ it('increments usage count when there is a usage limit', function () {
     expect($model->fresh()->usageCount)->toBe(1);
 });
 
-it('deletes the token when the usage limit is reached', function () {
+it('deletes the token when the usage limit is reached', function (): void {
     $token = $this->tokens->createToken('do/stuff', 1);
 
     $model = RouteToken::where('token', $token)->firstOrFail();
@@ -85,7 +85,7 @@ it('deletes the token when the usage limit is reached', function () {
     expect($model->fresh())->toBeNull();
 });
 
-it('resolves a single-use token to the same route when it is looked up twice in a request', function () {
+it('resolves a single-use token to the same route when it is looked up twice in a request', function (): void {
     $token = $this->tokens->createToken('do/stuff', 1);
 
     $first = $this->tokens->getTokenRoute($token);
@@ -95,7 +95,7 @@ it('resolves a single-use token to the same route when it is looked up twice in 
     expect(RouteToken::where('token', $token)->exists())->toBeFalse();
 });
 
-it('counts a token use once per request', function () {
+it('counts a token use once per request', function (): void {
     $token = $this->tokens->createToken('do/stuff', 10);
 
     $this->tokens->getTokenRoute($token);
@@ -104,13 +104,13 @@ it('counts a token use once per request', function () {
     expect(RouteToken::where('token', $token)->firstOrFail()->usageCount)->toBe(1);
 });
 
-it('doesn’t grant a token use that another request claimed after it was read', function (int $usageLimit, array|false $expectedRoute) {
+it('doesn’t grant a token use that another request claimed after it was read', function (int $usageLimit, array|false $expectedRoute): void {
     $token = $this->tokens->createToken('do/stuff', $usageLimit);
     $id = RouteToken::where('token', $token)->value('id');
 
     // Another request uses the token right after this one reads it
     $competed = false;
-    DB::listen(function (QueryExecuted $query) use (&$competed, $id) {
+    DB::listen(function (QueryExecuted $query) use (&$competed, $id): void {
         if (! $competed && str_contains($query->sql, 'routetokens') && str_starts_with($query->sql, 'select')) {
             $competed = true;
             $competitor = DB::table(Table::ROUTETOKENS)->where('id', $id);
@@ -127,7 +127,7 @@ it('doesn’t grant a token use that another request claimed after it was read',
     'its second-last use' => [2, ['do/stuff']],
 ]);
 
-it('decodes if the route is json', function () {
+it('decodes if the route is json', function (): void {
     $token = $this->tokens->createToken(Json::encode([
         'route' => 'do/stuff',
     ]));
@@ -137,7 +137,7 @@ it('decodes if the route is json', function () {
     expect($route['route'])->toBe('do/stuff');
 });
 
-it('can increment usage count for a token', function () {
+it('can increment usage count for a token', function (): void {
     $token = $this->tokens->createToken('do/stuff', 10);
 
     $model = RouteToken::where('token', $token)->firstOrFail();
@@ -149,7 +149,7 @@ it('can increment usage count for a token', function () {
     expect($model->fresh()->usageCount)->toBe(1);
 });
 
-it('can delete tokens by id', function () {
+it('can delete tokens by id', function (): void {
     $token = $this->tokens->createToken('do/stuff', 10);
 
     $model = RouteToken::where('token', $token)->firstOrFail();
@@ -159,7 +159,7 @@ it('can delete tokens by id', function () {
     expect($model->fresh())->toBeNull();
 });
 
-it('can delete expired tokens', function () {
+it('can delete expired tokens', function (): void {
     $token = $this->tokens->createToken('do/stuff', 10);
 
     $model = RouteToken::where('token', $token)->firstOrFail();
@@ -171,7 +171,7 @@ it('can delete expired tokens', function () {
     expect($model->fresh())->toBeNull();
 });
 
-it('deletes expired tokens when getting token routes', function () {
+it('deletes expired tokens when getting token routes', function (): void {
     $token = $this->tokens->createToken('do/stuff', 10);
     $model = RouteToken::where('token', $token)->firstOrFail();
     $model->update(['expiryDate' => now()->subSecond()]);

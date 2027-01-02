@@ -24,7 +24,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
-afterEach(function () {
+afterEach(function (): void {
     unset($_SERVER['CRAFT_CACHED_ENV_TEST']);
     putenv('CRAFT_CACHED_ENV_TEST');
 
@@ -34,7 +34,7 @@ afterEach(function () {
     }
 });
 
-it('normalizes only direct settings before boot without resolving runtime services', function () {
+it('normalizes only direct settings before boot without resolving runtime services', function (): void {
     $input = new SnapshotPluginSettings()->title(' File ');
     $state = (array) $input;
     $general = GeneralConfig::create();
@@ -80,7 +80,7 @@ it('normalizes only direct settings before boot without resolving runtime servic
         ->and((array) $input)->toBe($state);
 });
 
-it('uses custom configuration data without changing validation data', function () {
+it('uses custom configuration data without changing validation data', function (): void {
     $input = new class extends PluginSettings
     {
         private string $builderValue = 'derived';
@@ -102,7 +102,7 @@ it('uses custom configuration data without changing validation data', function (
         ->and($input->validationData())->toBe(['title' => 'Validation title']);
 });
 
-it('does not rewrite the root without settings conversions', function (bool $missing) {
+it('does not rewrite the root without settings conversions', function (bool $missing): void {
     $repository = Mockery::mock(Repository::class)->makePartial();
     if (! $missing) {
         $repository->set('craft', ['sparse' => ['foo' => null]]);
@@ -116,7 +116,7 @@ it('does not rewrite the root without settings conversions', function (bool $mis
     expect($repository->get('craft.sparse'))->toBe($missing ? null : ['foo' => null]);
 })->with([true, false]);
 
-it('rejects malformed craft roots', function (mixed $root) {
+it('rejects malformed craft roots', function (mixed $root): void {
     $app = new Application(sys_get_temp_dir().'/unused-plugin-config');
     $app->instance('config', new Repository(['craft' => $root]));
 
@@ -124,7 +124,7 @@ it('rejects malformed craft roots', function (mixed $root) {
         ->toThrow(InvalidArgumentException::class, 'Configuration [craft] must be an array; got '.get_debug_type($root).'.');
 })->with([null, false, 42, 'invalid']);
 
-it('loads environment variables when configuration is cached, keeping the last value of a repeated key', function () {
+it('loads environment variables when configuration is cached, keeping the last value of a repeated key', function (): void {
     $filesystem = new Filesystem;
     $basePath = sys_get_temp_dir().'/craft-cached-env-test-'.bin2hex(random_bytes(8));
 
@@ -149,7 +149,7 @@ it('loads environment variables when configuration is cached, keeping the last v
     }
 });
 
-it('materializes array configuration through fluent setters', function () {
+it('materializes array configuration through fluent setters', function (): void {
     app(ConfigRepository::class)->set('craft.general', [
         'extraAllowedFileExtensions' => ['CUSTOM'],
     ]);
@@ -164,7 +164,7 @@ it('materializes array configuration through fluent setters', function () {
         ->and(app(ConfigRepository::class)->get('craft.general'))->toBe($config);
 });
 
-it('applies configured aliases and removes aliases with null paths', function (bool $fluent) {
+it('applies configured aliases and removes aliases with null paths', function (bool $fluent): void {
     Aliases::set('@configExisting', '/previous');
     Aliases::set('@configReplaced', '/previous');
 
@@ -188,7 +188,7 @@ it('applies configured aliases and removes aliases with null paths', function (b
         ->and(Aliases::get('@configEmpty'))->toBe('');
 })->with(['array' => false, 'fluent' => true]);
 
-it('applies environment overrides when resolved', function () {
+it('applies environment overrides when resolved', function (): void {
     app(ConfigRepository::class)->set('craft.general', [
         'cpTrigger' => 'control',
     ]);
@@ -200,7 +200,7 @@ it('applies environment overrides when resolved', function () {
     expect(app(GeneralConfig::class)->routing->cpTrigger)->toBe('adminus');
 });
 
-it('logs a deprecation warning for each environment override', function () {
+it('logs a deprecation warning for each environment override', function (): void {
     app(ConfigRepository::class)->set('craft.general', []);
     app()->forgetInstance(GeneralConfig::class);
     putenv('CRAFT_CP_TRIGGER=adminus');
@@ -225,7 +225,7 @@ it('logs a deprecation warning for each environment override', function () {
         ->and($messages['env:CRAFT_DISABLE_2FA'])->toStartWith('Setting `disable2fa` with the `CRAFT_DISABLE_2FA` environment variable is deprecated.');
 });
 
-it('materializes typed MCP configuration from JSON environment overrides', function () {
+it('materializes typed MCP configuration from JSON environment overrides', function (): void {
     app(ConfigRepository::class)->set('craft.general', []);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_MCP'] = '{"instructions":"Be brief.","middleware":["throttle:mcp"]}';
@@ -239,7 +239,7 @@ it('materializes typed MCP configuration from JSON environment overrides', funct
         ->and($config->mcp->middleware)->toBe(['throttle:mcp']);
 });
 
-it('materializes anchors configuration from general.php and JSON environment overrides', function () {
+it('materializes anchors configuration from general.php and JSON environment overrides', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['anchors' => ['anchorLinkText' => '¶']]);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_ANCHORS'] = '{"anchorLinkPosition":"before","useAdditionalTagToAnchorTo":"false"}';
@@ -254,7 +254,7 @@ it('materializes anchors configuration from general.php and JSON environment ove
         ->and($anchors->useAdditionalTagToAnchorTo)->toBeFalse();
 });
 
-it('merges per-setting environment overrides into nested config objects', function () {
+it('merges per-setting environment overrides into nested config objects', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['mcp' => ['instructions' => 'From general.php.']]);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_MCP'] = '{"instructions":"From JSON.","middleware":["throttle:mcp"]}';
@@ -271,7 +271,7 @@ it('merges per-setting environment overrides into nested config objects', functi
         ->and($config->anchors->useAdditionalTagToAnchorTo)->toBeFalse();
 });
 
-it('materializes GraphQL configuration from general.php and environment overrides', function () {
+it('materializes GraphQL configuration from general.php and environment overrides', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['gql' => ['typePrefix' => 'site_', 'maxDepth' => 5]]);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_GQL'] = '{"enableIntrospection":false,"maxComplexity":500}';
@@ -290,7 +290,7 @@ it('materializes GraphQL configuration from general.php and environment override
         ->and($gql->enabled)->toBeTrue();
 });
 
-it('forwards the renamed GraphQL settings to the gql setting', function () {
+it('forwards the renamed GraphQL settings to the gql setting', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['enableGql' => false, 'gqlTypePrefix' => 'site_']);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_MAX_GRAPHQL_DEPTH'] = '7';
@@ -321,7 +321,7 @@ it('forwards the renamed GraphQL settings to the gql setting', function () {
         ->and(collect(Deprecator::getRequestLogs())->firstWhere('key', GeneralConfig::class.'::enableGraphqlIntrospection')?->file)->toBe(__FILE__);
 });
 
-it('forwards the renamed image, backup, and queue settings', function () {
+it('forwards the renamed image, backup, and queue settings', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['upscaleImages' => false, 'maxBackups' => false]);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_DEFAULT_IMAGE_QUALITY'] = '90';
@@ -342,7 +342,7 @@ it('forwards the renamed image, backup, and queue settings', function () {
         ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->not->toContain(GeneralConfig::class.'::queueName');
 });
 
-it('forwards the renamed asset settings through their fluent methods', function () {
+it('forwards the renamed asset settings through their fluent methods', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['maxUploadFileSize' => '2M', 'revAssetUrls' => true]);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_EXTRA_ALLOWED_FILE_EXTENSIONS'] = 'MBOX,xml';
@@ -361,7 +361,7 @@ it('forwards the renamed asset settings through their fluent methods', function 
         ->and($config->assets->getTempUploadDisk())->toBe('temp-uploads');
 });
 
-it('rejects maximum upload file size environment overrides it can’t read', function (string $value) {
+it('rejects maximum upload file size environment overrides it can’t read', function (string $value): void {
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_ASSETS_MAX_UPLOAD_FILE_SIZE'] = $value;
 
@@ -370,7 +370,7 @@ it('rejects maximum upload file size environment overrides it can’t read', fun
     expect(fn () => app(GeneralConfig::class))->toThrow(InvalidArgumentException::class, "got [$value]");
 })->with(['1.5M', '2 MB']);
 
-it('forwards the renamed template and slug settings', function () {
+it('forwards the renamed template and slug settings', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['privateTemplateTrigger' => '', 'maxSlugIncrement' => 5]);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_DEFAULT_TEMPLATE_EXTENSIONS'] = 'blade.php,twig';
@@ -387,7 +387,7 @@ it('forwards the renamed template and slug settings', function () {
         ->and($config->slugs->wordSeparator)->toBe('.');
 });
 
-it('forwards the renamed routing, security, user, and garbage collection settings', function () {
+it('forwards the renamed routing, security, user, and garbage collection settings', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['softDeleteDuration' => 'P1D', 'loginPath' => '/login/']);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_DISABLE_2FA'] = 'true';
@@ -407,7 +407,7 @@ it('forwards the renamed routing, security, user, and garbage collection setting
         ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain('env:CRAFT_DISABLE_2FA', 'env:CRAFT_MAX_INVALID_LOGINS', GeneralConfig::class.'::storeUserIps');
 });
 
-it('reads numeric duration environment overrides as seconds', function () {
+it('reads numeric duration environment overrides as seconds', function (): void {
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_SECURITY_COOLDOWN_DURATION'] = '60';
     $_SERVER['CRAFT_GARBAGE_COLLECTION_SOFT_DELETE_DURATION'] = '90';
@@ -420,14 +420,14 @@ it('reads numeric duration environment overrides as seconds', function () {
         ->and($config->garbageCollection->softDeleteDuration)->toBe(90);
 });
 
-it('forwards a renamed setting’s fluent method called in another case, as PHP allows', function () {
+it('forwards a renamed setting’s fluent method called in another case, as PHP allows', function (): void {
     $config = app(GeneralConfig::class)->setPasswordpath('reset-password');
 
     expect($config->routing->getSetPasswordPath())->toBe('reset-password')
         ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain(GeneralConfig::class.'::setPasswordPath');
 });
 
-it('forwards the renamed control panel and user settings', function () {
+it('forwards the renamed control panel and user settings', function (): void {
     app(ConfigRepository::class)->set('craft.general', ['cpIconPath' => '@root/icon.svg']);
     app()->forgetInstance(GeneralConfig::class);
     $_SERVER['CRAFT_DISABLED_UTILITIES'] = 'updates,find-replace';
@@ -443,7 +443,7 @@ it('forwards the renamed control panel and user settings', function () {
         ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain(GeneralConfig::class.'::cpIconPath', 'env:CRAFT_USE_EMAIL_AS_USERNAME');
 });
 
-it('does not change a cached config’s nested objects when applying environment overrides', function () {
+it('does not change a cached config’s nested objects when applying environment overrides', function (): void {
     $cached = GeneralConfig::create();
     app(ConfigRepository::class)->set('craft.general', $cached);
     app()->forgetInstance(GeneralConfig::class);
@@ -458,7 +458,7 @@ it('does not change a cached config’s nested objects when applying environment
         ->and($cached->assets->allowedFileExtensions)->not->toContain('zzz');
 });
 
-it('extends the default Twig sandbox allowlist with project entries', function () {
+it('extends the default Twig sandbox allowlist with project entries', function (): void {
     app(ConfigRepository::class)->set('craft.twig-sandbox', [
         'allowedTags' => [],
         'allowedFilters' => ['projectFilter'],
@@ -481,7 +481,7 @@ it('extends the default Twig sandbox allowlist with project entries', function (
         ->and($config['allowedMethods'][ArrayObject::class])->toBe(['count']);
 });
 
-it('overrides the default asset transformer with an environment variable and keeps named transformers', function () {
+it('overrides the default asset transformer with an environment variable and keeps named transformers', function (): void {
     app(ConfigRepository::class)->set('craft.general', GeneralConfig::create()->assets(
         AssetsConfig::create()
             ->addTransformer('craft', ['outputDisk' => 'transforms', 'generateTransformsBeforePageLoad' => true])
@@ -506,20 +506,20 @@ it('overrides the default asset transformer with an environment variable and kee
         ->and($config->transformerConfig('imgix'))->toBe(['driver' => 'imgix', 'domain' => 'example.imgix.net']);
 });
 
-it('rejects asset transformer names that would resolve to the default or a disk', function (string $name) {
+it('rejects asset transformer names that would resolve to the default or a disk', function (string $name): void {
     AssetsConfig::create()->addTransformer($name, ['driver' => 'imgix']);
 })->throws(InvalidArgumentException::class)->with(['empty' => '', 'zero' => '0', 'integer' => '123', 'negative integer' => '-1', 'disk prefix' => 'disk:photos']);
 
-it('rejects another driver for the craft asset transformer', function () {
+it('rejects another driver for the craft asset transformer', function (): void {
     AssetsConfig::create()->addTransformer('craft', ['driver' => 'imgix']);
 })->throws(InvalidArgumentException::class);
 
-it('keeps the craft asset transformer’s driver when its config sets it to null', function () {
+it('keeps the craft asset transformer’s driver when its config sets it to null', function (): void {
     expect(AssetsConfig::create()->addTransformer('craft', ['driver' => null])->transformerConfig('craft'))
         ->toBe(['driver' => 'craft']);
 });
 
-it('fails when an environment override cannot be normalized', function () {
+it('fails when an environment override cannot be normalized', function (): void {
     app(ConfigRepository::class)->set('craft.general', [
         'defaultCountryCode' => 'US',
     ]);

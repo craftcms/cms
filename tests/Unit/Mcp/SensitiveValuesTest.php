@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Mcp\SensitiveValues;
 use Mcp\Server\Exception\ToolCallException;
 
-it('redacts sensitive YAML values', function () {
+it('redacts sensitive YAML values', function (): void {
     $diff = implode("\n", [
         '   settings:',
         '-    apiKey: sk_live_old',
@@ -23,7 +23,7 @@ it('redacts sensitive YAML values', function () {
     ]));
 });
 
-it('keeps saved values for redacted placeholders', function () {
+it('keeps saved values for redacted placeholders', function (): void {
     $values = app(SensitiveValues::class);
 
     expect($values->restore(

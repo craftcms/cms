@@ -19,7 +19,7 @@ function visibilityPayload(Ui $ui): UiPayload
     ));
 }
 
-it('omits the hidden prop while a node is visible', function () {
+it('omits the hidden prop while a node is visible', function (): void {
     $payload = visibilityPayload(Ui::make([
         Field::make('Subpath', Text::make('subpath')),
         Field::make('Explicit', Text::make('other'))->visible(),
@@ -29,7 +29,7 @@ it('omits the hidden prop while a node is visible', function () {
         ->and($payload->nodes[1]->props)->not->toHaveKey('hidden');
 });
 
-it('keeps a hidden field resolved, with its value intact', function () {
+it('keeps a hidden field resolved, with its value intact', function (): void {
     // The whole reason hiding isn't the same as omitting: an omitted node drops
     // its value from the payload, so it stops posting and the setting resets.
     $payload = visibilityPayload(Ui::make([
@@ -41,7 +41,7 @@ it('keeps a hidden field resolved, with its value intact', function () {
         ->and($payload->values)->toBe(['subpath' => 'a/b']);
 });
 
-it('treats hidden(true) and visible(false) the same', function () {
+it('treats hidden(true) and visible(false) the same', function (): void {
     $payload = visibilityPayload(Ui::make([
         Field::make('A', Text::make('a'))->hidden(),
         Field::make('B', Text::make('b'))->visible(false),
@@ -51,7 +51,7 @@ it('treats hidden(true) and visible(false) the same', function () {
         ->and($payload->nodes[1]->props['hidden'])->toBeTrue();
 });
 
-it('renders a hidden field with both the attribute and the class', function () {
+it('renders a hidden field with both the attribute and the class', function (): void {
     $payload = visibilityPayload(Ui::make([
         Field::make('Subpath', Text::make('subpath'))->hidden(),
     ]));
@@ -63,7 +63,7 @@ it('renders a hidden field with both the attribute and the class', function () {
         ->and($field->filter('input[name="subpath"]'))->toHaveCount(1);
 });
 
-it('hides a group in either appearance, keeping its children resolved', function () {
+it('hides a group in either appearance, keeping its children resolved', function (): void {
     $children = fn (): array => [Field::make('Subpath', Text::make('subpath'))];
 
     $section = visibilityPayload(Ui::make([
@@ -82,7 +82,7 @@ it('hides a group in either appearance, keeping its children resolved', function
         ->and($field->values)->toBe(['subpath' => 'a/b']);
 });
 
-it('exposes the current state through isVisible()', function () {
+it('exposes the current state through isVisible()', function (): void {
     expect(Field::make('A', Text::make('a'))->isVisible())->toBeTrue()
         ->and(Field::make('A', Text::make('a'))->hidden()->isVisible())->toBeFalse()
         ->and(Group::make('g')->visible(false)->isVisible())->toBeFalse();

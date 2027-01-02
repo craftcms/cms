@@ -33,13 +33,13 @@ use Illuminate\Support\Facades\Queue;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->activities = app(Activities::class);
 });
 
-it('records duplication instead of nested creation', function () {
+it('records duplication instead of nested creation', function (): void {
     $source = EntryModel::factory()->createElement(['title' => 'Source entry']);
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
@@ -56,7 +56,7 @@ it('records duplication instead of nested creation', function () {
         ->and($this->activities->format($events->first()))->toBe('Duplicated this entry from Source entry');
 });
 
-it('does not record draft creation for unpublished draft duplicates', function () {
+it('does not record draft creation for unpublished draft duplicates', function (): void {
     $source = EntryModel::factory()->createElement(['title' => 'Source entry']);
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
@@ -65,7 +65,7 @@ it('does not record draft creation for unpublished draft duplicates', function (
     expect($this->activities->query()->eventTypes(DraftCreated::class)->get())->toBeEmpty();
 });
 
-it('records one duplication event for each affected site', function () {
+it('records one duplication event for each affected site', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -87,7 +87,7 @@ it('records one duplication event for each affected site', function () {
         ->toEqualCanonicalizing([Sites::getPrimarySite()->id, $otherSite->id]);
 });
 
-it('records one event per bulk duplication subject', function () {
+it('records one event per bulk duplication subject', function (): void {
     $sources = EntryModel::factory()->count(2)->create();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
@@ -102,7 +102,7 @@ it('records one event per bulk duplication subject', function () {
         ->and($events->pluck('subjectId')->unique())->toHaveCount(2);
 });
 
-it('records captured structure movement positions', function () {
+it('records captured structure movement positions', function (): void {
     [
         'structure' => $structure,
         'root' => $root,
@@ -150,7 +150,7 @@ it('records captured structure movement positions', function () {
     );
 });
 
-it('shows parent changes in the activity timeline', function (bool $provisional) {
+it('shows parent changes in the activity timeline', function (bool $provisional): void {
     $structure = Structure::factory()->create();
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
@@ -193,7 +193,7 @@ it('shows parent changes in the activity timeline', function (bool $provisional)
     'provisional draft application' => true,
 ]);
 
-it('records both merge subjects without nested updates or deletion', function () {
+it('records both merge subjects without nested updates or deletion', function (): void {
     $merged = EntryModel::factory()->createElement(['title' => 'Merged entry']);
     $prevailing = EntryModel::factory()->createElement(['title' => 'Prevailing entry']);
     DB::table(Table::ACTIVITYEVENTS)->delete();

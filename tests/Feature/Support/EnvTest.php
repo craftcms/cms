@@ -11,15 +11,15 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     File::ensureDirectoryExists(__DIR__.'/tmp');
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory(__DIR__.'/tmp');
 });
 
-it('can get env', function () {
+it('can get env', function (): void {
     $_SERVER['TEST_SERVER_ENV'] = 'server';
     expect(Env::get('TEST_SERVER_ENV'))->toBe('server');
     unset($_SERVER['TEST_SERVER_ENV']);
@@ -50,7 +50,7 @@ it('can get env', function () {
     expect(Env::get('TEST_NONEXISTENT_ENV'))->toBeNull();
 });
 
-it('can remove a variable from a file', function () {
+it('can remove a variable from a file', function (): void {
     $filesystem = new Filesystem;
     $path = __DIR__.'/tmp/env-test-file';
     $filesystem->put($path, implode(PHP_EOL, [
@@ -80,7 +80,7 @@ it('can remove a variable from a file', function () {
     );
 });
 
-test('writeVariable throws on a newline-containing value', function (string $value) {
+test('writeVariable throws on a newline-containing value', function (string $value): void {
     $filesystem = new Filesystem;
     $path = __DIR__.'/tmp/env-test-file';
     $filesystem->put($path, 'APP_NAME=Laravel');
@@ -93,7 +93,7 @@ test('writeVariable throws on a newline-containing value', function (string $val
     'trailing newline' => ["bar\n"],
 ]);
 
-test('parse', function () {
+test('parse', function (): void {
     $variables = [
         'TEST_1' => 'testing1',
         'TEST_2' => 'foo${TEST_1}bar',
@@ -150,7 +150,7 @@ test('parse', function () {
     }
 });
 
-test('parseBoolean', function (?bool $expected, mixed $value, array $values = []) {
+test('parseBoolean', function (?bool $expected, mixed $value, array $values = []): void {
     foreach ($values as $name => $v) {
         putenv("$name=$v");
     }
@@ -184,7 +184,7 @@ test('parseBoolean', function (?bool $expected, mixed $value, array $values = []
     ],
 ]);
 
-test('config', function (mixed $expected, string $paramName, string $overrideName, mixed $overrideValue, string $class = GeneralConfig::class, string $prefix = 'CRAFT_') {
+test('config', function (mixed $expected, string $paramName, string $overrideName, mixed $overrideValue, string $class = GeneralConfig::class, string $prefix = 'CRAFT_'): void {
     $envString = $overrideName;
 
     if ($overrideValue !== null) {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Data\FolderCriteria;
 
-it('keeps folder criteria defaults and accepts common filter properties', function () {
+it('keeps folder criteria defaults and accepts common filter properties', function (): void {
     $criteria = new FolderCriteria([
         'id' => [1, 2],
         'parentId' => ':empty:',
@@ -23,7 +23,7 @@ it('keeps folder criteria defaults and accepts common filter properties', functi
         ->and($criteria->uid)->toBe('uid-123');
 });
 
-it('validates integer-only folder criteria attributes', function () {
+it('validates integer-only folder criteria attributes', function (): void {
     $criteria = new FolderCriteria([
         'id' => 'abc',
         'parentId' => 'def',

@@ -10,7 +10,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders sanitized non-interactive HTML content', function () {
+it('renders sanitized non-interactive HTML content', function (): void {
     $element = new Html('<p>Direct HTML</p><form><input value="unsafe"></form><script>alert(1)</script>', [
         'uid' => 'html-test',
     ]);

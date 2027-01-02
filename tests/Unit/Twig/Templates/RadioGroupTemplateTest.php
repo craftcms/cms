@@ -6,7 +6,7 @@ use CraftCms\Cms\View\TemplateMode;
 
 use function CraftCms\Cms\renderString;
 
-it('renders radios from the legacy radioGroup variables', function () {
+it('renders radios from the legacy radioGroup variables', function (): void {
     $html = renderString(
         "{{ craft.cp.radioGroup({id: 'g', name: 'mode', options: {auto: 'Auto', manual: 'Manual'}, value: 'manual'})|raw }}",
         templateMode: TemplateMode::Cp,
@@ -21,7 +21,7 @@ it('renders radios from the legacy radioGroup variables', function () {
         ->and($html)->not->toContain('type="hidden"');
 });
 
-it('wires the fieldtoggle class and target prefix when toggling', function () {
+it('wires the fieldtoggle class and target prefix when toggling', function (): void {
     $html = renderString(
         "{{ craft.cp.radioGroup({id: 'g', options: {a: 'A'}, toggle: true, targetPrefix: 'opt-'})|raw }}",
         templateMode: TemplateMode::Cp,

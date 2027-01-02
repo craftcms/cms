@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     foreach (['preview-text-source', 'preview-text-volume'] as $disk) {
         config()->set("filesystems.disks.$disk", [
             'driver' => 'local',
@@ -51,19 +51,19 @@ beforeEach(function () {
     };
 });
 
-it('stores the start of an uploaded text file as its preview text', function () {
+it('stores the start of an uploaded text file as its preview text', function (): void {
     $asset = ($this->upload)('notes.md', "# Notes\r\n\r\nSome text.");
 
     expect(AssetModel::find($asset->id)->previewText)->toBe("# Notes\n\nSome text.");
 });
 
-it('doesn’t store preview text for other files', function () {
+it('doesn’t store preview text for other files', function (): void {
     $asset = ($this->upload)('archive.zip', 'zip bytes');
 
     expect(AssetModel::find($asset->id)->previewText)->toBeNull();
 });
 
-it('drops the preview text when a text file is replaced with another kind of file', function () {
+it('drops the preview text when a text file is replaced with another kind of file', function (): void {
     actingAs(UserElement::findOne());
     $asset = ($this->upload)('notes.txt', 'Some text.');
 
@@ -72,7 +72,7 @@ it('drops the preview text when a text file is replaced with another kind of fil
     expect(AssetModel::find($asset->id)->previewText)->toBeNull();
 });
 
-it('shows a text file’s preview text in its edit page preview, but not its thumbnails', function () {
+it('shows a text file’s preview text in its edit page preview, but not its thumbnails', function (): void {
     actingAs(UserElement::findOne());
     $asset = ($this->upload)('notes.txt', 'Some text.');
 
@@ -80,7 +80,7 @@ it('shows a text file’s preview text in its edit page preview, but not its thu
         ->and($asset->getThumbHtml(120))->not->toContain('Some text.');
 });
 
-it('keeps an asset’s preview text when it’s saved without a new file', function () {
+it('keeps an asset’s preview text when it’s saved without a new file', function (): void {
     $asset = ($this->upload)('notes.txt', 'Some text.');
     $asset->title = 'Renamed';
 
@@ -89,13 +89,13 @@ it('keeps an asset’s preview text when it’s saved without a new file', funct
     expect(AssetModel::find($asset->id)->previewText)->toBe('Some text.');
 });
 
-it('isn’t loaded by asset queries', function () {
+it('isn’t loaded by asset queries', function (): void {
     $asset = ($this->upload)('notes.txt', 'Some text.');
 
     expect($asset->previewText)->toBeNull();
 });
 
-it('shows the file icon in the edit page preview of a text file with nothing to show', function () {
+it('shows the file icon in the edit page preview of a text file with nothing to show', function (): void {
     actingAs(UserElement::findOne());
     $asset = ($this->upload)('blank.txt', "  \n");
 

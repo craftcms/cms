@@ -10,7 +10,7 @@ use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\Structures;
 use Illuminate\Support\Collection;
 
-test('inReverse', function () {
+test('inReverse', function (): void {
     [$element1, $element2, $element3] = Entry::factory(3)->create([
         'dateCreated' => now(),
     ]);
@@ -19,7 +19,7 @@ test('inReverse', function () {
     expect(entryQuery()->orderBy('id')->inReverse()->pluck('id')->all())->toBe([$element3->id, $element2->id, $element1->id]);
 });
 
-test('inReverse keeps the order of multiple order columns', function () {
+test('inReverse keeps the order of multiple order columns', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create(['type' => SectionType::Structure, 'structureId' => $structure->id]);
     [$a1, $b, $a2] = collect(['A', 'B', 'A'])
@@ -39,7 +39,7 @@ test('inReverse keeps the order of multiple order columns', function () {
         ->and($query()->orderBy('title')->orderByDesc('id')->inReverse()->ids())->toBe([$b->id, $a1->id, $a2->id]);
 });
 
-test('asArray', function () {
+test('asArray', function (): void {
     $element = Entry::factory()->create();
 
     expect(entryQuery()->get())->toBeInstanceOf(Collection::class);
@@ -48,7 +48,7 @@ test('asArray', function () {
     expect(entryQuery()->asArray()->sole())->toBeArray();
 });
 
-test('fixedOrder', function () {
+test('fixedOrder', function (): void {
     [$element1, $element2, $element3] = Entry::factory(3)->create();
 
     expect(entryQuery()->id([$element2->id, $element3->id, $element1->id])->fixedOrder()->pluck('id')->all())->toBe([$element2->id, $element3->id, $element1->id]);
@@ -56,7 +56,7 @@ test('fixedOrder', function () {
     expect(entryQuery()->id(implode(', ', [$element3->id, $element1->id, $element2->id]))->fixedOrder()->pluck('id')->all())->toBe([$element3->id, $element1->id, $element2->id]);
 });
 
-test('it applies a default order when no orderBy is specified', function () {
+test('it applies a default order when no orderBy is specified', function (): void {
     $query = entryQuery();
     $query->applyBeforeQueryCallbacks();
 
@@ -92,7 +92,7 @@ test('it applies a default order when no orderBy is specified', function () {
     )->toBeNull();
 });
 
-it('orders by revisions when revisions are requested', function () {
+it('orders by revisions when revisions are requested', function (): void {
     $query = entryQuery()->revisions();
     $query->applyBeforeQueryCallbacks();
 
@@ -104,7 +104,7 @@ it('orders by revisions when revisions are requested', function () {
     )->not()->toBeNull();
 });
 
-it('adds a sort on structureelements.lft when the element has structures', function () {
+it('adds a sort on structureelements.lft when the element has structures', function (): void {
     $query = entryQuery();
     $query->withStructure();
     $query->applyBeforeQueryCallbacks();
@@ -117,7 +117,7 @@ it('adds a sort on structureelements.lft when the element has structures', funct
     )->not()->toBeNull();
 });
 
-it('maps concrete element table order columns', function (Closure $query, string $attribute, string $column) {
+it('maps concrete element table order columns', function (Closure $query, string $attribute, string $column): void {
     $query = $query()->orderBy($attribute);
     $query->applyBeforeQueryCallbacks();
 
@@ -136,7 +136,7 @@ it('maps concrete element table order columns', function (Closure $query, string
     'address country code' => [fn () => new AddressQuery, 'countryCode', 'addresses.countryCode'],
 ]);
 
-it('parses string order columns with directions', function () {
+it('parses string order columns with directions', function (): void {
     $query = entryQuery()->orderBy('dateUpdated DESC, title ASC');
     $query->applyBeforeQueryCallbacks();
 
@@ -145,7 +145,7 @@ it('parses string order columns with directions', function () {
         ->toContain(['column' => 'elements_sites.title', 'direction' => 'asc']);
 });
 
-it('parses string order columns with directions from find criteria', function () {
+it('parses string order columns with directions from find criteria', function (): void {
     $entry = Entry::factory()->create();
 
     expect(CraftCms\Cms\Entry\Elements\Entry::findOne([
@@ -154,7 +154,7 @@ it('parses string order columns with directions from find criteria', function ()
     ]))->not()->toBeNull();
 });
 
-it('parses string order columns with directions from query config', function () {
+it('parses string order columns with directions from query config', function (): void {
     $query = entryQuery(['orderBy' => 'dateUpdated DESC']);
     $query->applyBeforeQueryCallbacks();
 
@@ -162,7 +162,7 @@ it('parses string order columns with directions from query config', function () 
         ->toContain(['column' => 'elements.dateUpdated', 'direction' => 'desc']);
 });
 
-it('logs a deprecation for legacy string order columns', function () {
+it('logs a deprecation for legacy string order columns', function (): void {
     entryQuery()->orderBy('dateUpdated DESC');
 
     expect(collect(array_keys(Deprecator::getRequestLogs()))

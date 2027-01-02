@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
-beforeEach(function () {
+beforeEach(function (): void {
     gqlDisablePublicToken();
     gqlActivateFullAccessSchema();
 });
 
-it('executes the ping mutation through the graphql api', function () {
+it('executes the ping mutation through the graphql api', function (): void {
     graphQL(<<<'GRAPHQL'
 mutation {
   ping

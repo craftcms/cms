@@ -19,13 +19,13 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-it('reports when no matching elements are found', function () {
+it('reports when no matching elements are found', function (): void {
     $this->artisan('craft:elements:delete-all-of-type', ['type' => Entry::class])
         ->expectsOutputToContain('No entries found.')
         ->assertSuccessful();
 });
 
-it('supports a dry run without deleting rows', function () {
+it('supports a dry run without deleting rows', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     insertSearchIndexRow($entry->id);
@@ -38,7 +38,7 @@ it('supports a dry run without deleting rows', function () {
     expect(searchIndexExistsFor($entry->id))->toBeTrue();
 });
 
-it('prompts for a type when the argument is missing', function () {
+it('prompts for a type when the argument is missing', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     $this->artisan('craft:elements:delete-all-of-type --dry-run')
@@ -49,7 +49,7 @@ it('prompts for a type when the argument is missing', function () {
     expect(ElementModel::withTrashed()->find($entry->id))->not()->toBeNull();
 });
 
-it('deletes matching elements through the element deletion lifecycle, along with their nested elements', function () {
+it('deletes matching elements through the element deletion lifecycle, along with their nested elements', function (): void {
     $user = UserModel::factory()->createElement();
     $address = AddressModel::factory()->withOwnedElement($user, 1)->createElement();
 
@@ -57,10 +57,10 @@ it('deletes matching elements through the element deletion lifecycle, along with
 
     $deleting = [];
     $deleted = [];
-    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use (&$deleting) {
+    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use (&$deleting): void {
         $deleting[] = $event->element->id;
     });
-    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted) {
+    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted): void {
         $deleted[] = $event->element->id;
     });
 
@@ -74,7 +74,7 @@ it('deletes matching elements through the element deletion lifecycle, along with
         ->and($deleted)->toContain($user->id, $address->id);
 });
 
-it('deletes rows of element types whose class no longer exists directly', function () {
+it('deletes rows of element types whose class no longer exists directly', function (): void {
     $type = 'Plugin\\Missing\\Widget';
     $elementId = DB::table(Table::ELEMENTS)->insertGetId([
         'type' => $type,
@@ -95,7 +95,7 @@ it('deletes rows of element types whose class no longer exists directly', functi
         ->and(searchIndexExistsFor($elementId))->toBeFalse();
 });
 
-it('deletes archived elements and elements whose element type row is missing', function () {
+it('deletes archived elements and elements whose element type row is missing', function (): void {
     $archivedUser = UserModel::factory()->createElement();
     DB::table(Table::ELEMENTS)->where('id', $archivedUser->id)->update(['archived' => true]);
 
@@ -109,7 +109,7 @@ it('deletes archived elements and elements whose element type row is missing', f
     ]);
 
     $deleted = [];
-    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted) {
+    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted): void {
         $deleted[] = $event->element->id;
     });
 
@@ -121,11 +121,11 @@ it('deletes archived elements and elements whose element type row is missing', f
         ->and(DB::table(Table::ELEMENTS)->where('id', $partialId)->exists())->toBeFalse();
 });
 
-it('continues past canceled deletions and fails', function () {
+it('continues past canceled deletions and fails', function (): void {
     $keptUser = UserModel::factory()->createElement();
     $deletedUser = UserModel::factory()->createElement();
 
-    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($keptUser) {
+    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($keptUser): void {
         if ($event->element->id === $keptUser->id) {
             $event->isValid = false;
         }
@@ -138,12 +138,12 @@ it('continues past canceled deletions and fails', function () {
         ->and(DB::table(Table::ELEMENTS)->where('id', $deletedUser->id)->exists())->toBeFalse();
 });
 
-it('deletes drafts before their canonical elements', function () {
+it('deletes drafts before their canonical elements', function (): void {
     $entry = EntryModel::factory()->createElement();
     $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id, 'Draft');
 
     $deleted = [];
-    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted) {
+    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted): void {
         $deleted[] = $event->element->id;
     });
 
@@ -154,11 +154,11 @@ it('deletes drafts before their canonical elements', function () {
         ->and($deleted)->toContain($draft->id, $entry->id);
 });
 
-it('keeps canonical elements whose drafts could not be deleted', function () {
+it('keeps canonical elements whose drafts could not be deleted', function (): void {
     $entry = EntryModel::factory()->createElement();
     $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id, 'Draft');
 
-    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($draft) {
+    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($draft): void {
         if ($event->element->id === $draft->id) {
             $event->isValid = false;
         }
@@ -171,7 +171,7 @@ it('keeps canonical elements whose drafts could not be deleted', function () {
         ->and(DB::table(Table::ELEMENTS)->where('id', $entry->id)->exists())->toBeTrue();
 });
 
-it('excludes single section entries from bulk deletion', function () {
+it('excludes single section entries from bulk deletion', function (): void {
     $channelSection = Section::factory()->create([
         'type' => SectionType::Channel,
     ]);

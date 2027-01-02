@@ -9,7 +9,7 @@ use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\Cms\View\TemplateCaches;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->freezeSecond();
     app()->forgetScopedInstances();
 
@@ -21,7 +21,7 @@ beforeEach(function () {
     );
 });
 
-it('lets either legacy API finish a collection started by the other', function () {
+it('lets either legacy API finish a collection started by the other', function (): void {
     $elements = app(ElementCaches::class);
     $elements->startCollectingCacheInfo();
     $elements->collectCacheTags(['outer']);
@@ -34,7 +34,7 @@ it('lets either legacy API finish a collection started by the other', function (
         ->and($elements->isCollectingCacheInfo())->toBeFalse();
 });
 
-it('lets both legacy APIs see a template collection without stopping it', function () {
+it('lets both legacy APIs see a template collection without stopping it', function (): void {
     $elements = app(ElementCaches::class);
     $templates = app(TemplateCaches::class);
     $this->collector->begin($this->context);
@@ -50,7 +50,7 @@ it('lets both legacy APIs see a template collection without stopping it', functi
     expect($this->collector->end($this->context)['tags'])->toBe(['block']);
 });
 
-it('merges nested dependency payloads into the outer collection', function (int $outerExpiry, int $remaining) {
+it('merges nested dependency payloads into the outer collection', function (int $outerExpiry, int $remaining): void {
     $this->collector->begin($this->context);
     $this->collector->collectTags(['outer-tag']);
     $this->collector->setExpiryDate(now()->addSeconds($outerExpiry));
@@ -72,7 +72,7 @@ it('merges nested dependency payloads into the outer collection', function (int 
         ->and($dependency?->tags)->toEqualCanonicalizing(['outer-tag', 'inner-tag']);
 })->with([[90, 20], [50, 10], [30, 0]]);
 
-it('keeps the shortest expiry date in a collection', function () {
+it('keeps the shortest expiry date in a collection', function (): void {
     $this->collector->begin($this->context);
     $this->collector->setExpiryDate(now()->add(2, 'minutes'));
     $this->collector->setExpiryDate(now()->add(1, 'minute'));
@@ -83,7 +83,7 @@ it('keeps the shortest expiry date in a collection', function () {
     expect($duration)->toBe(40);
 });
 
-it('applies cached dependency payloads into an active outer collection', function (int $elapsed, int $remaining) {
+it('applies cached dependency payloads into an active outer collection', function (int $elapsed, int $remaining): void {
     $this->collector->begin($this->context);
 
     $this->collector->apply([
@@ -98,7 +98,7 @@ it('applies cached dependency payloads into an active outer collection', functio
         ->and($duration)->toBe($remaining);
 })->with([[15, 30], [45, 0], [60, 0]]);
 
-it('leaves collections without a deadline unconstrained', function () {
+it('leaves collections without a deadline unconstrained', function (): void {
     $this->collector->begin($this->context);
     expect($this->collector->end($this->context))->toBe(['tags' => [], 'expiryDate' => null]);
 
@@ -107,7 +107,7 @@ it('leaves collections without a deadline unconstrained', function () {
     expect($this->collector->stop())->toBe([null, null]);
 });
 
-it('collects an element’s expiry when its tag was added first', function () {
+it('collects an element’s expiry when its tag was added first', function (): void {
     // An ID query or CacheDependencyCollector::addTags() can add the element's tag before Twig reads the element.
     $expiryDate = now()->addMinutes(10);
     $entry = new Entry(['id' => 5, 'expiryDate' => $expiryDate]);
