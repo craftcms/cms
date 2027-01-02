@@ -169,11 +169,11 @@ class MailerHelper
             $value = is_array($mailerConfig) ? ($mailerConfig[$configKey] ?? null) : null;
 
             if (is_scalar($value)) {
-                $settings[ucfirst((string)$configKey)] = Security::redactIfSensitive($configKey, $value);
+                $settings[ucfirst($configKey)] = Security::redactIfSensitive($configKey, $value);
             } elseif (is_array($value)) {
-                $settings[ucfirst((string)$configKey)] = 'Array';
+                $settings[ucfirst($configKey)] = 'Array';
             } elseif (is_object($value)) {
-                $settings[ucfirst((string)$configKey)] = 'Object';
+                $settings[ucfirst($configKey)] = 'Object';
             }
         }
 

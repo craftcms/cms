@@ -151,7 +151,7 @@ abstract class BaseExternalProvider extends BaseProvider
         if ($idpIdentifier) {
             $user = Craft::$app->getSso()->findUser(
                 $this,
-                (string) $idpIdentifier
+                $idpIdentifier
             );
 
             if ($user) {
