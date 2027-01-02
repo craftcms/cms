@@ -186,7 +186,9 @@ class Search
         try {
             $insertKeywords();
         } catch (UniqueConstraintViolationException $e) {
-            if ($deletedStaleKeywords) {
+            // Postgres reads committed rows, so the check can't have missed any, and the failed insert aborted
+            // any active transaction
+            if ($deletedStaleKeywords || DB::isPgsql()) {
                 throw $e;
             }
 
