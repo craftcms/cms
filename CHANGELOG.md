@@ -77,6 +77,7 @@
 - Fixed a bug where asset conflict prompts showed an unlabeled checkbox when there were no remaining conflicts. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where icon-only `craft-button`s, and `craft-radio`s drawn as buttons or cards, were still shown when they had the `hidden` attribute. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where MCP clients weren’t told that Money field values are integers in the currency’s minor unit, so an amount such as `12.5` could be saved as `0.12`. ([#22460](https://github.com/craftcms/cms/pull/22460))
+- Fixed a bug where the Image Editor’s move icon wasn’t centered on the crop box or handle being moved with the keyboard. ([#22443](https://github.com/craftcms/cms/issues/22443))
 - Fixed a bug where the `replace` filter didn’t replace anything in captured text, macro output, or numbers. ([#22450](https://github.com/craftcms/cms/issues/22450))
 - Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22496](https://github.com/craftcms/cms/pull/22496))
 - Fixed a bug where new entries could be published with temporary slugs and URIs in other sites. ([#22441](https://github.com/craftcms/cms/issues/22441))
