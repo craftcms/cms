@@ -70,7 +70,7 @@ test('show renders set-password view for valid token', function () {
     get(cp_url('set-password', [
         'uid' => $user->uid,
         'code' => $code,
-    ]))->assertInertia(fn (AssertableInertia $page) => $page
+    ]))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('auth/SetPassword')
         ->where('uid', $user->uid)
         ->where('code', $code)

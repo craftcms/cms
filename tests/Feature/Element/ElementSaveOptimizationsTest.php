@@ -23,6 +23,7 @@ use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Pest\Mixins\Expectation;
 
 use function Pest\Laravel\actingAs;
 
@@ -166,13 +167,13 @@ it('looks up a nested element’s owner type once per save, across all sites', f
         ]])
         ->all());
 
-    $count = optimizationsTypeQueryCount(fn () => expect(Elements::saveElement($owner))->toBeTrue(), $owner->id);
+    $count = optimizationsTypeQueryCount(fn (): Expectation => expect(Elements::saveElement($owner))->toBeTrue(), $owner->id);
 
     // 3 nested entries × 2 sites used to look up the owner’s type separately
     expect($count)->toBeLessThanOrEqual(1);
 
     foreach (Sites::getAllSiteIds() as $siteId) {
-        expect(collect(optimizationsBlocks($owner, $siteId))->map(fn (EntryElement $block) => $block->getFieldValue('blockText'))->all())
+        expect(collect(optimizationsBlocks($owner, $siteId))->map(fn (EntryElement $block): mixed => $block->getFieldValue('blockText'))->all())
             ->toBe(['First (edited)', 'Second (edited)', 'Third (edited)']);
     }
 });

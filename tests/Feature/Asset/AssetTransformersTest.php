@@ -90,7 +90,7 @@ it('builds each transformer from its own entry, so two can share a driver', func
 
 it('reports and skips a transformer that can’t be built when listing definitions', function () {
     Exceptions::fake();
-    app(AssetTransformers::class)->extend('imgix', fn ($app, array $config) => isset($config['domain'])
+    app(AssetTransformers::class)->extend('imgix', fn ($app, array $config): TestAssetTransformDriver => isset($config['domain'])
         ? new TestAssetTransformDriver
         : throw new InvalidAssetTransformException('The imgix driver needs a domain.'));
     defineAssetTransformer('imgix');
@@ -638,7 +638,7 @@ it('preloads withTransforms criteria for eager-loaded assets', function () {
         ->with([['photo', ['withTransforms' => [['width' => 100]]]]])
         ->all();
 
-    expect(collect($driver->requests)->map(fn (AssetTransformRequest $request) => $request->asset->id)->all())
+    expect(collect($driver->requests)->map(fn (AssetTransformRequest $request): ?int => $request->asset->id)->all())
         ->toEqualCanonicalizing($photos->pluck('id')->all())
         ->and($driver->requests[0]->parameters)->toBe(['width' => 100]);
 });

@@ -78,7 +78,7 @@ it('replaces the related order with a custom order', function () {
 });
 
 it('reverses the related order', function () {
-    expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query->inReverse()))
+    expect(relatedTitles($this->sourceId, fn (EntryQuery $query): EntryQuery => $query->inReverse()))
         ->toBe(['Cherry', 'Apple', 'Banana']);
 });
 

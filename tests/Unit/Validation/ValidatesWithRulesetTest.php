@@ -298,7 +298,7 @@ describe('validate', function () {
     test('propagates exceptions from validation hooks after one lifecycle', function () {
         $component = new PlainValidatable(['title' => 'Test'], throwAfterValidation: true);
 
-        expect(fn () => $component->validate(throw: true))
+        expect(fn (): bool => $component->validate(throw: true))
             ->toThrow(RuntimeException::class, 'After validation failed.');
         expect($component->prepareForValidationCalls)->toBe(1);
         expect($component->passedValidationCalls)->toBe(0);

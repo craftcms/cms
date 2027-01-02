@@ -31,7 +31,7 @@ it('shares the CP language direction', function (string $language, string $orien
     actingAs($user);
 
     get(action([GeneralSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.orientation', $orientation))
         ->assertSee("dir=\"{$orientation}\"", escape: false)
         ->assertOk();
@@ -46,7 +46,7 @@ it('shares read-only only with settings screens when admin changes are disabled'
 
     get(cp_url($path))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('readOnly', $readOnly));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('readOnly', $readOnly));
 })->with([
     'settings' => ['settings/sections', true],
     'entry index' => ['content/entries', false],
@@ -157,11 +157,11 @@ it('shares broadcast messages with the next page once', function () {
 
     get(action([DashboardController::class, 'index']))
         ->assertHeaderMissing(SendBroadcasts::HEADER)
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('broadcasts', [['event' => 'saveElement', 'id' => 42]]));
 
     get(action([DashboardController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('broadcasts', []));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('broadcasts', []));
 });
 
 it('gives the page URL with its query string as requested', function () {
@@ -169,6 +169,6 @@ it('gives the page URL with its query string as requested', function () {
 
     get(cp_url('settings/sections').'?site=default&draftId=1')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->url(parse_url(cp_url('settings/sections'), PHP_URL_PATH).'?site=default&draftId=1'));
 });

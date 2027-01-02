@@ -148,7 +148,7 @@ it('can get available entry move target sections', function () {
         currentSectionUid: $currentSection->uid,
     );
 
-    expect(array_values(array_map(fn (SectionData $section) => $section->uid, $availableSections)))->toBe([
+    expect(array_values(array_map(fn (SectionData $section): ?string => $section->uid, $availableSections)))->toBe([
         $targetASection->uid,
         $targetBSection->uid,
     ]);
@@ -181,7 +181,7 @@ it('only returns entry move target sections that support every entry type', func
         currentSectionUid: $currentSection->uid,
     );
 
-    expect(array_values(array_map(fn (SectionData $section) => $section->uid, $availableSections)))
+    expect(array_values(array_map(fn (SectionData $section): ?string => $section->uid, $availableSections)))
         ->toBe([$compatibleSection->uid]);
 });
 

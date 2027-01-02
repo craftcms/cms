@@ -15,6 +15,7 @@ use CraftCms\Cms\User\Data\PermissionGroup;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
@@ -125,7 +126,7 @@ test('getAssignablePermissions includes existing recipient permissions without a
 
     $permissions = $this->userPermissions
         ->getAssignablePermissions($recipient->asElement())
-        ->flatMap(fn (PermissionGroup $group) => $group->permissions)
+        ->flatMap(fn (PermissionGroup $group): Collection => $group->permissions)
         ->pluck('key');
 
     expect($permissions)->toContain('accessSiteWhenSystemIsOff');
@@ -142,7 +143,7 @@ test('getAssignablePermissions includes permissions held by either the current u
 
     $queue = $this->userPermissions
         ->getAssignablePermissions($recipient->asElement())
-        ->flatMap(fn (PermissionGroup $group) => $group->permissions);
+        ->flatMap(fn (PermissionGroup $group): Collection => $group->permissions);
     $keys = [];
 
     while ($permission = $queue->shift()) {

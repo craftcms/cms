@@ -7,6 +7,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
+use Pest\Mixins\Expectation;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
@@ -16,7 +17,7 @@ beforeEach(function () {
 it('passes through when user is admin', function () {
     $admin = User::findOne();
     $request = Request::create('foo');
-    $request->setUserResolver(fn () => $admin);
+    $request->setUserResolver(fn (): ?User => $admin);
 
     $result = $this->middleware->handle($request, fn (): string => 'passed');
 
@@ -36,5 +37,5 @@ it('aborts 403 when user is not admin', function () {
     $request->setUserResolver(fn () => $nonAdmin);
 
     expect(fn () => $this->middleware->handle($request, fn (): string => 'passed'))
-        ->toThrow(fn (HttpException $e) => expect($e->getStatusCode())->toBe(403));
+        ->toThrow(fn (HttpException $e): Expectation => expect($e->getStatusCode())->toBe(403));
 });

@@ -31,7 +31,7 @@ beforeEach(function () {
     actingAs(User::findOne());
 
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(new EntryTitleField(['uid' => 'entry-title'])));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new EntryTitleField(['uid' => 'entry-title'])));
     $layoutModel = FieldLayoutModel::factory()->create([
         'type' => Entry::class,
         'config' => $layout->getConfig(),
@@ -62,7 +62,7 @@ beforeEach(function () {
 it('leads the breadcrumbs with a site switcher', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('crumbs', function (Collection $crumbs) {
                 $siteCrumb = $crumbs->first();
 
@@ -84,7 +84,7 @@ it('leads the breadcrumbs with a site switcher', function () {
 it('points each site switcher link at the same element on that site', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('crumbs', function (Collection $crumbs) {
                 $actions = collect($crumbs->first()['items'] ?? []);
 
@@ -121,7 +121,7 @@ it('points the site switcher at the edit page when an autosave rebuilds the scre
 it('renders a Sites pane with a status switch for each site', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('sidebarUi', function (Collection $sidebarUi) {
                 $control = collect($sidebarUi['nodes'])
                     ->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control'] ?? null;
@@ -141,7 +141,7 @@ it('renders a Sites pane with a status switch for each site', function () {
 it('links each other site in the Sites pane to the Compare screen against it', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('sidebarUi', function (Collection $sidebarUi) {
                 $sites = collect($sidebarUi['nodes'])
                     ->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'];
@@ -168,7 +168,7 @@ it('omits the site switcher and per-site switches when the section is single-sit
 
     get($entry->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('crumbs', fn (Collection $crumbs) => $crumbs->doesntContain(
                 fn (array $crumb): bool => ($crumb['icon'] ?? null) === 'earth',
             ))
@@ -194,7 +194,7 @@ it('lists every site the section is enabled for in the Sites pane', function () 
 
     get($this->entry->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('sidebarUi.nodes', function (Collection $nodes) use ($extraSite) {
                 $control = $nodes->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control'] ?? null;
 
@@ -213,7 +213,7 @@ it('doesn’t link a site only the draft has to the Compare screen', function ()
 
     get($draft->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('sidebarUi', function (Collection $sidebarUi) {
                 $sites = collect(collect($sidebarUi['nodes'])
                     ->first(fn (array $node): bool => ($node['control']['component'] ?? null) === 'craft:element-sites')['control']['props']['sites'])

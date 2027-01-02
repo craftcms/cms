@@ -298,7 +298,7 @@ it('doesn’t read TIFF dimensions it can’t trust from a stream', function (st
 ]);
 
 it('throws for non-resource stream input', function () {
-    expect(fn () => ImageHelper::imageSizeByStream(1))->toThrow(TypeError::class);
+    expect(fn (): array|false => ImageHelper::imageSizeByStream(1))->toThrow(TypeError::class);
 });
 
 it('uses the primary item property for ISO BMFF images', function () {

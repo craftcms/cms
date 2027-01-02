@@ -85,7 +85,7 @@ it('throws if the token is unknown or expired', function (Closure $token, bool $
 
     expect(Context::getHidden(HandleTokenRequest::TOKEN_KEY))->toBeNull();
 })->with([
-    'unknown' => fn () => Str::random(32),
+    'unknown' => fn (): string => Str::random(32),
     'expired' => function () {
         $token = app(RouteTokens::class)->createToken('token/route');
         RouteToken::where('token', $token)->update(['expiryDate' => now()->subSecond()]);

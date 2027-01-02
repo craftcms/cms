@@ -163,7 +163,7 @@ it('offers the settings of the field a nested element belongs to', function () {
     $entry->fieldId = $matrix->id;
     $address = new AddressElement(['fieldId' => $addresses->id, 'ownerId' => User::first()->id]);
 
-    $fieldSettings = fn (ElementInterface $element) => collect($element->actionMenuDescriptors())
+    $fieldSettings = fn (ElementInterface $element): mixed => collect($element->actionMenuDescriptors())
         ->firstWhere('label', 'Field settings')['behavior'] ?? null;
 
     expect($fieldSettings($entry))->toBe(['type' => 'slideout', 'url' => cp_url("settings/fields/edit/$matrix->id")])

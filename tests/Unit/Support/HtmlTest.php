@@ -491,5 +491,5 @@ test('Svg files', function (string $expected, string $filename, string $contents
 
 test('Svg omits SVGs that can’t be sanitized unless exceptions are requested', function (): void {
     expect(Html::svg('<svg><g>'))->toBe('')
-        ->and(fn () => Html::svg('<svg><g>', throwException: true))->toThrow(InvalidArgumentException::class);
+        ->and(fn (): string => Html::svg('<svg><g>', throwException: true))->toThrow(InvalidArgumentException::class);
 });

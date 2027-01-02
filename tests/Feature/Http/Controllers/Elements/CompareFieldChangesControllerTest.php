@@ -848,7 +848,7 @@ it('compares a nested entry removed since the owner revision, from the field act
 
     $props = get(Url::urlWithParams($entry->getCpEditUrl(), ['revisionId' => $revision->revisionId]))->assertOk()->inertiaProps();
     preg_match_all('/"name":"craft:compare-field-changes","detail":(\{[^}]*\})/', Json::encode($props), $matches);
-    $detail = collect($matches[1])->map(fn (string $detail) => Json::decode($detail))->firstWhere('elementId', $removed->id);
+    $detail = collect($matches[1])->map(fn (string $detail): mixed => Json::decode($detail))->firstWhere('elementId', $removed->id);
     expect($detail)->not->toBeNull();
     app()->forgetScopedInstances();
 

@@ -31,8 +31,8 @@ it('places sidebar tabs after content tabs', function () {
 
     $tabs = $layout->getTabs();
 
-    expect(array_map(fn (FieldLayoutTab $tab) => $tab->name, $tabs))
+    expect(array_map(fn (FieldLayoutTab $tab): ?string => $tab->name, $tabs))
         ->toBe(['Content', 'Details', 'Meta', 'SEO'])
-        ->and(array_map(fn (FieldLayoutTab $tab) => $tab->sortOrder, $tabs))
+        ->and(array_map(fn (FieldLayoutTab $tab): ?int => $tab->sortOrder, $tabs))
         ->toBe([1, 2, 3, 4]);
 });

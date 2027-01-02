@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Support\Html;
+use Yiisoft\Html\Tag\Ul;
 
 describe('metadataHtml', function () {
     it('renders metadata rows and omits false values', function () {
         $html = app(ContentHtml::class)->metadataHtml([
             'One' => 'Value',
             'Two' => fn (): string => 'Computed',
-            'Three' => fn () => Html::ul(['Item']),
+            'Three' => fn (): Ul => Html::ul(['Item']),
             'Hidden' => fn (): false => false,
         ]);
 

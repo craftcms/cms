@@ -23,7 +23,7 @@ it('requires authentication', function () {
 
 it('loads the settings page', function () {
     get(action(SettingsIndexController::class))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('settings/Index'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('settings/Index'))
         ->assertOk();
 });
 
@@ -31,6 +31,6 @@ it('shows a readonly settings screen when admin changes is disabled', function (
     Cms::config()->allowAdminChanges = false;
 
     get(action(SettingsIndexController::class))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('readOnly', true))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('readOnly', true))
         ->assertOk();
 });

@@ -133,7 +133,7 @@ it('shows configured providers', function () {
 
     get(cp_url('myaccount/sign-in-providers'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('users/SignInProviders')
             ->where('providers.0.handle', 'test')
             ->where('providers.0.name', 'Test Provider')
@@ -156,7 +156,7 @@ it('shows brand icons for common socialite providers', function () {
 
     get(cp_url('myaccount/sign-in-providers'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('providers.0.handle', 'company-github')
             ->where('providers.0.icon', 'github'));
 });
@@ -169,7 +169,7 @@ it('uses configured provider icons before driver icons', function () {
 
     get(cp_url('myaccount/sign-in-providers'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('providers.0.icon', 'custom-provider-icon'));
 });
 
@@ -180,7 +180,7 @@ it('shows the account security nav for sso only users', function () {
 
     get(cp_url('myaccount/sign-in-providers'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('subnav', fn ($subnav) => collect($subnav)->contains(
                 fn (array $item): bool => ($item['label'] ?? null) === 'Account Security' &&
                     collect($item['subnav'] ?? [])->contains(fn (array $subitem): bool => ($subitem['label'] ?? null) === 'Sign-in Providers') &&
@@ -195,7 +195,7 @@ it('marks stateless providers as unavailable for connecting', function () {
 
     get(cp_url('myaccount/sign-in-providers'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('providers.0.canConnect', false)
             ->where('providers.0.disabledReason', fn (?string $reason): bool => str_contains($reason ?? '', 'stateless OAuth')));
 });
@@ -354,7 +354,7 @@ it('does not disconnect the last sign in method', function () {
 
     get(cp_url('myaccount/sign-in-providers'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('providers.0.connected', true)
             ->where('providers.0.canDisconnect', false)
             ->where('providers.0.disabledReason', fn (?string $reason): bool => str_contains($reason ?? '', 'only way to sign in')));
@@ -377,7 +377,7 @@ it('disconnects the last provider when the user has a passkey', function () {
 
     get(cp_url('myaccount/sign-in-providers'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('providers.0.canDisconnect', true));
 
     delete(cp_url('myaccount/sign-in-providers/test'))

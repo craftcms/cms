@@ -368,7 +368,7 @@ function makeUserReviewStageForGroups(string $name, array $groups, int $approval
 
 function submitUserReview(Workflows $workflows, Entry $draft, User $author): WorkflowRun
 {
-    return actAsUserReview($author, fn () => $workflows->submitForReview($draft));
+    return actAsUserReview($author, fn (): WorkflowRun => $workflows->submitForReview($draft));
 }
 
 function decideUserReview(Workflows $workflows, User $reviewer, WorkflowRun $run, WorkflowStageData $stage, UserReviewDecision $decision): WorkflowRun

@@ -42,7 +42,7 @@ it('requires authentication', function () {
 
 it('can show the email settings screen', function () {
     get(action([EmailSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/Email')
             ->has('ui.nodes')
             ->has('ui.values.fromEmail')
@@ -56,7 +56,7 @@ it('shows a readonly settings screen when admin changes is disabled', function (
     Cms::config()->allowAdminChanges = false;
 
     get(action([EmailSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', function (Collection $nodes): bool {
                 $controls = $nodes->pluck('control')->filter();
 
@@ -76,7 +76,7 @@ it('includes configured overrides for every site in the UI', function () {
     ], 'Set test email settings.');
 
     get(action([EmailSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', fn (Collection $nodes): bool => $nodes
                 ->pluck('control')
                 ->filter()
@@ -95,7 +95,7 @@ it('escapes site names rendered as table headings', function () {
     Sites::refreshSites();
 
     get(action([EmailSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where("ui.values.siteOverrides.{$site->uid}.site", '&lt;img src=x onerror=alert(1)&gt;'));
 });
 

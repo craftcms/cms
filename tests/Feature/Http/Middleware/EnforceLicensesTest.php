@@ -118,7 +118,7 @@ it('shows the licensing screen when the shun cookie is malformed', function (str
     $this->withCookie($mockLicense->shunCookieName(), $cookie)
         ->get("/{$cpTrigger}/dashboard")
         ->assertPaymentRequired()
-        ->assertInertia(fn (Assert $page) => $page
+        ->assertInertia(fn (Assert $page): Assert => $page
             ->component('licensing/Issues', false)
             ->where('duration', 21));
 

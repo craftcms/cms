@@ -385,7 +385,7 @@ it('lists the recovery code download for users with active recovery codes', func
 
     get(action([PasswordController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('authMethods', fn ($methods): bool => collect($methods)
                 ->firstWhere('type', RecoveryCodes::class)['actions'] === [[
                     'label' => t('Download codes'),

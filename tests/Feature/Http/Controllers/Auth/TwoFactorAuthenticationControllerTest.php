@@ -325,7 +325,7 @@ test('showForm renders the sign-in page with the challenge for browsers', functi
         : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
 
     $response->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/Login')
             ->where('authFormData.authMethod', TOTP::class)
             ->where('authFormData.returnUrl', 'https://localhost/account')

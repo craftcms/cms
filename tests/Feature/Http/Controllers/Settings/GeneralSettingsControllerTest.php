@@ -38,7 +38,7 @@ it('requires authentication', function () {
 
 it('can show the settings screen', function () {
     get(action([GeneralSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('craft.maintenanceMode', false)
             ->where('ui.values.name', ProjectConfig::get('system.name'))
@@ -55,7 +55,7 @@ it('shows a readonly settings screen when admin changes is disabled', function (
     Cms::config()->allowAdminChanges = false;
 
     get(action([GeneralSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.readOnly', true)
             ->where('readOnly', false))
         ->assertOk();
@@ -63,7 +63,7 @@ it('shows a readonly settings screen when admin changes is disabled', function (
 
 it('attaches settings notices to their fields', function () {
     get(action([GeneralSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', function ($nodes): bool {
                 $nodes = collect($nodes);
                 $notices = $nodes->filter(fn (array $node): bool => in_array(
@@ -81,7 +81,7 @@ it('attaches settings notices to their fields', function () {
 
 it('exposes timezone options through the settings UI', function () {
     get(action([GeneralSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', function ($nodes): bool {
                 $timeZone = collect($nodes)
                     ->first(fn (array $node): bool => $node['control']['path'] === ['timeZone']);
@@ -114,7 +114,7 @@ it('can save settings', function () {
     actingAs(User::find()->admin()->one());
 
     get(action([GeneralSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.maintenanceMode', true)
             ->where('ui.values.name', 'A new app name')
             ->where('ui.values.retryDuration', 60)
@@ -219,7 +219,7 @@ it('toggles maintenance mode when admin changes are disabled', function () {
     actingAs(User::find()->admin()->one());
 
     get(action([GeneralSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.values.maintenanceMode', true)
             ->where('ui.values.name', $systemName)
             ->where('ui.values.retryDuration', 60)

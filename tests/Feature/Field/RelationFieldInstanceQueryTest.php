@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Conditions\RelationalFieldConditionRule;
@@ -91,7 +92,7 @@ test('relation field queries match targets only in the queried instance', functi
     'third, ID' => ['thirdEntries', fn (int $a, int $b): array => [$a], [4]],
     'second, all of' => ['secondEntries', fn (int $a, int $b): array => ['and', $a, $b], [2]],
     'first, element' => ['firstEntries', fn (int $a, int $b): array => [entryQuery()->id($b)->status(null)->one()], [1]],
-    'second, element query' => ['secondEntries', fn (int $a, int $b) => entryQuery()->id($b)->status(null), [0, 2]],
+    'second, element query' => ['secondEntries', fn (int $a, int $b): EntryQuery => entryQuery()->id($b)->status(null), [0, 2]],
     'first, unsaved element' => ['firstEntries', fn (int $a, int $b): array => [new EntryElement], []],
     'first, any of with an unsaved element' => ['firstEntries', fn (int $a, int $b): array => [$b, new EntryElement], [1]],
     'first, all of with an unsaved element' => ['firstEntries', fn (int $a, int $b): array => ['and', $b, new EntryElement], []],

@@ -296,7 +296,7 @@ it('offers one rule for each label a field has across layouts', function () {
 
     $labels = collect($condition->getSelectableConditionRules())
         ->filter(fn ($rule): bool => $rule instanceof TextFieldConditionRule)
-        ->map(fn (TextFieldConditionRule $rule) => $rule->getLabel())
+        ->map(fn (TextFieldConditionRule $rule): string => $rule->getLabel())
         ->values()
         ->all();
 

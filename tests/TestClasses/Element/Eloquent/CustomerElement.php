@@ -33,11 +33,11 @@ class CustomerElement extends EloquentElement
     public static function defineFieldLayout(FieldLayout $layout): FieldLayout
     {
         return $layout
-            ->tab('Contact', fn (FieldLayoutTab $tab) => $tab->add(
+            ->tab('Contact', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
                 new TextField(['attribute' => 'name', 'label' => 'Name']),
                 new TextField(['attribute' => 'email', 'label' => 'Email']),
             ))
-            ->tab('Company', fn (FieldLayoutTab $tab) => $tab
+            ->tab('Company', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab
                 ->add(new TextField(['attribute' => 'company', 'label' => 'Company']))
                 ->tip('Shown on invoices.'))
             ->cardView(['email', 'company']);

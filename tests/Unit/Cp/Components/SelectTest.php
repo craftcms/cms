@@ -51,9 +51,9 @@ it('heads runs of options sharing a group with an optgroup', function () {
         ])
         ->toHtml());
 
-    expect($crawler->filter('select > option')->each(fn (Crawler $node) => $node->attr('value')))
+    expect($crawler->filter('select > option')->each(fn (Crawler $node): ?string => $node->attr('value')))
         ->toBe(['structure', 'title'])
-        ->and($crawler->filter('select > optgroup[label="Fields"] > option')->each(fn (Crawler $node) => $node->attr('value')))
+        ->and($crawler->filter('select > optgroup[label="Fields"] > option')->each(fn (Crawler $node): ?string => $node->attr('value')))
         ->toBe(['field:abc', 'field:def'])
         ->and($crawler->filter('optgroup option[value="field:abc"][selected]'))->toHaveCount(1);
 });

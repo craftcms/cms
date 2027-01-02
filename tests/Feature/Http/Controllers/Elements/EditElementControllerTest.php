@@ -43,7 +43,7 @@ use function Pest\Laravel\postJson;
 
 dataset('editElementEntryRoutes', [
     'entries route' => [
-        fn (Entry $entry) => cp_url(sprintf(
+        fn (Entry $entry): string => cp_url(sprintf(
             'entries/%s/%d-%s',
             $entry->getSection()->handle,
             $entry->id,
@@ -51,7 +51,7 @@ dataset('editElementEntryRoutes', [
         )),
     ],
     'content route' => [
-        fn (Entry $entry) => cp_url(sprintf(
+        fn (Entry $entry): string => cp_url(sprintf(
             'content/entries/%s/%d-%s',
             $entry->getSection()->handle,
             $entry->id,
@@ -59,14 +59,14 @@ dataset('editElementEntryRoutes', [
         )),
     ],
     'entries route without slug' => [
-        fn (Entry $entry) => cp_url(sprintf(
+        fn (Entry $entry): string => cp_url(sprintf(
             'entries/%s/%d',
             $entry->getSection()->handle,
             $entry->id,
         )),
     ],
     'content route without slug' => [
-        fn (Entry $entry) => cp_url(sprintf(
+        fn (Entry $entry): string => cp_url(sprintf(
             'content/entries/%s/%d',
             $entry->getSection()->handle,
             $entry->id,
@@ -83,7 +83,7 @@ beforeEach(function () {
     ]);
 
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(new EntryTitleField(['uid' => 'entry-title'])));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new EntryTitleField(['uid' => 'entry-title'])));
     $config = $layout->getConfig();
     $config['tabs'][0]['uid'] = 'entry-content';
     $layout = FieldLayoutModel::factory()->create(['type' => Entry::class, 'config' => $config]);
@@ -142,7 +142,7 @@ it('renders the current entry edit screen for each control panel route', functio
 
     get($route($entry))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('elements/Edit')
             ->where('title', 'Current Title')
             ->where('elementId', $entry->id)
@@ -230,7 +230,7 @@ it('returns a json editor payload for the current element', function () {
         'X-Craft-Container-Id' => 'slideout',
     ])
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('action', 'elements/save')
             ->where('notice', null)
             ->where('content', fn (string $content): bool => str_contains($content, 'craft-entry-field-layout-ui')
@@ -343,7 +343,7 @@ it('prevalidates enabled live elements and returns an error summary', function (
         'X-Craft-Container-Id' => 'slideout',
     ])
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('action', 'elements/save')
             ->where('errorSummary', fn (?string $summary): bool => is_string($summary)
                 && str_contains($summary, 'The Title field is required.')
@@ -488,7 +488,7 @@ it('renders a nested entry’s own edit page with the entry editor', function ()
 
     get($block->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('elements/Edit')
             ->where('elementId', $block->id)
             ->where('cpEditUrl', $block->getCpEditUrl())
@@ -502,7 +502,7 @@ it('titles an untitled nested entry’s edit page “Untitled entry”', functio
 
     get($block->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('elements/Edit')
             ->where('title', 'Untitled entry')
         );

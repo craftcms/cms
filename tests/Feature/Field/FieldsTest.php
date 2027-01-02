@@ -465,7 +465,7 @@ it('can hard delete a field layout by id', function () {
     FieldsFacade::refreshFields();
 
     $layout = FieldLayout::make(EntryElement::class)
-        ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomFieldElement::make($field->handle)));
+        ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomFieldElement::make($field->handle)));
 
     expect($this->fields->saveLayout($layout))->toBeTrue();
 
@@ -604,7 +604,7 @@ it('can find field usages and render provider links', function (bool $unresolved
         $labels[] = '1 entry field layout';
     }
 
-    expect($crawler->filter('li')->each(fn (Crawler $item) => $item->text()))->toBe($labels)
+    expect($crawler->filter('li')->each(fn (Crawler $item): string => $item->text()))->toBe($labels)
         ->and($crawler->filter('li a')->extract(['href']))->toBe([$links['Alpha & Beta'], $links['Zulu']])
         ->and($html)->toContain('Alpha &amp; Beta');
 })->with([false, true]);
@@ -620,7 +620,7 @@ it('links field usages in asset volume layouts to their volumes', function () {
 
     $crawler = new Crawler(app(FieldHtml::class)->metadataHtml($field));
 
-    expect($crawler->filter('li')->each(fn (Crawler $item) => $item->text()))->toBe(['Images'])
+    expect($crawler->filter('li')->each(fn (Crawler $item): string => $item->text()))->toBe(['Images'])
         ->and($crawler->filter('li a')->extract(['href']))->toBe([VolumesFacade::getVolumeById($volume->id)->getCpEditUrl()]);
 });
 
@@ -860,7 +860,7 @@ test('field layouts', function () {
     FieldsFacade::refreshFields();
 
     $layout = FieldLayout::make(EntryElement::class)
-        ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomFieldElement::make($field->handle)));
+        ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomFieldElement::make($field->handle)));
 
     expect($this->fields->saveLayout($layout))->toBeTrue()
         ->and($layout->id)->toBeInt()
@@ -870,7 +870,7 @@ test('field layouts', function () {
 
     $layout
         ->removeTab(FieldLayout::defaultTabName())
-        ->tab('Updated', fn (FieldLayoutTab $tab) => $tab->add(CustomFieldElement::make($field->handle)));
+        ->tab('Updated', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomFieldElement::make($field->handle)));
 
     expect($this->fields->saveLayout($layout))->toBeTrue();
 
@@ -882,7 +882,7 @@ test('field layouts', function () {
 
 test('an element type without a saved layout gets the same layout element UIDs in every request', function () {
     $uids = fn (Fields $fields): array => collect($fields->getLayoutByType(User::class)->getTabs())
-        ->flatMap(fn (FieldLayoutTab $tab) => $tab->getElements())
+        ->flatMap(fn (FieldLayoutTab $tab): array => $tab->getElements())
         ->pluck('uid')
         ->all();
 

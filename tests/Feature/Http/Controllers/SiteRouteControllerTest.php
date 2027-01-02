@@ -31,6 +31,7 @@ use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\PageLifecycle;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -181,7 +182,7 @@ it('keeps ordinary route handling when no eligible entry matches', function () {
         $this->get("/{$slug}")->assertOk()->assertJsonPath('slug', $slug)->assertJsonPath('id', null);
     }
 
-    Route::get('/required/{slug}', fn (#[CurrentElement] ElementInterface $entry, string $slug) => response($slug))->name('entry.required');
+    Route::get('/required/{slug}', fn (#[CurrentElement] ElementInterface $entry, string $slug): ResponseFactory|\Illuminate\Http\Response => response($slug))->name('entry.required');
     $this->get('/required/missing')->assertNotFound();
 });
 
@@ -291,7 +292,7 @@ it('prefers fixed routes over matched elements', function () {
     createRoutableEntry('configured-elsewhere', '', 'entry.elsewhere');
 
     Route::middleware(['web', 'craft', 'craft.web'])
-        ->get('fixed-route-entry', fn () => response('fixed-route'))->name('entry.fixed');
+        ->get('fixed-route-entry', fn (): ResponseFactory|\Illuminate\Http\Response => response('fixed-route'))->name('entry.fixed');
 
     DB::enableQueryLog();
     DB::flushQueryLog();

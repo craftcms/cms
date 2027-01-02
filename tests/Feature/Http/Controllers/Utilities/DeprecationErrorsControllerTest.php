@@ -61,7 +61,7 @@ test('shows a deprecation error’s stack trace, latest step first', function ()
 
     get(action([DeprecationErrorsController::class, 'show'], ['logId' => $logId]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('title', 'Stack Trace')
             ->where('ui.nodes.1.props.rows', function (Collection $rows): bool {
                 [$first, $second] = $rows->all();

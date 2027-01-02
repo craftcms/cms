@@ -219,7 +219,7 @@ test('render components skips unresolved component types', function () {
     ]);
 
     $response->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('components', [])
             ->where('menuItems', [])
             ->etc()
@@ -231,7 +231,7 @@ test('render components returns chip and menu item html for sections', function 
         'name' => $name,
         'handle' => strtolower($name),
     ]));
-    $baseComponents = $sections->map(fn (Section $section) => SectionData::get($section->id));
+    $baseComponents = $sections->map(fn (Section $section): ?SectionData => SectionData::get($section->id));
     $instances = [
         ['showHandle' => true, 'overrides' => ['name' => 'Custom label']],
         ['showHandle' => true],

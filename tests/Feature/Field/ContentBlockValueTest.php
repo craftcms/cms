@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Revisions;
@@ -75,7 +76,7 @@ function createContentBlockEntry(Section $section, EntryType $entryType, string 
 it('loads the content block for a clone of an entry from a multi-result query', function () {
     [$section, $entryType] = createContentBlockSection();
     $entryIds = array_map(
-        fn (string $text) => createContentBlockEntry($section, $entryType, $text)->id,
+        fn (string $text): ?int => createContentBlockEntry($section, $entryType, $text)->id,
         ['first', 'second'],
     );
 
@@ -130,7 +131,7 @@ it('preserves content blocks when resaving entries with their revisions', functi
 it('lazy-loads content blocks for a query result without querying their owners', function () {
     [$section, $entryType] = createContentBlockSection();
     $entryIds = array_map(
-        fn (string $text) => createContentBlockEntry($section, $entryType, $text)->id,
+        fn (string $text): ?int => createContentBlockEntry($section, $entryType, $text)->id,
         ['first', 'second', 'third'],
     );
 
@@ -326,7 +327,7 @@ it('counts trashed content blocks that revisions still read for empty params', f
     $entry = createContentBlockEntry($section, $entryType, 'Text');
 
     $revisionId = app(Revisions::class)->createRevision($entry);
-    $revision = fn () => EntryElement::find()->id($revisionId)->revisions()->one();
+    $revision = fn (): ElementInterface|array|null => EntryElement::find()->id($revisionId)->revisions()->one();
     DB::table(Table::ELEMENTS)
         ->where('id', $revision()->getFieldValue('testBlock')->id)
         ->update(['dateDeleted' => now()]);

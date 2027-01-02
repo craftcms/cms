@@ -26,7 +26,7 @@ it('uses field-provided MCP input schemas', function () {
         }
     };
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)->required()));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($field)->required()));
     $entry = new class($layout) extends Entry
     {
         public function __construct(private readonly FieldLayout $layout)
@@ -58,7 +58,7 @@ it('rejects a time it can’t parse, rather than clearing the field, but lets ot
     $time = new Time(['name' => 'Opens at', 'handle' => 'opens', 'uid' => '5f0b6c1e-7c3d-4e8a-9a51-2d4b8c9e0f17']);
     $country = new Country(['name' => 'Country', 'handle' => 'country', 'uid' => '0c6f4a8e-2b1d-4f7a-8e3c-9d5b7a1f2e46']);
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($time))->add(CustomField::make($country)));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($time))->add(CustomField::make($country)));
     $entry = new class($layout) extends Entry
     {
         public function __construct(private readonly FieldLayout $layout)
@@ -82,7 +82,7 @@ it('rejects a time it can’t parse, rather than clearing the field, but lets ot
 it('keeps a date or time format with the field’s instructions', function () {
     $field = new Time(['name' => 'Opens at', 'handle' => 'opens', 'instructions' => 'When the doors open.', 'uid' => '5f0b6c1e-7c3d-4e8a-9a51-2d4b8c9e0f17']);
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($field)));
     $entry = new class($layout) extends Entry
     {
         public function __construct(private readonly FieldLayout $layout)
@@ -103,7 +103,7 @@ it('keeps a date or time format with the field’s instructions', function () {
 it('says a Markdown field takes Markdown, with the field’s instructions', function () {
     $field = new Markdown(['name' => 'Body', 'handle' => 'body', 'instructions' => 'The article.', 'uid' => '3a7d1c2e-9b4f-4e6a-8c5d-1f2e3a4b5c6d']);
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($field)));
     $entry = new class($layout) extends Entry
     {
         public function __construct(private readonly FieldLayout $layout)

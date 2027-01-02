@@ -73,7 +73,7 @@ it('finds messages a Twig page queues for its legacy message display', function 
         ->assertOk()
         ->assertCpMessage('error', 'Couldn’t save “Draft]);” </script>.');
 })->with([
-    'page template' => fn () => pageTemplate('test-plugin/document'),
+    'page template' => fn (): string => pageTemplate('test-plugin/document'),
     'view response' => function () {
         View::addLocation(dirname(__DIR__, 2).'/Support/templates');
 
@@ -86,7 +86,7 @@ it('ignores messages a response leaves in the session for a later page', functio
         ->assertOk()
         ->assertNoCpMessages();
 
-    Route::middleware('web')->get('/test-messages-download', fn () => response()->streamDownload(fn () => print ('file'), 'file.txt'));
+    Route::middleware('web')->get('/test-messages-download', fn () => response()->streamDownload(fn (): int => print ('file'), 'file.txt'));
 
     get('/test-messages-download')
         ->assertOk()

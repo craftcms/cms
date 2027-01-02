@@ -45,7 +45,7 @@ it('loads the graphiql inertia page and rejects invalid schema uids', function (
 
     get(action(GraphiqlController::class))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('graphql/Explore')
             ->where('endpoint', route('craft.cp.graphql.api'))
             ->where('selectedSchema.schema', '*')
@@ -56,7 +56,7 @@ it('loads the graphiql inertia page and rejects invalid schema uids', function (
 
     get(action(GraphiqlController::class, ['schemaUid' => $schema->uid]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('graphql/Explore')
             ->where('selectedSchema.name', $schema->name)
             ->where('selectedSchema.schema', $schema->uid));

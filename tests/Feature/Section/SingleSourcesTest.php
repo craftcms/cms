@@ -88,7 +88,7 @@ describe('crumbs', function () {
 
         $crumbs = Entry::find()->id($this->entry->id)->one()->getCrumbs();
 
-        expect(array_map(fn (ActionItem|array $crumb) => $crumb['label'], $crumbs))->toBe(['Globals'])
+        expect(array_map(fn (ActionItem|array $crumb): mixed => $crumb['label'], $crumbs))->toBe(['Globals'])
             ->and(parse_url($crumbs[0]['href'], PHP_URL_PATH))->toEndWith('/content/globals');
     });
 
@@ -107,6 +107,6 @@ describe('crumbs', function () {
             ['type' => ElementSources::TYPE_NATIVE, 'key' => "section:{$this->contact->uid}", 'page' => 'Entries', 'disabled' => true],
         ]);
 
-        expect(array_map(fn (ActionItem|array $crumb) => $crumb['label'], Entry::find()->id($this->entry->id)->one()->getCrumbs()))->toBe(['Entries']);
+        expect(array_map(fn (ActionItem|array $crumb): mixed => $crumb['label'], Entry::find()->id($this->entry->id)->one()->getCrumbs()))->toBe(['Entries']);
     });
 });

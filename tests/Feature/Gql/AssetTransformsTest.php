@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Storage;
 beforeEach(function () {
     $this->driver = new GqlAssetTransformDriver;
     $driver = $this->driver;
-    app(AssetTransformers::class)->extend('gql', fn () => $driver);
+    app(AssetTransformers::class)->extend('gql', fn (): GqlAssetTransformDriver => $driver);
     useAssetTransformer('gql');
 });
 

@@ -262,7 +262,7 @@ it('preserves approval when a canonical merge deletes nested content and its des
                 'entries' => collect($this->children)->mapWithKeys(fn (Entry $child): array => [
                     "uid:$child->uid" => ['type' => 'childBlock', 'title' => $child->title],
                 ])->all(),
-                'sortOrder' => array_map(fn (Entry $child) => $child->uid, $this->children),
+                'sortOrder' => array_map(fn (Entry $child): ?string => $child->uid, $this->children),
             ]],
         ]],
         'sortOrder' => [$this->owner->uid],

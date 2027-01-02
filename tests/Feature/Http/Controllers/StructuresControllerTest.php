@@ -20,8 +20,8 @@ beforeEach(function () {
 });
 
 dataset('routes', [
-    fn () => action([StructuresController::class, 'getElementLevelDelta']),
-    fn () => action([StructuresController::class, 'moveElement']),
+    fn (): string => action([StructuresController::class, 'getElementLevelDelta']),
+    fn (): string => action([StructuresController::class, 'moveElement']),
 ]);
 
 it('requires authentication', function (string $route) {

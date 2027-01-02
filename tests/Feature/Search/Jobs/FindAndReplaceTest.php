@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -40,8 +41,8 @@ it('refreshes cached entries and search results after replacing a title', functi
     if ($trashed) {
         Elements::deleteElement(EntryElement::findOne($entryId));
     }
-    $query = fn () => EntryElement::find()->trashed($trashed)->id($entryId);
-    $cachedTitle = fn () => $query()->cache()->one()->title;
+    $query = fn (): EntryQuery => EntryElement::find()->trashed($trashed)->id($entryId);
+    $cachedTitle = fn (): ?string => $query()->cache()->one()->title;
 
     expect($cachedTitle())->toBe('Hello World')
         ->and($query()->search('title:World')->ids())->toBe([$entryId]);
@@ -190,7 +191,7 @@ it('updates search results for an entry and its draft when a shared nested entry
 
     $draft = app(Drafts::class)->createDraft($owner);
     Search::indexElementAttributes($draft);
-    $matches = fn (string $term) => EntryElement::find()->drafts(null)->search("flowers:$term")->ids();
+    $matches = fn (string $term): array => EntryElement::find()->drafts(null)->search("flowers:$term")->ids();
 
     expect($matches('Sunflower'))->toEqualCanonicalizing([$owner->id, $draft->id]);
 

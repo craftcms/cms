@@ -534,7 +534,7 @@ describe('getSidebarHtml', function () {
 
         $html = (string) $entry->getSidebarHtml(false);
         $paths = collect($entry->sidebarUi()->nodes())
-            ->map(fn ($node) => $node instanceof UiField ? $node->getControl()?->path() : null)
+            ->map(fn ($node): string|array|null => $node instanceof UiField ? $node->getControl()?->path() : null)
             ->all();
 
         expect(str_contains($html, 'name="postDate[date]"'))->toBe($showPostDate)

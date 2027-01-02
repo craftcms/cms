@@ -81,7 +81,7 @@ it('previews the same repaired hierarchy that it persists', function (array $lev
     $live = collect(preg_split('/\R/', Artisan::output()))->filter(fn (string $line): bool => str_contains($line, 'Repair entry'))->values()->all();
 
     expect($live)->toBe($preview);
-    expect($this->entries->map(fn (Entry $entry) => entryQuery()->id($entry->id)->site('*')->drafts(null)->provisionalDrafts(null)->structureId($this->structure->id)->one()?->level)->all())
+    expect($this->entries->map(fn (Entry $entry): ?int => entryQuery()->id($entry->id)->site('*')->drafts(null)->provisionalDrafts(null)->structureId($this->structure->id)->one()?->level)->all())
         ->toBe($expectedLevels);
 })->with([
     'jumping levels' => [[1, 4, 5], null, [1, 2, 3], [

@@ -79,7 +79,7 @@ test('all routes validate data', function (string $action) {
 
 test('index returns Inertia Updater page', function () {
     post(action([ConfigSyncController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('updater/Index')
             ->has('title')
             ->has('initialState')

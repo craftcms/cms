@@ -32,7 +32,7 @@ test('index shows preferences page', function () {
 
     $response
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('ui.values.preferredLanguage', 'en-US')
             ->where('ui.values.displaySettings', [])
@@ -55,7 +55,7 @@ test('index leaves out the development tab for non-admins', function () {
 
     get(cp_url('myaccount/preferences'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->has('ui.nodes', 2)
             ->missing('ui.values.developmentSettings'));
@@ -76,7 +76,7 @@ test('index includes preferences hook output and assets', function () {
         ->assertOk()
         ->assertSee('/prefs-hook.css', false)
         ->assertSee('window.prefsHookReady = true', false)
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('ui.nodes.0.children', fn (Collection $children): bool => $children->contains(
                 fn (array $node): bool => $node['component'] === 'craft:template-content'
@@ -272,21 +272,21 @@ test('update returns success message', function () {
 
 test('the underline links and use shapes preferences are shared with every screen', function () {
     get(cp_url('dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.currentUser.underlineLinks', false)
             ->where('craft.currentUser.useShapes', false));
 
     patchJson(cp_url('myaccount/preferences'), ['underlineLinks' => true])->assertOk();
 
     get(cp_url('dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.currentUser.underlineLinks', true)
             ->where('craft.currentUser.useShapes', false));
 
     patchJson(cp_url('myaccount/preferences'), ['useShapes' => true])->assertOk();
 
     get(cp_url('dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.currentUser.useShapes', true));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.currentUser.useShapes', true));
 });
 
 test('update saves the theme', function () {
@@ -298,26 +298,26 @@ test('update saves the theme', function () {
     expect($user->getPreference('theme'))->toBe('dark');
 
     get(cp_url('myaccount/preferences'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('ui.values.theme', 'dark'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('ui.values.theme', 'dark'));
 });
 
 test('the theme is applied to the control panel root, following the system by default', function () {
     get(cp_url('dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.theme', 'system'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.theme', 'system'))
         ->assertDontSee('data-theme="dark">', false)
         ->assertSee("matchMedia('(prefers-color-scheme: dark)')", false);
 
     patchJson(cp_url('myaccount/preferences'), ['theme' => 'dark'])->assertOk();
 
     get(cp_url('dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.theme', 'dark'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.theme', 'dark'))
         ->assertSee('<html', false)
         ->assertSee('data-theme="dark">', false);
 
     patchJson(cp_url('myaccount/preferences'), ['theme' => 'light'])->assertOk();
 
     get(cp_url('dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.theme', 'light'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.theme', 'light'))
         ->assertDontSee('data-theme="dark"', false)
         ->assertDontSee('prefers-color-scheme', false);
 });
@@ -328,7 +328,7 @@ test('logged-out pages follow the system theme, even with a theme cookie from an
     $this->withCookie(config('session.cookie').'_theme', 'dark')
         ->get(cp_url('login'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.theme', 'system'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.theme', 'system'))
         ->assertSee("matchMedia('(prefers-color-scheme: dark)')", false);
 });
 

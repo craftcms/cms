@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -584,7 +585,7 @@ it('creates live entries only for users who can save entries in the section', fu
         'name' => 'elements_create',
         'arguments' => ['type' => 'entries', 'attributes' => ['sectionId' => $this->section->id, 'title' => $title], 'fields' => ['summary' => 'Summary'], ...$arguments],
     ])->assertOk();
-    $find = fn (string $title) => Entry::find()->sectionId($this->section->id)->title($title)->drafts(null)->status(null)->one();
+    $find = fn (string $title): ElementInterface|array|null => Entry::find()->sectionId($this->section->id)->title($title)->drafts(null)->status(null)->one();
 
     // “Create entries” alone only allows drafts
     $create('Live')

@@ -29,7 +29,7 @@ beforeEach(function () {
     actingAs(User::findOne());
 
     $layout = FieldLayout::make(Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(new EntryTitleField(['uid' => 'entry-title'])));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new EntryTitleField(['uid' => 'entry-title'])));
     $config = $layout->getConfig();
     $config['tabs'][0]['uid'] = 'entry-content';
     $layout = FieldLayoutModel::factory()->create(['type' => Entry::class, 'config' => $config]);
@@ -111,7 +111,7 @@ it('returns updated field layout data for existing elements', function () {
     ], [
         'X-Craft-Namespace' => 'editor[entry]',
     ])->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('message', 'Field layout updated.')
             ->where('modelName', 'element')
             ->where('element.id', $entry->id)
@@ -163,7 +163,7 @@ it('returns field layout data for new elements', function () {
         'typeId' => $this->entryType->id,
         'title' => 'Unsaved Entry',
     ])->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('message', 'Field layout updated.')
             ->where('modelName', 'element')
             ->where('element.title', 'Unsaved Entry')

@@ -19,7 +19,7 @@ function fakeMigrations(array $pending, array $applied): void
     mock(Migrator::class, function (MockInterface $migrator) use ($pending, $repository) {
         $migrator->makePartial();
         $migrator->allows('track')->with('content')->andReturnSelf();
-        $migrator->allows('getPendingMigrations')->andReturn(array_map(fn (string $name) => database_path("migrations/$name"), $pending));
+        $migrator->allows('getPendingMigrations')->andReturn(array_map(fn (string $name): string => database_path("migrations/$name"), $pending));
         $migrator->allows('getRepository')->andReturn($repository);
     });
 }

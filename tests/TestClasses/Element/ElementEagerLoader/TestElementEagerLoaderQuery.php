@@ -83,7 +83,7 @@ class TestElementEagerLoaderQuery extends ElementQuery
     public function afterHydrate(Collection $items): Collection
     {
         self::$afterHydrateCalls[$this->elementType][] = $items
-            ->map(fn (ElementInterface $element) => $element->id)
+            ->map(fn (ElementInterface $element): ?int => $element->id)
             ->all();
 
         return $items;

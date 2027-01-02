@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -54,7 +55,7 @@ it('throws when the current auth user is not a Craft user', function () {
         }
     });
 
-    expect(fn () => currentUser())
+    expect(fn (): ?CraftUser => currentUser())
         ->toThrow(AuthenticationException::class, 'The authenticated user must implement');
 });
 

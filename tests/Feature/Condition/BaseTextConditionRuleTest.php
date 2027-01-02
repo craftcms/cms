@@ -178,7 +178,7 @@ describe('modifyQuery', function () {
             $condition->modifyQuery($query);
 
             expect($query->count())->toBe(2);
-            expect(array_map(fn (Entry $entry) => $entry->title, $query->all()))->not->toContain('Hello, World', 'hello, there');
+            expect(array_map(fn (Entry $entry): ?string => $entry->title, $query->all()))->not->toContain('Hello, World', 'hello, there');
         });
     });
 
@@ -194,7 +194,7 @@ describe('modifyQuery', function () {
             $query = Entry::find();
             $condition->modifyQuery($query);
 
-            expect(array_map(fn (Entry $entry) => $entry->title, $query->all()))
+            expect(array_map(fn (Entry $entry): ?string => $entry->title, $query->all()))
                 ->toEqualCanonicalizing(['Say hello, there', 'Goodbye']);
         });
     });
@@ -211,7 +211,7 @@ describe('modifyQuery', function () {
             $query = Entry::find();
             $condition->modifyQuery($query);
 
-            expect(array_map(fn (Entry $entry) => $entry->title, $query->all()))
+            expect(array_map(fn (Entry $entry): ?string => $entry->title, $query->all()))
                 ->toEqualCanonicalizing(['Goodbye, world!', 'World']);
         });
     });

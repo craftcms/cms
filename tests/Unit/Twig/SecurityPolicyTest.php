@@ -170,7 +170,7 @@ it('keeps the sandbox enabled for a sandboxed render while another one finishes'
         $second->start();
         $first->resume();
 
-        expect(fn () => $second->resume())->toThrow(SecurityNotAllowedMethodError::class);
+        expect(fn (): mixed => $second->resume())->toThrow(SecurityNotAllowedMethodError::class);
     } finally {
         // Renders interleaved in one process can't nest their output buffers, so the failed render leaves one open
         while (ob_get_level() > $level) {
@@ -309,7 +309,7 @@ it('doesn’t let allowed filters and functions expose object data the sandbox d
 
                 // The result must not depend on whether a value matches a secret
                 foreach ($secrets as $key => $secret) {
-                    [$a, $b, $c] = array_map(fn (string $value) => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
+                    [$a, $b, $c] = array_map(fn (string $value): string => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
 
                     if ($b === $c && $a !== $b) {
                         $failures["$type $name"] ??= "input $i: reveals whether \"$key\" matches";

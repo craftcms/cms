@@ -46,7 +46,7 @@ it('declares items for every array in tool input schemas', function () {
     $tools = McpRequest::tools($this);
 
     expect($tools)->not->toBeEmpty()
-        ->and(collect($tools)->flatMap(fn (array $tool) => $arraysWithoutItems($tool['inputSchema'], $tool['name']))->all())->toBe([]);
+        ->and(collect($tools)->flatMap(fn (array $tool): array => $arraysWithoutItems($tool['inputSchema'], $tool['name']))->all())->toBe([]);
 });
 
 it('names every tool in snake_case', function () {

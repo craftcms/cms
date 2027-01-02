@@ -839,7 +839,7 @@ it('keeps other processes from changing the config while a save writes its YAML 
     $otherChange = null;
     Event::listen(YamlFilesWritten::class, function () use ($otherProcess, &$otherChange) {
         Date::setTestNow(now()->addSeconds(2));
-        $otherChange = rescue(fn () => $otherProcess->set('flushRace.value', 'Other'), fn (Throwable $e): Throwable => $e, false);
+        $otherChange = rescue(fn (): bool => $otherProcess->set('flushRace.value', 'Other'), fn (Throwable $e): Throwable => $e, false);
     });
 
     try {

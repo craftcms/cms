@@ -229,7 +229,7 @@ describe('elementCardHtml', function () {
 
         expect($html)->toContainTag('craft-action-menu', ['hidden' => $hidden]);
     })->with([
-        'the current user, with only Edit' => [fn () => User::findOne(1), true],
+        'the current user, with only Edit' => [fn (): ?User => User::findOne(1), true],
         'an entry, with View and Copy too' => [fn () => Entry::factory()->createElement(), false],
     ]);
 
@@ -547,7 +547,7 @@ describe('elementCardLabelHtml', function () {
         [$firstRevision, $secondRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
         $bRevisions = EntryElement::find()->revisions()->revisionOf($b->id)->status(null)->orderBy('id')->all();
 
-        expect(collect($bRevisions)->map(fn (EntryElement $revision) => $revision->title)->unique()->all())->toBe(['B'])
+        expect(collect($bRevisions)->map(fn (EntryElement $revision): ?string => $revision->title)->unique()->all())->toBe(['B'])
             ->and(($this->cardStatuses)($secondRevision))->toBe([
                 'A' => null,
                 'B' => 'This entry has been edited.',
@@ -573,7 +573,7 @@ describe('elementCardLabelHtml', function () {
         app(Revisions::class)->revertToRevision($secondRevision, auth()->id());
         $restoredRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[2];
         $bStatuses = collect([$secondRevision, $restoredRevision])
-            ->map(fn (EntryElement $owner) => EntryElement::find()->ownerId($owner->id)->revisions(null)->status(null)->title('B')->one()->getStatus())
+            ->map(fn (EntryElement $owner): ?string => EntryElement::find()->ownerId($owner->id)->revisions(null)->status(null)->title('B')->one()->getStatus())
             ->all();
 
         expect($bStatuses)->toBe([EntryElement::STATUS_LIVE, EntryElement::STATUS_EXPIRED])
@@ -779,7 +779,7 @@ describe('elementCardLabelHtml', function () {
             ->and(DB::getQueryLog())->toHaveCount(3);
 
         // A card rendered on its own loads its nested elements with a query of its own, not eagerly.
-        $alone = array_map(fn (EntryElement $card) => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
+        $alone = array_map(fn (EntryElement $card): ?string => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
         expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
     });
 
@@ -846,7 +846,7 @@ describe('elementCardLabelHtml', function () {
         expect(array_map($status, $eagerCards))->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
 
         // A card rendered on its own loads its nested elements with a query of its own, not eagerly.
-        $alone = array_map(fn (EntryElement $card) => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
+        $alone = array_map(fn (EntryElement $card): ?string => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
         expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
     });
 

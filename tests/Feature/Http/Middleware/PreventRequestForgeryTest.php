@@ -13,7 +13,7 @@ beforeEach(function () {
     $this->app->instance('env', 'local');
 
     Route::middleware('web')->post('forgery-check', fn (): string => 'ok');
-    Route::middleware('web')->get('csrf-input', fn () => Html::csrfInput());
+    Route::middleware('web')->get('csrf-input', fn (): string => Html::csrfInput());
 });
 
 afterEach(function () {

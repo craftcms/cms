@@ -131,7 +131,7 @@ it('requires login for index', function () {
 test('index', function () {
     get(action([PasskeysController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('users/Passkeys')
             ->has('passkeys'));
 });

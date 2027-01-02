@@ -234,7 +234,7 @@ it('serializes and validates combobox behavior', function () {
             'showAllOnEmpty' => true,
             'dir' => 'rtl',
         ])
-        ->and(fn () => Combobox::make('path')->limit(0))->toThrow(InvalidArgumentException::class);
+        ->and(fn (): Combobox => Combobox::make('path')->limit(0))->toThrow(InvalidArgumentException::class);
 });
 
 it('allows selecting more combobox options than its limit lists', function () {
@@ -409,7 +409,7 @@ it('renders sortable choices selected-first in a checkbox select', function () {
         ['three', 'two'],
     );
     $values = $crawler->filter('craft-checkbox-select[sortable] input[type="checkbox"]')
-        ->each(fn (Crawler $node) => $node->attr('value'));
+        ->each(fn (Crawler $node): ?string => $node->attr('value'));
 
     expect($values)->toBe(['three', 'two', 'one']);
 });

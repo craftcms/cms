@@ -216,7 +216,7 @@ it('saves sources that were never customized, so the custom Singles source is ke
 
     get('/'.Cms::config()->routing->cpTrigger.'/content/entries?'.http_build_query(['source' => $custom['key'], 'viewMode' => 'cards']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('pagination.total', 2));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('pagination.total', 2));
 });
 
 it('adds the Singles source that saved sources left out, where it was shown', function () {

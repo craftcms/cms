@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Date;
@@ -89,7 +90,7 @@ test('Date fields extract nested UTC values for comparisons and sorting', functi
     $earlier = EntryModel::factory()->createElement(['typeId' => $entry->typeId, 'sectionId' => $entry->sectionId]);
     $earlier->setFieldValue('dateValue', new DateTime('2026-02-10 09:00:00', new DateTimeZone('UTC')));
     expect(Elements::saveElement($earlier))->toBeTrue();
-    $query = fn () => Entry::find()->id([$entry->id, $earlier->id]);
+    $query = fn (): EntryQuery => Entry::find()->id([$entry->id, $earlier->id]);
     $field = $entry->getFieldLayout()->getFieldByHandle('dateValue');
 
     expect($query()->dateValue('>= 2026-02-10 10:00:00 UTC')->ids())->toBe([$entry->id])

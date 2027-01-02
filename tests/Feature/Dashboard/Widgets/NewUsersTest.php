@@ -26,7 +26,7 @@ it('only shows New Users on editions that support it', function (Edition $editio
 
     get(route('craft.cp.dashboard'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('widgets', $available ? 1 : 0)
             ->where('widgetTypes', fn ($types): bool => $types[NewUsers::class]['selectable'] === $available));
 })->with([
@@ -50,7 +50,7 @@ it('only shows New Users to users who can view users', function () {
 
     get(route('craft.cp.dashboard'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('widgets', 0)
             ->where('widgetTypes', fn ($types): bool => $types[NewUsers::class]['selectable'] === false));
 });

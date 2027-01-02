@@ -155,7 +155,7 @@ it('schedules a release at the submitted time in the user’s time zone and requ
 
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('readOnly', false)
             ->where('actionMenu', [])
             ->where('formActions.0.label', 'Save and continue editing')
@@ -171,7 +171,7 @@ it('schedules a release at the submitted time in the user’s time zone and requ
 
     get($draft->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->missing('editorActions.buttons.0.disabled')
             ->missing('editorActions.buttons.0.disabledReason'));
 
@@ -192,7 +192,7 @@ it('shows release item counts while restricting management to release managers',
 
     get(route('craft.cp.releases.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.createUrl', route('craft.cp.releases.create'))
             ->where('ui.nodes.0.props.rows.0._deletable', true)
             ->where('ui.nodes.0.props.rows.0.itemCount', 1));
@@ -202,7 +202,7 @@ it('shows release item counts while restricting management to release managers',
 
     get(route('craft.cp.releases.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.createUrl', null)
             ->where('ui.nodes.0.props.rows.0._deletable', false)
             ->where('ui.nodes.0.props.rows.0._deleteUrl', null)
@@ -227,7 +227,7 @@ it('searches release names case-insensitively', function () {
 
     get(route('craft.cp.releases.index', ['search' => 'spring']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.pagination.total', 1)
             ->where('ui.nodes.0.props.rows.0.id', $spring->id));
 });
@@ -240,7 +240,7 @@ it('filters, paginates, and sorts release rows through Ui reloads', function () 
     $query = ['search' => 'launch', 'per_page' => 1];
     get(route('craft.cp.releases.index', $query))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('ui.nodes.0.props.pagination.total', 2)
             ->where('ui.nodes.0.props.rows.0.id', $beta->id));
@@ -262,14 +262,14 @@ it('filters, paginates, and sorts release rows through Ui reloads', function () 
         'sort' => [['field' => 'name', 'direction' => 'asc']],
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.rows.0.id', $alpha->id));
 
     $beta->update(['status' => ReleaseStatus::Scheduled]);
 
     get(route('craft.cp.releases.index', ['status' => 'scheduled']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.pagination.total', 1)
             ->where('ui.nodes.0.props.rows.0.id', $beta->id));
 });
@@ -284,7 +284,7 @@ it('sorts releases by their publication or target date with undated releases las
     foreach (['asc' => [$early, $scheduled, $late, $undated], 'desc' => [$late, $scheduled, $early, $undated]] as $direction => $expected) {
         get(route('craft.cp.releases.index', ['sort' => [['field' => 'date', 'direction' => $direction]]]))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('ui.nodes.0.props.rows', fn ($rows): bool => collect($rows)->pluck('id')->all() === array_map(fn (Release $release) => $release->id, $expected)));
     }
 });
@@ -296,12 +296,12 @@ it('shows release dates with the system time zone’s abbreviation', function ()
 
     get(route('craft.cp.releases.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.rows.0.date.html', fn (string $html): bool => str_contains($html, ' EST</time>')));
 
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('metadataHtml', fn (string $html): bool => str_contains($html, '9:00')
                 && str_contains($html, ' EST')));
 });
@@ -314,12 +314,12 @@ it('shows release dates in the user’s formatting locale', function () {
     I18N::withLocale('en-US', 'de-DE', function () use ($release): void {
         get(route('craft.cp.releases.index'))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('ui.nodes.0.props.rows.0.date.html', fn (string $html): bool => str_contains($html, '15.11.2026')));
 
         get(route('craft.cp.releases.show', $release))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('metadataHtml', fn (string $html): bool => str_contains($html, '15.11.2026')));
     });
 });
@@ -342,7 +342,7 @@ it('attaches and edits the same draft, and explicitly removes it from the releas
 
     $screen = get($draft->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('release.id', $release->id)
             ->where('readOnly', false)
             ->where('canAutosave', true));
@@ -399,7 +399,7 @@ it('sends release errors back to the form for non-JSON requests', function () {
 
     get(route('craft.cp.releases.index'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.rows.0._deletable', false)
             ->where('ui.nodes.0.props.rows.0._deleteUrl', null));
 
@@ -441,7 +441,7 @@ it('shows an entry’s publication warnings in its release row, in an Issues col
 
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.rows.0.status.html', fn (string $html): bool => str_contains($html, 'Ready with warnings'))
             ->where('ui.nodes.0.props.rows.0.issues.html', fn (string $html): bool => str_contains($html, 'Live changes will be merged into this draft before publication.')));
 
@@ -477,16 +477,16 @@ it('previews every release draft in Live Preview, opening on the requested one',
     $itemIds = $release->items()->orderBy('id')->pluck('id')->all();
 
     get(route('craft.cp.releases.show', $release))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('previewUrl', route('craft.cp.releases.preview', $release))
             ->etc());
 
     get(route('craft.cp.releases.preview', $release))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('preview.selectedItemId', $itemIds[0])->etc());
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('preview.selectedItemId', $itemIds[0])->etc());
 
     $page = get(route('craft.cp.releases.preview', [$release, 'item' => $itemIds[2]]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('releases/Show')
             ->where('preview.selectedItemId', $itemIds[2])
             ->where('preview.closeUrl', route('craft.cp.releases.show', $release))
@@ -503,16 +503,16 @@ it('previews every release draft in Live Preview, opening on the requested one',
         ->assertJsonPath('token', $page->inertiaProps('preview.items.2.preview.token'));
 
     get(route('craft.cp.releases.preview', [$release, 'item' => $itemIds[1]]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('preview.selectedItemId', $itemIds[1])->etc());
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('preview.selectedItemId', $itemIds[1])->etc());
 
     get(route('craft.cp.releases.preview', [$release, 'item' => 0]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('preview.selectedItemId', $itemIds[0])->etc());
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('preview.selectedItemId', $itemIds[0])->etc());
 
     // Each draft says what's blocking the release, as the release screen does.
     DB::table(Table::ELEMENTS)->where('id', $second->getCanonicalId())->softDelete();
 
     get(route('craft.cp.releases.preview', $release))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('preview.items.0.blockers', [])
             ->where('preview.items.2.blockers', fn ($blockers): bool => count($blockers) === 1)
             ->etc());
@@ -528,7 +528,7 @@ it('previews every release draft in Live Preview, opening on the requested one',
 
     get(route('craft.cp.releases.preview', [$release, 'item' => $itemIds[2]]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('preview.items.0.title', 'First changed')
             ->where('preview.items.0.editUrl', null)
             ->etc());
@@ -601,7 +601,7 @@ it('loads the release’s other drafts into each draft’s preview', function ()
     $this->flushSession();
     actingAs($viewer);
     $tokenParams = get(route('craft.cp.releases.preview', $release))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('preview.items', fn ($items): bool => $items->pluck('title')->all() === ['Previewed changed'])
             ->etc())
         ->inertiaProps('preview.items.0.preview.tokenParams');
@@ -615,7 +615,7 @@ it('has no preview for a release without drafts', function () {
     $release = $this->releases->create('Empty release', null, $this->actor);
 
     get(route('craft.cp.releases.show', $release))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('previewUrl', null)->etc());
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('previewUrl', null)->etc());
     get(route('craft.cp.releases.preview', $release))->assertNotFound();
 });
 
@@ -625,7 +625,7 @@ it('offers adding to a release only while editing a draft', function (Closure $e
 
     get($editedElement($draft, $this->actor)->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('canAddToRelease', $canAddToRelease)
             ->where('releaseOptions', fn ($options): bool => count($options) === ($canAddToRelease ? 1 : 0)));
 })->with([
@@ -653,7 +653,7 @@ it('attaches a non-entry draft through HTTP and displays its release item', func
 
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.rows.0.title.html', fn (string $html): bool => str_contains($html, 'appearance="plain"')
                 && str_contains($html, '<span class="context-label">Prepared content</span>')));
 });
@@ -672,7 +672,7 @@ it('shows release metadata without content links or removal actions', function (
 
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('release.canPublish', true)
             ->where('ui.nodes.0.props.rows.0.title.html', fn (string $html): bool => str_contains($html, 'Controller change')
                 && str_contains($html, '<span class="context-label">Controller draft</span>')
@@ -698,7 +698,7 @@ it('lists a draft whose section was deleted and lets release managers remove it'
 
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.rows.0.title.html', 'Controller change<span class="context-label">Controller draft</span>')
             ->where('ui.nodes.0.props.rows.0.issues.html', fn (string $html): bool => str_contains($html, 'The entry has been deleted.'))
             ->where('ui.nodes.0.props.rows.0._deletable', true));
@@ -768,7 +768,7 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
 
     get(route('craft.cp.releases.show', $release))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.columns.1.key', 'status')
             ->where('ui.nodes.0.props.columns.2.key', 'issues')
             ->where('ui.nodes.0.props.rows.0.status.html', fn (string $html): bool => str_contains($html, 'Blocked'))
@@ -808,26 +808,26 @@ it('hides scheduling while Laravel’s scheduler is stopped, and warns those who
     $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
     $page = fn () => get(route('craft.cp.releases.show', $release))->assertOk();
 
-    $page()->assertInertia(fn (AssertableInertia $page) => $page
+    $page()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('release.canSchedule', true)
         ->where('schedulerWarning', null));
 
     Date::setTestNow(now()->addMinutes(4));
 
-    $page()->assertInertia(fn (AssertableInertia $page) => $page
+    $page()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('release.canSchedule', false)
         ->where('release.canPublish', true)
         ->where('schedulerWarning', null));
 
     $release->update(['status' => ReleaseStatus::Scheduled, 'publishedAt' => now()->addDay()]);
 
-    $page()->assertInertia(fn (AssertableInertia $page) => $page
+    $page()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('release.canUnschedule', true)
         ->where('schedulerWarning', 'Scheduled releases can’t be published in this environment.'));
 
     actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement());
 
-    $page()->assertInertia(fn (AssertableInertia $page) => $page->where('schedulerWarning', null));
+    $page()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('schedulerWarning', null));
 });
 
 it('deletes a mutable release through its advertised action without deleting its draft', function (string $source, ReleaseStatus $status) {

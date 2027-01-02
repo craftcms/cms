@@ -535,7 +535,7 @@ it('withdraws a draft from review as soon as someone outside its review starts e
         ->and($this->reviewers[0]->notifications()->count())->toBe($reviewerNotifications)
         ->and($this->reviewers[1]->notifications()->count())->toBe(0);
 
-    expect(fn () => actAs($this->reviewers[1], fn () => $this->workflows->prepareForEditing($this->draft, $run->id)))
+    expect(fn (): mixed => actAs($this->reviewers[1], fn () => $this->workflows->prepareForEditing($this->draft, $run->id)))
         ->toThrow(WorkflowException::class, 'This review is no longer current. Refresh and try again.');
 });
 
@@ -676,7 +676,7 @@ it('lets a listener cancel a withdrawal caused by a save', function () {
     });
 
     $this->draft->title = 'Changed outside the review';
-    expect(fn () => actAs($this->reviewers[1], fn () => Elements::saveElement($this->draft, updateSearchIndex: false)))
+    expect(fn (): mixed => actAs($this->reviewers[1], fn () => Elements::saveElement($this->draft, updateSearchIndex: false)))
         ->toThrow(WorkflowException::class, 'The workflow transition was canceled.');
 
     expect($run->fresh()->status)->toBe(WorkflowStatus::Pending)
@@ -1151,14 +1151,14 @@ it('shows workflow settings routes with separate store and update targets', func
 
     get(action([WorkflowsController::class, 'create']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('submit.method', 'post')
             ->where('submit.url', action([WorkflowsController::class, 'store']))
             ->etc());
 
     get(action([WorkflowsController::class, 'edit'], $workflow))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('submit.method', 'patch')
             ->where('submit.url', action([WorkflowsController::class, 'update'], $workflow))
             ->etc());
@@ -1192,7 +1192,7 @@ it('serves linked workflow rows and actions allowed by admin changes', function 
     Cms::config()->allowAdminChanges = $allowAdminChanges;
 
     $response = get(action([WorkflowsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
         ->firstWhere('component', 'craft:admin-table');
 
@@ -1297,7 +1297,7 @@ function automatedStage(string $name, string $outcome): array
 
 function submitAs(Workflows $workflows, Entry $draft, User $author, ?string $note = null): WorkflowRun
 {
-    return actAs($author, fn () => $workflows->submitForReview($draft, $note));
+    return actAs($author, fn (): WorkflowRun => $workflows->submitForReview($draft, $note));
 }
 
 function reviewStageAs(

@@ -21,7 +21,7 @@ describe('renderViewWithFallback', function () {
 
         get(action([LoginController::class, 'showLogin']))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('username', '')
             );
     });
@@ -76,7 +76,7 @@ describe('renderViewWithFallback', function () {
         test('falls back to the Inertia page with shared props when no site template exists', function () {
             get('/member/login')
                 ->assertOk()
-                ->assertInertia(fn (AssertableInertia $page) => $page
+                ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                     ->component('auth/Login')
                     ->where('action', action_url('users/login'))
                     ->where('craft.actionUrl', action_url())

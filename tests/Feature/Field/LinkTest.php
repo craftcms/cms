@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Field\Data\LinkData;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\LinkTypes;
@@ -70,7 +71,7 @@ it('resolves link metadata in GraphQL', function () {
     $link = $field->normalizeValue(['type' => 'url', 'value' => 'https://example.com', ...$metadata], null);
     $schema = new Schema(['query' => new ObjectType([
         'name' => 'Query',
-        'fields' => ['link' => ['type' => LinkDataType::generateType($field), 'resolve' => fn () => $link]],
+        'fields' => ['link' => ['type' => LinkDataType::generateType($field), 'resolve' => fn (): ?LinkData => $link]],
     ])]);
 
     $result = GraphQL::executeQuery($schema, '{ link { '.implode(' ', array_keys($metadata)).' } }')->toArray();

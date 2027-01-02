@@ -420,7 +420,7 @@ it('throws and rolls back when another supported site fails essential validation
     $element->id = $elementRecord->id;
     $element->siteId = 1;
 
-    expect(fn () => $action->restoreElements([$element]))->toThrow(Exception::class, "Element {$element->id} doesn't pass essential validation for site {$otherSite->id}.");
+    expect(fn (): bool => $action->restoreElements([$element]))->toThrow(Exception::class, "Element {$element->id} doesn't pass essential validation for site {$otherSite->id}.");
 
     expect(ElementModel::withTrashed()->findOrFail($elementRecord->id)->dateDeleted)->not->toBeNull();
 });

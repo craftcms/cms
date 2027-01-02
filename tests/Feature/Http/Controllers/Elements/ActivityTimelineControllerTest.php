@@ -66,7 +66,7 @@ it('renders the entry activity page', function () {
 
     get($url)
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('content/Activity')
             ->where('title', 'Activity for “Release notes”')
             ->where('elementType', Entry::class)
@@ -136,7 +136,7 @@ it('returns the requested site timeline oldest first with safe formatted details
         'siteId' => $this->entry->siteId,
     ])
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->has('events', 2)
             ->where('events.0.id', (string) $neutral->id)
             ->where('events.0.component', 'craft:activity-timeline-event')
@@ -263,7 +263,7 @@ it('keeps deleted actors identifiable and sanitizes plugin descriptions', functi
         'siteId' => $this->entry->siteId,
     ])
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('events.0.id', (string) $event->id)
             ->where('events.0.icon', 'bolt')
             ->where('events.0.actor.label', 'Deleted editor')
@@ -286,7 +286,7 @@ it('shows plugin actors without profile links and allows a default icon', functi
         'siteId' => $this->entry->siteId,
     ])
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('events.0.id', (string) $event->id)
             ->where('events.0.icon', null)
             ->where('events.0.actor.label', 'Webhook')

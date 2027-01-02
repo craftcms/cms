@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Pest\Browser\Api\AwaitableWebpage;
+use Pest\Browser\Contracts\PlaywrightServer;
 use Pest\Browser\Playwright\Playwright;
 use Pest\Browser\Playwright\Servers\PlaywrightNpmServer;
 use Pest\Browser\ServerManager;
@@ -52,7 +53,7 @@ uses(BrowserTestCase::class)->in('Browser');
 // object. Pest also drops afterAll hooks registered here, so automatic collection stays off for the rest of the worker.
 $cycleCollection = new stdClass;
 $cycleCollection->testsSinceCollection = 0;
-pest()->beforeAll(fn () => gc_disable())
+pest()->beforeAll(fn (): null => gc_disable())
     ->afterEach(function () use ($cycleCollection) {
         if (++$cycleCollection->testsSinceCollection >= 50) {
             gc_collect_cycles();
@@ -67,7 +68,7 @@ pest()->beforeAll(fn () => gc_disable())
 // a release includes the fix (https://github.com/pestphp/pest-plugin-browser/pull/281); a fixed release adds its own
 // `exec`, and `exec exec` fails.
 if (PHP_OS_FAMILY !== 'Windows' && version_compare(InstalledVersions::getVersion('pestphp/pest-plugin-browser') ?? '', '5.2.0.0', '<=')) {
-    (fn () => $this->playwright ??= PlaywrightNpmServer::create(
+    (fn (): PlaywrightServer => $this->playwright ??= PlaywrightNpmServer::create(
         PackageJsonDirectory::find(),
         'exec ./node_modules/.bin/playwright run-server --host %s --port %d --mode launchServer',
         Playwright::host() ?? ServerManager::DEFAULT_HOST,
@@ -445,8 +446,8 @@ function renderedAutocompletes(BaseField $field, ?ElementInterface $element): ar
     $inputs = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('input:not([type="hidden"]), select');
 
     return array_combine(
-        $inputs->each(fn (Crawler $input) => $input->attr('name')),
-        $inputs->each(fn (Crawler $input) => $input->attr('autocomplete')),
+        $inputs->each(fn (Crawler $input): ?string => $input->attr('name')),
+        $inputs->each(fn (Crawler $input): ?string => $input->attr('autocomplete')),
     );
 }
 

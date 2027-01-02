@@ -69,7 +69,7 @@ it('shows schemas read-only when admin changes are disabled', function () {
 
     get(action([SchemasController::class, 'create']))->assertForbidden();
     get(action([SchemasController::class, 'edit'], ['schemaId' => $schema->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('readOnly', true));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('readOnly', true));
     patchJson(action([SchemasController::class, 'update'], ['schemaId' => $schema->id]), [
         'name' => 'Changed',
         'permissions' => schemaControllerScope(),
@@ -108,7 +108,7 @@ it('renders the schemas table, and the create and edit screens', function () {
     ]);
 
     $response = get(action([GqlSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
         ->firstWhere('component', 'craft:admin-table');
     $rows = collect($table['props']['rows'])->keyBy('id');
@@ -132,7 +132,7 @@ it('renders the schemas table, and the create and edit screens', function () {
         ->and($tabs['graphql-settings']['props'])->not->toHaveKey('hideFooter');
 
     get(action([SchemasController::class, 'create']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('graphql/schemas/Edit')
             ->where('schema.id', null)
             ->where('title', 'Create a new GraphQL Schema')
@@ -141,7 +141,7 @@ it('renders the schemas table, and the create and edit screens', function () {
                 ->contains(fn (array $groupPermissions): bool => array_key_exists('directive:parseRefs', $groupPermissions))));
 
     get(action([SchemasController::class, 'edit'], ['schemaId' => $schema->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('graphql/schemas/Edit')
             ->where('schema.id', $schema->id)
             ->where('schema.scope', ['directive:parseRefs'])

@@ -57,7 +57,7 @@ beforeEach(function () {
  */
 function activeDeletionBlockers(array $blockers): array
 {
-    return array_values(array_filter($blockers, fn (DeletionBlockerInterface $blocker) => $blocker->isActive()));
+    return array_values(array_filter($blockers, fn (DeletionBlockerInterface $blocker): bool => $blocker->isActive()));
 }
 
 /**

@@ -21,6 +21,7 @@ use Laravel\Ai\Image;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Prompts\ImagePrompt;
 use Laravel\Ai\Responses\Data\TextUsage;
+use Pest\Mixins\Expectation;
 
 function aiSettings(array $config): void
 {
@@ -175,7 +176,7 @@ it('resolves queued prompts when the job runs', function (): void {
     ]);
 
     expect(fn () => app()->call($job->handle(...)))
-        ->toThrow(fn (AiUnavailableException $e) => expect($e->reason)->toBe(AiUnavailableReason::TaskDisabled));
+        ->toThrow(fn (AiUnavailableException $e): Expectation => expect($e->reason)->toBe(AiUnavailableReason::TaskDisabled));
 });
 
 it('reports each completed request with its usage', function (): void {
@@ -203,7 +204,7 @@ it('lets listeners cancel a request before it is sent, without reporting a failu
     Event::listen(TaskFailed::class, fn (): never => throw new LogicException('A canceled request must not be reported as failed.'));
 
     expect(fn () => app(Ai::class)->task('test:summarize')->prompt(new AnonymousAgent('Summarize.', [], []), 'Long text'))
-        ->toThrow(fn (AiUnavailableException $e) => expect($e->reason)->toBe(AiUnavailableReason::Canceled));
+        ->toThrow(fn (AiUnavailableException $e): Expectation => expect($e->reason)->toBe(AiUnavailableReason::Canceled));
 
     AnonymousAgent::assertNeverPrompted();
 });

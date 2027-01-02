@@ -49,7 +49,7 @@ describe('create', function () {
 
         get($redirect)
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('users/Edit')
                 ->has('metadataHtml'));
     });
@@ -80,7 +80,7 @@ describe('edit', function () {
 
         get(action([UsersController::class, 'edit']))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('users/Edit')
                 ->where('userId', $user->getCraftUserId())
                 ->where('elementType', User::class)
@@ -98,7 +98,7 @@ describe('edit', function () {
 
         get(cp_url("users/$other->id"))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('users/Edit')
                 ->where('userId', $other->id)
                 ->where('title', $other->getUiLabel()));
@@ -112,14 +112,14 @@ describe('edit', function () {
         });
 
         get(cp_url("users/$other->id"))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('users/Edit')
                 ->where('title', "Changed for $other->id in main-form"));
     });
 
     test('edit posts to the user save action', function () {
         get(action([UsersController::class, 'edit']))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('saveUrl', fn (string $url): bool => str_contains($url, 'users/save-user'))
                 // A user has no drafts to autosave into.
                 ->where('canAutosave', false)
@@ -137,7 +137,7 @@ it('shows a prevalidated user’s errors on their fields', function () {
     // As a relation field that validates related elements opens them.
     get(cp_url('users/'.$user->id, ['prevalidate' => 1]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('userId', $user->id)
             ->where('ui.errors', fn (Collection $errors) => $errors->contains(
                 fn (array $error): bool => $error['path'] === ['fields', 'bio'],

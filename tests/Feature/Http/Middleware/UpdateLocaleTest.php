@@ -31,7 +31,7 @@ it('sets locale for CP request based on user preference', function () {
     app(Users::class)->saveUserPreferences($user, ['language' => 'de']);
 
     $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard');
-    $request->setUserResolver(fn () => $user);
+    $request->setUserResolver(fn (): ?User => $user);
 
     $this->middleware->handle($request, fn (): string => 'passed');
 
@@ -61,7 +61,7 @@ it('uses fallback locale when user preference is invalid', function () {
     Cms::config()->cp->defaultLanguage = 'es';
 
     $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard');
-    $request->setUserResolver(fn () => $user);
+    $request->setUserResolver(fn (): ?User => $user);
 
     $this->middleware->handle($request, fn (): string => 'passed');
 

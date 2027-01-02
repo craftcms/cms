@@ -45,15 +45,15 @@ it('accepts enum appearances and variants', function () {
 });
 
 it('rejects invalid appearance and variant strings', function () {
-    expect(fn () => Pane::make()->appearance('sparkly')->toHtml())
+    expect(fn (): string => Pane::make()->appearance('sparkly')->toHtml())
         ->toThrow(ValueError::class);
 
-    expect(fn () => Pane::make()->variant('sparkly')->toHtml())
+    expect(fn (): string => Pane::make()->variant('sparkly')->toHtml())
         ->toThrow(ValueError::class);
 });
 
 it('rejects the shared appearances that a pane has no surface for', function () {
-    expect(fn () => Pane::make()->appearance('solid')->toHtml())
+    expect(fn (): string => Pane::make()->appearance('solid')->toHtml())
         ->toThrow(ValueError::class);
 });
 

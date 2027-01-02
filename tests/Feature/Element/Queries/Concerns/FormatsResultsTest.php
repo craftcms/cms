@@ -31,7 +31,7 @@ test('inReverse keeps the order of multiple order columns', function () {
     Structures::appendToRoot($structure->id, $a1);
     Structures::appendToRoot($structure->id, $b);
 
-    $query = fn () => entryQuery()->sectionId($section->id);
+    $query = fn (): EntryQuery => entryQuery()->sectionId($section->id);
 
     expect($query()->ids())->toBe([$a2->id, $a1->id, $b->id])
         ->and($query()->inReverse()->ids())->toBe([$b->id, $a1->id, $a2->id])

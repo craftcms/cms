@@ -64,7 +64,7 @@ it('keeps plugins without a settings factory valid', function () {
 
     expect($plugin->getSettings())->toBeNull()
         ->and($plugin->getSettings())->toBeNull();
-    expect(fn () => $plugin::config())->toThrow(LogicException::class, $plugin::class);
+    expect(fn (): PluginSettings => $plugin::config())->toThrow(LogicException::class, $plugin::class);
 });
 
 it('retains an absent runtime model without calling the factory again', function () {

@@ -63,7 +63,7 @@ test('index cards carry the nested actions the shared manager runs', function ()
 
     get(action([AddressesController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('users/Addresses')
             ->where('addresses.cards.0.actionMenuItems', function (Collection $items): bool {
                 $items = $items->toArray();
@@ -85,7 +85,7 @@ test('index cards carry the nested actions the shared manager runs', function ()
 test('index renders the Inertia addresses page', function () {
     get(action([AddressesController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('users/Addresses')
             ->where('userId', auth()->id())
             ->where('showIndex', false)

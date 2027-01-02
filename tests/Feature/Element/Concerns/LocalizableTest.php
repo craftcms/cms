@@ -8,6 +8,7 @@ use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
+use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 
 class TestLocalizableElement extends Element
@@ -159,7 +160,7 @@ describe('getSite', function () {
         $element = new TestLocalizableElement;
         $element->siteId = 99999;
 
-        expect(fn () => $element->getSite())->toThrow(RuntimeException::class);
+        expect(fn (): Site => $element->getSite())->toThrow(RuntimeException::class);
     });
 });
 

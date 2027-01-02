@@ -32,6 +32,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
+use Pest\Mixins\Expectation;
 
 /** Names the color that fills a PNG. */
 function swatchColor(string $png): string
@@ -113,7 +114,7 @@ it('makes tasks unavailable when their model can’t see images, and explains wh
     app(Ai::class)->checkRequirements();
 
     expect(fn () => app(Ai::class)->resolve('test:altText'))
-        ->toThrow(fn (AiUnavailableException $e) => expect($e->reason)->toBe(AiUnavailableReason::MissingCapability)
+        ->toThrow(fn (AiUnavailableException $e): Expectation => expect($e->reason)->toBe(AiUnavailableReason::MissingCapability)
             ->and($e->capability)->toBe(Capability::Vision)
             ->and($e->model)->toBe('deepseek-chat'))
         ->and(app(Ai::class)->available('test:summarize'))->toBeTrue()
@@ -262,9 +263,9 @@ it('doesn’t cache errors that can be fixed right away, but checks the model ag
     expect($attempts)->toBe(2)
         ->and(app(CapabilityChecks::class)->result(Capability::Vision, new ResolvedProvider('deepseek', 'deepseek-chat'))?->supported)->toBeTrue();
 })->with([
-    'unreachable' => fn () => ProviderConnectionException::forProvider('deepseek'),
+    'unreachable' => fn (): ProviderConnectionException => ProviderConnectionException::forProvider('deepseek'),
     'bad API key' => fn (): RequestException => new RequestException(new Response(new Psr7Response(401, [], '{"error":{"message":"Invalid API key"}}'))),
-    'overloaded' => fn () => ProviderOverloadedException::forProvider('deepseek'),
+    'overloaded' => fn (): ProviderOverloadedException => ProviderOverloadedException::forProvider('deepseek'),
 ]);
 
 it('ships probe files that contain their answers', function (): void {

@@ -29,7 +29,7 @@ it('authenticates outside maintenance mode when a user exists', function () {
     actingAs($user);
 
     $request = Request::create('foo');
-    $request->setUserResolver(fn () => $user);
+    $request->setUserResolver(fn (): ?User => $user);
 
     $result = $this->middleware->handle($request, fn (): string => 'passed');
 

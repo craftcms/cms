@@ -9,6 +9,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Mockery\MockInterface;
+use Pest\Mixins\Expectation;
 
 /**
  * Returns the migration with the volumes table as it was when it ran, before `fs` was renamed to `disk`.
@@ -99,7 +100,7 @@ test('fails before mutation when a legacy filesystem has no matching Laravel dis
     $migration = removeCraftFilesystemsMigration();
 
     expect(fn () => $migration->up())
-        ->toThrow(fn (RuntimeException $exception) => expect(str_replace("\r\n", "\n", $exception->getMessage()))
+        ->toThrow(fn (RuntimeException $exception): Expectation => expect(str_replace("\r\n", "\n", $exception->getMessage()))
             ->toContain('[missing-storage]')
             ->toContain('config/filesystems.php')
             ->toContain("'missing-storage' => ["))
@@ -156,7 +157,7 @@ test('suggests disk config for an adapter-generated Craft 5 filesystem disk', fu
             Then run the upgrade again.
             MESSAGE);
 
-    expect(fn () => $migration->up())->toThrow(fn (RuntimeException $exception) => expect(str_replace(["\r\n", "\r"], "\n", $exception->getMessage()))
+    expect(fn () => $migration->up())->toThrow(fn (RuntimeException $exception): Expectation => expect(str_replace(["\r\n", "\r"], "\n", $exception->getMessage()))
         ->toBe($expectedMessage));
 });
 
@@ -181,7 +182,7 @@ test('suggests an equivalent disk config for a missing Local filesystem', functi
 
     $migration = removeCraftFilesystemsMigration();
 
-    expect(fn () => $migration->up())->toThrow(fn (RuntimeException $exception) => expect(str_replace("\r\n", "\n", $exception->getMessage()))
+    expect(fn () => $migration->up())->toThrow(fn (RuntimeException $exception): Expectation => expect(str_replace("\r\n", "\n", $exception->getMessage()))
         ->toContain("'missing-local' => [")
         ->toContain("'driver' => 'local',")
         ->toContain("'root' => '/var/www/storage/uploads',")
@@ -294,7 +295,7 @@ test('falls back to a manual TODO for a missing filesystem of an unrecognized ty
 
     $migration = removeCraftFilesystemsMigration();
 
-    expect(fn () => $migration->up())->toThrow(fn (RuntimeException $exception) => expect($exception->getMessage())
+    expect(fn () => $migration->up())->toThrow(fn (RuntimeException $exception): Expectation => expect($exception->getMessage())
         ->toContain('"Vendor\S3\Fs"')
         ->toContain('create this manually'));
 });

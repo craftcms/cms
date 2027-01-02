@@ -76,7 +76,7 @@ it('hides selected options and renders icons, colors and handles', function () {
 });
 
 it('aligns selected chips’ icons with their labels when they show handles', function () {
-    $select = fn () => ComponentSelect::make()->options([$this->news])->values([$this->news]);
+    $select = fn (): ComponentSelect => ComponentSelect::make()->options([$this->news])->values([$this->news]);
 
     expect($select()->showHandles()->toHtml())
         ->toContainTag('craft-chip', ['data-id' => $this->news->id, 'align-items' => 'start'])
@@ -111,7 +111,7 @@ it('makes the menu searchable with more than five options', function () {
 });
 
 it('offers a Create button unless disabled', function () {
-    $select = fn () => ComponentSelect::make()->createAction('settings/entry-types/new');
+    $select = fn (): ComponentSelect => ComponentSelect::make()->createAction('settings/entry-types/new');
 
     expect($select()->toHtml())->toContainTag('craft-button', ['command' => '--create-item'])
         ->and($select()->disabled()->toHtml())

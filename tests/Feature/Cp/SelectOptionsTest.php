@@ -129,7 +129,7 @@ describe('getObjectTemplateTextExpanderTriggers', function () {
             'uid' => 'meta-description-field',
         ]);
         $contentBlockLayout = FieldLayout::make(ContentBlockElement::class)
-            ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(new CustomField($nestedField)));
+            ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new CustomField($nestedField)));
         $contentBlock = new ContentBlock([
             'name' => 'SEO',
             'handle' => 'seo',
@@ -142,7 +142,7 @@ describe('getObjectTemplateTextExpanderTriggers', function () {
             'uid' => 'summary-field',
         ]);
         $layout = FieldLayout::make(Entry::class)
-            ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab
+            ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab
                 ->add(new CustomField($summary))
                 ->add(new CustomField($contentBlock)));
 

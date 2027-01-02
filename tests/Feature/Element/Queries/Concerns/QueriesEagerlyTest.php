@@ -299,7 +299,7 @@ test('automatic eager loading falls back for direct query builder changes', func
         'where' => $query->where('elements.id', -1),
         'orderBy' => $query->orderByDesc('elements.id'),
         'limit' => $query->limit(1),
-        'callback' => $query->beforeQuery(fn (ElementQuery $query) => $query->where('elements.id', -1)),
+        'callback' => $query->beforeQuery(fn (ElementQuery $query): ElementQuery => $query->where('elements.id', -1)),
     };
 
     $eagerLoadingEvents = 0;

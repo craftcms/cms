@@ -49,13 +49,13 @@ beforeEach(function () {
 
 dataset('elementRevisionRoutes', [
     'generic revisions route' => [
-        fn (Entry $entry) => action([ElementRevisionsController::class, 'index'], [
+        fn (Entry $entry): string => action([ElementRevisionsController::class, 'index'], [
             'id' => $entry->id,
             'slug' => "-$entry->slug",
         ]),
     ],
     'entries revisions route' => [
-        fn (Entry $entry) => cp_url(sprintf(
+        fn (Entry $entry): string => cp_url(sprintf(
             'entries/%s/%d-%s/revisions',
             $entry->getSection()->handle,
             $entry->id,
@@ -63,7 +63,7 @@ dataset('elementRevisionRoutes', [
         )),
     ],
     'content revisions route' => [
-        fn (Entry $entry) => cp_url(sprintf(
+        fn (Entry $entry): string => cp_url(sprintf(
             '%s/%d-%s/revisions',
             $entry->getSection()->getCpIndexUri(),
             $entry->id,
@@ -110,7 +110,7 @@ describe('index', function () {
 
         get($route($entry))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('title', 'Revisions for “Updated Title”')
                 ->where('ui.nodes.0.props.rows.0.revision.label', 'Revision 1')
                 ->where('ui.nodes.0.props.rows.0.notes', 'Initial notes')
@@ -142,7 +142,7 @@ describe('index', function () {
 
         get($url($entry))->assertOk();
     })->with([
-        'entry revisions URL' => [fn (Entry $entry) => $entry->getCpRevisionsUrl()],
+        'entry revisions URL' => [fn (Entry $entry): ?string => $entry->getCpRevisionsUrl()],
         'generic revisions URL' => [ElementHelper::elementRevisionsUrl(...)],
     ]);
 
@@ -165,7 +165,7 @@ describe('index', function () {
 
         get(cp_url("revisions/$entry->id-$entry->slug").'?per_page=2')
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->has('ui.nodes.0.props.rows', 2)
                 ->where('ui.nodes.0.props.pagination.total', 4)
                 ->where('ui.nodes.0.props.pagination.last_page', 2));
@@ -390,7 +390,7 @@ describe('revert', function () {
             'revisionId' => $revision->revisionId,
             'siteId' => $revision->siteId,
         ])->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', t('{type} reverted to past revision.', ['type' => Entry::displayName()]))
                 ->where('element.title', 'Original Title')
                 ->where('element.slug', 'original-title')

@@ -155,7 +155,7 @@ it('returns fully normalized source customization data', function () {
     ]);
 
     $response->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('multiPage', true)
             ->where('elementTypeName', 'Test Element')
             ->where('pageSettings.entries.label', 'Entries')

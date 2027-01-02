@@ -314,7 +314,7 @@ it('flushes graphql registries and loaders', function () {
     app(Gql::class)->flushCaches();
 
     expect(GqlEntityRegistry::getEntity($typeName))->toBeFalse()
-        ->and(fn () => TypeLoader::loadType($typeName))->toThrow(GqlException::class);
+        ->and(fn (): Type => TypeLoader::loadType($typeName))->toThrow(GqlException::class);
 });
 
 it('changes schema definitions when token scope changes', function (bool $newScope) {
@@ -520,7 +520,7 @@ class MockQuery extends BaseQuery
             'mockQuery' => [
                 'type' => Type::string(),
                 'args' => [],
-                'resolve' => static fn ($source, $arguments, $context, $resolveInfo) => GqlHelper::applyDirectives($source, $resolveInfo, 'mocked'),
+                'resolve' => static fn ($source, $arguments, $context, $resolveInfo): mixed => GqlHelper::applyDirectives($source, $resolveInfo, 'mocked'),
             ],
         ];
     }

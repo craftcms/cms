@@ -193,7 +193,7 @@ describe('destroy', function () {
         $deletedIds = [];
         $descendantIds = collect([$hierarchy['children'], $hierarchy['nested']])
             ->flatten()
-            ->map(fn (Entry $entry) => $entry->id)
+            ->map(fn (Entry $entry): ?int => $entry->id)
             ->all();
 
         app()->bind(ElementsService::class, function () use (&$deletedIds) {

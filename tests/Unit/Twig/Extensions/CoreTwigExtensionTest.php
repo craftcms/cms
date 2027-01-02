@@ -49,7 +49,7 @@ describe('CoreTwigExtension', function () {
         $extension = new CoreTwigExtension($this->pageLifecycle);
 
         if (! $allowed) {
-            expect(fn () => $extension->createFunction($class))
+            expect(fn (): object => $extension->createFunction($class))
                 ->toThrow(InvalidArgumentException::class, sprintf('create() cannot be used to create instances of %s.', $class));
 
             return;

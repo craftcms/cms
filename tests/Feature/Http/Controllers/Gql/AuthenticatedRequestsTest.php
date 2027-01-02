@@ -284,7 +284,7 @@ it('lets OAuth clients discover, register for, and use the API with the access l
         'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', str_repeat('v', 43), true)), '+/', '-_'), '='),
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('clientName', 'Test GraphQL client')
             ->where('accessOptions', fn ($options): bool => collect($options)->pluck('value')->all() === ['graphql:read', 'graphql:write'])
             ->where('approveAction', route('craft.graphql.oauth.approve')));

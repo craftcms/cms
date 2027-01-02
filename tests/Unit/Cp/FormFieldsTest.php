@@ -91,7 +91,7 @@ describe('fieldHtml', function () {
     });
 
     it('throws for invalid template paths', function () {
-        expect(fn () => FormFields::fieldHtml('template:invalid/template.twig', []))
+        expect(fn (): string => FormFields::fieldHtml('template:invalid/template.twig', []))
             ->toThrow(TemplateLoaderException::class);
     });
 });

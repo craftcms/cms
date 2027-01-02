@@ -167,11 +167,11 @@ it('shares alerts with the page only once the license and update info are cached
 
     expect((new CpVariable)->areAlertsCached())->toBe(! $deferred);
 
-    $assertAlerts = fn (AssertableInertia $page) => $page
+    $assertAlerts = fn (AssertableInertia $page): AssertableInertia => $page
         ->where('alerts.0.content', 'custom alert from event')
         ->where('alerts.0.showIcon', true);
 
-    get(cp_url('dashboard'))->assertInertia(fn (AssertableInertia $page) => $deferred
+    get(cp_url('dashboard'))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $deferred
         ? $page->component('Dashboard')->missing('alerts')->loadDeferredProps($assertAlerts)
         : $assertAlerts($page->component('Dashboard')));
 })->with([

@@ -98,7 +98,7 @@ it('renders the thumbnail alignment setting as radios shown as buttons', functio
     $radios = $group->filter('input[type="radio"][name="thumb-alignment"]');
 
     expect($group->count())->toBe(1)
-        ->and($radios->each(fn (Crawler $radio) => $radio->attr('value')))->toBe(['start', 'end'])
+        ->and($radios->each(fn (Crawler $radio): ?string => $radio->attr('value')))->toBe(['start', 'end'])
         ->and($group->filter('input[value="start"]')->attr('checked'))->not->toBeNull()
         ->and($group->filter('input[value="end"]')->attr('checked'))->toBeNull()
         ->and($designer->filter('craft-tooltip[for="thumb-alignment-start"]')->text())->toBe('Left')
@@ -170,7 +170,7 @@ it('shows the thumb style setting, and thumb alignment unless there’s no thumb
     $designer = new Crawler('<div>'.app(CardDesigner::class)->html($layout).'</div>');
     $field = $designer->filter('craft-field[data-attribute="thumb-style"]');
 
-    expect($field->filter('input[type="radio"][name="thumb-style"]')->each(fn (Crawler $radio) => $radio->attr('value')))->toBe(['normal', 'cover', 'auto'])
+    expect($field->filter('input[type="radio"][name="thumb-style"]')->each(fn (Crawler $radio): ?string => $radio->attr('value')))->toBe(['normal', 'cover', 'auto'])
         ->and(str_contains((string) $field->attr('class'), 'hidden'))->toBeFalse()
         ->and(str_contains((string) $designer->filter('craft-field[data-attribute="thumb-alignment"]')->attr('class'), 'hidden'))->toBe(! $alignmentShown);
 })->with([

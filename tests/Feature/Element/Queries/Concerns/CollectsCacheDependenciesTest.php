@@ -1,6 +1,7 @@
 <?php
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\Events\ElementQueryCacheTagsResolving;
 use CraftCms\Cms\Element\Queries\Events\ElementQueryPrepared;
 use CraftCms\Cms\Element\Queries\Events\ElementQueryPreparing;
@@ -117,11 +118,11 @@ it('registers when an entry the query matches expires, whatever the query’s sh
 
     expect($duration)->toBe(1800);
 })->with([
-    'orWhere' => [fn (int $live, int $expiring) => entryQuery()->where('elements.id', $live)->orWhere('elements.id', $expiring)->count()],
+    'orWhere' => [fn (int $live, int $expiring): int => entryQuery()->where('elements.id', $live)->orWhere('elements.id', $expiring)->count()],
     'union' => [fn (int $live, int $expiring) => entryQuery()->id($expiring)->union(entryQuery()->id($live)->toBase())->count()],
     'groupBy' => [fn () => entryQuery()->select(['entries.typeId'])->selectRaw('count(*) as c')->groupBy('entries.typeId')->reorder('entries.typeId')->asArray()->all()],
-    'structure column condition' => [fn (int $live, int $expiring, int $structureId) => entryQuery()->structureId($structureId)->where('structureelements.level', 1)->count()],
-    'structure column condition in beforeQuery()' => [fn (int $live, int $expiring, int $structureId) => entryQuery()->structureId($structureId)->beforeQuery(fn ($q) => $q->where('structureelements.level', 1))->count()],
+    'structure column condition' => [fn (int $live, int $expiring, int $structureId): int => entryQuery()->structureId($structureId)->where('structureelements.level', 1)->count()],
+    'structure column condition in beforeQuery()' => [fn (int $live, int $expiring, int $structureId): int => entryQuery()->structureId($structureId)->beforeQuery(fn ($q) => $q->where('structureelements.level', 1))->count()],
 ]);
 
 it('leaves the cache to its usual duration when a query depends on a listener’s join', function () {
@@ -175,7 +176,7 @@ it('doesn’t count a lookup in a transaction as a write', function () {
 it('looks up when entries go live even when a listener sets the query’s status', function () {
     travelTo(Date::parse('2026-01-01 09:30:00'));
     $entry = Entry::factory()->create(['postDate' => Date::parse('2026-01-01 10:00:30')]);
-    Event::listen(ElementQueryPreparing::class, fn (ElementQueryPreparing $event) => $event->query->status('live'));
+    Event::listen(ElementQueryPreparing::class, fn (ElementQueryPreparing $event): ElementQuery => $event->query->status('live'));
 
     startCacheCollection();
     entryQuery()->sectionId($entry->sectionId)->count();

@@ -68,7 +68,7 @@ it('resolves link cells with unavailable link types to empty links in GraphQL', 
     $row = $field->normalizeValue([['col1' => ['type' => 'missing', 'value' => 'opaque']]], null)[0];
     $schema = new Schema(['query' => new ObjectType([
         'name' => 'Query',
-        'fields' => ['row' => ['type' => TableRowType::generateType($field), 'resolve' => fn () => $row]],
+        'fields' => ['row' => ['type' => TableRowType::generateType($field), 'resolve' => fn (): mixed => $row]],
     ])]);
 
     $result = GraphQL::executeQuery($schema, '{ row { link { type url entry { id } element { id } } } }')->toArray();

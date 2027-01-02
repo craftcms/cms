@@ -47,6 +47,7 @@ use Laravel\Passport\Passport;
 use Mcp\Server\Capability\Attribute\Schema;
 use Mcp\Server\Capability\Discovery\SchemaValidator;
 use Mcp\Server\Exception\ToolCallException;
+use Pest\Mixins\Expectation;
 
 beforeEach(function (): void {
     Edition::set(Edition::Pro);
@@ -630,7 +631,7 @@ it('deletes configuration only once its deletion blockers are acknowledged', fun
         'name' => 'Blog', 'handle' => 'blog', 'type' => 'channel', 'entryTypes' => [$entryType['id']],
         'siteSettings' => [['siteId' => Sites::getPrimarySite()->id, 'hasUrls' => false]],
     ]])['item'];
-    $save = fn (string $title) => expect(Elements::saveElement(new EntryElement(['sectionId' => $section['id'], 'typeId' => $entryType['id'], 'title' => $title])))->toBeTrue();
+    $save = fn (string $title): Expectation => expect(Elements::saveElement(new EntryElement(['sectionId' => $section['id'], 'typeId' => $entryType['id'], 'title' => $title])))->toBeTrue();
     $save('First');
     $related = FieldsService::createField([
         'type' => EntriesField::class,

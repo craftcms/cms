@@ -218,7 +218,7 @@ function otherSiteBlocks(EntryElement $owner, Site $site): array
 function reorderedBlocks(array $blocks): array
 {
     return [
-        'sortOrder' => array_map(fn (EntryElement $block) => $block->id, $blocks),
+        'sortOrder' => array_map(fn (EntryElement $block): ?int => $block->id, $blocks),
         'entries' => collect($blocks)->mapWithKeys(fn (EntryElement $block): array => [$block->id => ['type' => 'block']])->all(),
     ];
 }

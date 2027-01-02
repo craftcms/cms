@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Deprecator\Deprecator;
+use CraftCms\Cms\Http\CacheControl;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\ResponseHeaders as ResponseHeaderAccumulator;
@@ -238,18 +239,18 @@ it('applies default cache directives only when nothing else sets a cache policy'
 })->with([
     'nothing else' => [fn (): null => null, fn (): Response => new Response, 'public, s-maxage=600'],
     'only validators and Vary set' => [
-        fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setEtag('abc')->setLastModified(now())->setVary('Accept'),
+        fn (ResponseHeaderAccumulator $headers): CacheControl => $headers->cacheControl()->setEtag('abc')->setLastModified(now())->setVary('Accept'),
         fn (): Response => new Response,
         'public, s-maxage=600',
     ],
-    'directives set' => [fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setMaxAge(60), fn (): Response => new Response, 'max-age=60, private'],
+    'directives set' => [fn (ResponseHeaderAccumulator $headers): CacheControl => $headers->cacheControl()->setMaxAge(60), fn (): Response => new Response, 'max-age=60, private'],
     'no-cache set to match the implicit header' => [
-        fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setNoCache()->setPrivate(),
+        fn (ResponseHeaderAccumulator $headers): CacheControl => $headers->cacheControl()->setNoCache()->setPrivate(),
         fn (): Response => new Response,
         'no-cache, private',
     ],
     'only validators passed to setCache()' => [
-        fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setCache(['etag' => 'abc', 'max_age' => null]),
+        fn (ResponseHeaderAccumulator $headers): CacheControl => $headers->cacheControl()->setCache(['etag' => 'abc', 'max_age' => null]),
         fn (): Response => new Response,
         'public, s-maxage=600',
     ],
@@ -283,8 +284,8 @@ it('applies default cache directives to action requests', function (Request $req
 
     expect($response->headers->get('Cache-Control'))->toBe('public, s-maxage=600');
 })->with([
-    'action path' => fn () => Request::create('/actions/users/session-info'),
-    'action param' => fn () => Request::create('/news?action=users/session-info'),
+    'action path' => fn (): Request => Request::create('/actions/users/session-info'),
+    'action param' => fn (): Request => Request::create('/news?action=users/session-info'),
 ]);
 
 it('skips default cache directives for authorized requests', function (Request $request) {
@@ -294,8 +295,8 @@ it('skips default cache directives for authorized requests', function (Request $
 
     expect($response->headers->get('Cache-Control'))->toBe('no-cache, private');
 })->with([
-    'Authorization header' => fn () => Request::create('/news', server: ['HTTP_AUTHORIZATION' => 'Bearer abc']),
-    'basic auth' => fn () => Request::create('/news', server: ['PHP_AUTH_USER' => 'user', 'PHP_AUTH_PW' => 'secret']),
+    'Authorization header' => fn (): Request => Request::create('/news', server: ['HTTP_AUTHORIZATION' => 'Bearer abc']),
+    'basic auth' => fn (): Request => Request::create('/news', server: ['PHP_AUTH_USER' => 'user', 'PHP_AUTH_PW' => 'secret']),
 ]);
 
 it('sets and removes directives that Symfony only supports as cache options', function () {

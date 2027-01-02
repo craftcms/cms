@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonInterface;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\DateTimeHelper;
 
@@ -93,7 +94,7 @@ describe('toDateTime', function () {
             ->and(abs($date->getTimestamp() - $expected->getTimestamp()))->toBeLessThanOrEqual(1);
     })->with([
         'timestamp' => [new DateTime('@1625575906'), 1625575906],
-        'now' => [fn () => now(), 'now'],
+        'now' => [fn (): CarbonInterface => now(), 'now'],
         'no params' => [false, ['date' => '', 'time' => '']],
         'invalid separator' => [false, '2018.08.09 20:00:00'],
         'null type' => [false, null],

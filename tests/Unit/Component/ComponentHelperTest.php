@@ -158,7 +158,7 @@ describe('validateComponentClass', function () {
         $pluginsMock->shouldReceive('getComposerPluginInfo')->with('my-plugin')->andReturn([]);
         app()->instance(Plugins::class, $pluginsMock);
 
-        expect(fn () => ComponentHelper::validateComponentClass(StubComponent::class, throwException: true))
+        expect(fn (): bool => ComponentHelper::validateComponentClass(StubComponent::class, throwException: true))
             ->toThrow(MissingComponentException::class, 'belongs to an uninstalled plugin (my-plugin)');
     });
 

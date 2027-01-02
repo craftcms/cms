@@ -73,7 +73,7 @@ beforeEach(function () {
     $this->renderer = new TemplateManagerLifecycleTestRenderer;
     $this->manager = new TemplateManager(app(), $this->resolver, app(PageLifecycle::class));
     $renderer = $this->renderer;
-    $this->manager->extend('test', static fn () => $renderer);
+    $this->manager->extend('test', static fn (): TemplateManagerLifecycleTestRenderer => $renderer);
 });
 
 it('tracks render state and dispatches template events', function () {

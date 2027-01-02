@@ -95,7 +95,7 @@ it('binds manager-local handlers when they are set', function () {
 it('rejects invalid factory results when handlers are first resolved', function () {
     app(GqlArguments::class)->register('invalid', fn (): stdClass => new stdClass);
 
-    expect(fn () => new ArgumentManager()->prepareArguments(['invalid' => true]))
+    expect(fn (): array => new ArgumentManager()->prepareArguments(['invalid' => true]))
         ->toThrow(
             InvalidArgumentException::class,
             sprintf(
@@ -183,14 +183,14 @@ it('narrows relation criteria to the relatedViaSite sites', function () {
         }
     });
 
-    $relatedTo = fn (array $sites) => ElementRelationParamFilter::normalizeRelatedToParam(
+    $relatedTo = fn (array $sites): array => ElementRelationParamFilter::normalizeRelatedToParam(
         $argumentManager->prepareArguments([
             'relatedToEntries' => [['id' => 4, 'relatedViaSite' => $sites]],
         ])['relatedTo'],
     );
 
     expect($relatedTo(['siteB', 'siteA'])[1]['sourceSite'])->toBe([$siteB->id, $siteA->id])
-        ->and(fn () => $relatedTo(['siteA', 'nonexistent']))->toThrow(InvalidArgumentException::class, 'Invalid site: nonexistent');
+        ->and(fn (): array => $relatedTo(['siteA', 'nonexistent']))->toThrow(InvalidArgumentException::class, 'Invalid site: nonexistent');
 });
 
 it('applies orderBy inside relation criteria', function () {

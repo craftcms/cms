@@ -54,7 +54,7 @@ test('ids', function () {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
 
-    $ids = $collection->map(fn (Entry $entry) => $entry->id)->all();
+    $ids = $collection->map(fn (Entry $entry): ?int => $entry->id)->all();
     expect($collection->ids()->all())->toBe($ids);
 });
 
@@ -114,7 +114,7 @@ test('map', function () {
     $mapped = $collection->map(fn (Entry $entry): Entry => new Entry);
     expect($mapped)->toBeInstanceOf(ElementCollection::class);
 
-    $mapped = $collection->map(fn (Entry $entry) => $entry->id);
+    $mapped = $collection->map(fn (Entry $entry): ?int => $entry->id);
     expect($mapped::class)->toBe(Collection::class);
 });
 
@@ -207,7 +207,7 @@ test('except', function () {
 test('toBaseMethods', function () {
     $collection = Entry::find()->collect();
     expect($collection)->toBeInstanceOf(ElementCollection::class);
-    expect($collection->countBy(fn (Entry $entry) => $entry->sectionId)::class)->toBe(Collection::class);
+    expect($collection->countBy(fn (Entry $entry): ?int => $entry->sectionId)::class)->toBe(Collection::class);
     expect($collection->collapse()::class)->toBe(Collection::class);
     expect($collection->flatten(1)::class)->toBe(Collection::class);
     expect($collection->keys()::class)->toBe(Collection::class);

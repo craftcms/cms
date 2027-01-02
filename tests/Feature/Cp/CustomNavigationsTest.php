@@ -41,7 +41,7 @@ it('saves the default navigation from the builder, and resets it', function () {
 
     $tree = get(cp_url('settings/cp-nav'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('settings/cp-nav/Edit'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('settings/cp-nav/Edit'))
         ->viewData('page')['props']['tree'];
 
     $tree[0]['hidden'] = true;
@@ -183,7 +183,7 @@ it('lists group navigations in the order they apply, in a tab beside the default
 
     $table = get(cp_url('settings/cp-nav'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('settings/cp-nav/Edit'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('settings/cp-nav/Edit'))
         ->inertiaProps('groupsTable.nodes.0.props');
 
     expect(array_column($table['createMenuItems'], 'label'))->toContain('Writers')->not->toContain('Editors', 'Contractors')

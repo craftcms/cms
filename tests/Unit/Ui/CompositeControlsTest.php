@@ -162,7 +162,7 @@ it('renders composite Controls with nested submission names and escaped values',
 it('displays composite values without submitting them in non-editable modes', function (ControlMode $mode) {
     $crawler = compositeControlsCrawler($mode);
 
-    expect($crawler->filter('input:not([disabled])[name], textarea:not([disabled])[name], select:not([disabled])[name]')->each(fn (Crawler $node) => $node->outerHtml()))->toBe([])
+    expect($crawler->filter('input:not([disabled])[name], textarea:not([disabled])[name], select:not([disabled])[name]')->each(fn (Crawler $node): string => $node->outerHtml()))->toBe([])
         ->and($crawler->filter('craft-markdown-field')->text())->toContain('**Safe**')
         ->and($crawler->filter('craft-markdown-field[upload-folder-id]'))->toHaveCount(0)
         ->and(json_decode($crawler->filter('craft-table-ui')->attr('data-payload'), true)['nodes'][0]['control']['mode'])->toBe($mode->value)
@@ -205,9 +205,9 @@ it('renders text expanders for text and textarea Controls', function () {
     expect($payload->nodes[0]->control->props['textExpanderTriggers'])->toBe($triggers)
         ->and($payload->nodes[1]->control->props['textExpanderTriggers'])->toBe($triggers)
         ->and($expanders)->toHaveCount(2)
-        ->and($expanders->each(fn (Crawler $node) => $node->attr('for')))->toBe([
+        ->and($expanders->each(fn (Crawler $node): ?string => $node->attr('for')))->toBe([
             $input->attr('id'),
             $textarea->attr('id'),
         ])
-        ->and($expanders->each(fn (Crawler $node) => $node->attr('slot')))->toBe(['input', 'input']);
+        ->and($expanders->each(fn (Crawler $node): ?string => $node->attr('slot')))->toBe(['input', 'input']);
 });

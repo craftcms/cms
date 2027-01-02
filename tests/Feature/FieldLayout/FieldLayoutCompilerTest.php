@@ -47,7 +47,7 @@ use function Pest\Laravel\actingAs;
 function persistedEntryLayout(): FieldLayoutModel
 {
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
             new EntryTitleField([
                 'uid' => 'field-title',
                 'label' => 'Headline',
@@ -66,7 +66,7 @@ function persistedEntryLayout(): FieldLayoutModel
                 'width' => 50,
             ]),
         ))
-        ->tab('Hidden', fn (FieldLayoutTab $tab) => $tab->add(
+        ->tab('Hidden', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
             new Markdown([
                 'uid' => 'hidden-note',
                 'content' => 'Hidden',
@@ -183,7 +183,7 @@ it('compiles custom fields and shared semantic layout content', function () {
         }
     };
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
             $customField,
             new Heading(['uid' => 'heading', 'heading' => 'Details']),
             new HorizontalRule(['uid' => 'separator']),
@@ -220,7 +220,7 @@ it('compiles custom fields and shared semantic layout content', function () {
 it('puts what follows a collapsible heading into a group, up to the next heading or horizontal rule', function () {
     $tip = fn (string $uid): Tip => new Tip(['uid' => $uid, 'tip' => $uid]);
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
             $tip('before'),
             new Heading(['uid' => 'closed', 'heading' => 'Shipping', 'collapsible' => 'closed']),
             $tip('in-closed'),
@@ -264,7 +264,7 @@ it('puts what follows a collapsible heading into a group, up to the next heading
 
 it('renders a collapsible section open when a field in it has an error', function () {
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
             new Heading(['uid' => 'section', 'heading' => 'Shipping', 'collapsible' => 'closed']),
             new CustomField(new PlainText(['name' => 'Body', 'handle' => 'body', 'uid' => 'field-body']), ['uid' => 'layout-body']),
         ));
@@ -298,7 +298,7 @@ it('preserves missing persisted UI providers without submitting their values', f
         $plugins->shouldReceive('getPluginIconSvg')->andReturn('<svg></svg>');
     }));
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
             new Markdown(['uid' => 'missing-node', 'content' => 'Temporary']),
         ));
     $layout->getTabs()[0]->uid = 'tab-content';
@@ -497,8 +497,8 @@ it('reports outdated status for fields changed on the canonical element since th
 
 it('gives tabs their icons, in the designer and on edit forms', function () {
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(new EntryTitleField))
-        ->tab('Meta', fn (FieldLayoutTab $tab) => $tab->add(new Heading(['uid' => 'meta-heading', 'heading' => 'Meta'])));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new EntryTitleField))
+        ->tab('Meta', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new Heading(['uid' => 'meta-heading', 'heading' => 'Meta'])));
     [$content, $meta] = $layout->getTabs();
     $content->uid = 'tab-content';
     $content->icon = 'newspaper';
@@ -517,8 +517,8 @@ it('gives tabs their icons, in the designer and on edit forms', function () {
 
 it('flags sidebar tabs for edit forms', function () {
     $layout = FieldLayout::make(CraftCms\Cms\Entry\Elements\Entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(new EntryTitleField))
-        ->tab('Meta', fn (FieldLayoutTab $tab) => $tab->add(new Heading(['uid' => 'meta-heading', 'heading' => 'Meta'])));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new EntryTitleField))
+        ->tab('Meta', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new Heading(['uid' => 'meta-heading', 'heading' => 'Meta'])));
     [$content, $meta] = $layout->getTabs();
     $content->uid = 'tab-content';
     $meta->uid = 'tab-meta';

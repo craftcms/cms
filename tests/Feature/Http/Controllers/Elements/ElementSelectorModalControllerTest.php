@@ -24,6 +24,7 @@ use CraftCms\Cms\Tests\TestClasses\Field\ModeThumbnailField;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Event;
+use Pest\Mixins\Expectation;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -142,7 +143,7 @@ describe('titles are not links', function () {
         ])->json('props.data'));
 
         expect($thumbs)->not->toBeEmpty();
-        $thumbs->each(fn (array $thumb) => expect($thumb['url'])->toBeNull());
+        $thumbs->each(fn (array $thumb): Expectation => expect($thumb['url'])->toBeNull());
     });
 });
 
@@ -385,7 +386,7 @@ describe('read-only indexes', function () {
         ])->json('props.data'))->pluck('title');
 
         expect($titles)->not->toBeEmpty();
-        $titles->each(fn (string $title) => expect($title)->toContain('CpLink'));
+        $titles->each(fn (string $title): Expectation => expect($title)->toContain('CpLink'));
     });
 
     it('hands thumbs the url to navigate to', function () {

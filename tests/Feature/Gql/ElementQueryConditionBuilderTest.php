@@ -204,7 +204,7 @@ function eagerLoadPlansForMatrixQuery(
         gqlSchemaWithAnyField($document),
         collect($document->definitions)
             ->whereInstanceOf(FragmentDefinitionNode::class)
-            ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
+            ->keyBy(fn (FragmentDefinitionNode $fragment): string => $fragment->name->value)
             ->all(),
         null,
         $operation,
@@ -733,7 +733,7 @@ GRAPHQL);
         new Schema(['typeLoader' => fn (string $name): ?Type => $name === 'EntryInterface' ? $entryType : null]),
         collect($document->definitions)
             ->whereInstanceOf(FragmentDefinitionNode::class)
-            ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
+            ->keyBy(fn (FragmentDefinitionNode $fragment): string => $fragment->name->value)
             ->all(),
         null,
         $operation,
@@ -779,7 +779,7 @@ it('doesn’t eager-load transforms from a `@transform` argument value that does
     $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
     $builder->setArgumentManager(new ArgumentManager);
 
-    expect(fn () => $builder->extractQueryConditions())
+    expect(fn (): array => $builder->extractQueryConditions())
         ->toThrow(GraphQLError::class, 'Argument "width" has invalid value "100"');
 });
 
@@ -943,7 +943,7 @@ it('keeps the and and not operators of a Users field’s group argument', functi
 
     $usernames = collect(Typecast::configure(User::find()->status(null), $criteria)->all())
         ->filter(fn (User $user) => $users->contains($user->id))
-        ->map(fn (User $user) => $user->username)
+        ->map(fn (User $user): ?string => $user->username)
         ->sort()
         ->values()
         ->all();
@@ -1032,7 +1032,7 @@ it('limits counts to the elements the schema allows the counted field to return'
 
     $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
     $builder->setArgumentManager(new ArgumentManager);
-    $countPlans = array_values(array_filter($builder->extractQueryConditions()['with'], fn (EagerLoadPlan $plan) => $plan->count));
+    $countPlans = array_values(array_filter($builder->extractQueryConditions()['with'], fn (EagerLoadPlan $plan): bool => $plan->count));
 
     // The criteria of the count plans that apply to an element of the given type
     $criteriaFor = fn (Element $element): array => array_values(array_map(

@@ -11,6 +11,8 @@ use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\Template;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Contracts\Queue\Queue;
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -55,7 +57,7 @@ it('keeps the page when the queue check fails', function () {
 });
 
 it('leaves responses alone whose body a header describes', function (string $header, string $value) {
-    Route::middleware(['craft', 'craft.web'])->get('described', fn () => response('<p>Hi</p>', 200, ['Content-Type' => 'text/html', $header => $value]));
+    Route::middleware(['craft', 'craft.web'])->get('described', fn (): ResponseFactory|Response => response('<p>Hi</p>', 200, ['Content-Type' => 'text/html', $header => $value]));
     $this->get('/described')->assertOk()->assertContent('<p>Hi</p>');
 })->with([
     'ETag' => ['ETag', '"abc"'],
@@ -67,7 +69,7 @@ it('leaves Ajax responses alone', function () {
 });
 
 it('leaves errors and bodyless responses alone', function (string $method, int $status) {
-    Route::middleware(['craft', 'craft.web'])->get('status', fn () => response('', $status, ['Content-Type' => 'text/html']));
+    Route::middleware(['craft', 'craft.web'])->get('status', fn (): ResponseFactory|Response => response('', $status, ['Content-Type' => 'text/html']));
 
     $this->call($method, '/status')->assertStatus($status)->assertContent('');
 })->with([
@@ -78,7 +80,7 @@ it('leaves errors and bodyless responses alone', function (string $method, int $
 ]);
 
 it('appends the script to XHTML fragments and updates Content-Length', function () {
-    Route::middleware(['craft', 'craft.web'])->get('fragment', fn () => response('<p>Hi</p>', 200, [
+    Route::middleware(['craft', 'craft.web'])->get('fragment', fn (): ResponseFactory|Response => response('<p>Hi</p>', 200, [
         'Content-Type' => 'Application/XHTML+XML; charset=UTF-8',
         'Content-Length' => '9',
     ]));
@@ -89,7 +91,7 @@ it('appends the script to XHTML fragments and updates Content-Length', function 
 });
 
 it('does not treat a parameter mentioning HTML as the media type', function () {
-    Route::middleware(['craft', 'craft.web'])->get('text', fn () => response('Plain', 200, ['Content-Type' => 'text/plain; example="text/html"']));
+    Route::middleware(['craft', 'craft.web'])->get('text', fn (): ResponseFactory|Response => response('Plain', 200, ['Content-Type' => 'text/plain; example="text/html"']));
     $this->get('/text')->assertOk()->assertContent('Plain');
 });
 

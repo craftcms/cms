@@ -155,7 +155,7 @@ it('preserves the host session when the Craft password hash changes', function (
     try {
         getJson($route === 'cp' ? cp_url('dashboard') : '_test/craft-session-auth')->assertUnauthorized();
     } finally {
-        LaravelAuthenticateSession::redirectUsing(fn () => route('login'));
+        LaravelAuthenticateSession::redirectUsing(fn (): string => route('login'));
     }
 
     Auth::forgetGuards();

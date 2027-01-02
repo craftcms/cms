@@ -18,6 +18,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
+use Pest\Mixins\Expectation;
 
 use function Pest\Laravel\actingAs;
 
@@ -115,7 +116,7 @@ it('invalidates cached results that load releases when releases change', functio
         'releases' => $gql->executeQuery($schema, '{ releases { name status } }')['data']['releases'],
         'entries' => $gql->executeQuery($schema, '{ entries(drafts: true) { release { name } } }')['data']['entries'],
     ];
-    $expectResult = fn (array $releases, ?string $draftRelease) => expect($query())->toBe([
+    $expectResult = fn (array $releases, ?string $draftRelease): Expectation => expect($query())->toBe([
         'releases' => array_map(fn ($release): array => ['name' => $release[0], 'status' => $release[1]], $releases),
         'entries' => [['release' => $draftRelease ? ['name' => $draftRelease] : null]],
     ]);

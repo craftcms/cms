@@ -36,6 +36,7 @@ use Illuminate\Database\MultipleRecordsFoundException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
@@ -144,7 +145,7 @@ it('scopes every execution, count, and pagination total to element query prepara
 
     Event::listen(function (ElementQueryPreparing $event) use ($allowed) {
         if ($event->query instanceof EntryQuery) {
-            $event->query->where(fn (EntryQuery $query) => $query->sectionId($allowed->sectionId));
+            $event->query->where(fn (EntryQuery $query): EntryQuery => $query->sectionId($allowed->sectionId));
         }
     });
 
@@ -274,7 +275,7 @@ it('cursor paginates elements by date columns', function () {
         ->and(collect($aliasPage->items())->map(fn (array $row): int => (int) $row['entryId'])->all())->toBe([$ids->sort()->values()[1]])
         ->and(collect($rawAliasPage->items())->map(fn (array $row): int => (int) $row['entry_key'])->all())->toBe([$ids->sort()->values()[1]])
         ->and($unionQuery()->cursorPaginate(2, cursor: $unionPage->nextCursor())->pluck('id')->all())->toBe([$ids->sort()->values()[0]])
-        ->and(fn () => entryQuery()->id($ids->all())->fixedOrder()->cursorPaginate(1))->toThrow(InvalidArgumentException::class)
+        ->and(fn (): CursorPaginator => entryQuery()->id($ids->all())->fixedOrder()->cursorPaginate(1))->toThrow(InvalidArgumentException::class)
         ->and(fn () => entryQuery()->id($ids->all())->orderByRaw('elements.id desc')->cursorPaginate(1))->toThrow(InvalidArgumentException::class);
 });
 
@@ -426,26 +427,26 @@ it('sources concrete element queries from their element tables first', function 
         'boolean' => 'and',
     ]);
 })->with([
-    'entries' => [fn () => entryQuery()->getQuery(), 'entries'],
-    'users' => [fn () => userQuery()->getQuery(), 'users'],
-    'assets' => [fn () => assetQuery()->getQuery(), 'assets'],
-    'addresses' => [fn () => new AddressQuery()->getQuery(), 'addresses'],
-    'contentblocks' => [fn () => new ContentBlockQuery()->getQuery(), 'contentblocks'],
+    'entries' => [fn (): Builder => entryQuery()->getQuery(), 'entries'],
+    'users' => [fn (): Builder => userQuery()->getQuery(), 'users'],
+    'assets' => [fn (): Builder => assetQuery()->getQuery(), 'assets'],
+    'addresses' => [fn (): Builder => new AddressQuery()->getQuery(), 'addresses'],
+    'contentblocks' => [fn (): Builder => new ContentBlockQuery()->getQuery(), 'contentblocks'],
 ]);
 
 it('reads elements first on MySQL only when draft or revision IDs are required', function (Closure $query, string $firstTable) {
     expect($query()->toSql())->toStartWith('select ')->toMatch('/ from `'.$firstTable.'`(?: as `\w+`)? straight_join /');
 })->skip(fn (): bool => ! DB::isMysql(), 'Only MySQL straight-joins elements.')->with([
-    'drafts of an element' => [fn () => Entry::find()->draftOf(5)->status(null), 'elements'],
-    'revisions of an element' => [fn () => Entry::find()->revisionOf(5)->status(null), 'elements'],
-    'draft ID' => [fn () => Entry::find()->draftId(5), 'elements'],
-    'revision ID' => [fn () => Entry::find()->revisionId(5), 'elements'],
-    'nested revision ID' => [fn () => Entry::find()->where(fn (Builder $q) => $q->where('elements.revisionId', 5))->revisions(null), 'elements'],
+    'drafts of an element' => [fn (): EntryQuery => Entry::find()->draftOf(5)->status(null), 'elements'],
+    'revisions of an element' => [fn (): EntryQuery => Entry::find()->revisionOf(5)->status(null), 'elements'],
+    'draft ID' => [fn (): EntryQuery => Entry::find()->draftId(5), 'elements'],
+    'revision ID' => [fn (): EntryQuery => Entry::find()->revisionId(5), 'elements'],
+    'nested revision ID' => [fn (): EntryQuery => Entry::find()->where(fn (Builder $q) => $q->where('elements.revisionId', 5))->revisions(null), 'elements'],
     'section listing' => [fn () => Entry::find()->sectionId(1)->orderByDesc('postDate')->limit(100), 'entries'],
-    'element IDs' => [fn () => Entry::find()->id([5, 6]), 'entries'],
-    'any draft' => [fn () => Entry::find()->drafts(), 'entries'],
-    'canonical ID or section' => [fn () => Entry::find()->revisions(null)->where('elements.canonicalId', 5)->orWhere('entries.sectionId', 1), 'entries'],
-    'not a draft ID' => [fn () => Entry::find()->drafts(null)->whereNot(fn (Builder $q) => $q->where('elements.draftId', 5)), 'entries'],
+    'element IDs' => [fn (): EntryQuery => Entry::find()->id([5, 6]), 'entries'],
+    'any draft' => [fn (): EntryQuery => Entry::find()->drafts(), 'entries'],
+    'canonical ID or section' => [fn (): EntryQuery => Entry::find()->revisions(null)->where('elements.canonicalId', 5)->orWhere('entries.sectionId', 1), 'entries'],
+    'not a draft ID' => [fn (): EntryQuery => Entry::find()->drafts(null)->whereNot(fn (Builder $q) => $q->where('elements.draftId', 5)), 'entries'],
 ]);
 
 it('keeps a replaced source table when looking up drafts', function () {
@@ -570,7 +571,7 @@ it('orders by custom field handles across field layouts', function (string $fiel
 
 it('orders by rand() and random() on every database', function () {
     $ids = EntryModel::factory(3)->create()->pluck('id')->sort()->values()->all();
-    $query = fn () => Entry::find()->id($ids);
+    $query = fn (): EntryQuery => Entry::find()->id($ids);
 
     foreach (['rand()', 'RANDOM() desc'] as $orderBy) {
         expect($query()->orderBy($orderBy)->ids())->toEqualCanonicalizing($ids);
@@ -596,7 +597,7 @@ it('ignores query builder methods in criteria', function (string $key, mixed $va
 
     expect($query->canSetProperty($key))->toBeFalse()
         ->and(Typecast::configure($query, [$key => $value])->ids())->toBe($ids)
-        ->and(fn () => $query->{$key} = $value)->toThrow(Exception::class);
+        ->and(fn (): mixed => $query->{$key} = $value)->toThrow(Exception::class);
 })->with([
     'whereNot' => ['whereNot', [['elements.id', '>', 0]]],
     'orWhere' => ['orWhere', [['elements.id', '<', 0]]],
@@ -693,7 +694,7 @@ it('only treats these methods as params without a param attribute', function (st
 
 it('scopes macros to the query class they are registered on', function () {
     EntryQuery::macro('entryOnly', fn (): string => static::class);
-    ElementQuery::macro('everyQuery', fn () => $this::class);
+    ElementQuery::macro('everyQuery', fn (): string => $this::class);
 
     try {
         expect(entryQuery()->entryOnly())->toBe(EntryQuery::class)
@@ -712,7 +713,7 @@ it('starts element queries from static calls on element classes, after macros', 
     [$a, $b] = EntryModel::factory(2)->create()->pluck('id')->all();
     Entry::macro('macroWins', fn (): string => 'macro');
     UserElement::macro('userOnly', fn (): string => 'user');
-    Element::macro('everyElement', fn () => $this::class);
+    Element::macro('everyElement', fn (): string => $this::class);
 
     try {
         expect(Entry::query())->toBeInstanceOf(EntryQuery::class)

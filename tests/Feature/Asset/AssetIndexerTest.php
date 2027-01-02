@@ -615,7 +615,7 @@ it('can get index list on volume', function () {
 
     expect($listings)->not()->toBeEmpty();
 
-    $uris = array_map(fn (FsListing $l) => $l->uri, $listings);
+    $uris = array_map(fn (FsListing $l): string => $l->uri, $listings);
     expect($uris)->toContain('sample.txt');
 
     File::delete("$diskRoot/sample.txt");
@@ -631,7 +631,7 @@ it('skips directories starting with underscore in index list', function () {
     file_put_contents("$diskRoot/visible.txt", 'shown');
 
     $listings = iterator_to_array($this->indexer->getIndexListOnVolume($volumeData));
-    $uris = array_map(fn (FsListing $l) => $l->uri, $listings);
+    $uris = array_map(fn (FsListing $l): string => $l->uri, $listings);
 
     expect($uris)->toContain('visible.txt');
     expect($uris)->not()->toContain('_private/secret.txt');

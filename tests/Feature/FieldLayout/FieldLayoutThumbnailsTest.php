@@ -43,7 +43,7 @@ it('passes mode to direct layout fields', function (ImageTransformMode $mode) {
     };
     $field->uid = Str::uuid()->toString();
     $layout = FieldLayout::make($entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add($field));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
 
     expect($layout->getThumbHtmlForElement("layoutElement:{$field->uid}", $entry, 120, $mode))
         ->toBe('<b>Native field thumbnail</b>')

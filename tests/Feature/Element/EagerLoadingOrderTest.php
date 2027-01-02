@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -63,7 +64,7 @@ function eagerLoadRelatedIds(int $sourceId, array $criteria = []): array
 {
     $entry = entryQuery()->id($sourceId)->with([['entriesField', $criteria]])->one();
 
-    return $entry->getEagerLoadedElements('entriesField')->map(fn (ElementInterface $element) => $element->id)->all();
+    return $entry->getEagerLoadedElements('entriesField')->map(fn (ElementInterface $element): ?int => $element->id)->all();
 }
 
 /**
@@ -82,7 +83,7 @@ function eagerlyLoadRelatedIds(array $sourceIds, callable $modifyQuery, bool $on
 
     expect($query->wasEagerLoaded("eagerly:$query->eagerLoadHandle"))->toBeTrue();
 
-    return array_map(fn (Entry $element) => $element->id, $related);
+    return array_map(fn (Entry $element): ?int => $element->id, $related);
 }
 
 it('applies safe orderBy criteria to eager-loaded elements', function (mixed $orderBy) {
@@ -130,7 +131,7 @@ it('applies custom ordering, offset, and limit to elements eager-loaded via eage
     'replaced orderBy' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc'), array_reverse(...)],
     'replaced orderBy and limit' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc')->limit(1), fn (array $ids): array => [$ids[1]]],
     'replaced orderBy and offset' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc')->offset(1), fn (array $ids): array => [$ids[0]]],
-    'limit' => [fn (EntryQuery $query) => $query->limit(1), fn (array $ids): array => [$ids[0]]],
+    'limit' => [fn (EntryQuery $query): ElementQuery => $query->limit(1), fn (array $ids): array => [$ids[0]]],
     'replaced orderBy and one()' => [fn (EntryQuery $query) => $query->reorder()->orderBy('elements.id', 'desc'), fn (array $ids): array => [$ids[1]], true],
 ]);
 
@@ -163,7 +164,7 @@ it('lazily eager-loads every instance of a multi-instance relation field', funct
             $query = $entry->getFieldValue($handle)->eagerly();
 
             expect($query->ids())->toBe($values[$i][$handle])
-                ->and(array_map(fn (Entry $related) => $related->id, $query->all()))->toBe($values[$i][$handle])
+                ->and(array_map(fn (Entry $related): ?int => $related->id, $query->all()))->toBe($values[$i][$handle])
                 ->and($query->wasEagerLoaded("eagerly:$query->eagerLoadHandle"))->toBeTrue();
         }
     }

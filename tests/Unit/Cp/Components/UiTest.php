@@ -36,17 +36,17 @@ describe('configure', function () {
     });
 
     it('throws for unknown config keys', function () {
-        expect(fn () => Callout::make()->configure(['nope' => 1]))
+        expect(fn (): Callout => Callout::make()->configure(['nope' => 1]))
             ->toThrow(InvalidArgumentException::class, 'nope');
     });
 
     it('rejects getter and rendering method names as config keys', function (string $key) {
-        expect(fn () => Callout::make()->configure([$key => 'x']))
+        expect(fn (): Callout => Callout::make()->configure([$key => 'x']))
             ->toThrow(InvalidArgumentException::class, $key);
     })->with(['getVariant', 'isDisabled', 'toHtml', 'renderSlots', 'make']);
 
     it('accepts public setters whose names start with render', function () {
-        expect(fn () => ComponentSelect::make()->configure(['renderDefaultInput' => false]))
+        expect(fn (): ComponentSelect => ComponentSelect::make()->configure(['renderDefaultInput' => false]))
             ->not->toThrow(InvalidArgumentException::class);
     });
 });
@@ -91,7 +91,7 @@ describe('ui()', function () {
     });
 
     it('throws for unknown component names', function () {
-        expect(fn () => ui('nope'))
+        expect(fn (): ViewComponent => ui('nope'))
             ->toThrow(InvalidArgumentException::class, 'Unknown UI component');
     });
 

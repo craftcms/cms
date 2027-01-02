@@ -89,7 +89,7 @@ test('default callbacks take effect after drivers are forgotten', function () {
         ->toBe('<p>Hello</p>');
 
     $this->sanitizers->defaults(
-        static fn (HtmlSanitizerConfig $config) => $config->allowAttribute('data-test', ['p']),
+        static fn (HtmlSanitizerConfig $config): HtmlSanitizerConfig => $config->allowAttribute('data-test', ['p']),
     );
 
     expect($this->sanitizers->sanitize('<p data-test="yes">Hello</p>'))

@@ -343,7 +343,7 @@ describe('searchElements', function () {
         $owner->archived = $archived;
         $owner->setFieldValue('blocks', ['new1' => ['type' => 'block', 'fields' => ['summary' => 'Apricot']]]);
         expect(Elements::saveElement($owner))->toBeTrue();
-        $matches = fn (string $term) => entryQuery()->id($owner->id)->archived($archived)->search($term)->exists();
+        $matches = fn (string $term): bool => entryQuery()->id($owner->id)->archived($archived)->search($term)->exists();
         expect($matches('apricot'))->toBeTrue();
 
         if ($disableSearch) {

@@ -54,15 +54,15 @@ it('builds complete and incremental node lists with Conditionable authoring', fu
         Field::make('First', Text::make('first')),
     ])->add(
         Field::make('Second', Text::make(['second'])),
-    )->when(true, fn (Ui $ui) => $ui->add(
+    )->when(true, fn (Ui $ui): Ui => $ui->add(
         Field::make('Conditional', Text::make('conditional')),
-    ))->when(false, fn (Ui $ui) => $ui->add(
+    ))->when(false, fn (Ui $ui): Ui => $ui->add(
         Field::make('Omitted', Text::make('omitted')),
-    ))->unless(false, fn (Ui $ui) => $ui->add(
+    ))->unless(false, fn (Ui $ui): Ui => $ui->add(
         Field::make('Unless', Text::make('unless')),
-    ))->unless(true, fn (Ui $ui) => $ui->add(
+    ))->unless(true, fn (Ui $ui): Ui => $ui->add(
         Field::make('Also omitted', Text::make('alsoOmitted')),
-    ))->when(true, fn (Ui $ui) => $ui->add(
+    ))->when(true, fn (Ui $ui): Ui => $ui->add(
         Field::make('Third', Text::make('nested.third')),
     ));
 
@@ -200,7 +200,7 @@ it('renders an accessible editable PHP form with ordinary nested names', functio
 
     expect($crawler->filter('input[name="settings[placeholder]"][value="Submitted placeholder"]'))->toHaveCount(1)
         ->and($crawler->filter('select[name="settings[uiMode]"] option[value="enlarged"][selected]'))->toHaveCount(1)
-        ->and($crawler->filter('select[name="settings[uiMode]"] option')->each(fn (Crawler $option) => $option->attr('value')))->toBe(['normal', 'enlarged'])
+        ->and($crawler->filter('select[name="settings[uiMode]"] option')->each(fn (Crawler $option): ?string => $option->attr('value')))->toBe(['normal', 'enlarged'])
         ->and($crawler->filter('input[name="settings[code]"][value="1"]'))->toHaveCount(1)
         ->and($crawler->filter('input[name="settings[placeholder]"][aria-invalid="true"]'))->toHaveCount(1)
         ->and($crawler->filter('craft-field[label="Placeholder Text"]'))->toHaveCount(1)

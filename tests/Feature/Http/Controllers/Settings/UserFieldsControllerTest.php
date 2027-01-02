@@ -31,7 +31,7 @@ it('requires admin changes to save the field layout', function () {
     Cms::config()->allowAdminChanges = false;
 
     get(action([UserFieldsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/users/Fields')
             ->where('readOnly', true));
 
@@ -40,7 +40,7 @@ it('requires admin changes to save the field layout', function () {
 
 it('renders the inertia user profile fields screen', function () {
     get(action([UserFieldsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/users/Fields')
             ->where('title', 'User Settings')
             ->has('fieldLayoutDesigner.html')

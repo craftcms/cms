@@ -80,7 +80,7 @@ it('keeps the dashboard accessible when the selected site is deleted', function 
 
     get(route('craft.cp.dashboard'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('widgets.0.id', $widget->id)
             ->where('widgets.0.data.entries', []));
 })->with(['single site' => 0, 'multiple sites' => 1]);

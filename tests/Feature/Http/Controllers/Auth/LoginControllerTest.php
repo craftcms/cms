@@ -69,7 +69,7 @@ test('showLogin shows the CP login form for guests with site Inertia middleware'
 
     get(cp_url(CpAuthPath::Login->value))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/Login')
             ->has('craft'));
 });
@@ -92,7 +92,7 @@ test('showLogin includes configured OAuth buttons', function (bool $cp) {
     // Without a site template, the front-end login page is Craft's own, which loads web components
     get($cp ? cp_url(CpAuthPath::Login->value) : '/login')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/Login')
             ->where('oauthLoginButtons.0', fn (string $button): bool => str_starts_with($button, '<craft-button href="'.($cp ? cp_url('oauth/test/redirect') : site_url('oauth/test/redirect')).'"') &&
                 str_contains($button, 'Continue with Test OAuth')));
@@ -350,7 +350,7 @@ test('control panel logins post to the control panel and redirect to the post-CP
     Cms::config()->routing->postCpLoginRedirect = 'entries';
 
     get(cp_url(CpAuthPath::Login->value))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('action', cp_url(CpAuthPath::Login->value)));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('action', cp_url(CpAuthPath::Login->value)));
 
     post(cp_url(CpAuthPath::Login->value), [
         'loginName' => User::findOne()->email,
@@ -754,7 +754,7 @@ test('attemptLogin does not pad failed logins without preventUserEnumeration', f
 test('showLogin opens the Forgot Password form when asked to', function (array $query, bool $expected) {
     get(cp_url(CpAuthPath::Login->value, $query))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/Login')
             ->where('showResetPasswordForm', $expected));
 })->with([

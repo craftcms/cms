@@ -293,9 +293,9 @@ it('carries elements in the criteria as their IDs', function () {
 });
 
 it('rejects criteria and field layouts the token can’t carry', function () {
-    expect(fn () => EmbeddedElementIndex::make(Entry::class)->criteria(['id' => new stdClass]))
+    expect(fn (): EmbeddedElementIndex => EmbeddedElementIndex::make(Entry::class)->criteria(['id' => new stdClass]))
         ->toThrow(InvalidArgumentException::class, 'id')
-        ->and(fn () => EmbeddedElementIndex::make(Entry::class)->fieldLayouts([new FieldLayout(['type' => Entry::class])]))
+        ->and(fn (): EmbeddedElementIndex => EmbeddedElementIndex::make(Entry::class)->fieldLayouts([new FieldLayout(['type' => Entry::class])]))
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -599,7 +599,7 @@ it('applies inline edits to the elements they were posted for, whatever order th
         'inline' => $entries->mapWithKeys(fn (Entry $entry): array => ["element-$entry->id" => ['title' => "$entry->title saved"]])->all(),
     ])->assertOk();
 
-    expect($entries->map(fn (Entry $entry) => Entry::find()->id($entry->id)->status(null)->one()->title)->all())
+    expect($entries->map(fn (Entry $entry): ?string => Entry::find()->id($entry->id)->status(null)->one()->title)->all())
         ->toBe(['Alpha saved', 'Bravo saved', 'Charlie saved']);
 });
 

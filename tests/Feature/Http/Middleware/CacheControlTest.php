@@ -14,8 +14,11 @@ use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -44,7 +47,7 @@ it('keeps control panel responses out of caches unless they set their own cache 
     $this->get("/$uri")->assertOk()->assertHeader('Cache-Control', $expected);
 })->with([
     'none set' => [fn (): string => 'page', 'no-store, private'],
-    'private max-age' => [fn () => response('page', headers: ['Cache-Control' => 'private, max-age=3600']), 'max-age=3600, private'],
+    'private max-age' => [fn (): ResponseFactory|Response => response('page', headers: ['Cache-Control' => 'private, max-age=3600']), 'max-age=3600, private'],
     'public default' => [function () {
         ResponseHeaders::cacheControl(default: true)->setPublic()->setSharedMaxAge(3600);
 
@@ -58,7 +61,7 @@ it('prevents caching responses on routes that use PreventResponseCachingByDefaul
     $this->get('/default-page')->assertOk()->assertHeader('Cache-Control', $expected);
 })->with([
     'none set' => [fn (): string => 'page', 'no-store, private'],
-    'own headers' => [fn () => response('page')->setPrivate()->setMaxAge(60), 'max-age=60, private'],
+    'own headers' => [fn (): Response => response('page')->setPrivate()->setMaxAge(60), 'max-age=60, private'],
 ]);
 
 it('prevents caching rebrand files, which Symfony would make public', function () {
@@ -245,10 +248,10 @@ it('caps existing lifetimes at the earliest dependency expiry regardless of stat
 
         return $response;
     }, ['If-None-Match' => '"abc"'], 304, '600'],
-    'redirect' => [fn () => redirect('/elsewhere', 301)->setPublic()->setMaxAge(3600), [], 301, '600'],
-    'not found' => [fn () => response('missing', 404)->setPublic()->setMaxAge(3600), [], 404, '600'],
-    'gone' => [fn () => response('gone', 410)->setPublic()->setMaxAge(3600), [], 410, '600'],
-    'shorter lifetime' => [fn () => response('ok')->setPublic()->setMaxAge(60), [], 200, '60'],
+    'redirect' => [fn (): RedirectResponse => redirect('/elsewhere', 301)->setPublic()->setMaxAge(3600), [], 301, '600'],
+    'not found' => [fn (): Response => response('missing', 404)->setPublic()->setMaxAge(3600), [], 404, '600'],
+    'gone' => [fn (): Response => response('gone', 410)->setPublic()->setMaxAge(3600), [], 410, '600'],
+    'shorter lifetime' => [fn (): Response => response('ok')->setPublic()->setMaxAge(60), [], 200, '60'],
 ]);
 
 it('sends no-cache headers instead of capping responses that no cache may store', function () {

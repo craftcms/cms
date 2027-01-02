@@ -11,7 +11,7 @@ use Laravel\Passport\Passport;
 it('shows connection instructions when a browser opens the admin endpoint', function (): void {
     $this->get(route('craft.mcp.server'), ['Accept' => 'text/html,application/xhtml+xml'])
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/McpEndpoint')
             ->where('url', route('craft.mcp.authorization'))
             ->where('isPublic', false));
@@ -24,7 +24,7 @@ it('tells people who open the admin endpoint when OAuth signing keys are missing
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
 
     $this->get(route('craft.mcp.server'), ['Accept' => 'text/html'])
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasKeys', true));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('hasKeys', true));
 
     config()->set('passport.private_key');
     $previousKeyPath = Passport::$keyPath;
@@ -33,7 +33,7 @@ it('tells people who open the admin endpoint when OAuth signing keys are missing
     try {
         $this->get(route('craft.mcp.server'), ['Accept' => 'text/html'])
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('auth/McpEndpoint')
                 ->where('hasKeys', false)
                 ->where('keysCommand', app(TerminalCommands::class)->artisan('passport:keys')));
@@ -52,7 +52,7 @@ it('shows connection instructions for the public endpoint only while it is enabl
 
     $this->get($route, ['Accept' => 'text/html'])
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/McpEndpoint')
             ->where('url', url($route))
             ->where('isPublic', true));

@@ -36,7 +36,7 @@ it('requires admin changes', function () {
 
 it('renders the inertia address fields screen', function () {
     get(action([AddressSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/addresses/Fields')
             ->where('title', 'Address Fields')
             ->has('fieldLayoutDesigner.html'))

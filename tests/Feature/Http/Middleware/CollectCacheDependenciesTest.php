@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Middleware\CollectCacheDependencies;
 use CraftCms\Cms\Http\ResponseCacheability;
@@ -11,7 +12,9 @@ use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 
 use function CraftCms\Cms\renderString;
@@ -46,8 +49,8 @@ it('collects dependencies from route bindings until the request terminates', fun
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
     $prefix = $cp ? Cms::config()->routing->cpTrigger.'/' : '';
 
-    Route::bind('entry', fn ($id) => Entry::find()->id($id)->one());
-    Route::middleware(['web', 'craft', ...($cp ? ['craft.cp'] : [])])->get("{$prefix}page/{entry}", fn (Entry $entry) => response((string) $entry->id));
+    Route::bind('entry', fn ($id): ElementInterface|array|null => Entry::find()->id($id)->one());
+    Route::middleware(['web', 'craft', ...($cp ? ['craft.cp'] : [])])->get("{$prefix}page/{entry}", fn (Entry $entry): ResponseFactory|Response => response((string) $entry->id));
 
     $this->get("/{$prefix}page/$entry->id")->assertOk()->assertContent((string) $entry->id);
 
@@ -70,7 +73,7 @@ it('limits response freshness to the expiry of entries read with a cursor', func
 
 it('keeps the original block deadline on a miss and a hit', function () {
     $this->freezeSecond();
-    Route::middleware(['web', 'craft'])->get('fragment', fn () => response(renderString(
+    Route::middleware(['web', 'craft'])->get('fragment', fn (): Response => response(renderString(
         "{% cache globally using key 'offers' for 5 minutes %}{{ now.timestamp }}{% endcache %}",
     ))->setPublic()->setMaxAge(3600));
 
@@ -99,7 +102,7 @@ it('leaves host routes out of response collection unless they opt in', function 
 })->with([false, true]);
 
 it('rejects token responses before the token middleware sets no-store', function (bool $withToken) {
-    Route::middleware(['web', 'craft'])->withLazySession()->get('page', fn () => response('ok')->setPublic()->setMaxAge(3600));
+    Route::middleware(['web', 'craft'])->withLazySession()->get('page', fn (): Response => response('ok')->setPublic()->setMaxAge(3600));
 
     $headers = $withToken ? ['X-Craft-Token' => app(RouteTokens::class)->createToken('page')] : [];
     $this->get('/page', $headers)->assertOk();
@@ -126,8 +129,8 @@ it('doesn’t look up when pending entries go live, unless a cached block does',
     $this->travelTo(now()->startOfMinute());
     EntryFactory::new()->create(['postDate' => now()->addMinutes(10)]);
 
-    Route::middleware(['web', 'craft'])->get('/page', fn () => response(renderString('{{ craft.entries.all()|length }}')));
-    Route::middleware(['web', 'craft'])->get('/cached', fn () => response(renderString("{% cache globally using key 'list' %}{{ craft.entries.all()|length }}{% endcache %}")));
+    Route::middleware(['web', 'craft'])->get('/page', fn (): ResponseFactory|Response => response(renderString('{{ craft.entries.all()|length }}')));
+    Route::middleware(['web', 'craft'])->get('/cached', fn (): ResponseFactory|Response => response(renderString("{% cache globally using key 'list' %}{{ craft.entries.all()|length }}{% endcache %}")));
 
     $this->get('/page')->assertOk();
     expect($this->collected['expiry'])->toBeNull();
@@ -153,7 +156,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
-    Route::middleware(['web', 'craft'])->get('/page', fn () => response(renderString(
+    Route::middleware(['web', 'craft'])->get('/page', fn (): ResponseFactory|Response => response(renderString(
         "{% cache globally using key 'nav' %}{% do CacheDependencyCollector.addTags(['nav']) %}"
         ."{{ craft.entries.id({$entry->id}).one().id }}-{{ random() }}{% endcache %}",
     )));
@@ -170,7 +173,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
 });
 
 it('clears cached blocks that added a tag when the tag is invalidated', function () {
-    Route::get('/page', fn () => response(renderString(
+    Route::get('/page', fn (): ResponseFactory|Response => response(renderString(
         "{% cache globally using key 'nav' %}{% do CacheDependencyCollector.addTags(['nav']) %}{{ random() }}{% endcache %}",
     )));
 
@@ -185,7 +188,7 @@ it('clears cached blocks that added a tag when the tag is invalidated', function
 });
 
 it('keeps numeric tags added inside a cached block', function () {
-    Route::middleware(['web', 'craft'])->get('/page', fn () => response(renderString(
+    Route::middleware(['web', 'craft'])->get('/page', fn (): ResponseFactory|Response => response(renderString(
         "{% cache globally using key 'year' %}{% do CacheDependencyCollector.addTags([2024]) %}{{ random() }}{% endcache %}",
     )));
 

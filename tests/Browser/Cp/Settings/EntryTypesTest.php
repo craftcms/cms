@@ -102,7 +102,7 @@ it('builds a field layout with a new tab', function () {
     $layout = Fields::getLayoutById($entryType->fresh()->fieldLayoutId);
 
     expect(collect($layout->getTabs())->mapWithKeys(fn ($tab): array => [
-        $tab->name => collect($tab->getElements())->map(fn (BaseField $element) => $element->attribute())->all(),
+        $tab->name => collect($tab->getElements())->map(fn (BaseField $element): string => $element->attribute())->all(),
     ])->all())->toBe([
         'Content' => ['title', 'body'],
         'Details' => ['summary'],

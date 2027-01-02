@@ -82,7 +82,7 @@ it('refuses to delete an entry that exists in sites outside the schema', functio
         $arguments['siteId'] = $this->siteA->id;
     }
 
-    expect(fn () => (new EntryMutationResolver)->deleteEntry(null, $arguments, null, Mockery::mock(ResolveInfo::class)))
+    expect(fn (): bool => (new EntryMutationResolver)->deleteEntry(null, $arguments, null, Mockery::mock(ResolveInfo::class)))
         ->toThrow('Unable to perform the action.')
         ->and(siteScopedElementSiteCount($this->entry->id))->toBe(2);
 
@@ -112,7 +112,7 @@ it('refuses to delete an asset that exists in sites outside the schema', functio
 
     ($this->setSchema)([$this->siteA], 'delete', resource: $resource);
 
-    expect(fn () => (new AssetMutationResolver)->deleteAsset(null, ['id' => $asset->id], null, Mockery::mock(ResolveInfo::class)))
+    expect(fn (): bool => (new AssetMutationResolver)->deleteAsset(null, ['id' => $asset->id], null, Mockery::mock(ResolveInfo::class)))
         ->toThrow('Unable to perform the action.')
         ->and(siteScopedElementSiteCount($asset->id))->toBe(2);
 
@@ -127,7 +127,7 @@ it('refuses to publish a draft whose entry exists in sites outside the schema', 
 
     ($this->setSchema)([$this->siteB], 'save', ['elements.drafts:read']);
 
-    expect(fn () => (new EntryMutationResolver)->publishDraft(null, ['id' => $draft->draftId], null, Mockery::mock(ResolveInfo::class)))
+    expect(fn (): int => (new EntryMutationResolver)->publishDraft(null, ['id' => $draft->draftId], null, Mockery::mock(ResolveInfo::class)))
         ->toThrow('Unable to perform the action.')
         ->and(EntryElement::find()->draftId($draft->draftId)->status(null)->site('*')->exists())->toBeTrue();
 
@@ -143,7 +143,7 @@ it('refuses to create a draft for an entry outside the schema sites', function (
 
     ($this->setSchema)([$siteC], 'save');
 
-    expect(fn () => (new EntryMutationResolver)->createDraft(null, ['id' => $this->entry->id], null, Mockery::mock(ResolveInfo::class)))
+    expect(fn (): mixed => (new EntryMutationResolver)->createDraft(null, ['id' => $this->entry->id], null, Mockery::mock(ResolveInfo::class)))
         ->toThrow('Unable to perform the action.');
 
     ($this->setSchema)([$this->siteB], 'save');

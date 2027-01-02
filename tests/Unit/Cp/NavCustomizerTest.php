@@ -37,7 +37,7 @@ function customizerTree(): array
 function navLabels(array $items): array
 {
     return array_map(
-        fn (NavItem $item) => is_array($item->subnav) && $item->subnav !== []
+        fn (NavItem $item): array|string|null => is_array($item->subnav) && $item->subnav !== []
             ? [$item->label => navLabels($item->subnav)]
             : $item->label,
         $items,
@@ -51,7 +51,7 @@ function navLabels(array $items): array
  */
 function postedTree(array $tree): array
 {
-    return array_map(fn (NavNode $node) => $node->toArray(), $tree);
+    return array_map(fn (NavNode $node): array => $node->toArray(), $tree);
 }
 
 /** The editor tree, with `$edit` applied to it, as the builder would post it back. */

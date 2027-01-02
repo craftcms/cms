@@ -57,7 +57,7 @@ it('requires admin changes', function () {
 
     get(action([EntryTypesController::class, 'edit'], [EntryType::first()->id]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/entry-types/Edit')
             ->where('readOnly', true));
 
@@ -85,7 +85,7 @@ test('index serves chips, copyable handles, usages, and permitted actions', func
     $otherSection = Section::factory()->withEntryTypes($entryType)->create(['name' => 'Updates']);
     $response = get(action([EntryTypesController::class, 'index'], $perPage === null ? [] : ['per_page' => $perPage]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')->where('readOnly', ! $allowAdminChanges));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))->firstWhere('component', 'craft:admin-table');
 
@@ -174,7 +174,7 @@ it('finds entry types by handle and returns no rows for an unmatched search', fu
     EntryType::factory()->create(['name' => 'Other', 'handle' => 'other']);
 
     $response = get(action([EntryTypesController::class, 'index'], ['search' => $search]))
-        ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->has('ui.nodes.0.props.rows', $matches ? 1 : 0)
         ->where('ui.nodes.0.props.pagination.total', $matches ? 1 : 0)
         ->where('ui.nodes.0.props.pagination.from', $matches ? 1 : null)
@@ -192,7 +192,7 @@ test('create can be loaded', function () {
     get(action([EntryTypesController::class, 'create']))
         ->assertOk()
         ->assertSee(t('Create a new entry type'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/entry-types/Edit')
             ->where('ui.values.entryTypeId', null)
             ->where('ui.values.name', '')
@@ -212,7 +212,7 @@ test('create can be loaded', function () {
 it('offers the palette colors for the entry type color', function () {
     get(action([EntryTypesController::class, 'create']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', function ($nodes): bool {
                 // It's in the display settings group, which renders in the
                 // card view designer's settings.

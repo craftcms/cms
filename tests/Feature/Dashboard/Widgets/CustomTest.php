@@ -203,7 +203,7 @@ it('shows custom widgets in the add menu based on selection', function (bool $se
 
     get(route('craft.cp.dashboard'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Dashboard')
             ->where("widgetTypes.$type.selectable", $selectable));
 })->with([

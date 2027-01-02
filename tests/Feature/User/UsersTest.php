@@ -10,6 +10,7 @@ use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -280,8 +281,8 @@ describe('user photos', function () {
         $this->photo = $this->user->getPhoto();
         $this->volumeDisk->assertExists($this->photo->getPath());
 
-        $this->findPhoto = fn (?bool $trashed = false) => Asset::find()->id($this->photo->id)->status(null)->trashed($trashed)->one();
-        $this->findTrashedUser = fn () => User::find()->id($this->user->id)->status(null)->trashed()->one();
+        $this->findPhoto = fn (?bool $trashed = false): ElementInterface|array|null => Asset::find()->id($this->photo->id)->status(null)->trashed($trashed)->one();
+        $this->findTrashedUser = fn (): ElementInterface|array|null => User::find()->id($this->user->id)->status(null)->trashed()->one();
     });
 
     afterEach(function () {
@@ -403,7 +404,7 @@ test('account transitions do not publish failed writes', function (string $metho
     $attributes = ['active', 'pending', 'locked', 'suspended', 'unverifiedEmail', 'email', 'username', 'invalidLoginCount', 'lastLoginDate', 'lastInvalidLoginDate'];
     $original = UserModel::findOrFail($user->id)->only($attributes);
     Event::fake([UserActivated::class, UserDeactivated::class, UserSuspended::class, UserUnsuspended::class, UserUnlocked::class, UserLocked::class]);
-    Event::listen('eloquent.saving: '.UserModel::class, fn () => $throws ? throw new RuntimeException('Write failed') : false);
+    Event::listen('eloquent.saving: '.UserModel::class, fn (): false => $throws ? throw new RuntimeException('Write failed') : false);
 
     expect(fn () => $this->users->{$method}($user))->toThrow($throws ? RuntimeException::class : InvalidElementException::class);
 
@@ -1001,7 +1002,7 @@ test('the current user’s element has its custom field values', function () {
     $field = Field::factory()->create(['handle' => 'bio', 'type' => PlainText::class]);
     Fields::refreshFields();
     $layout = Fields::getLayoutByType(User::class);
-    $layout->tab('Profile', fn (FieldLayoutTab $tab) => $tab->add(new CustomField(config: [
+    $layout->tab('Profile', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new CustomField(config: [
         'fieldUid' => $field->uid,
         'uid' => Str::uuid()->toString(),
     ])));

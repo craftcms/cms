@@ -28,7 +28,7 @@ it('gives a utility screen breadcrumbs the Vue breadcrumbs can follow', function
     // `href`, so "Utilities" rendered as plain text and led nowhere.
     get('/admin/utilities/deprecation-errors')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('utilities/Show')
             ->where('crumbs', fn (Collection $crumbs): bool => $crumbs
                 ->every(fn (array $crumb): bool => ! array_key_exists('url', $crumb))
@@ -43,7 +43,7 @@ it('titles a utility subpage, with a breadcrumb back to the utility', function (
 
     get('/admin/utilities/queue-manager/job-1')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('utilities/Show')
             ->where('title', 'Updating search indexes')
             ->has('crumbs', 3)
@@ -55,7 +55,7 @@ it('titles a utility subpage, with a breadcrumb back to the utility', function (
         );
 
     get('/admin/utilities/queue-manager')
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('title', 'Queue Manager')
             ->has('crumbs', 2)
             ->where('crumbs.1.href', null)
@@ -66,14 +66,14 @@ it('titles a utility subpage, with a breadcrumb back to the utility', function (
 it('caps and centers a utility’s content only when the utility asks', function () {
     get('/admin/utilities/system-messages')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('contentMaxWidth', true)
             ->etc()
         );
 
     get('/admin/utilities/deprecation-errors')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('contentMaxWidth', false)
             ->etc()
         );
@@ -84,7 +84,7 @@ it('renders a utility’s UI nodes in place of its content HTML', function () {
 
     get('/admin/utilities/node-utility')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.component', 'craft:heading')
             ->where('ui.nodes.0.props.content', 'Hello')
             ->where('contentHtml', '')
@@ -92,7 +92,7 @@ it('renders a utility’s UI nodes in place of its content HTML', function () {
         );
 
     get('/admin/utilities/updates')
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui', null)
             ->etc()
         );
@@ -101,7 +101,7 @@ it('renders a utility’s UI nodes in place of its content HTML', function () {
 it('submits a utility’s UI to its form action, from the footer', function () {
     get('/admin/utilities/find-replace')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.control.path', ['find'])
             ->where('ui.nodes.1.control.path', ['replace'])
             ->where('submit.method', 'post')
@@ -112,7 +112,7 @@ it('submits a utility’s UI to its form action, from the footer', function () {
         );
 
     get('/admin/utilities/system-report')
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('submit', null)
             ->etc()
         );
@@ -124,7 +124,7 @@ it('leaves the utilities nav to the main navigation', function () {
     // the shell draws no secondary sidebar beside the utility.
     get('/admin/utilities/deprecation-errors')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->missing('subnav')
             ->etc()
         );

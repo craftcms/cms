@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Conditions\IdConditionRule;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use Illuminate\Database\Query\Builder;
@@ -16,7 +17,7 @@ beforeEach(function () {
     ]);
 
     $this->elements = $this->entries->map(
-        fn (EntryModel $entry) => Entry::find()->id($entry->id)->one(),
+        fn (EntryModel $entry): ElementInterface|array|null => Entry::find()->id($entry->id)->one(),
     );
 
     $this->condition = new ElementCondition(Entry::class);

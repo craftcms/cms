@@ -33,11 +33,11 @@ it('preserves the header fragments of a Twig page in the Inertia shell', functio
 
     Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
         ->prefix(Cms::config()->routing->cpTrigger)
-        ->get('bridged-header-test', fn () => pageTemplate('test-plugin/bridged-header'));
+        ->get('bridged-header-test', fn (): string => pageTemplate('test-plugin/bridged-header'));
 
     get(cp_url('bridged-header-test'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component(BridgedScreen::PAGE)
             ->where('title', 'Test')
             ->where('actionButton', function (string $html): bool {
@@ -55,11 +55,11 @@ it('declares no form actions on a bridged Twig form that has none', function () 
 
     Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
         ->prefix(Cms::config()->routing->cpTrigger)
-        ->get('bridged-form-test', fn () => pageTemplate('test-plugin/bridged-header', ['fullPageForm' => true]));
+        ->get('bridged-form-test', fn (): string => pageTemplate('test-plugin/bridged-header', ['fullPageForm' => true]));
 
     get(cp_url('bridged-form-test'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component(BridgedScreen::PAGE)
             ->where('fullPageForm', true)
             ->where('mainFormAttributes.data.saveshortcut', true)
@@ -71,7 +71,7 @@ dataset('bridgedScreens', [
         function (): string {
             Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
                 ->prefix(Cms::config()->routing->cpTrigger)
-                ->get('bridged-cp-screen-test', fn () => new CpScreenResponse()
+                ->get('bridged-cp-screen-test', fn (): CpScreenResponse => new CpScreenResponse()
                     ->title('Bridged screen')
                     ->contentHtml('<p>Server-rendered content</p>'));
 
@@ -82,7 +82,7 @@ dataset('bridgedScreens', [
         function (): string {
             Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
                 ->prefix(Cms::config()->routing->cpTrigger)
-                ->get('bridged-screen-test', fn () => template('_special/sitepicker', ['baseUrl' => cp_url()]));
+                ->get('bridged-screen-test', fn (): string => template('_special/sitepicker', ['baseUrl' => cp_url()]));
 
             return cp_url('bridged-screen-test');
         },
@@ -123,7 +123,7 @@ it('loads deferred props on a bridged screen without a hard visit', function (Cl
 it('encrypts a bridged screen’s save shortcut redirect', function () {
     Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
         ->prefix(Cms::config()->routing->cpTrigger)
-        ->get('bridged-save-shortcut-test', fn () => new CpScreenResponse()
+        ->get('bridged-save-shortcut-test', fn (): CpScreenResponse => new CpScreenResponse()
             ->title('Bridged screen')
             ->action('test/save')
             ->saveShortcutRedirectUrl('test/{id}')
@@ -131,7 +131,7 @@ it('encrypts a bridged screen’s save shortcut redirect', function () {
 
     get(cp_url('bridged-save-shortcut-test'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component(BridgedScreen::PAGE)
             ->where('saveShortcutRedirect', fn (string $value): bool => Crypt::decrypt($value) === 'test/{id}'));
 });

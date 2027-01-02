@@ -66,7 +66,7 @@ it('lists the scope groups and scopes the user may grant', function (): void {
 
     get(action([PersonalAccessTokensController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('users/Tokens')
             ->where('groups', [[
                 'handle' => 'test-api',
@@ -87,7 +87,7 @@ it('offers the screen in the user menu only when the user may grant a scope', fu
 
     get(action([PreferencesController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.currentUser.showTokens', $showTokens));
 })->with([
     'no scope group' => [null, false],
@@ -112,7 +112,7 @@ it('lists authorized MCP clients for users who can’t create tokens', function 
 
     get(action([PersonalAccessTokensController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('groups', [])
             ->where('grants.0.name', 'MCP client')
             ->where('grants.0.scopes', ['mcp' => ['mcp:read']])
@@ -133,7 +133,7 @@ it('only shows the screen to admins, to explain how to set up keys, without vali
     try {
         get(action([PersonalAccessTokensController::class, 'index']))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('users/Tokens')
                 ->where('hasKeys', false));
 
@@ -151,7 +151,7 @@ it('only shows the screen to admins, to explain how to set up keys, without vali
         get(action([PersonalAccessTokensController::class, 'index']))->assertForbidden();
         get(action([PreferencesController::class, 'index']))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.currentUser.showTokens', false));
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.currentUser.showTokens', false));
     } finally {
         Passport::$keyPath = null;
     }
@@ -165,7 +165,7 @@ it('shows the screen when the signing keys are set', function (): void {
 
     get(action([PersonalAccessTokensController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('hasKeys', true));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('hasKeys', true));
 });
 
 it('requires an elevated session to create a token', function (): void {

@@ -21,7 +21,7 @@ test('removes passed method during non-interactive runs', function () {
 
     $auth = mockRemove2faAuthMethods(
         activeMethods: collect([$sms, $email]),
-        activeMethodsAfterRemoval: fn () => collect([$email]),
+        activeMethodsAfterRemoval: fn (): Collection => collect([$email]),
     );
 
     app()->instance(AuthMethods::class, $auth);
@@ -43,7 +43,7 @@ test('removes all methods when all is passed', function () {
 
     $auth = mockRemove2faAuthMethods(
         activeMethods: collect([$sms, $email]),
-        activeMethodsAfterRemoval: fn () => TestRemove2faEmailMethod::$removeCount === 0 ? collect([$email]) : collect(),
+        activeMethodsAfterRemoval: fn (): Collection => TestRemove2faEmailMethod::$removeCount === 0 ? collect([$email]) : collect(),
     );
     $auth->shouldReceive('getMethod')
         ->once()
@@ -67,7 +67,7 @@ test('does not remove an inactive passed method', function () {
 
     $auth = mockRemove2faAuthMethods(
         activeMethods: collect([new TestRemove2faSmsMethod]),
-        activeMethodsAfterRemoval: fn () => collect(),
+        activeMethodsAfterRemoval: fn (): Collection => collect(),
         expectAfterRemovalCheck: false,
     );
 

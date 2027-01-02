@@ -13,6 +13,7 @@ use CraftCms\Cms\User\UserPermissions;
 use CraftCms\Cms\User\Users;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
+use Pest\Mixins\Expectation;
 
 it('preserves direct permission assignments without copying inherited grants during replacement', function (): void {
     Edition::set(Edition::Pro);
@@ -137,7 +138,7 @@ it('only lets an admin’s client without full access keep or remove direct perm
 
         return app(UserPermissions::class)->getDirectPermissionsByUserId($user->id)->values()->all();
     };
-    $refused = fn (string $tool, array $arguments) => expect($call($tool, $arguments)->assertJsonPath('result.isError', true)->json('result.content.0.text'))
+    $refused = fn (string $tool, array $arguments): Expectation => expect($call($tool, $arguments)->assertJsonPath('result.isError', true)->json('result.content.0.text'))
         ->toStartWith('Assigning permissions as an admin requires full access:');
 
     // New grants, including ones the user only has through its group

@@ -164,7 +164,7 @@ it('finds elements related through table cells with relatedTo, scoped to the tab
     [$target, $other] = EntryModel::factory(2)->create()->pluck('id')->all();
     $source = relationTableSource([['col1' => [$target]]]);
 
-    $sources = fn (array $criteria) => Entry::find()->relatedTo($criteria)->ids();
+    $sources = fn (array $criteria): array => Entry::find()->relatedTo($criteria)->ids();
 
     expect($sources(['targetElement' => $target]))->toBe([$source->id])
         ->and($sources(['targetElement' => $target, 'field' => 'related']))->toBe([$source->id])
@@ -268,7 +268,7 @@ it('caps related elements in GraphQL at gql.maxResults', function () {
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ['usergroups.everyone:read']]));
     Cms::config()->gql->maxResults = 2;
 
-    $value = $field->normalizeValue([['col1' => array_map(fn (User $user) => $user->id, $users)]], null);
+    $value = $field->normalizeValue([['col1' => array_map(fn (User $user): ?int => $user->id, $users)]], null);
 
     expect(array_map(fn ($user) => $user->id, $field->cellType($field->columns['col1'])->gqlValue($value[0]['users'])))
         ->toBe([$users[0]->id, $users[1]->id]);

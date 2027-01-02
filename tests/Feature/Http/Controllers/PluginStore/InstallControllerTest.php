@@ -95,7 +95,7 @@ test('index', function () {
         'edition' => 'standard',
         'version' => '1.0.0',
     ])
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('updater/Index')
             ->where('title', 'Plugin Installer')
             ->where('initialState.nextUrl', action([InstallController::class, 'precheck']))

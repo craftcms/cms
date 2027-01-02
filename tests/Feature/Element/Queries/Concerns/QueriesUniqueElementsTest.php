@@ -101,8 +101,8 @@ test('unique still deduplicates when siteId changes after the site filter is app
             ->siteId([$site1->id, $site2->id])
             ->preferSites([$site1->id])
             ->status(null),
-        fn (ContentBlockQuery $query) => $query->beforeQuery(
-            fn (ContentBlockQuery $query) => $query->owner(entryQuery()->id($owner->id)->one())
+        fn (ContentBlockQuery $query): ElementQuery => $query->beforeQuery(
+            fn (ContentBlockQuery $query): ContentBlockQuery => $query->owner(entryQuery()->id($owner->id)->one())
         ),
     );
 

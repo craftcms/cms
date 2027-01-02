@@ -56,7 +56,7 @@ it('resumes from the position after the last line read', function (bool $reverse
 
 it('reads lines in reverse across chunk boundaries', function () {
     $ids = range(0, 299);
-    $lines = array_map(fn (int $id) => Json::encode(['id' => $id, 'pad' => str_repeat('x', $id === 150 ? 200000 : $id * 37 % 1000)]), $ids);
+    $lines = array_map(fn (int $id): string|false => Json::encode(['id' => $id, 'pad' => str_repeat('x', $id === 150 ? 200000 : $id * 37 % 1000)]), $ids);
     file_put_contents($this->path, implode("\n", $lines)."\n");
 
     $read = [];

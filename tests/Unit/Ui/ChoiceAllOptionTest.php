@@ -41,7 +41,7 @@ it('renders no select-all by default', function () {
 });
 
 it('renders the options in a checkbox select, after a select-all checkbox', function () {
-    $crawler = sourcesChoice(fn (Choice $choice) => $choice->allOption());
+    $crawler = sourcesChoice(fn (Choice $choice): Choice => $choice->allOption());
     $all = $crawler->filter('craft-checkbox-select > .cp-checkbox-select__item.all');
 
     expect($all)->toHaveCount(1)
@@ -53,12 +53,12 @@ it('renders the options in a checkbox select, after a select-all checkbox', func
 });
 
 it('takes a custom label', function () {
-    expect(sourcesChoice(fn (Choice $choice) => $choice->allOption('All sources'))
+    expect(sourcesChoice(fn (Choice $choice): Choice => $choice->allOption('All sources'))
         ->filter('.all label[slot="label"]')->text())->toBe('All sources');
 });
 
 it('posts a single token by default, and only that token when checked', function () {
-    $all = sourcesChoice(fn (Choice $choice) => $choice->allOption())
+    $all = sourcesChoice(fn (Choice $choice): Choice => $choice->allOption())
         ->filter('.all input[type="checkbox"]');
 
     expect($all->attr('value'))->toBe('*')
@@ -68,7 +68,7 @@ it('posts a single token by default, and only that token when checked', function
     // With the token selected the options render checked — so the list still
     // reads as fully selected — but nameless, so only the token posts. They
     // stay enabled, so “All” can clear them again, and remember their name.
-    $crawler = sourcesChoice(fn (Choice $choice) => $choice->allOption(), ['*']);
+    $crawler = sourcesChoice(fn (Choice $choice): Choice => $choice->allOption(), ['*']);
     $options = $crawler->filter('.cp-checkbox-select__item:not(.all) input[type="checkbox"]');
 
     expect($crawler->filter('.all input[type="checkbox"]')->attr('checked'))->not->toBeNull()
@@ -82,7 +82,7 @@ it('posts a single token by default, and only that token when checked', function
 });
 
 it('carries no value of its own in each-value mode', function () {
-    $crawler = sourcesChoice(fn (Choice $choice) => $choice->allOption(mode: AllOptionMode::EachValue));
+    $crawler = sourcesChoice(fn (Choice $choice): Choice => $choice->allOption(mode: AllOptionMode::EachValue));
 
     expect($crawler->filter('.all input[type="checkbox"]')->attr('name'))->toBeNull()
         ->and($crawler->filter('craft-checkbox-select')->attr('all-mode'))->toBe('each-value')
@@ -91,7 +91,7 @@ it('carries no value of its own in each-value mode', function () {
 });
 
 it('takes a custom token', function () {
-    expect(sourcesChoice(fn (Choice $choice) => $choice->allOption(value: 'everything'), ['everything'])
+    expect(sourcesChoice(fn (Choice $choice): Choice => $choice->allOption(value: 'everything'), ['everything'])
         ->filter('.all input[type="checkbox"]')->attr('value'))->toBe('everything');
 });
 
@@ -110,5 +110,5 @@ it('only advertises the label when the option is enabled', function () {
     )->nodes[0]->control->props;
 
     expect($props(null))->not->toHaveKey('allLabel')
-        ->and($props(fn (Choice $c) => $c->allOption())['allLabel'])->toBe('All');
+        ->and($props(fn (Choice $c): Choice => $c->allOption())['allLabel'])->toBe('All');
 });
