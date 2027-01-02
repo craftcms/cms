@@ -58,9 +58,10 @@
     "larastan/larastan": "^3.12",
     "laravel/socialite": "^5.25",
     "league/factory-muffin": "^3.3.0",
+    "mspirkov/yii2-phpstan": "^1.1",
     "orchestra/testbench": "^11.0",
     "pestphp/pest": "^4.0",
-    "phpstan/phpstan": "^2.1",
+    "phpstan/phpstan": "^2.4",
     "rector/rector": "^2.0",
     "vlucas/phpdotenv": "^5.4.1",
     "yiisoft/yii2-redis": "^2.0.20"

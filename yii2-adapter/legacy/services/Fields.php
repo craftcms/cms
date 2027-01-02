@@ -13,6 +13,7 @@ use Craft;
 use craft\events\ApplyFieldSaveEvent;
 use craft\events\DefineCompatibleFieldTypesEvent;
 use craft\events\FieldEvent;
+use craft\events\FieldLayoutEvent;
 use craft\events\RegisterComponentTypesEvent;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\BaseRelationField;
@@ -792,28 +793,28 @@ class Fields extends Component
 
         Event::listen(function (FieldLayoutSaving $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_SAVE_FIELD_LAYOUT)) {
-                $yiiEvent = new FieldEvent(['layout' => $event->layout, 'isNew' => $event->isNew]);
+                $yiiEvent = new FieldLayoutEvent(['layout' => $event->layout, 'isNew' => $event->isNew]);
                 self::component()->trigger(self::EVENT_BEFORE_SAVE_FIELD_LAYOUT, $yiiEvent);
             }
         });
 
         Event::listen(function (FieldLayoutSaved $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_SAVE_FIELD_LAYOUT)) {
-                $yiiEvent = new FieldEvent(['layout' => $event->layout, 'isNew' => $event->isNew]);
+                $yiiEvent = new FieldLayoutEvent(['layout' => $event->layout, 'isNew' => $event->isNew]);
                 self::component()->trigger(self::EVENT_AFTER_SAVE_FIELD_LAYOUT, $yiiEvent);
             }
         });
 
         Event::listen(function (FieldLayoutDeleting $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_BEFORE_DELETE_FIELD_LAYOUT)) {
-                $yiiEvent = new FieldEvent(['layout' => $event->layout]);
+                $yiiEvent = new FieldLayoutEvent(['layout' => $event->layout]);
                 self::component()->trigger(self::EVENT_BEFORE_DELETE_FIELD_LAYOUT, $yiiEvent);
             }
         });
 
         Event::listen(function (FieldLayoutDeleted $event): void {
             if (self::component()->hasEventHandlers(self::EVENT_AFTER_DELETE_FIELD_LAYOUT)) {
-                $yiiEvent = new FieldEvent(['layout' => $event->layout]);
+                $yiiEvent = new FieldLayoutEvent(['layout' => $event->layout]);
                 self::component()->trigger(self::EVENT_AFTER_DELETE_FIELD_LAYOUT, $yiiEvent);
             }
         });
