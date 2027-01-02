@@ -126,7 +126,7 @@ it('says a Markdown field takes Markdown, with the field’s instructions', func
         ->toEndWith("\n\nThe article.");
 });
 
-it('takes Money amounts as integers in the minor unit, and rejects decimals', function () {
+it('takes Money amounts as integers in the minor unit, and rejects decimals', function (): void {
     $field = new Money(['name' => 'Price', 'handle' => 'price', 'currency' => 'USD', 'uid' => '7e2c4b1a-3d5f-4a6b-9c8d-0e1f2a3b4c5d']);
     $layout = FieldLayout::make(Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
@@ -152,7 +152,7 @@ it('takes Money amounts as integers in the minor unit, and rejects decimals', fu
         ->toThrow(ToolCallException::class, 'Invalid fields: /price: ');
 });
 
-it('describes Money amounts in the field’s currency', function (string $currency, string $description) {
+it('describes Money amounts in the field’s currency', function (string $currency, string $description): void {
     $field = new Money(['name' => 'Price', 'handle' => 'price', 'currency' => $currency, 'uid' => '7e2c4b1a-3d5f-4a6b-9c8d-0e1f2a3b4c5d']);
     $layout = FieldLayout::make(Entry::class)
         ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
