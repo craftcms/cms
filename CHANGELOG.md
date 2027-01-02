@@ -15,7 +15,7 @@
 - Fixed a bug where copying and pasting a draft created a published entry instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where replacing a file to resolve a filename conflict could delete an unindexed file with a similar name. ([#22436](https://github.com/craftcms/cms/pull/22436))
 - Fixed a bug where assets’ alternative text wasn’t copied when they were added to another site, and could be lost for all sites the next time they were saved. ([#22427](https://github.com/craftcms/cms/issues/22427))
-- Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition.
+- Fixed a bug where files without an extension got one when they were uploaded to an Assets field with a selection condition. ([#22497](https://github.com/craftcms/cms/pull/22497))
 
 ## 5.12.10 - 2026-12-30
 
