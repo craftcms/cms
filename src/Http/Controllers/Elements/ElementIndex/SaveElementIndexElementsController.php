@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
+use function CraftCms\Cms\currentUserElement;
+
 /**
  * @since 6.0.0
  */
@@ -190,10 +192,16 @@ class SaveElementIndexElementsController
      */
     private function provisionalDraftIds(string $elementType, array $elementIds): array
     {
+        $user = currentUserElement();
+
+        if (! $user) {
+            return [];
+        }
+
         return $elementType::find()
             ->id($elementIds)
             ->provisionalDrafts()
-            ->draftCreator(auth()->id())
+            ->draftCreator($user)
             ->siteId('*')
             ->unique()
             ->status(null)

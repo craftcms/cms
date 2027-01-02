@@ -23,6 +23,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
+use function CraftCms\Cms\currentUserElement;
+
 /**
  * @since 6.0.0
  */
@@ -241,13 +243,14 @@ class EmbeddedNestedElementScope implements EmbeddedIndexScope
             // Collections hold canonical elements, but a row with the current user's provisional draft posts the draft's ID
             $missingIds = array_values(array_diff($ids, $selectedElements->pluck('id')->all()));
             $first = $elements->first();
+            $user = currentUserElement();
 
-            if ($missingIds !== [] && $first instanceof ElementInterface) {
+            if ($missingIds !== [] && $first instanceof ElementInterface && $user) {
                 $canonicalIds = $elements->pluck('id')->all();
                 $first::find()
                     ->id($missingIds)
                     ->provisionalDrafts()
-                    ->draftCreator(auth()->id())
+                    ->draftCreator($user)
                     ->siteId($first->siteId)
                     ->status(null)
                     ->get()
