@@ -10,6 +10,7 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Override;
+use Stringable;
 use Twig\Error\RuntimeError;
 use Twig\Extension\AbstractExtension;
 use Twig\Extension\CoreExtension;
@@ -166,6 +167,10 @@ class TextTwigExtension extends AbstractExtension
 
     public function replaceFilter(mixed $str, mixed $search, mixed $replace = null, ?bool $regex = null): mixed
     {
+        if ($str instanceof Stringable || is_int($str) || is_float($str)) {
+            $str = (string) $str;
+        }
+
         if (! is_string($str)) {
             return $str;
         }

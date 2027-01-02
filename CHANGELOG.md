@@ -38,6 +38,7 @@
 - Fixed a bug where asset conflict prompts showed an unlabeled checkbox when there were no remaining conflicts. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where icon-only `craft-button`s, and `craft-radio`s drawn as buttons or cards, were still shown when they had the `hidden` attribute. ([#21891](https://github.com/craftcms/cms/issues/21891))
 - Fixed a bug where MCP clients weren’t told that Money field values are integers in the currency’s minor unit, so an amount such as `12.5` could be saved as `0.12`. ([#22460](https://github.com/craftcms/cms/pull/22460))
+- Fixed a bug where the `replace` filter didn’t replace anything in captured text, macro output, or numbers. ([#22450](https://github.com/craftcms/cms/issues/22450))
 
 ## 6.0.0-beta.7 - 2026-12-30
 
