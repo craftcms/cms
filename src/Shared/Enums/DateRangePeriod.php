@@ -57,7 +57,8 @@ enum DateRangePeriod: string
         }
 
         if (in_array($this, [self::SecondsAgo, self::SecondsFromNow])) {
-            $length = $intLength = round($length);
+            $length = round($length);
+            $intLength = $length;
         } else {
             $intLength = floor($length);
         }

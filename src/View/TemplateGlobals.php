@@ -54,7 +54,10 @@ class TemplateGlobals
             $siteUrl = $currentSite->getBaseUrl();
             $systemName = Cms::systemName();
         } else {
-            $currentSite = $siteName = $siteUrl = $systemName = null;
+            $currentSite = null;
+            $siteName = null;
+            $siteUrl = null;
+            $systemName = null;
         }
 
         $globals = [

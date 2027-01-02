@@ -141,7 +141,9 @@ readonly class ApiController extends GqlController implements HasMiddleware
      */
     private function resolveQueries(Request $request): array
     {
-        $query = $operationName = $variables = null;
+        $query = null;
+        $operationName = null;
+        $variables = null;
 
         if ($request->isMethod('POST')) {
             if ($this->normalizedContentType($request) === 'application/graphql') {

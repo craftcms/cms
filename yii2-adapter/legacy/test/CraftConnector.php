@@ -144,7 +144,8 @@ class CraftConnector extends Yii2
         $_SERVER = $request->getServer();
         $_FILES = $this->remapFiles($request->getFiles());
         $_REQUEST = $this->remapRequestParameters($request->getParameters());
-        $_POST = $_GET = [];
+        $_POST = [];
+        $_GET = [];
 
         if (strtoupper($request->getMethod()) === 'GET') {
             $_GET = $_REQUEST;

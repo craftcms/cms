@@ -205,7 +205,8 @@ class ConfigStorage
             unset($cursor);
         }
 
-        $data = $this->stored = ProjectConfigHelper::cleanupConfig($data);
+        $data = ProjectConfigHelper::cleanupConfig($data);
+        $this->stored = $data;
 
         // Every request that misses needs the data, but only one needs to write it. Requests that miss while it's
         // being written skip the write, and ones that get the lock afterward find the cache already written.

@@ -66,7 +66,8 @@ class ExportElementIndexController
             [$sourceKey, $source] = [$nestedSource::NESTED_KEY, $nestedSource->source];
         } elseif ($embedded) {
             [$sourceKey, $source] = [ElementIndexSourceSettings::NESTED_KEY, null];
-            $baseCriteria = $criteria = [];
+            $baseCriteria = [];
+            $criteria = [];
         } else {
             $baseCriteria = $request->baseCriteria();
             $criteria = $request->criteria();

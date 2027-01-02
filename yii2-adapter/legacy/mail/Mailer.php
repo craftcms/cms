@@ -124,7 +124,9 @@ class Mailer extends \yii\symfonymailer\Mailer
         }
 
         return TemplateMode::with(TemplateMode::Site, function () use ($message) {
-            $currentSite = $messageSite = $twig = null;
+            $currentSite = null;
+            $messageSite = null;
+            $twig = null;
             $language = app()->getLocale();
 
             try {

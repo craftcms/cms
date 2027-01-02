@@ -50,9 +50,10 @@ beforeEach(function () {
     $this->entryType = $type;
     EntryTypes::refreshEntryTypes();
 
-    $section = $this->section = Section::factory()
+    $section = Section::factory()
         ->withEntryTypes($type)
         ->create(['name' => 'Exhibitions', 'handle' => 'exhibitions', 'enableVersioning' => true]);
+    $this->section = $section;
 
     $this->entry = Entry::factory()->forSection($section)->forEntryType($type)
         ->createElement(['title' => 'Light and Line']);
