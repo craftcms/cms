@@ -7,6 +7,7 @@ use Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Class_\RemoveParentDelegatingClassMethodRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
@@ -47,6 +48,7 @@ return RectorConfig::configure()
 
         RemoveDefaultValueFromAssignedPropertyRector::class,
         RemoveNullPropertyInitializationRector::class,
+        RemoveUnusedPrivateMethodParameterRector::class,
 
         // console docblocks are read for the CLI help
         RemoveUselessParamTagRector::class => [
