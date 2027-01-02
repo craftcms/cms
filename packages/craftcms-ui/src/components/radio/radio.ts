@@ -266,6 +266,11 @@ export default class CraftRadio extends ChoiceInput(LitElement) {
             color: HighlightText;
           }
         }
+
+        /* After the card and button rules, which set a display of their own. */
+        :host([hidden]) {
+          display: none;
+        }
       `,
     ];
   }

@@ -737,3 +737,17 @@ it('follows its form back to its first selection when the form is reset', async 
     false,
   ]);
 });
+
+it.each([
+  ['button-group', 'flex'],
+  ['card-group', 'grid'],
+])('takes up no space for a hidden %s option', async (appearance, display) => {
+  const {radios} = await render(appearance);
+  const radio = radios[2]!;
+
+  expect(getComputedStyle(radio).display).toBe(display);
+
+  radio.hidden = true;
+
+  expect(getComputedStyle(radio).display).toBe('none');
+});

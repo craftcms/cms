@@ -54,3 +54,16 @@ it('toggles when its label is clicked', async () => {
 
   expect(checkbox.checked).toBe(true);
 });
+
+it('takes up no space while it’s hidden', async () => {
+  document.body.innerHTML =
+    '<craft-checkbox label="Agree" hidden></craft-checkbox>';
+  const checkbox = document.querySelector<CraftCheckbox>('craft-checkbox')!;
+  await checkbox.updateComplete;
+
+  expect(getComputedStyle(checkbox).display).toBe('none');
+
+  checkbox.hidden = false;
+
+  expect(getComputedStyle(checkbox).display).toBe('grid');
+});
