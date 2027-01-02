@@ -116,7 +116,7 @@ class ElementResponse
         if (! request()->expectsJson()) {
             $data['errors'] = $element->uiErrors();
 
-            if (request()->inertia()) {
+            if (request()->inertia() && ! request()->wantsJsonFailure()) {
                 Inertia::flash('invalidNestedElementIds', $data['invalidNestedElementIds']);
             }
         }

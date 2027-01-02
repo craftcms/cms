@@ -38,6 +38,7 @@ use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Session\Store as SessionStore;
@@ -51,6 +52,7 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\TaskReceived;
 use Laravel\Octane\Events\TickReceived;
@@ -79,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->registerMacros();
         $this->registerSerializableClasses();
-        $this->registerThrottleExceptionHandler();
+        $this->registerExceptionHandlers();
 
         // Every log channel runs this processor, so decorating it reaches all of them.
         $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $processor): RequestBodyLogProcessor => new RequestBodyLogProcessor($processor));
@@ -287,7 +289,7 @@ class AppServiceProvider extends ServiceProvider
 
     }
 
-    private function registerThrottleExceptionHandler(): void
+    private function registerExceptionHandlers(): void
     {
         $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
             $handler->renderable(function (ThrottleRequestsException $e, $request) {
@@ -295,6 +297,14 @@ class AppServiceProvider extends ServiceProvider
                     Flash::error(t('Too many requests. Please wait a moment before trying again.'));
 
                     return back();
+                }
+            });
+
+            // Laravel only answers JSON when the request expects it, and
+            // otherwise flashes the errors for whichever request comes next.
+            $handler->renderable(function (ValidationException $e, Request $request) {
+                if ($e->response === null && ! $request->expectsJson() && $request->wantsJsonFailure()) {
+                    return new JsonResponse(['errors' => $e->errors()], $e->status);
                 }
             });
         });
