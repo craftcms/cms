@@ -10486,3 +10486,81 @@ body.sitepicker {
     background-image: url('../images/hudtip_bottom_gray_2x.png');
   }
 }
+
+// Stands in for a `codeEditor` textarea until Craft.CodeEditor replaces it,
+// with a bar for each line of code, sized like the editor
+.code-editor-skeleton {
+  --line-height: 19.5px;
+  display: flex;
+  box-sizing: border-box;
+  min-height: calc(70px + 2px);
+  height: calc(var(--lines) * var(--line-height) + 8px + 2px);
+  max-height: calc(var(--max-height, none) + 2px);
+  overflow: hidden;
+  border: var(--input-border);
+  border-radius: var(--input-border-radius);
+  background: var(--input-bg);
+  background-clip: padding-box;
+  font-family:
+    SFMono-Regular, Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+  font-size: 13px;
+
+  &.readonly {
+    background-color: var(--gray-050);
+  }
+
+  &.with-lint-gutter .code-editor-skeleton-gutter {
+    padding-inline-end: 18px;
+  }
+
+  .code-editor-skeleton-gutter {
+    flex: none;
+    box-sizing: content-box;
+
+    // Line numbers, then fold markers
+    width: calc(max(var(--digits) * 1ch + 8px, 20px) + 10px);
+    border-inline-end: 1px solid #ddd;
+    border-start-start-radius: var(--input-border-radius);
+    border-end-start-radius: var(--input-border-radius);
+    background: #f5f5f5;
+  }
+
+  .code-editor-skeleton-content {
+    // Keeps the lines’ margins from collapsing
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1;
+    min-width: 0;
+    padding-block: 4px;
+    padding-inline: 6px;
+  }
+
+  .code-editor-skeleton-line {
+    flex: none;
+    box-sizing: border-box;
+    width: min(calc(var(--length) * 1ch), calc(100% - var(--indent) * 1ch));
+    height: 9px;
+    margin-block: calc((var(--line-height) - 9px) / 2);
+    margin-inline-start: calc(var(--indent) * 1ch);
+
+    // Forced colors drop the fill but draw a transparent border
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background-color: var(--gray-100);
+
+    &.empty {
+      visibility: hidden;
+    }
+
+    @media screen and (prefers-reduced-motion: no-preference) {
+      animation: code-editor-skeleton-pulse 1.5s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes code-editor-skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

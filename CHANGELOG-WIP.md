@@ -156,6 +156,7 @@
 - `craft\elements\db\ElementQuery::criteriaAttributes()` and `getCriteria()` no longer include custom field handles that match the query’s own properties. ([#19640](https://github.com/craftcms/cms/pull/19640))
 - Control panel forms can now have a `data-allow-resubmit` attribute, which lets them be submitted again while a previous submission is loading, such as forms that download a file. ([#1972](https://github.com/craftcms/cms/issues/1972))
 - Added `Craft.CodeEditor`, which turns a textarea into a CodeMirror 6 code editor for JSON, JavaScript, or CSS, with optional JSON schema validation and autocomplete. ([#22476](https://github.com/craftcms/cms/issues/22476))
+- Added the `codeEditor` option to `_includes/forms/textarea.twig`, which hides the textarea behind a loading skeleton sized like the code editor until `Craft.CodeEditor` replaces it. ([#22476](https://github.com/craftcms/cms/issues/22476))
 - `craft\web\assets\codemirror\CodeMirrorAsset` now registers `Craft.CodeEditor` and loads CodeMirror 6 instead of CodeMirror 5, so the `CodeMirror` global no longer exists. Plugins that call `CodeMirror.fromTextArea()` should use `Craft.CodeEditor` instead. ([#22476](https://github.com/craftcms/cms/issues/22476))
 
 ### Performance
