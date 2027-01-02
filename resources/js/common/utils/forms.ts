@@ -40,6 +40,19 @@ function isContainer(value: PostValue): value is PostContainer {
   return Array.isArray(value) || isPostValues(value);
 }
 
+/** Returns the key PHP gives a `[]` append: one past the highest integer key. */
+function nextIndex(container: PostContainer): string {
+  if (Array.isArray(container)) {
+    return String(container.length);
+  }
+
+  const indexes = Object.keys(container)
+    .filter((key) => /^(0|[1-9]\d*)$/.test(key))
+    .map(Number);
+
+  return String(indexes.length ? Math.max(...indexes) + 1 : 0);
+}
+
 /**
  * Expands a single POST array-style key into the target object, creating
  * nested arrays and objects as needed.
@@ -64,8 +77,7 @@ function expandPostKey(
   let parent: PostContainer = expanded;
 
   keys.forEach((rawKey, index) => {
-    const key =
-      rawKey || (Array.isArray(parent) ? String(parent.length) : rawKey);
+    const key = rawKey || nextIndex(parent);
 
     if (index === keys.length - 1) {
       setValue(parent, key, value);
