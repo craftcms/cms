@@ -6,9 +6,14 @@ namespace CraftCms\Cms\Gql\Types\Elements;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Gql\Gql as GqlService;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Interfaces\Elements\Entry as EntryInterface;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
+use CraftCms\Cms\JsonLd\SchemaGraphResolver;
+use CraftCms\Cms\OpenGraph\Rendering\OpenGraphTags;
+use CraftCms\Cms\PageMeta\Breadcrumbs;
+use CraftCms\Cms\PageMeta\PageMetaAccess;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Facades\Gate;
@@ -50,6 +55,7 @@ class Entry extends Element
             'draftName', 'draftNotes' => $source->getIsDraft() ? $source->{$fieldName} : null,
             'draftCreator' => $source->getIsDraft() ? $source->getDraftCreator() : null,
             'revisionCreator' => $source->getIsRevision() ? $source->getRevisionCreator() : null,
+            'jsonLd', 'breadcrumbs', 'openGraph' => self::pageMeta($source, $fieldName),
             'drafts', 'revisions' => $resolveInfo->operation->operation === 'mutation'
                 && Type::getNamedType($resolveInfo->returnType) === EntryInterface::getType()
                 && ! $source->hasEagerLoadedElements($fieldName)
@@ -84,6 +90,24 @@ class Entry extends Element
         }
 
         return $value;
+    }
+
+    /**
+     * Resolves the `jsonLd`, `breadcrumbs` and `openGraph` fields, limited to the elements and fields the schema can
+     * query.
+     */
+    private static function pageMeta(EntryElement $entry, string $fieldName): mixed
+    {
+        // Without a URL, the page’s URL would be the GraphQL endpoint’s
+        if ($entry->getUrl() === null) {
+            return $fieldName === 'jsonLd' ? null : [];
+        }
+
+        return app(PageMetaAccess::class)->forSchema(app(GqlService::class)->getActiveSchema(), fn (): mixed => match ($fieldName) {
+            'jsonLd' => app(SchemaGraphResolver::class)->resolve($entry->getSite(), $entry)->toJson(),
+            'breadcrumbs' => app(Breadcrumbs::class)->forElement($entry->getSite(), $entry),
+            default => OpenGraphTags::forElement($entry),
+        });
     }
 
     /**

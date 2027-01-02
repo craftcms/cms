@@ -410,6 +410,42 @@ it('can delete a site', function (string $mode, string $destination, bool $prima
     'delete with malformed destination' => ['delete', 'invalid'],
 ]);
 
+it('saves what the site represents in its JSON-LD', function () {
+    $site = Site::first();
+
+    post(action([SitesController::class, 'store']), [
+        'siteId' => $site->id,
+        'name' => $site->name,
+        'handle' => $site->handle,
+        'language' => $site->language,
+        'group' => $site->groupId,
+        'primary' => true,
+        'hasUrls' => true,
+        'baseUrl' => $site->baseUrl,
+        'schema' => [
+            'type' => 'LocalBusiness',
+            'name' => ' Corner Bakery ',
+            'sameAs' => [['url' => 'https://example.com/bakery'], ['url' => '']],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    expect(ProjectConfig::get("sites.$site->uid.schema"))->toEqual([
+        'type' => 'LocalBusiness',
+        'name' => 'Corner Bakery',
+        'sameAs' => ['https://example.com/bakery'],
+    ]);
+});
+
+it('rejects a site schema type that isn’t an organization or person', function () {
+    $site = Site::first();
+
+    post(action([SitesController::class, 'store']), [
+        'siteId' => $site->id,
+        'group' => $site->groupId,
+        'schema' => ['type' => 'Recipe'],
+    ])->assertSessionHasErrors('schema.type');
+});
+
 it('reports a site deletion that a listener stops', function () {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',

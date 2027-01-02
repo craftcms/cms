@@ -44,9 +44,11 @@ Variable | Description
 [currentSite](#currentsite) | The requested site.
 [currentUser](#currentuser) | The currently logged-in user.
 [isInstalled](#isinstalled) | Whether Craft is installed.
+[jsonLd](#jsonld) | The page’s [JSON-LD](../../development/json-ld.md) graph.
 [loginUrl](#loginurl) | The URL to the front-end Login page.
 [logoutUrl](#logouturl) | The URL to the front-end Logout page.
 [now](#now) | The current date/time.
+[og](#og) | The page’s [Open Graph and X card tags](../../development/open-graph.md).
 [setPasswordUrl](#setpasswordurl) | The URL to the front-end [Reset Password](kb:front-end-user-accounts#reset-password-form) page.
 [siteName](#sitename) | The name of the current site.
 [siteUrl](#siteurl) | The base URL of the current site.
@@ -137,6 +139,14 @@ The currently-logged-in user, represented by a `CraftCms\Cms\User\Elements\User`
 Some templates are rendered in contexts that don’t use sessions or have any concept of a “current user,” like the command line. [System messages](../../system/mail.md#system-messages) are also somewhat unintuitive in this regard, because the current user may not be the recipient!
 :::
 
+### `jsonLd`
+
+A `CraftCms\Cms\JsonLd\JsonLd` object, for changing the JSON-LD graph Craft adds to the page’s `<head>`. See [JSON-LD](../../development/json-ld.md#templates).
+
+```twig
+{% do jsonLd.merge('webpage', { description: entry.summary }) %}
+```
+
 ### `loginUrl`
 
 The URL to your site’s login page, based on the <config5:loginPath> config setting.
@@ -167,6 +177,14 @@ A [DateTime](http://php.net/manual/en/class.datetime.php) object set to the curr
 
 ```twig
 Today is {{ now|date('M j, Y') }}.
+```
+
+### `og`
+
+A `CraftCms\Cms\OpenGraph\OpenGraph` object, for the page’s Open Graph and X card tags. Craft adds no tags until a template sets one. See [Open Graph](../../development/open-graph.md).
+
+```twig
+{% do og.fromElement(entry) %}
 ```
 
 ### `setPasswordUrl`

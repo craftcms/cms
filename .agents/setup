@@ -246,6 +246,9 @@ icon_inputs=$({
     tracked_contents scripts/copyicons.php src/Support/Search.php cms-assets/resources/icons
 } | sha256sum)
 cached_step cms-assets/resources/icons/.setup-inputs "$icon_inputs" 'Copy icons' composer copy-icons
+# The vocabulary comes from the schema.org release that the script pins.
+schema_org_inputs=$(tracked_contents scripts/generate-schema-org.php | sha256sum)
+cached_step cms-assets/resources/schema-org/.setup-inputs "$schema_org_inputs" 'Generate the schema.org vocabulary' composer generate-schema-org
 
 # Snapshots from before the Craft 5 worktree was dropped still carry it and its
 # agent guidance; remove both so agents don't use a stale 5.x checkout. Orbs

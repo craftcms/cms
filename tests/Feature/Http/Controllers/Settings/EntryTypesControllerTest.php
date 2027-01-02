@@ -6,6 +6,8 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Http\Controllers\Settings\EntryTypesController;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Shared\Enums\Color;
@@ -512,6 +514,86 @@ it('can apply override settings', function () {
         'settingsNamespace' => 'namespace',
     ])->assertOk()
         ->assertSee('Overridden name');
+});
+
+it('saves the entry type’s schema type and mapped fields, leaving out the default type and empty rows', function () {
+    postJson(action([EntryTypesController::class, 'store']), validEntryTypeData([
+        'schema' => [
+            'type' => 'Recipe',
+            'properties' => [
+                ['property' => 'description', 'field' => 'summary'],
+                ['property' => '', 'field' => 'body'],
+                ['property' => 'recipeIngredient', 'field' => 'ingredients'],
+            ],
+            'authors' => '1',
+        ],
+    ]), ['Accept' => 'text/html', 'X-Inertia' => 'true']);
+
+    $entryType = $this->entryTypes->getEntryTypeByHandle('a_new_entry_type');
+
+    expect(ProjectConfig::get("entryTypes.$entryType->uid.schema"))->toEqual([
+        'type' => 'Recipe',
+        'properties' => ['description' => 'summary', 'recipeIngredient' => 'ingredients'],
+        'authors' => true,
+    ]);
+
+    postJson(action([EntryTypesController::class, 'store']), validEntryTypeData([
+        'handle' => 'article_type',
+        'schema' => ['type' => 'Article', 'properties' => [], 'authors' => '0'],
+    ]), ['Accept' => 'text/html', 'X-Inertia' => 'true']);
+
+    expect(ProjectConfig::get('entryTypes.'.$this->entryTypes->getEntryTypeByHandle('article_type')->uid))
+        ->not->toHaveKey('schema');
+});
+
+it('lists the posted layout’s fields on refresh, and each row’s properties other rows haven’t mapped', function () {
+    $field = Field::factory()->create(['handle' => 'summary', 'type' => PlainText::class]);
+    Fields::refreshFields();
+
+    $nodes = postJson(action([EntryTypesController::class, 'renderUi']), [
+        'values' => [
+            'allowLineBreaksInTitles' => false,
+            'showSlugField' => true,
+            'showStatusField' => true,
+            'showPostDateField' => true,
+            'showExpiryDateField' => true,
+            'schema' => ['type' => '', 'properties' => [
+                ['property' => 'description', 'field' => 'summary'],
+                ['property' => 'image', 'field' => ''],
+            ]],
+            'fieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => [
+                ['type' => CustomField::class, 'fieldUid' => $field->uid],
+            ]]]],
+        ],
+        'scope' => [],
+    ])->assertOk()->json('ui.nodes');
+    $table = collect(flattenUiNodes($nodes))->first(fn (array $node) => ($node['control']['path'] ?? null) === ['schema', 'properties']);
+    $options = fn (int $row, string $column) => array_column(
+        collect($table['control']['uis'][$row]['nodes'])->firstWhere('control.path', ['schema', 'properties', (string) $row, $column])['control']['props']['options'],
+        'value',
+    );
+
+    expect($options(0, 'field'))->toContain('summary')
+        ->and($options(0, 'property'))->toContain('description')->not->toContain('image')
+        ->and($options(1, 'property'))->toContain('image')->not->toContain('description');
+});
+
+it('rejects a schema type that isn’t in the schema.org vocabulary, and properties its type doesn’t have', function () {
+    post(action([EntryTypesController::class, 'store']), validEntryTypeData([
+        'schema' => ['type' => 'Blogpost'],
+    ]))->assertSessionHasErrors('schema.type');
+
+    post(action([EntryTypesController::class, 'store']), validEntryTypeData([
+        'schema' => ['type' => 'BlogPosting', 'properties' => [['property' => 'recipeIngredient', 'field' => 'summary']]],
+    ]))->assertSessionHasErrors('schema.properties');
+
+    // `BlogPosting` gets `articleSection` from `Article`, and `name` from `Thing`
+    post(action([EntryTypesController::class, 'store']), validEntryTypeData([
+        'schema' => ['type' => 'BlogPosting', 'properties' => [
+            ['property' => 'articleSection', 'field' => 'summary'],
+            ['property' => 'name', 'field' => 'summary'],
+        ]],
+    ]))->assertSessionDoesntHaveErrors();
 });
 
 it('validates the applied override settings', function () {

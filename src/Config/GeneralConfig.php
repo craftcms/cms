@@ -703,6 +703,7 @@ class GeneralConfig extends BaseConfig
      * - `transformSvgs` – Whether SVG files should be transformed. (Default is `true`.)
      * - `upscale` – Whether transforms should upscale images smaller than their dimensions by default. (Default is `true`.)
      * - `brokenPath` – The server path to an image file that should be sent when responding to an image request with a 404 status code, such as `@webroot/assets/404.svg`. (Default is `null`.)
+     * - `shareTransform` – The image transform for Open Graph and X card images that templates pass to `og.set()` without their own `transform`: a transform handle or definition, or `null` to use the original images. (Default is a 1200×630 crop.)
      *
      * ```php
      * ->images(\CraftCms\Cms\Config\ImagesConfig::create()

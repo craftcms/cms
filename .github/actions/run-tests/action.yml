@@ -93,6 +93,20 @@ runs:
       with:
         working-directory: ${{ inputs.working-directory }}
 
+    # `composer generate-schema-org` writes the schema.org vocabulary, which is gitignored like the icons. The script
+    # pins the schema.org version, so the same script hash always means the same file.
+    - name: Restore the schema.org vocabulary
+      id: schema-org
+      uses: actions/cache@v4
+      with:
+        path: cms-assets/resources/schema-org
+        key: schema-org-${{ hashFiles('scripts/generate-schema-org.php') }}
+
+    - name: Generate the schema.org vocabulary
+      if: steps.schema-org.outputs.cache-hit != 'true'
+      shell: bash
+      run: composer generate-schema-org
+
     - name: Restore TIA baseline
       id: tia-baseline
       if: inputs.tia == 'true' && github.event_name == 'pull_request'

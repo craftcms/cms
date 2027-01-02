@@ -91,6 +91,15 @@ class ImagesConfig extends BaseConfig
      */
     public ?string $brokenPath = null;
 
+    /**
+     * @var array<string, mixed>|string|null The image transform for Open Graph and X card images. Craft applies it to
+     *                                       assets passed to `og.set()` without their own `transform`. Set a transform
+     *                                       handle or definition, or `null` to use the original images.
+     *
+     * The default matches the 1.91:1 ratio Facebook, LinkedIn and X use for large link previews.
+     */
+    public array|string|null $shareTransform = ['width' => 1200, 'height' => 630, 'mode' => 'crop'];
+
     public function driver(string $value): self
     {
         $this->driver = $value;
@@ -172,6 +181,14 @@ class ImagesConfig extends BaseConfig
     public function brokenPath(?string $value): self
     {
         $this->brokenPath = $value;
+
+        return $this;
+    }
+
+    /** @param array<string, mixed>|string|null $value */
+    public function shareTransform(array|string|null $value): self
+    {
+        $this->shareTransform = $value;
 
         return $this;
     }

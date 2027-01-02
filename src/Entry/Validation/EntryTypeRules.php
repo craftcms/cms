@@ -8,6 +8,9 @@ use Closure;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\JsonLd\Validation\Rules\SchemaPropertiesRule;
+use CraftCms\Cms\JsonLd\Validation\Rules\SchemaTypeRule;
+use CraftCms\Cms\PageMeta\Data\EntryTypeSchema;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Validation\Rules\HandleRule;
 use CraftCms\Cms\Validation\Ruleset;
@@ -40,6 +43,8 @@ class EntryTypeRules extends Ruleset
                 'max:255',
                 new HandleRule(['id', 'dateCreated', 'dateUpdated', 'uid', 'title']),
             ],
+            'schema.type' => ['nullable', 'string', new SchemaTypeRule],
+            'schema.properties' => ['array', new SchemaPropertiesRule($this->schemaType())],
         ];
 
         if ($this->subject->validateHandleUniqueness) {
@@ -47,6 +52,13 @@ class EntryTypeRules extends Ruleset
         }
 
         return $rules;
+    }
+
+    private function schemaType(): string
+    {
+        $type = $this->subject->schema['type'] ?? null;
+
+        return is_string($type) ? $type : EntryTypeSchema::DEFAULT_TYPE;
     }
 
     private function validateFieldLayout(mixed $fieldLayout): void

@@ -10,18 +10,24 @@ use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutElement;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\Http\Controllers\Settings\EntryTypesController;
+use CraftCms\Cms\JsonLd\Vocabulary;
+use CraftCms\Cms\PageMeta\Data\EntryTypeSchema;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\ColorSelect;
+use CraftCms\Cms\Ui\Controls\Combobox;
 use CraftCms\Cms\Ui\Controls\FieldLayoutDesigner;
 use CraftCms\Cms\Ui\Controls\Handle;
 use CraftCms\Cms\Ui\Controls\IconPicker;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Markdown as MarkdownControl;
+use CraftCms\Cms\Ui\Controls\Table;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field;
@@ -33,6 +39,7 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Ui\UiResolver;
+use Illuminate\Support\Collection;
 
 use function CraftCms\Cms\t;
 
@@ -41,6 +48,35 @@ use function CraftCms\Cms\t;
  */
 class EntryTypeEditViewModel extends ViewModel
 {
+    /**
+     * Schema types to list first in the Schema Type menu, each with the properties to list first in the Properties
+     * table. A type also gets the properties of any type here it’s a subtype of, so `BlogPosting` lists `Article`’s.
+     *
+     * @var array<string, list<string>>
+     */
+    private const array COMMON_SCHEMA_TYPES = [
+        'Article' => ['keywords', 'articleSection', 'author'],
+        'BlogPosting' => [],
+        'NewsArticle' => [],
+        'TechArticle' => [],
+        'WebPage' => [],
+        'AboutPage' => [],
+        'CollectionPage' => [],
+        'ContactPage' => [],
+        'FAQPage' => [],
+        'Event' => ['startDate', 'endDate', 'location'],
+        'Product' => ['brand', 'offers'],
+        'Recipe' => ['recipeIngredient', 'recipeInstructions'],
+    ];
+
+    /**
+     * Properties every type lists first. An empty mapping starts with a row for each, so admins only have to pick
+     * fields. Saving drops rows without a field.
+     *
+     * @var list<string>
+     */
+    private const array DEFAULT_SCHEMA_PROPERTIES = ['description', 'image'];
+
     /** @param array<string, mixed>|null $values */
     public function __construct(
         private readonly EntryType $entryType,
@@ -160,6 +196,7 @@ class EntryTypeEditViewModel extends ViewModel
                 ])->outlet('field-layout-designer.appearance'),
                 Outlet::make('card-view-designer', 'entry-type.card-view-designer'),
             ]),
+            $this->structuredDataTab($values),
         ]);
 
         return app(UiResolver::class)->resolve($ui, new UiContext(
@@ -202,6 +239,104 @@ class EntryTypeEditViewModel extends ViewModel
             : null;
     }
 
+    /**
+     * Returns the Structured Data tab, which sets how entries of this type appear in JSON-LD.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function structuredDataTab(array $values): Tab
+    {
+        $vocabulary = app(Vocabulary::class);
+        $schemaType = Arr::get($values, 'schema.type');
+        $schemaType = is_string($schemaType) && $vocabulary->hasType($schemaType) ? $schemaType : EntryTypeSchema::DEFAULT_TYPE;
+        $options = fn (iterable $names) => collect($names)
+            ->unique()
+            ->map(fn (string $name): array => ['label' => $name, 'value' => $name])
+            ->values()
+            ->all();
+
+        $properties = collect(self::DEFAULT_SCHEMA_PROPERTIES)
+            ->merge(collect(self::COMMON_SCHEMA_TYPES)
+                ->filter(fn (array $properties, string $type) => $vocabulary->isA($schemaType, $type))
+                ->flatten())
+            ->merge($vocabulary->properties($schemaType))
+            ->unique();
+        $rows = Arr::get($values, 'schema.properties');
+        $mapped = collect(is_array($rows) ? $rows : [])->map(fn (array $row) => $row['property'] ?? '');
+        $propertyControl = fn (Collection $exclude): Combobox => Combobox::make('property')
+            ->showAllOnEmpty()
+            ->options($options($properties->diff($exclude)));
+
+        // Each row lists the properties other rows haven’t mapped yet
+        $cellOptions = $mapped
+            ->map(fn (string $property): array => ['property' => ['control' => $propertyControl($mapped->diff([$property]))]])
+            ->all();
+
+        $fieldOptions = collect(self::fieldLayout($values, $this->entryType)->getCustomFields())
+            ->map(fn ($field): array => ['label' => sprintf('%s (%s)', $field->name, $field->handle), 'value' => $field->handle])
+            ->all();
+
+        return Tab::make('structured-data', t('Structured Data'), [
+            Field::make(t('Schema Type'), Combobox::make(['schema', 'type'])
+                ->clearable()
+                ->showAllOnEmpty()
+                ->placeholder(EntryTypeSchema::DEFAULT_TYPE)
+                ->options($options([...array_keys(self::COMMON_SCHEMA_TYPES), ...$vocabulary->types()]))
+                ->reactive())
+                ->instructions(t('The {url} type that describes {type} of this type. Choose `WebPage` to describe them only as pages.', [
+                    'url' => '[schema.org](https://schema.org/docs/full.html)',
+                    'type' => Entry::pluralLowerDisplayName(),
+                ])),
+            Field::make(t('Properties'), Table::make(['schema', 'properties'])
+                ->columns([
+                    'property' => ['heading' => t('Property'), 'width' => '50%', 'control' => $propertyControl($mapped)],
+                    'field' => ['heading' => t('Field'), 'width' => '50%', 'control' => Choice::make('field')->options($fieldOptions)],
+                ])
+                ->cellOptions($cellOptions)
+                ->addRowLabel(t('Add a property'))
+                ->allowAdd()
+                ->allowDelete()
+                ->allowReorder()
+                ->reactive())
+                ->instructions(t('Map fields to the type’s schema.org properties, such as `description` or `recipeIngredient`. To map a field you just added to the layout, save the entry type first.')),
+            // Only articles list their authors
+            ...($vocabulary->isA($schemaType, 'Article') ? [
+                Field::make(t('Publish author names'), Lightswitch::make(['schema', 'authors']))
+                    ->instructions(t('List the authors who have a full name. Craft never publishes usernames.')),
+            ] : []),
+        ]);
+    }
+
+    /**
+     * Returns the field layout from the form’s values. When the form refreshes, that’s the only layout it has.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private static function fieldLayout(array $values, EntryType $entryType): FieldLayout
+    {
+        return is_array($values['fieldLayout'] ?? null)
+            ? FieldLayout::createFromConfig(Arr::except($values['fieldLayout'], ['id', 'uid']))
+            : $entryType->getFieldLayout();
+    }
+
+    /**
+     * @return array{type: string, properties: list<array{property: string, field: string}>, authors: bool}
+     */
+    private function schemaValues(EntryTypeSchema $schema): array
+    {
+        return [
+            'type' => $schema->type !== EntryTypeSchema::DEFAULT_TYPE ? $schema->type : '',
+            'properties' => $schema->properties !== []
+                ? array_map(
+                    fn (string $property, string $field): array => ['property' => $property, 'field' => $field],
+                    array_keys($schema->properties),
+                    $schema->properties,
+                )
+                : array_map(fn (string $property): array => ['property' => $property, 'field' => ''], self::DEFAULT_SCHEMA_PROPERTIES),
+            'authors' => $schema->authors,
+        ];
+    }
+
     /** @return array<string, mixed> */
     private function initialValues(): array
     {
@@ -236,6 +371,7 @@ class EntryTypeEditViewModel extends ViewModel
             'showStatusField' => (bool) $this->entryType->showStatusField,
             'showPostDateField' => (bool) $this->entryType->showPostDateField,
             'showExpiryDateField' => (bool) $this->entryType->showExpiryDateField,
+            'schema' => $this->schemaValues(EntryTypeSchema::forEntryType($this->entryType)),
             'fieldLayout' => [
                 'id' => $fieldLayout->id,
                 'uid' => $fieldLayout->uid,
