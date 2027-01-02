@@ -86,7 +86,7 @@ it('gives a new revision its nested entries without deleting ownership rows firs
 
     $ownershipDeletes = [];
     DB::listen(function ($query) use (&$ownershipDeletes) {
-        if (preg_match('/^\s*delete from [`"]?'.Table::ELEMENTS_OWNERS.'[`"]?\s/i', $query->sql)) {
+        if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::ELEMENTS_OWNERS.'[`"]?\s/i', $query->sql)) {
             $ownershipDeletes[] = $query->sql;
         }
     });

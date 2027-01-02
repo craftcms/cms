@@ -216,7 +216,7 @@ describe('indexElementAttributes', function () {
 
         $deletes = [];
         DB::listen(function ($query) use (&$deletes) {
-            if (preg_match('/^\s*delete from [`"]?'.Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
+            if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
                 $deletes[] = $query->sql;
             }
         });
@@ -240,7 +240,7 @@ describe('indexElementAttributes', function () {
         // indexed since, so they show up only once the check has run
         $indexedElsewhere = false;
         DB::listen(function ($query) use ($entry, &$indexedElsewhere) {
-            if (! $indexedElsewhere && preg_match('/^\s*select exists\(select \* from [`"]?'.Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
+            if (! $indexedElsewhere && preg_match('/^\s*select exists\(select \* from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
                 $indexedElsewhere = true;
                 DB::table(Table::SEARCHINDEX)->insert([
                     'elementId' => $entry->id,

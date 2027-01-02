@@ -322,7 +322,7 @@ it('only deletes an element’s rows for unsupported sites when there are some',
 
     $cleanupDeletes = [];
     DB::listen(function ($query) use (&$cleanupDeletes) {
-        if (preg_match('/^\s*delete from [`"]?(elements_sites|searchindex|searchindexqueue)[`"]?\s.*siteId[`"]? not in/i', $query->sql, $match)) {
+        if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').'(elements_sites|searchindex|searchindexqueue)[`"]?\s.*siteId[`"]? not in/i', $query->sql, $match)) {
             $cleanupDeletes[] = $match[1];
         }
     });
