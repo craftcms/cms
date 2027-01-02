@@ -115,7 +115,10 @@ export function useElementActivity(options: Options) {
         elementStamp !== null &&
         data.updatedTimestamp !== elementStamp &&
         !data.updatedBySelf;
+      // While adopting, a canonical that's the element itself, as an
+      // unpublished draft is, changed only with the write being adopted.
       const canonicalChanged =
+        !(adopt && data.canonicalIsElement) &&
         canonicalStamp !== null &&
         data.canonicalUpdatedTimestamp !== canonicalStamp &&
         !data.canonicalUpdatedBySelf;

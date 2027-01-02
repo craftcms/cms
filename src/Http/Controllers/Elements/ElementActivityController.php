@@ -58,6 +58,8 @@ readonly class ElementActivityController
             'canonicalUpdatedTimestamp' => $element->getCanonical()->dateUpdated->getTimestamp(),
             'updatedBySelf' => $this->elementWrites->isTouchedByUser($element, $user->getCraftUserId()),
             'canonicalUpdatedBySelf' => $this->elementWrites->isTouchedByUser($element->getCanonical(), $user->getCraftUserId()),
+            // An unpublished draft is its own canonical, so both stamps are one record's.
+            'canonicalIsElement' => $element->getIsCanonical(),
         ]);
     }
 

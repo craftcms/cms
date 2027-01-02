@@ -263,6 +263,25 @@ describe('useElementActivity', () => {
     expect(activity.staleType.value).toBe('canonical');
   });
 
+  it('adopts both stamps of an unpublished draft, which is its own canonical', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({draftId: () => 99});
+    activity.rebase({element: draftStamp, canonical: draftStamp});
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 10,
+        canonicalUpdatedTimestamp: draftStamp + 10,
+        canonicalIsElement: true,
+      },
+    });
+    await activity.poll({adopt: true});
+    await activity.poll();
+
+    expect(activity.isStale.value).toBe(false);
+  });
+
   it('has polls made while adopting wait for it', async () => {
     const draftStamp = canonicalStamp + 30;
     const activity = mount({draftId: () => 99, isProvisionalDraft: () => true});
