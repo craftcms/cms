@@ -387,6 +387,20 @@ Craft.CodeEditor = Garnish.Base.extend(
 
       if (this.$textarea) {
         this.$textarea.data('codeEditor', this);
+        // A form reset changes the textarea’s value without any events
+        this._form = container.form;
+        this._syncAfterReset = (event) => {
+          // The form resets its fields after the event, unless it’s canceled
+          setTimeout(() => {
+            if (!event.defaultPrevented && this.view) {
+              const value = this.$textarea.val();
+              if (value !== this.getValue()) {
+                this.setValue(value);
+              }
+            }
+          });
+        };
+        this._form?.addEventListener('reset', this._syncAfterReset);
       }
     },
 
@@ -481,6 +495,7 @@ Craft.CodeEditor = Garnish.Base.extend(
     destroy: function () {
       const parent = this.view.dom.parentNode;
       this._label?.removeEventListener('click', this._focusFromLabel);
+      this._form?.removeEventListener('reset', this._syncAfterReset);
       this.view.destroy();
       if (this.$textarea) {
         this.$textarea.removeData('codeEditor');
