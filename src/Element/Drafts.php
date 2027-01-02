@@ -176,21 +176,31 @@ readonly class Drafts
 
             $draft = $this->elements->duplicateElement($canonical, $newAttributes);
 
-            // Trashed nested elements keep their placements, so restoring them can't add them to the draft
-            DB::table(Table::ELEMENTS_OWNERS)->insertUsing(
-                columns: ['elementId', 'ownerId', 'sortOrder'],
-                query: DB::table(Table::ELEMENTS_OWNERS, 'o')
-                    ->join(Table::ELEMENTS.' as e', 'e.id', '=', 'o.elementId')
-                    ->select('o.elementId', DB::raw($draft->id), 'o.sortOrder')
-                    ->where('o.ownerId', $canonical->id)
-                    ->whereNull('e.dateDeleted')
-                    ->whereNotExists(function ($query) use ($draft): void {
-                        $query->selectRaw('1')
-                            ->from(Table::ELEMENTS_OWNERS)
-                            ->whereColumn('elementId', 'o.elementId')
-                            ->where('ownerId', $draft->id);
-                    }),
-            );
+            // Trashed nested elements keep their placements, so restoring them can't add them to the draft.
+            // The placements are selected separately from the insert: on MySQL, an `INSERT … SELECT` locks the
+            // rows and gaps it reads, and deadlocks against other drafts being created at the same time.
+            $placements = DB::table(Table::ELEMENTS_OWNERS, 'o')
+                ->join(Table::ELEMENTS.' as e', 'e.id', '=', 'o.elementId')
+                ->select('o.elementId', 'o.sortOrder')
+                ->where('o.ownerId', $canonical->id)
+                ->whereNull('e.dateDeleted')
+                ->whereNotExists(function ($query) use ($draft): void {
+                    $query->selectRaw('1')
+                        ->from(Table::ELEMENTS_OWNERS)
+                        ->whereColumn('elementId', 'o.elementId')
+                        ->where('ownerId', $draft->id);
+                })
+                ->get()
+                ->map(fn (object $placement): array => [
+                    'elementId' => $placement->elementId,
+                    'ownerId' => $draft->id,
+                    'sortOrder' => $placement->sortOrder,
+                ])
+                ->all();
+
+            foreach (array_chunk($placements, 500) as $chunk) {
+                DB::table(Table::ELEMENTS_OWNERS)->insert($chunk);
+            }
 
             event(new DraftCreated(
                 canonical: $canonical,

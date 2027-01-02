@@ -410,6 +410,53 @@ it('loads provisional changes for elements in different sites', function (): voi
         ->and($secondary->title)->toEndWith(', edited');
 });
 
+it('gives a new draft its canonical element’s nested entries without an INSERT … SELECT', function (): void {
+    actingAs(User::findOne());
+
+    $matrixEntryType = EntryType::factory()->create(['handle' => 'matrixBlock', 'hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'matrixField',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$matrixEntryType->id]],
+    ]);
+    $entryModel = Entry::factory()
+        ->withFieldLayout(FieldLayout::factory()->forField($matrixField))
+        ->create();
+
+    $entry = entryQuery()->id($entryModel->id)->one();
+    $entry->setFieldValueFromRequest('matrixField', [
+        'entries' => [
+            'new1' => ['type' => 'matrixBlock', 'title' => 'First'],
+            'new2' => ['type' => 'matrixBlock', 'title' => 'Second'],
+        ],
+        'sortOrder' => ['new2', 'new1'],
+    ]);
+    Elements::saveElement($entry);
+
+    $canonicalPlacements = DB::table(Table::ELEMENTS_OWNERS)
+        ->where('ownerId', $entry->id)
+        ->pluck('sortOrder', 'elementId')
+        ->all();
+
+    $insertSelects = [];
+    DB::listen(function ($query) use (&$insertSelects): void {
+        $sql = strtolower($query->sql);
+        if (str_starts_with($sql, 'insert') && str_contains($sql, 'elements_owners') && str_contains($sql, 'select')) {
+            $insertSelects[] = $query->sql;
+        }
+    });
+
+    $draft = $this->drafts->createDraft($entry, User::findOne()->id);
+
+    // On MySQL, an `INSERT … SELECT` locks what it reads, and deadlocks against other drafts being created at the same time
+    expect($insertSelects)->toBe([])
+        ->and($canonicalPlacements)->toHaveCount(2)
+        ->and(DB::table(Table::ELEMENTS_OWNERS)
+            ->where('ownerId', $draft->id)
+            ->pluck('sortOrder', 'elementId')
+            ->all())->toEqual($canonicalPlacements);
+});
+
 it('preserves matrix nested field values through draft apply', function (): void {
     actingAs(User::findOne());
 

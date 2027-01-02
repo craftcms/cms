@@ -7,6 +7,7 @@ use CraftCms\Cms\Element\Jobs\PruneRevisions;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
     Cms::config()->maxRevisions(null);
@@ -79,4 +80,17 @@ it('prefers the job maximum over the configured maximum', function (): void {
     )->handle();
 
     expect(($this->remainingRevisionIds)())->toBe([end($this->revisionIds)]);
+});
+
+it('prunes excess revisions once the transaction that created a revision commits', function (): void {
+    Cms::config()->maxRevisions(2);
+
+    DB::transaction(function (): void {
+        $this->revisionIds[] = app(Revisions::class)->createRevision($this->entry, force: true);
+
+        // Pruning within the transaction would keep the deleted revisions locked, and deadlock against other saves
+        expect(($this->remainingRevisionIds)())->toBe($this->revisionIds);
+    });
+
+    expect(($this->remainingRevisionIds)())->toBe(array_slice($this->revisionIds, 2));
 });

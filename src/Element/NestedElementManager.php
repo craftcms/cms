@@ -1442,10 +1442,16 @@ class NestedElementManager extends Component
             $map[$element->id] = $elementRevisionId;
         }
 
-        DB::table(Table::ELEMENTS_OWNERS)
+        // Only issue the delete if there’s something to delete: a delete that matches nothing, such as for a new
+        // revision, can take a gap lock and deadlock against other transactions inserting ownership rows for their
+        // own new elements.
+        $staleOwnership = DB::table(Table::ELEMENTS_OWNERS)
+            ->useWritePdo()
             ->where('ownerId', $revision->id)
-            ->whereIn('elementId', $elementRevisionIds)
-            ->delete();
+            ->whereIn('elementId', $elementRevisionIds);
+        if ($staleOwnership->exists()) {
+            $staleOwnership->delete();
+        }
 
         DB::table(Table::ELEMENTS_OWNERS)->insert($ownershipData);
 

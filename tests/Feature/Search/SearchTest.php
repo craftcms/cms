@@ -210,6 +210,59 @@ describe('indexElementAttributes', function (): void {
         expect($keywords)->not->toContain('original title');
     });
 
+    test('doesn’t delete keywords when indexing an element that has none yet', function (): void {
+        $entry = createIndexedEntry('Hello World');
+        DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->delete();
+
+        $deletes = [];
+        DB::listen(function ($query) use (&$deletes): void {
+            if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
+                $deletes[] = $query->sql;
+            }
+        });
+
+        Search::indexElementAttributes(Elements::getElementById($entry->id));
+
+        // A delete that matches nothing can take a gap lock on MySQL and deadlock against other transactions
+        // inserting keywords for their own new elements
+        expect($deletes)->toBe([])
+            ->and(DB::table(Table::SEARCHINDEX)
+                ->where('elementId', $entry->id)
+                ->where('attribute', 'title')
+                ->value('keywords'))->toContain('hello world');
+    });
+
+    test('replaces keywords another process indexed after checking for existing ones', function (): void {
+        $entry = createIndexedEntry('Hello World');
+        DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->delete();
+
+        // Within a MySQL transaction, the check reads a snapshot that can miss keywords another process
+        // indexed since, so they show up only once the check has run
+        $indexedElsewhere = false;
+        DB::listen(function ($query) use ($entry, &$indexedElsewhere): void {
+            if (! $indexedElsewhere && preg_match('/^\s*select exists\(select \* from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
+                $indexedElsewhere = true;
+                DB::table(Table::SEARCHINDEX)->insert([
+                    'elementId' => $entry->id,
+                    'attribute' => 'title',
+                    'fieldId' => '0',
+                    'layoutElementUid' => '0',
+                    'siteId' => Sites::getPrimarySite()->id,
+                    'keywords' => ' stale title ',
+                ]);
+            }
+        });
+
+        Search::indexElementAttributes(Elements::getElementById($entry->id));
+
+        expect($indexedElsewhere)->toBeTrue()
+            ->and(DB::table(Table::SEARCHINDEX)
+                ->where('elementId', $entry->id)
+                ->where('attribute', 'title')
+                ->pluck('keywords')
+                ->all())->toBe([' hello world ']);
+    })->skip(fn () => DB::isPgsql(), 'PostgreSQL aborts the transaction on a failed statement, and reads committed rows anyway.');
+
     test('fires KeywordsIndexing event', function (): void {
         Event::fake([KeywordsIndexing::class]);
 

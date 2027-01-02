@@ -12,7 +12,11 @@ use CraftCms\Cms\Element\Models\Element as ElementModel;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Tests\TestClasses\Element\TestRevisionableElement;
@@ -57,6 +61,47 @@ it('can create a revision', function (): void {
 
     Event::assertDispatchedOnce(RevisionCreating::class);
     Event::assertDispatchedOnce(RevisionCreated::class);
+});
+
+it('gives a new revision its nested entries without deleting ownership rows first', function (): void {
+    $blockType = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'matrixField',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockType->id]],
+    ]);
+    $entryModel = Entry::factory()
+        ->withFieldLayout(FieldLayout::factory()->forField($matrixField))
+        ->create();
+
+    $entry = entryQuery()->id($entryModel->id)->one();
+    $entry->setFieldValueFromRequest('matrixField', [
+        'entries' => [
+            'new1' => ['type' => 'block', 'title' => 'First'],
+            'new2' => ['type' => 'block', 'title' => 'Second'],
+        ],
+        'sortOrder' => ['new2', 'new1'],
+    ]);
+    Elements::saveElement($entry);
+
+    $ownershipDeletes = [];
+    DB::listen(function ($query) use (&$ownershipDeletes): void {
+        if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::ELEMENTS_OWNERS.'[`"]?\s/i', $query->sql)) {
+            $ownershipDeletes[] = $query->sql;
+        }
+    });
+
+    $revisionId = $this->revisions->createRevision($entry, force: true);
+
+    // A delete that matches nothing can take a gap lock on MySQL and deadlock against other transactions
+    // inserting ownership rows for their own new elements
+    expect($ownershipDeletes)->toBe([])
+        ->and(Elements::getElementById($revisionId)
+            ->getFieldValue('matrixField')
+            ->status(null)
+            ->collect()
+            ->map(fn (EntryElement $block) => $block->title)
+            ->all())->toBe(['Second', 'First']);
 });
 
 it('creates a revision of content that doesn’t pass its field rules', function (): void {

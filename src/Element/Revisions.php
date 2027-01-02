@@ -173,13 +173,14 @@ readonly class Revisions
             $mutex->release();
         }
 
-        // Prune any excess revisions
+        // Prune any excess revisions, once the save commits. Pruning within the save's transaction (with the
+        // `sync` queue) would keep the deleted revisions' rows locked until then, and deadlock against other saves.
         if (Cms::config()->maxRevisions) {
             dispatch(new PruneRevisions(
                 elementType: $canonical::class,
                 canonicalId: $canonical->id,
                 siteId: $canonical->siteId,
-            ))->onQueue(Cms::config()->queue->lowPriorityName);
+            ))->onQueue(Cms::config()->queue->lowPriorityName)->afterCommit();
         }
 
         return $revision->id;

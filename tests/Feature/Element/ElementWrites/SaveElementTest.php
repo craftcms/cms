@@ -316,6 +316,32 @@ it('persists custom field content and records changed attributes and fields', fu
             ->exists())->toBeTrue();
 });
 
+it('only deletes an element’s rows for unsupported sites when there are some', function (): void {
+    $unsupportedSite = Site::factory()->create();
+    $entry = EntryModel::factory()->createElement();
+
+    $cleanupDeletes = [];
+    DB::listen(function ($query) use (&$cleanupDeletes): void {
+        if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').'(elements_sites|searchindex|searchindexqueue)[`"]?\s.*siteId[`"]? not in/i', $query->sql, $match)) {
+            $cleanupDeletes[] = $match[1];
+        }
+    });
+
+    // A delete that matches nothing can take a gap lock on MySQL and deadlock against other transactions
+    // inserting rows for new elements
+    expect($this->writes->saveElement($entry))->toBeTrue()
+        ->and($cleanupDeletes)->toBe([]);
+
+    DB::table(Table::SEARCHINDEXQUEUE)->insert(['elementId' => $entry->id, 'siteId' => $unsupportedSite->id]);
+
+    expect($this->writes->saveElement($entry))->toBeTrue()
+        ->and($cleanupDeletes)->toBe([Table::SEARCHINDEXQUEUE])
+        ->and(DB::table(Table::SEARCHINDEXQUEUE)
+            ->where('elementId', $entry->id)
+            ->where('siteId', $unsupportedSite->id)
+            ->exists())->toBeFalse();
+});
+
 it('queues search index updates for searchable dirty fields', function (): void {
     [$entry, $field] = createEntryWithPlainTextField(['title' => 'Searchable entry']);
 
@@ -444,7 +470,7 @@ it('preserves the save exception when the database has rolled back the entire tr
     $element->siteId = Sites::getPrimarySite()->id;
     $element->title = 'Aborted save';
     $failure = new RuntimeException('The database aborted the save transaction');
-    $element->beforePropagation = function () use ($failure): never {
+    $element->beforePropagation = function () use ($failure): void {
         DB::connection()->getPdo()->rollBack();
 
         throw $failure;

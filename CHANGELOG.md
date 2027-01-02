@@ -27,6 +27,7 @@
 - Fixed a bug where signing in with a sign-in provider could fail or redirect to the control panel after an abandoned provider connection. ([#22463](https://github.com/craftcms/cms/pull/22463), [#22462](https://github.com/craftcms/cms/pull/22462))
 - Fixed errors that occurred when saving or querying Number field values that were too large to store as integers. ([#22382](https://github.com/craftcms/cms/pull/22382))
 - Fixed a bug where the control panel didn’t show the number of failed sign-ins for locked accounts. ([#22392](https://github.com/craftcms/cms/pull/22392))
+- Fixed database deadlocks that could occur when saving entries with nested entries at the same time. ([#22455](https://github.com/craftcms/cms/issues/22455), [#22486](https://github.com/craftcms/cms/pull/22486))
 - Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section. ([#22377](https://github.com/craftcms/cms/pull/22377))
 - Fixed an error that occurred when moving an asset to replace one selected in an Assets field restricted to the destination folder. ([#22390](https://github.com/craftcms/cms/pull/22390))
 - Fixed an error that occurred when loading conditions with a User Group or Author Group rule after every user group was deleted. ([#22385](https://github.com/craftcms/cms/pull/22385))
