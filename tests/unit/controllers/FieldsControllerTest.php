@@ -8,13 +8,17 @@ use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\FieldsController;
 use craft\elements\Entry;
+use craft\events\RegisterComponentTypesEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Matrix;
 use craft\fields\Money;
 use craft\fields\Number;
 use craft\fields\PlainText;
 use craft\helpers\Html;
+use craft\services\Fields;
 use craft\test\TestCase;
+use craft\web\CpScreenResponseBehavior;
+use yii\base\Event;
 use yii\web\BadRequestHttpException;
 use yii\web\NotFoundHttpException;
 
@@ -34,6 +38,44 @@ class FieldsControllerTest extends TestCase
 
         $request->setQueryParams(['search' => 'plain text']);
         self::assertSame(['summary'], array_column($controller->actionTableData()->data['data'], 'handle'));
+    }
+
+    public static function svgIcons(): array
+    {
+        return [
+            'SVG file path' => [dirname(__DIR__, 2) . '/_data/assets/files/craft-logo.svg', 'viewBox="0 0 140 41"'],
+            'SVG markup' => ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24"/></svg>', 'viewBox="0 0 24 24"'],
+        ];
+    }
+
+    #[DataProvider('svgIcons')]
+    public function testFieldTypeIconsAreInlined(string $icon, string $viewBox): void
+    {
+        SvgIconField::$icon = $icon;
+        $handler = function (RegisterComponentTypesEvent $event): void {
+            $event->types[] = SvgIconField::class;
+        };
+        Event::on(Fields::class, Fields::EVENT_REGISTER_FIELD_TYPES, $handler);
+
+        try {
+            $fields = Craft::$app->getFields();
+            self::assertTrue($fields->saveField(new SvgIconField(['name' => 'Custom Icon', 'handle' => 'customIcon'])));
+
+            Craft::$app->getRequest()->getHeaders()->set('Accept', 'application/json');
+            $controller = new FieldsController('fields', Craft::$app);
+            $tableIcon = $controller->actionTableData()->data['data'][0]['type']['icon'];
+            self::assertMatchesRegularExpression('/^<svg[^>]* ' . preg_quote($viewBox, '/') . '/', $tableIcon);
+
+            // Normally set by beforeAction()
+            (new \ReflectionProperty($controller, 'readOnly'))->setValue($controller, false);
+            $screen = $controller->actionEditField(type: SvgIconField::class)->getBehavior(CpScreenResponseBehavior::NAME);
+            self::assertInstanceOf(CpScreenResponseBehavior::class, $screen);
+            $html = ($screen->contentHtml)();
+            self::assertSame(1, preg_match('/<button[^>]* data-value="' . preg_quote(Html::encode(SvgIconField::class), '/') . '">.*?<\/button>/s', $html, $match));
+            self::assertMatchesRegularExpression('/<span class="icon"><svg[^>]* ' . preg_quote($viewBox, '/') . '/', $match[0]);
+        } finally {
+            Event::off(Fields::class, Fields::EVENT_REGISTER_FIELD_TYPES, $handler);
+        }
     }
 
     public static function invalidSettings(): array
@@ -105,5 +147,20 @@ class FieldsControllerTest extends TestCase
         $this->expectException(NotFoundHttpException::class);
         $this->expectExceptionMessage('The field no longer exists.');
         (new FieldsController('fields', Craft::$app))->actionRenderLayoutComponentSettings();
+    }
+}
+
+class SvgIconField extends PlainText
+{
+    public static string $icon;
+
+    public static function displayName(): string
+    {
+        return 'SVG Icon Test';
+    }
+
+    public static function icon(): string
+    {
+        return self::$icon;
     }
 }

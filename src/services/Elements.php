@@ -5105,7 +5105,13 @@ class Elements extends Component
             $element->slug !== null &&
             (
                 $siteElement->getSlugTranslationKey() === $element->getSlugTranslationKey() ||
-                ($element->propagateRequired && empty($siteElement->slug))
+                (
+                    $element->propagateRequired &&
+                    (
+                        empty($siteElement->slug) ||
+                        (ElementHelper::isTempSlug($siteElement->slug) && $siteElement->title === $element->title)
+                    )
+                )
             )
         ) {
             $siteElement->slug = $element->slug;
@@ -5114,6 +5120,14 @@ class Elements extends Component
             ($source = $translationSource(fn (ElementInterface $e): string => $e->getSlugTranslationKey()))
         ) {
             $siteElement->slug = $source->slug;
+        }
+
+        // If the slug is still temporary, base it on the site’s own title
+        if ($element->propagateRequired && ElementHelper::isTempSlug($siteElement->slug)) {
+            $slug = ElementHelper::generateSlug((string)$siteElement->title, language: $siteElement->getSite()->language);
+            if ($slug !== '') {
+                $siteElement->slug = $slug;
+            }
         }
 
         // Save it
