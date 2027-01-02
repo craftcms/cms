@@ -17,6 +17,7 @@ use craft\db\Table;
 use craft\elements\User;
 use craft\events\IndexKeywordsEvent;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Db;
 use craft\helpers\ElementHelper;
 use craft\services\Search;
 use craft\test\TestCase;
@@ -133,6 +134,40 @@ class SearchTest extends TestCase
         $reindexStatements = $this->_recordStatements(fn (): bool => $this->search->indexElementAttributes($user));
         self::assertCount(1, array_filter($reindexStatements, $isDelete));
         self::assertSame(' jane ', $this->_getSearchIndexValueByAttribute('firstname', $this->_searchIndexRows($user->id)));
+    }
+
+    public function testIndexElementAttributesReplacesKeywordsIndexedAfterTheExistenceCheck(): void
+    {
+        $user = $this->_makeUser(4);
+        $db = Craft::$app->getDb();
+        $oldCommandClass = $db->commandClass;
+        $db->commandClass = AfterQueryCommand::class;
+
+        // Within a MySQL transaction, the check reads a snapshot that can miss keywords another process
+        // indexed since, so they show up only once the check has run
+        $indexedElsewhere = false;
+        AfterQueryCommand::$callback = function (string $sql) use ($user, &$indexedElsewhere): void {
+            if (!$indexedElsewhere && preg_match('/^\s*SELECT EXISTS\(SELECT \*\s+FROM\s+[`"]?searchindex[`"]?\s/i', $sql)) {
+                $indexedElsewhere = true;
+                Db::insert(Table::SEARCHINDEX, [
+                    'elementId' => $user->id,
+                    'attribute' => 'firstname',
+                    'fieldId' => 0,
+                    'siteId' => $user->siteId,
+                    'keywords' => ' stale ',
+                ]);
+            }
+        };
+
+        try {
+            $this->search->indexElementAttributes($user);
+        } finally {
+            $db->commandClass = $oldCommandClass;
+            AfterQueryCommand::$callback = null;
+        }
+
+        self::assertTrue($indexedElsewhere);
+        self::assertSame(' john ', $this->_getSearchIndexValueByAttribute('firstname', $this->_searchIndexRows($user->id)));
     }
 
     public static function deadlockDataProvider(): array

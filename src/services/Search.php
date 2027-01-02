@@ -35,6 +35,7 @@ use yii\base\Exception;
 use yii\caching\TagDependency;
 use yii\db\Exception as DbException;
 use yii\db\Expression;
+use yii\db\IntegrityException;
 use yii\db\Schema;
 
 /**
@@ -199,7 +200,7 @@ class Search extends Component
         // A delete that matches nothing, such as for a new element, can take a gap lock and deadlock against
         // other transactions inserting keywords for their own new elements
         // Check on the primary database, which receives the delete, in case a replica hasn't caught up
-        Craft::$app->getDb()->usePrimary(fn (): int => Db::deleteIfExists(Table::SEARCHINDEX, $deleteCondition));
+        $deletedRows = Craft::$app->getDb()->usePrimary(fn (): int => Db::deleteIfExists(Table::SEARCHINDEX, $deleteCondition));
 
         $rows = [];
 
@@ -222,7 +223,18 @@ class Search extends Component
         }
 
         // Save 'em
-        $this->_insertKeywordsRows(array_filter($rows));
+        try {
+            $this->_insertKeywordsRows(array_filter($rows));
+        } catch (IntegrityException $e) {
+            if ($deletedRows !== 0) {
+                throw $e;
+            }
+
+            // Within a MySQL transaction, the existence check reads the transaction’s snapshot, so it can miss
+            // keywords another process indexed since. The delete sees them, so replace them now.
+            Db::delete(Table::SEARCHINDEX, $deleteCondition);
+            $this->_insertKeywordsRows(array_filter($rows));
+        }
     }
 
     /**
