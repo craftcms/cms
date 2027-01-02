@@ -12,6 +12,7 @@ use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
 use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
+use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
 use Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\DeadCode\Rector\PropertyProperty\RemoveNullPropertyInitializationRector;
@@ -67,6 +68,11 @@ return RectorConfig::configure()
         // the $active flag is changed by reference, after the listener is registered
         ReduceAlwaysFalseIfOrRector::class => [
             __DIR__ . '/legacy/test/ElementFixtureTrait.php',
+        ],
+
+        // PHPStan needs the tag to narrow the returned logger
+        RemoveNonExistingVarAnnotationRector::class => [
+            __DIR__ . '/legacy/log/MonologTarget.php',
         ],
 
         // the method only carries the docs
