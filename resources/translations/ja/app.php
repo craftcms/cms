@@ -800,7 +800,7 @@ return [
     'The app-relative path GraphQL clients send queries to, such as `/graphql`.' => 'GraphQL クライアントがクエリを送信する、アプリ相対のパス（例：`/graphql`）。',
     'The app-relative path MCP clients connect to, such as `/mcp`.' => 'MCP クライアントが接続する、アプリ相対のパス（例：`/mcp`）。',
     'The app-relative path public MCP clients connect to, such as `/mcp`.' => '公開 MCP クライアントが接続する、アプリ相対のパス（例：`/mcp`）。',
-    'The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in. Clients can also use the Endpoint, unless the public server uses it too, or the Authorization Endpoint is in the control panel and the Endpoint isn’t.' => 'OAuth でサインインする MCP クライアントに渡す、アプリ相対のパス。常にアクセストークンが必要なため、クライアントはサインイン方法を検出できます。公開サーバーが同じエンドポイントを使用している場合や、認可エンドポイントだけがコントロールパネル内にある場合を除き、クライアントはエンドポイントも使用できます。',
+    'The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in. Clients can also use the Endpoint, unless the public server uses it too, or only one of the two endpoints is in the control panel.' => 'OAuth でサインインする MCP クライアントに渡す、アプリ相対のパス。常にアクセストークンが必要なため、クライアントはサインイン方法を検出できます。公開サーバーが同じエンドポイントを使用している場合や、2つのエンドポイントのうち一方だけがコントロールパネル内にある場合を除き、クライアントはエンドポイントも使用できます。',
     'The authenticated server uses this endpoint too. Requests without an access token go to the public server, so MCP clients can’t discover how to sign in at this endpoint.' => '認証済みサーバーもこのエンドポイントを使用します。アクセストークンのないリクエストは公開サーバーに送られるため、MCP クライアントはこのエンドポイントでサインイン方法を検出できません。',
     'The condition isn’t valid.' => '条件が無効です。',
     'The dashboard has no widgets.' => 'ダッシュボードにウィジェットがありません。',

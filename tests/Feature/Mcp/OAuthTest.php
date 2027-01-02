@@ -180,17 +180,21 @@ it('names the requested endpoint as the resource in its challenge’s metadata',
     'authorization endpoint' => ['craft.mcp.authorization', [], []],
 ]);
 
-it('doesn’t publish a site endpoint’s metadata when the authorization endpoint is in the control panel', function (): void {
+it('doesn’t publish the endpoint’s metadata when only one of the endpoints is in the control panel', function (string $route, string $authorizationRoute): void {
     $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
-    enableMcp(['route' => '/mcp', 'authorizationRoute' => "/$cpTrigger/mcp/auth"]);
+    $route = str_replace('{cpTrigger}', $cpTrigger, $route);
+    enableMcp(['route' => $route, 'authorizationRoute' => str_replace('{cpTrigger}', $cpTrigger, $authorizationRoute)]);
 
     $challenge = $this->postJson(route('craft.mcp.server'), McpRequest::payload('initialize'), McpRequest::headers('initialize'))
         ->assertUnauthorized()
         ->headers->get('WWW-Authenticate');
 
-    $this->getJson('/.well-known/oauth-protected-resource/mcp')->assertNotFound();
-    expect($challenge)->not->toContain('oauth-protected-resource/mcp"');
-});
+    $this->getJson("/.well-known/oauth-protected-resource$route")->assertNotFound();
+    expect($challenge)->not->toContain("oauth-protected-resource$route\"");
+})->with([
+    'site endpoint' => ['/mcp', '/{cpTrigger}/mcp/auth'],
+    'control panel endpoint' => ['/{cpTrigger}/mcp', '/mcp/auth'],
+]);
 
 it('keeps the Passport consent page out of frames', function (): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
@@ -319,9 +323,14 @@ it('serves the endpoint and OAuth metadata from current settings when routes are
     app()->forgetInstance(PersonalAccessTokens::class);
     app()->call([app()->getProvider(McpServiceProvider::class), 'boot']);
 
-    $this->postJson(route('craft.mcp.server'), McpRequest::payload('initialize'), McpRequest::headers('initialize'))
+    $challenge = $this->postJson(route('craft.mcp.server'), McpRequest::payload('initialize'), McpRequest::headers('initialize'))
         ->assertUnauthorized()
-        ->assertHeader('WWW-Authenticate');
+        ->headers->get('WWW-Authenticate');
+    preg_match('/resource_metadata="([^"]+)"/', (string) $challenge, $match);
+
+    $this->getJson($match[1])
+        ->assertOk()
+        ->assertJsonPath('resource', url('mcp'));
     $this->getJson(route('craft.mcp.oauth.resource'))
         ->assertOk()
         ->assertJsonPath('resource', url('mcp/auth'));

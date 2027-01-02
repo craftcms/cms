@@ -110,7 +110,7 @@ readonly class SettingsUi
                     ->warning($settings->isCpRoute($route) ? t('This endpoint is in the control panel, so only users with control panel access can use it.') : null)
                     ->required(),
                 Field::make(t('Authorization Endpoint'), Text::make('authorizationRoute')->monospace())
-                    ->instructions(t('The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in. Clients can also use the Endpoint, unless the public server uses it too, or the Authorization Endpoint is in the control panel and the Endpoint isn’t.'))
+                    ->instructions(t('The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in. Clients can also use the Endpoint, unless the public server uses it too, or only one of the two endpoints is in the control panel.'))
                     ->required(),
             ]),
         ]);

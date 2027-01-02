@@ -46,7 +46,7 @@ The public server’s endpoint can’t be in the control panel.
 
 The **Authorization Endpoint** always requires an access token, so MCP clients can discover how to sign in.
 This is the URL you should give to clients that sign in with OAuth.
-Clients can also sign in at the **Endpoint**, unless the public server shares it, or the **Authorization Endpoint** is in the control panel and the **Endpoint** isn’t.
+Clients can also sign in at the **Endpoint**, unless the public server shares it, or only one of the two is in the control panel.
 
 ::: warning
 The authenticated and public servers can _technically_ share an endpoint; Craft forwards requests that include an `Authorization` header to the authenticated server, and requests without one go to the public server.
