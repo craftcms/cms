@@ -110,6 +110,15 @@ it('leaves an existing route at the endpoint’s metadata path alone, keeping it
         ->and(Route::getRoutes()->match(Request::create('/.well-known/oauth-protected-resource/mcp'))->getName())->toBe('custom-oauth');
 });
 
+it('doesn’t publish metadata for an endpoint that another route serves', function () {
+    Route::post('mcp', fn () => 'custom')->name('custom-mcp');
+    enableMcp(['route' => '/mcp', 'authorizationRoute' => '/mcp/auth']);
+
+    expect(Route::getRoutes()->getByName('craft.mcp.server'))->toBeNull()
+        ->and(Route::getRoutes()->getByName('craft.mcp.oauth.resource'))->not->toBeNull()
+        ->and(Route::getRoutes()->match(Request::create('/.well-known/oauth-protected-resource/mcp'))->getName())->not->toStartWith('craft.mcp.');
+});
+
 it('only re-registers its routes when the endpoints change', function () {
     enableMcp();
     $route = Route::getRoutes()->getByName('craft.mcp.server');

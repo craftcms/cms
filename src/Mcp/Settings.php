@@ -149,8 +149,9 @@ class Settings extends Component
             routeName: 'craft.mcp.oauth',
             permissions: ['accessMcp'],
             // Clients that connect to the endpoint itself can discover how to sign in there, too, unless its metadata would
-            // reveal the control panel trigger on the front end
-            additionalResourceUrls: $this->isCpRoute($this->authorizationRoute) && ! $this->isCpRoute($this->route) ? [] : [$this->url($this->route)],
+            // reveal the control panel trigger on the front end, or another route serves the endpoint
+            additionalResourceUrls: ($this->isCpRoute($this->authorizationRoute) && ! $this->isCpRoute($this->route))
+                || app(EndpointConflicts::class)->find($this->route) !== null ? [] : [$this->url($this->route)],
         );
     }
 
