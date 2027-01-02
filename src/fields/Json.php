@@ -14,6 +14,7 @@ use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\MergeableFieldInterface;
 use craft\fields\data\JsonData;
+use craft\helpers\Cp;
 use craft\helpers\Html;
 use craft\helpers\Json as JsonHelper;
 use craft\web\assets\codemirror\CodeMirrorAsset;
@@ -110,20 +111,10 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
 (() => {
   const textarea = document.getElementById($id);
   const init = () => {
-    const editor = CodeMirror.fromTextArea(textarea, {
-      mode: {
-        name: 'javascript',
-        json: true,
-      },
-      viewportMargin: Infinity,
+    new Craft.CodeEditor(textarea, {
+      language: 'json',
       readOnly: $static,
-      theme: [
-        'default',
-        $static ? 'readonly' : null,
-      ].filter(v => v).join(' '),
-    });
-    editor.on('change', (editor) => {
-      editor.save();
+      maxHeight: '550px',
     });
   };
 
@@ -134,7 +125,8 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
       init();
     }
   });
-  intersectionObserver.observe(textarea);
+  // The textarea is hidden behind a loading skeleton, so watch its container
+  intersectionObserver.observe(textarea.parentNode);
 })();
 JS, [
             $view->namespaceInputId($id),
@@ -142,8 +134,12 @@ JS, [
         ]);
 
         return Html::beginTag('div', ['class' => 'json-field']) .
-            Html::textarea($this->handle, $value?->getJson(true), [
+            Cp::textareaHtml([
                 'id' => $id,
+                'name' => $this->handle,
+                'value' => $value?->getJson(true),
+                'codeEditor' => ['language' => 'json', 'maxHeight' => '550px'],
+                'readonly' => $static,
             ]) .
             Html::endTag('div');
     }
