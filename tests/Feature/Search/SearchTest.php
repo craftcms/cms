@@ -232,6 +232,37 @@ describe('indexElementAttributes', function () {
                 ->value('keywords'))->toContain('hello world');
     });
 
+    test('replaces keywords another process indexed after checking for existing ones', function () {
+        $entry = createIndexedEntry('Hello World');
+        DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->delete();
+
+        // Within a MySQL transaction, the check reads a snapshot that can miss keywords another process
+        // indexed since, so they show up only once the check has run
+        $indexedElsewhere = false;
+        DB::listen(function ($query) use ($entry, &$indexedElsewhere) {
+            if (! $indexedElsewhere && preg_match('/^\s*select exists\(select \* from [`"]?'.Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
+                $indexedElsewhere = true;
+                DB::table(Table::SEARCHINDEX)->insert([
+                    'elementId' => $entry->id,
+                    'attribute' => 'title',
+                    'fieldId' => '0',
+                    'layoutElementUid' => '0',
+                    'siteId' => Sites::getPrimarySite()->id,
+                    'keywords' => ' stale title ',
+                ]);
+            }
+        });
+
+        Search::indexElementAttributes(Elements::getElementById($entry->id));
+
+        expect($indexedElsewhere)->toBeTrue()
+            ->and(DB::table(Table::SEARCHINDEX)
+                ->where('elementId', $entry->id)
+                ->where('attribute', 'title')
+                ->pluck('keywords')
+                ->all())->toBe([' hello world ']);
+    })->skip(fn () => DB::isPgsql(), 'PostgreSQL aborts the transaction on a failed statement, and reads committed rows anyway.');
+
     test('fires KeywordsIndexing event', function () {
         Event::fake([KeywordsIndexing::class]);
 

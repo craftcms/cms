@@ -27,6 +27,7 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -155,7 +156,8 @@ class Search
         // Only issue the delete if there’s something to delete: a delete that matches nothing, such as for a
         // new element, can take a gap lock on the primary index and deadlock against other transactions
         // inserting keywords for their own new elements.
-        if ($staleKeywords->exists()) {
+        $deletedStaleKeywords = $staleKeywords->exists();
+        if ($deletedStaleKeywords) {
             $staleKeywords->delete();
         }
 
@@ -173,10 +175,25 @@ class Search
         }
 
         $attempts = DB::transactionLevel() === 0 ? 3 : 1;
-        foreach (array_chunk(array_values(array_filter($rows)), 100) as $chunk) {
-            retry($attempts, function () use ($chunk): void {
-                DB::table(Table::SEARCHINDEX)->insert($chunk);
-            }, 1_000, fn (Throwable $e): bool => $e instanceof QueryException && stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') !== false);
+        $insertKeywords = function () use ($rows, $attempts): void {
+            foreach (array_chunk(array_values(array_filter($rows)), 100) as $chunk) {
+                retry($attempts, function () use ($chunk): void {
+                    DB::table(Table::SEARCHINDEX)->insert($chunk);
+                }, 1_000, fn (Throwable $e): bool => $e instanceof QueryException && stripos($e->getPrevious()?->getMessage() ?? '', 'deadlock') !== false);
+            }
+        };
+
+        try {
+            $insertKeywords();
+        } catch (UniqueConstraintViolationException $e) {
+            if ($deletedStaleKeywords) {
+                throw $e;
+            }
+
+            // Within a MySQL transaction, the existence check reads the transaction’s snapshot, so it can miss
+            // keywords another process indexed since. The delete sees them, so replace them now.
+            $staleKeywords->delete();
+            $insertKeywords();
         }
     }
 
