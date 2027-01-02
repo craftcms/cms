@@ -178,7 +178,6 @@ describe('callback flow', function () {
         session()->put(OAuth::CONNECT_SESSION_KEY, [
             'provider' => 'test',
             'userId' => $user->id,
-            'cp' => true,
         ]);
         app()->maintenanceMode()->activate([]);
 
@@ -196,51 +195,21 @@ describe('callback flow', function () {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         actingAs($user);
         configureOAuthControllerProvider(['trustsEmail' => true], ['test', 'other']);
-        $connectRequest = [
+        session()->put(OAuth::CONNECT_SESSION_KEY, [
             'provider' => 'test',
             'userId' => $user->id,
-            'cp' => true,
-        ];
-        session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
-        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
-            'id' => 'provider-user-site',
-            'email' => $user->email,
         ]);
 
-        get(oauthControllerCallbackUrl(provider: $provider))
+        completeOAuthControllerCallback([
+            'id' => 'provider-user-site',
+            'email' => $user->email,
+        ], provider: $provider)
             ->assertRedirect(Url::siteUrl(app(GeneralConfig::class)->routing->getPostLoginRedirect()));
 
         expect(Auth::id())->toBe($user->id)
             ->and(oauthControllerHasLinkedIdentity($provider, 'provider-user-site', $user->id))->toBeTrue()
-            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
+            ->and(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
     })->with(['same provider' => 'test', 'other provider' => 'other']);
-
-    test('site callback leaves a control panel connection alone', function (bool $providerFails) {
-        $cpUser = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
-        $siteUser = UserModel::factory()->active()->createElement();
-        configureOAuthControllerProvider(['trustsEmail' => true]);
-        $connectRequest = [
-            'provider' => 'test',
-            'userId' => $cpUser->id,
-            'cp' => true,
-        ];
-        session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
-        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
-            'id' => 'provider-site-user',
-            'email' => $siteUser->email,
-        ]);
-
-        if ($providerFails) {
-            FakeOAuthProvider::$exception = new InvalidStateException;
-        }
-
-        get(oauthControllerCallbackUrl())->assertRedirect($providerFails
-            ? oauthControllerLoginUrl(false)
-            : Url::siteUrl(app(GeneralConfig::class)->routing->getPostLoginRedirect()));
-
-        expect(Auth::id())->toBe($providerFails ? null : $siteUser->id)
-            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
-    })->with(['provider succeeds' => false, 'provider fails' => true]);
 
     test('stateless provider callbacks leave a pending connection alone', function (bool $providerFails) {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
@@ -261,7 +230,6 @@ describe('callback flow', function () {
         $connectRequest = [
             'provider' => 'test',
             'userId' => $user->id,
-            'cp' => true,
         ];
         session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
         FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
@@ -282,23 +250,31 @@ describe('callback flow', function () {
             ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
     })->with(['provider succeeds' => false, 'provider fails' => true]);
 
-    test('starting a sign-in abandons an unfinished connection', function () {
+    test('starting a sign-in abandons an unfinished connection', function (bool $isCpRequest, bool $providerFails) {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        $otherUser = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         configureOAuthControllerProvider(['trustsEmail' => true]);
         session()->put(OAuth::CONNECT_SESSION_KEY, [
             'provider' => 'test',
-            'userId' => $user->id,
-            'cp' => true,
+            'userId' => $otherUser->id,
         ]);
 
-        completeOAuthControllerCallback([
-            'id' => 'provider-cp-user',
-            'email' => $user->email,
-        ], true)->assertRedirect(Url::cpUrl(app(GeneralConfig::class)->routing->getPostCpLoginRedirect()));
+        if ($providerFails) {
+            FakeOAuthProvider::$exception = new InvalidStateException;
+        }
 
-        expect(Auth::id())->toBe($user->id)
+        completeOAuthControllerCallback([
+            'id' => 'provider-sign-in-user',
+            'email' => $user->email,
+        ], $isCpRequest)->assertRedirect(match (true) {
+            $providerFails => oauthControllerLoginUrl($isCpRequest),
+            $isCpRequest => Url::cpUrl(app(GeneralConfig::class)->routing->getPostCpLoginRedirect()),
+            default => Url::siteUrl(app(GeneralConfig::class)->routing->getPostLoginRedirect()),
+        });
+
+        expect(Auth::id())->toBe($providerFails ? null : $user->id)
             ->and(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
-    });
+    })->with(['site' => false, 'CP' => true])->with(['provider succeeds' => false, 'provider fails' => true]);
 
     test('starting a stateless sign-in keeps an unfinished connection', function () {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
@@ -306,7 +282,6 @@ describe('callback flow', function () {
         $connectRequest = [
             'provider' => 'other',
             'userId' => $user->id,
-            'cp' => true,
         ];
         session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
 
@@ -315,14 +290,13 @@ describe('callback flow', function () {
         expect(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
     });
 
-    test('site callback finishes a connection that started on the site', function () {
+    test('callback finishes a pending connection', function () {
         $user = UserModel::factory()->active()->createElement();
         actingAs($user);
         configureOAuthControllerProvider(['trustsEmail' => true]);
         session()->put(OAuth::CONNECT_SESSION_KEY, [
             'provider' => 'test',
             'userId' => $user->id,
-            'cp' => false,
         ]);
         FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
             'id' => 'provider-site-connection',
@@ -334,27 +308,6 @@ describe('callback flow', function () {
         expect(Auth::id())->toBe($user->id)
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-site-connection', $user->id))->toBeTrue()
             ->and(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
-    });
-
-    test('control panel callback leaves a site connection alone', function () {
-        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
-        configureOAuthControllerProvider(['trustsEmail' => true]);
-        $connectRequest = [
-            'provider' => 'test',
-            'userId' => $user->id,
-            'cp' => false,
-        ];
-        session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
-        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
-            'id' => 'provider-cp-user',
-            'email' => $user->email,
-        ]);
-
-        get(oauthControllerCallbackUrl(true))
-            ->assertRedirect(Url::cpUrl(app(GeneralConfig::class)->routing->getPostCpLoginRedirect()));
-
-        expect(Auth::id())->toBe($user->id)
-            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
     });
 
     test('callback creates a new user, links the identity, and assigns groups', function () {

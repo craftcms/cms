@@ -64,7 +64,6 @@ readonly class SignInProvidersController
         $request->session()->put(OAuth::CONNECT_SESSION_KEY, [
             'provider' => $definition->handle,
             'userId' => $currentUser->getCraftUserId(),
-            'cp' => true,
         ]);
 
         return new JsonResponse([
