@@ -102,6 +102,10 @@ overrides:
   # held at the newest versions that clear it. Safe to drop once those age out.
   '@codemirror/state': '6.7.1'
   '@codemirror/view': '6.43.9'
+  # codemirror-graphql pins 6.0.0 as a peer, which would give basicSetup its own
+  # copy, and highlighting needs one copy shared by every language. GraphiQL
+  # uses CodeMirror 5, so it doesn't load this.
+  '@codemirror/language': '6.13.1'
 
 # Was npm's `allowScripts` block: which dependencies may run install lifecycle
 # scripts. pnpm 10+ spells this `allowBuilds`, keys on the bare package name

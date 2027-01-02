@@ -40,6 +40,7 @@ export class CraftCodeEditor extends HTMLElement {
   private schemaValue: object | null = null;
   private labelledBy = new Set<HTMLElement>();
   private describedBy = new Set<HTMLElement>();
+  private observer: MutationObserver | null = null;
 
   /** The CodeMirror `EditorView`, once the editor has started. */
   get view() {
@@ -83,12 +84,20 @@ export class CraftCodeEditor extends HTMLElement {
   }
 
   set schema(schema: object | null) {
+    if (schema === null) {
+      // Otherwise the getter would parse the attribute again
+      this.removeAttribute('schema');
+    }
     this.schemaValue = schema;
     this.handle?.setLanguage(this.language, schema);
   }
 
   get readOnly(): boolean {
-    return this.hasAttribute('readonly') || this.textarea.disabled;
+    return (
+      this.hasAttribute('readonly') ||
+      this.textarea.readOnly ||
+      this.textarea.disabled
+    );
   }
 
   set readOnly(readOnly: boolean) {
@@ -209,6 +218,10 @@ export class CraftCodeEditor extends HTMLElement {
       return;
     }
 
+    // Someone may have started typing in the textarea while CodeMirror loaded
+    const focused = document.activeElement === textarea;
+    const {selectionStart, selectionEnd} = textarea;
+
     this.container = document.createElement('div');
     textarea.after(this.container);
     textarea.hidden = true;
@@ -224,6 +237,7 @@ export class CraftCodeEditor extends HTMLElement {
       schema: this.schema,
       readOnly: this.readOnly,
       maxHeight: this.getAttribute('max-height'),
+      rows: textarea.rows,
       contentAttributes: this.contentAttributes(textarea),
       onChange: (value) => {
         textarea.value = value;
@@ -239,9 +253,36 @@ export class CraftCodeEditor extends HTMLElement {
         );
       },
     });
+
+    if (focused) {
+      this.handle.view.focus();
+      this.handle.view.dispatch({
+        selection: {anchor: selectionStart, head: selectionEnd},
+      });
+    }
+
+    // Keep the editor in step with the textarea’s state and validation
+    this.observer = new MutationObserver(() => {
+      this.handle?.setReadOnly(this.readOnly);
+      this.syncContentAttributes();
+    });
+    this.observer.observe(textarea, {
+      attributeFilter: [
+        'readonly',
+        'disabled',
+        'required',
+        'aria-label',
+        'aria-labelledby',
+        'aria-describedby',
+        'aria-invalid',
+        'aria-required',
+      ],
+    });
   }
 
   private stop(): void {
+    this.observer?.disconnect();
+    this.observer = null;
     this.handle?.view.destroy();
     this.handle = null;
     this.starting = null;
@@ -279,11 +320,15 @@ export class CraftCodeEditor extends HTMLElement {
     if (describedBy) {
       attributes['aria-describedby'] = describedBy;
     }
-    for (const name of ['aria-invalid', 'aria-required']) {
-      const value = textarea.getAttribute(name);
-      if (value) {
-        attributes[name] = value;
-      }
+    const invalid = textarea.getAttribute('aria-invalid');
+    if (invalid) {
+      attributes['aria-invalid'] = invalid;
+    }
+    if (
+      textarea.required ||
+      textarea.getAttribute('aria-required') === 'true'
+    ) {
+      attributes['aria-required'] = 'true';
     }
     return attributes;
   }

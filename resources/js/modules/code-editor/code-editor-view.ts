@@ -10,7 +10,12 @@ import {css} from '@codemirror/lang-css';
 import {javascript} from '@codemirror/lang-javascript';
 import {json, jsonParseLinter} from '@codemirror/lang-json';
 import {linter, lintGutter, type Diagnostic} from '@codemirror/lint';
-import {Compartment, EditorState, type Extension} from '@codemirror/state';
+import {
+  Compartment,
+  EditorState,
+  Prec,
+  type Extension,
+} from '@codemirror/state';
 import {EditorView, hoverTooltip} from '@codemirror/view';
 import {
   getLanguageService,
@@ -30,6 +35,8 @@ export interface CodeEditorViewOptions {
   readOnly: boolean;
   tabSize?: number;
   maxHeight?: string | null;
+  /** Lines of space to show, like a textarea’s `rows`. */
+  rows?: number;
   contentAttributes: Record<string, string>;
   onChange: (value: string) => void;
   onPaste: (range: {from: number; to: number; text: string}) => void;
@@ -212,6 +219,9 @@ function jsonSchemaExtensions(schema: object): Extension {
     const options: Completion[] = list.items.map((item) => {
       const edit = item.textEdit;
       const raw = edit ? edit.newText : (item.insertText ?? item.label);
+      const range = edit && ('range' in edit ? edit.range : edit.replace);
+      // Where the edit ends, such as after the rest of a property name
+      const editEnd = range ? doc.offsetAt(range.end) : null;
       const snippet = item.insertTextFormat === 2;
       const info = docsText(item.documentation);
       return {
@@ -222,8 +232,14 @@ function jsonSchemaExtensions(schema: object): Extension {
         apply: (view, _completion, matchFrom, matchTo) => {
           const replaceFrom = matchFrom - (from - start);
           let replaceTo = matchTo;
-          // Replace the string’s closing quote too, such as one added by closeBrackets()
-          if (quoted && view.state.sliceDoc(replaceTo, replaceTo + 1) === '"') {
+          if (editEnd !== null) {
+            // Shift the edit’s end by what’s been typed since the completions were listed
+            replaceTo = Math.max(matchTo, editEnd + (matchTo - context.pos));
+          } else if (
+            quoted &&
+            view.state.sliceDoc(replaceTo, replaceTo + 1) === '"'
+          ) {
+            // Replace the string’s closing quote too, such as one added by closeBrackets()
             replaceTo++;
           }
           const {insert, cursor} = prepareInsert(
@@ -335,6 +351,16 @@ export function createCodeEditorView(
         languageExtensions(options.language, options.schema)
       ),
       readOnlyCompartment.of(readOnlyExtensions(options.readOnly)),
+      options.rows
+        ? // Outranks the base theme’s minimum height
+          Prec.high(
+            EditorView.theme({
+              '.cm-scroller': {
+                minHeight: `calc(${options.rows} * 1.5em + 8px)`,
+              },
+            })
+          )
+        : [],
       options.maxHeight
         ? EditorView.theme({'.cm-scroller': {maxHeight: options.maxHeight}})
         : [],

@@ -60,8 +60,11 @@ export class CodeEditor {
     if (settings.value != null) {
       textarea.value = settings.value;
     }
-    textarea.before(element);
+    // Move the textarea in before the element connects, so it starts with it
+    const parent = textarea.parentNode;
+    const next = textarea.nextSibling;
     element.append(textarea);
+    parent?.insertBefore(element, next);
     this.element = element;
   }
 
