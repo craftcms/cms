@@ -58,7 +58,8 @@ craft-code-editor:not(:defined) > textarea {
   flex-direction: column;
   align-items: flex-start;
   min-inline-size: 0;
-  padding: 4px 6px;
+  padding-block: 4px;
+  padding-inline: 6px;
 }
 
 .code-editor-skeleton-line {
