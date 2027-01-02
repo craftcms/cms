@@ -32,7 +32,7 @@ function ownedAddress(Entry $owner, array $owners): Address
 /** Lets the user save only the elements with these IDs. */
 function canSaveOnly(int ...$ids): void
 {
-    Gate::before(fn ($user, string $ability, array $arguments) => $ability === 'save' && ($arguments[0] ?? null) instanceof ElementInterface
+    Gate::before(fn ($user, string $ability, array $arguments): ?bool => $ability === 'save' && ($arguments[0] ?? null) instanceof ElementInterface
         ? in_array($arguments[0]->id, $ids, true)
         : null);
 }

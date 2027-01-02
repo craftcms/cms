@@ -308,7 +308,7 @@ GRAPHQL)
         ->assertExactJson(['data' => ['save_pages_page_Entry' => ['slug' => 'new']]]);
 
     $tree = array_map(
-        fn (Entry $entry) => "$entry->slug:$entry->level",
+        fn (Entry $entry): string => "$entry->slug:$entry->level",
         Entry::find()->sectionId($section->id)->status(null)->orderBy('lft')->all(),
     );
 

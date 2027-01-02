@@ -108,7 +108,7 @@ it('clears a failed operation before the next save', function () {
     $child = new StructureElement(['structureId' => $this->structure->id]);
     $child->appendTo($root);
 
-    expect(fn () => $child->insertBefore($root))
+    expect(fn (): bool => $child->insertBefore($root))
         ->toThrow(RuntimeException::class, 'Can not move a node when the target node is root.');
 
     expect($child->save())->toBeTrue();
@@ -120,7 +120,7 @@ it('rolls back changes when an operation is cancelled', function () {
 
     $child = new StructureElement(['structureId' => $this->structure->id]);
 
-    StructureElement::creating(fn (StructureElement $model) => $model === $child ? false : null);
+    StructureElement::creating(fn (StructureElement $model): ?false => $model === $child ? false : null);
 
     expect($child->appendTo($root))->toBeFalse();
     expect($root->refresh()->rgt)->toBe(2);
@@ -147,7 +147,7 @@ it('rejects overlapping operations on the same node', function () {
         $model->insertAfter($secondChild);
     });
 
-    expect(fn () => $firstChild->insertBefore($secondChild))
+    expect(fn (): bool => $firstChild->insertBefore($secondChild))
         ->toThrow(RuntimeException::class, 'A nested set operation is already in progress.');
 
     expect($firstChild->save())->toBeTrue();

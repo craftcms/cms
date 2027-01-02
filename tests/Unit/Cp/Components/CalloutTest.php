@@ -63,10 +63,10 @@ it('accepts enum variants and appearances', function () {
 });
 
 it('rejects invalid variant and appearance strings', function () {
-    expect(fn () => Callout::make()->variant('sparkly')->toHtml())
+    expect(fn (): string => Callout::make()->variant('sparkly')->toHtml())
         ->toThrow(ValueError::class);
 
-    expect(fn () => Callout::make()->appearance('sparkly')->toHtml())
+    expect(fn (): string => Callout::make()->appearance('sparkly')->toHtml())
         ->toThrow(ValueError::class);
 });
 

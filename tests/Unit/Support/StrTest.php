@@ -233,7 +233,7 @@ test('random', function () {
     expect(Str::random())->toMatch('/^[a-zA-Z0-9]{36}$/')
         ->and(Str::random(55, true))->toMatch('/^[a-zA-Z0-9]{55}$/')
         ->and(Str::random(50, false))->toMatch('/^[a-z]{50}$/')
-        ->and(implode('', array_map(fn () => Str::random(), range(1, 10))))->toMatch('/[A-Z0-9]/');
+        ->and(implode('', array_map(fn (): string => Str::random(), range(1, 10))))->toMatch('/[A-Z0-9]/');
 });
 
 test('shortcodesToEmoji', function (string $expected, string $str) {

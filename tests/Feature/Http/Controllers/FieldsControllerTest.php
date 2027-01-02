@@ -133,7 +133,7 @@ it('lists field descriptions, handles, types, usages, and permitted actions', fu
 
     $response = $this->get(action([FieldsController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))->firstWhere('component', 'craft:admin-table')['props'];
     $row = $table['rows'][0];
     $handle = new Crawler($row['handle']['html'])->filter('craft-copy-attribute');
@@ -223,7 +223,7 @@ it('searches, sorts, and paginates fields through the index route', function (ar
 
 it('can create a new field', function () {
     $this->get(action([FieldsController::class, 'create']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/fields/Edit')
             ->where('title', 'Create a new field')
             ->where('ui.values.fieldId', null)
@@ -247,7 +247,7 @@ it('can create a new field', function () {
 
 it('preselects a requested field type when creating', function (mixed $type, string $expectedType) {
     $this->get(action([FieldsController::class, 'create'], ['type' => $type]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/fields/Edit')
             ->where('ui.values.type', $expectedType));
 })->with([
@@ -269,14 +269,14 @@ it('can edit a field', function () {
     ]));
 
     $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/fields/Edit')
             ->where('title', 'My plaintext field')
             ->where('ui.values.fieldId', $field->id)
             ->where('ui.values.name', 'My plaintext field')
             ->where('ui.values.handle', 'plainText')
             ->where('ui.values.type', PlainText::class)
-            ->where('details', fn ($value) => is_string($value) && $value !== '')
+            ->where('details', fn ($value): bool => is_string($value) && $value !== '')
             ->has('ui.values.settings')
             ->has('ui.nodes'));
 });
@@ -291,7 +291,7 @@ it('renders the edit screen read-only without admin changes', function () {
     Cms::config()->allowAdminChanges(false);
 
     $this->get(sprintf('/%s/settings/fields/edit/%d', Cms::config()->routing->cpTrigger, $field->id))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/fields/Edit')
             ->where('refreshUrl', null)
             ->where('ui.refreshable', false)
@@ -315,7 +315,7 @@ it('serves the Ui page to slideout requests', function (?callable $setUp, bool $
         ->assertJsonPath('inertiaProps.ui.values.fieldId', $fieldId)
         ->assertJsonPath('inertiaProps.submit.method', 'post')
         ->assertJsonPath('formAttributes.action', action([FieldsController::class, 'store']))
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->has('inertiaProps.ui.nodes')
             ->etc());
 
@@ -433,7 +433,7 @@ it('renders composite field settings Controls', function (string $type, string $
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
     $control = collect($payload->nodes)
-        ->first(fn ($node) => $node->control?->component === $component)
+        ->first(fn ($node): bool => $node->control?->component === $component)
         ->control;
 
     $data = [
@@ -648,11 +648,11 @@ it('rejects scalar settings for the selected field type', function (array $paylo
 ]);
 
 it('suggests templates and entry routes for Matrix site destinations', function () {
-    Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] Entry $entry) => null);
-    Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user) => null);
+    Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] Entry $entry): null => null);
+    Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user): null => null);
 
     $this->get(action([FieldsController::class, 'create'], ['type' => Matrix::class]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', function (Collection $nodes): bool {
                 $table = collect(flattenUiNodes($nodes->all()))->first(
                     fn (array $node): bool => data_get($node, 'control.path') === ['settings', 'siteSettings'],
@@ -668,7 +668,7 @@ it('suggests templates and entry routes for Matrix site destinations', function 
 });
 
 it('saves only the resolved Matrix site destination while keeping the URI format', function () {
-    Route::name('entries.nested')->get('nested/{slug}', fn () => null);
+    Route::name('entries.nested')->get('nested/{slug}', fn (): null => null);
 
     $site = Site::firstOrFail();
     $entryType = EntryType::factory()->withFieldLayout()->create();
@@ -888,7 +888,7 @@ it('rejects number settings that aren’t numbers', function (string $type, arra
 ]);
 
 it('saves number settings that are corrected before validation', function () {
-    Event::listen(FieldSaving::class, fn (FieldSaving $event) => $event->field->step = 2);
+    Event::listen(FieldSaving::class, fn (FieldSaving $event): int => $event->field->step = 2);
 
     $this->postJson(action([FieldsController::class, 'store']), [
         'type' => Range::class,

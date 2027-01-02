@@ -34,7 +34,7 @@ test('sendActivationEmail dispatches ActivationNotification', function () {
     Notification::assertSentTo(
         $user,
         ActivationNotification::class,
-        fn ($notification, $channels) => in_array(MailChannel::class, $channels)
+        fn ($notification, $channels): bool => in_array(MailChannel::class, $channels)
     );
 });
 
@@ -46,7 +46,7 @@ test('sendNewEmailVerifyEmail dispatches VerifyEmailNotification', function () {
     Notification::assertSentTo(
         $user,
         VerifyEmailNotification::class,
-        fn ($notification, $channels) => in_array(MailChannel::class, $channels)
+        fn ($notification, $channels): bool => in_array(MailChannel::class, $channels)
     );
 });
 
@@ -104,12 +104,12 @@ test('queued activation and email verification emails keep the front-end site of
     $user = ($admin ? UserModel::factory()->admin() : UserModel::factory())->createElement(['pending' => true]);
 
     // Send it in a front-end request on site B
-    (fn () => $this->isRunningInConsole = false)->call(app());
+    (fn (): false => $this->isRunningInConsole = false)->call(app());
     Sites::setCurrentSite($siteB->id);
     $notification === ActivationNotification::class ? Users::sendActivationEmail($user) : Users::sendNewEmailVerifyEmail($user);
 
     // Build the message in a queue worker, which runs in the console on the primary site
-    (fn () => $this->isRunningInConsole = true)->call(app());
+    (fn (): true => $this->isRunningInConsole = true)->call(app());
     Sites::setCurrentSite(null);
     app()->setLocale(Sites::getPrimarySite()->getLanguage());
     $mailable = unserialize(serialize(Notification::sent($user, $notification)->sole()))->toMail($user);

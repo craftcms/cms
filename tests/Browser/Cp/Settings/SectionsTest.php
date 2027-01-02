@@ -80,6 +80,6 @@ describe('with the workbench content', function () {
     })->with([
         'sections' => ['settings/sections', 'Sections'],
         'new section' => ['settings/sections/new', 'Create a new section'],
-        'section' => [fn () => 'settings/sections/'.Sections::getSectionByHandle('posts')->id, 'Posts'],
+        'section' => [fn (): string => 'settings/sections/'.Sections::getSectionByHandle('posts')->id, 'Posts'],
     ]);
 });

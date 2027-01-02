@@ -39,7 +39,7 @@ beforeEach(function () {
 
     $layout = FieldLayout::make(Asset::class)
         // The Title field is mandatory, so the layout supplies it itself.
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab
             ->add(new AltField(['uid' => 'asset-alt'])));
     $config = $layout->getConfig();
     $config['tabs'][0]['uid'] = 'asset-content';
@@ -67,7 +67,7 @@ beforeEach(function () {
 it('renders the asset edit screen as an Inertia page', function () {
     get($this->asset->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('assets/Edit')
             ->where('elementId', $this->asset->id)
             ->where('canonicalId', $this->asset->id)
@@ -77,7 +77,7 @@ it('renders the asset edit screen as an Inertia page', function () {
             ->where('folderId', $this->folder->id)
             ->where('title', 'Current Title')
             ->where('readOnly', false)
-            ->where('activityTimelineUrl', fn (?string $url) => is_string($url)
+            ->where('activityTimelineUrl', fn (?string $url): bool => is_string($url)
                 && str_contains($url, 'elements/activity'))
         );
 });
@@ -85,7 +85,7 @@ it('renders the asset edit screen as an Inertia page', function () {
 it('ends the breadcrumbs with an unlinked chip for the asset', function () {
     get($this->asset->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('crumbs', function (Collection $crumbs) {
                 $chip = $crumbs->last()['html'] ?? '';
 
@@ -102,7 +102,7 @@ it('lets listeners modify the payload', function () {
     });
 
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('assets/Edit')
             ->where('title', "Changed for {$this->asset->id} in main-form")
         );
@@ -110,7 +110,7 @@ it('lets listeners modify the payload', function () {
 
 it('compiles the field layout into a UI payload', function () {
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('ui.nodes')
             ->where('ui.values.title', 'Current Title')
         );
@@ -118,21 +118,21 @@ it('compiles the field layout into a UI payload', function () {
 
 it('renders the filename as a sidebar meta field', function () {
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('sidebarUi.values.newFilename', 'current-file.png')
         );
 });
 
 it('posts to the generic element save action', function () {
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('saveUrl', fn (string $url): bool => str_contains($url, 'elements/save'))
         );
 });
 
 it('does not autosave, since assets have no drafts', function () {
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('canAutosave', false)
             ->where('draftId', null)
             ->where('isProvisionalDraft', false)
@@ -142,7 +142,7 @@ it('does not autosave, since assets have no drafts', function () {
 
 it('offers the asset’s own actions in the action menu', function () {
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('actionMenu', function (Collection $items): bool {
                 $types = $items->pluck('behavior.type')->all();
 
@@ -175,7 +175,7 @@ it('shows the image preview’s placeholder over a gradient between the image’
     ]])]);
 
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('previewFragment.html', fn (string $html): bool => str_contains(
                 $html,
                 'background-color: transparent; background-image: linear-gradient(#00000040, #0000000d), linear-gradient(to right, color-mix(in srgb, #d40000 40%, transparent), color-mix(in srgb, #0000d4 40%, transparent))',
@@ -187,7 +187,7 @@ it('leaves the preview background alone without a usable dominant color', functi
     AssetModel::whereKey($this->asset->id)->update(['analysis' => $colors === null ? null : json_encode(['colors' => json_decode($colors, true)])]);
 
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('previewFragment.html', fn (string $html): bool => str_contains($html, 'thumb-container')
                 && ! str_contains($html, 'style='))
         );
@@ -202,7 +202,7 @@ it('shows the uploader as a plain chip in the metadata', function () {
     AssetModel::whereKey($this->asset->id)->update(['uploaderId' => User::findOne()->id]);
 
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('metadataHtml', fn (string $html): bool => new Crawler($html)
                 ->filter('craft-chip')
                 ->attr('appearance') === 'plain')
@@ -211,7 +211,7 @@ it('shows the uploader as a plain chip in the metadata', function () {
 
 it('leaves out the status, since assets have no statuses', function () {
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('statusLabelHtml', null)
             ->where('metadataHtml', fn (string $html): bool => ! str_contains($html, 'craft-badge')
                 && ! str_contains($html, '>'.t('Status').'<'))
@@ -241,7 +241,7 @@ describe('image analysis', function () {
 
     it('shows the image type, colors, and embedded metadata in the metadata', function () {
         get($this->asset->getCpEditUrl())
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('metadataHtml', function (string $html): bool {
                     $values = [];
                     new Crawler($html)->filter('.cp-metadata-list__item')->each(function (Crawler $item) use (&$values) {
@@ -253,7 +253,7 @@ describe('image analysis', function () {
                     // Apart from the rest of the metadata
                     expect($lists->count())->toBe(2)
                         ->and(new Crawler($html)->filter('dl + hr + dl')->count())->toBe(1)
-                        ->and($lists->eq(0)->filter('dt')->each(fn (Crawler $dt) => $dt->text()))->toContain(t('Folder'))->not->toContain(t('Image type'))
+                        ->and($lists->eq(0)->filter('dt')->each(fn (Crawler $dt): string => $dt->text()))->toContain(t('Folder'))->not->toContain(t('Image type'))
                         ->and($lists->eq(1)->filter('dt')->first()->text())->toBe(t('Image type'));
 
                     expect($values[t('Image type')]->text())->toBe('Photo')
@@ -261,7 +261,7 @@ describe('image analysis', function () {
                         ->and($colors->attr('role'))->toBe('img')
                         ->and($colors->attr('aria-label'))->toBe('Red 70%, Blue 30%')
                         ->and($colors->attr('title'))->toBe('Red, Blue')
-                        ->and($colors->filter('span')->each(fn (Crawler $segment) => $segment->attr('style')))->toBe([
+                        ->and($colors->filter('span')->each(fn (Crawler $segment): ?string => $segment->attr('style')))->toBe([
                             'background-color: #c81e28; flex-grow: 0.7;',
                             'background-color: #1e50c8; flex-grow: 0.3;',
                         ])
@@ -284,7 +284,7 @@ describe('image analysis', function () {
                         ->and($values[t('Location')]->filter('.cp-photo-location__caption a')->attr('href'))->toBe('https://www.openstreetmap.org/copyright');
 
                     // The link is the item’s value, and the map is below it, in its own <dd>
-                    $location = new Crawler($html)->filter('.cp-metadata-list__item')->reduce(fn (Crawler $item) => $item->filter('dt')->text() === t('Location'));
+                    $location = new Crawler($html)->filter('.cp-metadata-list__item')->reduce(fn (Crawler $item): bool => $item->filter('dt')->text() === t('Location'));
                     $link = $location->filter('dd')->eq(0)->filter('a');
 
                     expect($location->filter('dd')->count())->toBe(2)
@@ -322,7 +322,7 @@ it('tiles colors evenly when it isn’t known how much of the image each covers'
     $bar = new Crawler(Asset::find()->id($this->asset->id)->one()->getAttributeHtml('colors'))->filter('.cp-color-bar');
 
     expect($bar->attr('aria-label'))->toBe('Red, Blue')
-        ->and($bar->filter('span')->each(fn (Crawler $segment) => $segment->attr('style')))->toBe([
+        ->and($bar->filter('span')->each(fn (Crawler $segment): ?string => $segment->attr('style')))->toBe([
             'background-color: #c81e28; flex-grow: 1;',
             'background-color: #1e50c8; flex-grow: 1;',
         ]);
@@ -332,10 +332,10 @@ it('names where an image was taken without repeating its city, state, or country
     AssetModel::whereKey($this->asset->id)->update(['analysis' => json_encode(['metadata' => ['latitude' => 48.2, 'longitude' => 16.37, ...$place]])]);
 
     get($this->asset->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('metadataHtml', function (string $html) use ($expected): bool {
                 $value = new Crawler($html)->filter('.cp-metadata-list__item')
-                    ->reduce(fn (Crawler $item) => $item->filter('dt')->text() === t('Location'))
+                    ->reduce(fn (Crawler $item): bool => $item->filter('dt')->text() === t('Location'))
                     ->filter('dd')->eq(0);
 
                 expect($value->children()->count())->toBe($expected !== null ? 2 : 1)
@@ -377,9 +377,9 @@ it('shows a prevalidated asset’s errors on its fields', function () {
     // As a relation field that validates related elements opens it.
     get($asset->getCpEditUrl().'?prevalidate=1')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.errors', fn (Collection $errors) => $errors->contains(
-                fn (array $error) => $error['path'] === ['fields', 'caption'],
+                fn (array $error): bool => $error['path'] === ['fields', 'caption'],
             ))
         );
 });

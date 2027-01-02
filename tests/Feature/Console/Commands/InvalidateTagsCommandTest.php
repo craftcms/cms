@@ -19,7 +19,7 @@ it('clears the caches tagged with the tag and fires CacheTagsInvalidated', funct
 
     expect(DependencyCache::get('tagged'))->toBeNull()
         ->and(DependencyCache::get('untagged'))->toBe('value');
-    Event::assertDispatched(fn (CacheTagsInvalidated $event) => $event->tags === ['template']);
+    Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === ['template']);
 });
 
 it('invalidates every tag option with all', function () {
@@ -32,7 +32,7 @@ it('invalidates every tag option with all', function () {
     Event::assertDispatchedTimes(CacheTagsInvalidated::class, count($tags));
 
     foreach ($tags as $tag) {
-        Event::assertDispatched(fn (CacheTagsInvalidated $event) => $event->tags === [$tag]);
+        Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === [$tag]);
     }
 });
 

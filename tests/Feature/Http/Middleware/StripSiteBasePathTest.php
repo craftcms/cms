@@ -20,7 +20,7 @@ beforeEach(function () {
     Site::factory()->create(['handle' => 'french', 'baseUrl' => 'https://localhost/fr']);
     Sites::refreshSites();
 
-    Route::middleware(['craft', 'craft.web'])->get('{path}', fn (Request $request) => [
+    Route::middleware(['craft', 'craft.web'])->get('{path}', fn (Request $request): array => [
         'site' => Sites::getCurrentSite()->handle,
         'path' => $request->path(),
         'requestPath' => Sites::getRequestPath($request),
@@ -107,7 +107,7 @@ it('keeps the full path for routes outside the craft middleware group', function
 
     $this->get('https://localhost/fr/app-route')->assertContent('fr/app-route');
 
-    Route::middleware(['craft', 'craft.web'])->get('site-route', fn () => 'site route');
+    Route::middleware(['craft', 'craft.web'])->get('site-route', fn (): string => 'site route');
     Route::get('fr/site-route', fn (Request $request) => $request->path());
 
     $this->get('https://localhost/fr/site-route')->assertContent('fr/site-route');
@@ -115,7 +115,7 @@ it('keeps the full path for routes outside the craft middleware group', function
 
 it('leaves invalid site selectors to Craft routes', function () {
     Cms::config()->headlessMode(true);
-    Route::get('fr/app-route', fn () => 'app route');
+    Route::get('fr/app-route', fn (): string => 'app route');
 
     $this->get('https://localhost/fr/app-route', ['X-Craft-Site' => 'nope'])->assertOk();
     $this->get('https://localhost/fr/probe', ['X-Craft-Site' => 'nope'])->assertBadRequest();

@@ -38,7 +38,7 @@ test('eager-loaded addresses match getAddresses() for every user', function () {
         ->map(fn (User $user) => $user->getAddresses()->pluck('id')->all());
 
     $lazyLoaded = collect([$user1->id, $user2->id])
-        ->mapWithKeys(fn (int $id) => [$id => User::find()->id($id)->one()->getAddresses()->pluck('id')->all()]);
+        ->mapWithKeys(fn (int $id): array => [$id => User::find()->id($id)->one()->getAddresses()->pluck('id')->all()]);
 
     expect($eagerLoaded->all())->toEqual([
         $user1->id => [$address1->id],

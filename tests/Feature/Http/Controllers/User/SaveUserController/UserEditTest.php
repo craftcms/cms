@@ -323,10 +323,10 @@ it('rejects an invalid affiliated site', function (Closure $affiliatedSiteId) {
 
     expect(DB::table(Table::USERS)->where('id', $targetUser->id)->value('affiliatedSiteId'))->toBe($secondSite->id);
 })->with([
-    'unknown site' => fn () => (string) (DB::table(Table::SITES)->max('id') + 100),
-    'zero' => fn () => '0',
-    'non-numeric' => fn () => 'not-a-site',
-    'numeric prefix' => fn () => Sites::getPrimarySite()->id.'invalid',
+    'unknown site' => fn (): string => (string) (DB::table(Table::SITES)->max('id') + 100),
+    'zero' => fn (): string => '0',
+    'non-numeric' => fn (): string => 'not-a-site',
+    'numeric prefix' => fn (): string => Sites::getPrimarySite()->id.'invalid',
 ]);
 
 it('only lets admins change another admin’s email and password reset requirement', function (bool $editorIsAdmin, bool $targetIsAdmin, bool $expectChanged) {

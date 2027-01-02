@@ -58,7 +58,7 @@ describe('prepareAssetName', function () {
 
         AssetsHelper::prepareAssetName('test.jpg');
 
-        Event::assertDispatched(fn (SetAssetFilename $event) => $event->extension === '.jpg');
+        Event::assertDispatched(fn (SetAssetFilename $event): bool => $event->extension === '.jpg');
     });
 
     test('does not fire SetAssetFilename event when isFilename is false', function () {
@@ -228,7 +228,7 @@ describe('parseFileLocation', function () {
     ])->throws(InvalidArgumentException::class);
 
     test('throws when filename is missing', function () {
-        expect(fn () => AssetsHelper::parseFileLocation('{folder:123}'))
+        expect(fn (): array => AssetsHelper::parseFileLocation('{folder:123}'))
             ->toThrow(InvalidArgumentException::class);
     });
 });
@@ -267,7 +267,7 @@ describe('parseSrcsetSize', function () {
     });
 
     test('throws on non-string non-numeric input', function () {
-        expect(fn () => AssetsHelper::parseSrcsetSize(['100w']))
+        expect(fn (): array => AssetsHelper::parseSrcsetSize(['100w']))
             ->toThrow(InvalidArgumentException::class);
     });
 });

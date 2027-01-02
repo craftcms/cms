@@ -10,23 +10,23 @@ beforeEach(function () {
 
 describe('hook registration', function () {
     it('registers and invokes a hook handler', function () {
-        $this->hooks->register('test', fn (array &$context) => 'hello');
+        $this->hooks->register('test', fn (array &$context): string => 'hello');
 
         $ctx = [];
         expect($this->hooks->invoke('test', $ctx))->toBe('hello');
     });
 
     it('concatenates output from multiple handlers', function () {
-        $this->hooks->register('test', fn () => 'a');
-        $this->hooks->register('test', fn () => 'b');
+        $this->hooks->register('test', fn (): string => 'a');
+        $this->hooks->register('test', fn (): string => 'b');
 
         $ctx = [];
         expect($this->hooks->invoke('test', $ctx))->toBe('ab');
     });
 
     it('prepends handlers when append is false', function () {
-        $this->hooks->register('test', fn () => 'second');
-        $this->hooks->register('test', fn () => 'first', append: false);
+        $this->hooks->register('test', fn (): string => 'second');
+        $this->hooks->register('test', fn (): string => 'first', append: false);
 
         $ctx = [];
         expect($this->hooks->invoke('test', $ctx))->toBe('firstsecond');
@@ -45,7 +45,7 @@ describe('hook invocation', function () {
 
             return 'only-this';
         });
-        $this->hooks->register('test', fn () => 'never-reached');
+        $this->hooks->register('test', fn (): string => 'never-reached');
 
         $ctx = [];
         expect($this->hooks->invoke('test', $ctx))->toBe('only-this');

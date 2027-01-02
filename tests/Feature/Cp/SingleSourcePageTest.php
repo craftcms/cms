@@ -149,8 +149,8 @@ it('keeps a page that links to its one source selected on the page’s own URL',
         'request' => Request::create("/admin/content/globals?source=section:$single->uid"),
     ])->getItems();
     $globals = collect($items)
-        ->flatMap(fn (NavItem $item) => $item->group && is_array($item->subnav) ? $item->subnav : [$item])
-        ->first(fn (NavItem $item) => $item->label === 'Globals');
+        ->flatMap(fn (NavItem $item): array => $item->group && is_array($item->subnav) ? $item->subnav : [$item])
+        ->first(fn (NavItem $item): bool => $item->label === 'Globals');
 
     expect($globals->subnav)->toBeFalse()
         ->and($globals->selected)->toBeTrue();

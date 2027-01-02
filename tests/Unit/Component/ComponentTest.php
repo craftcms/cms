@@ -30,8 +30,8 @@ beforeEach(function () {
 });
 
 test('scopes macros to the component class they are registered on', function () {
-    ScopedMacroTestComponent::macro('scopedOnly', fn () => static::class);
-    Component::macro('everyComponent', fn () => $this::class);
+    ScopedMacroTestComponent::macro('scopedOnly', fn (): string => static::class);
+    Component::macro('everyComponent', fn (): string => $this::class);
 
     try {
         expect(new ScopedMacroTestComponent()->scopedOnly())->toBe(ScopedMacroTestComponent::class)
@@ -46,7 +46,7 @@ test('scopes macros to the component class they are registered on', function () 
 });
 
 test('can get property from macro getter', function () {
-    MacroableTestComponent::macro('getFoo', fn () => 'macro-value');
+    MacroableTestComponent::macro('getFoo', fn (): string => 'macro-value');
 
     $component = new MacroableTestComponent;
 
@@ -65,7 +65,7 @@ test('can set property with macro setter', function () {
 });
 
 test('isset checks macro getter', function (mixed $macroResult, bool $expected) {
-    MacroableTestComponent::macro('getFoo', fn () => $macroResult);
+    MacroableTestComponent::macro('getFoo', fn (): mixed => $macroResult);
 
     $component = new MacroableTestComponent;
 
@@ -85,11 +85,11 @@ test('throws write-only exception when only macro setter exists', function () {
 });
 
 test('throws read-only exception when only macro getter exists', function () {
-    MacroableTestComponent::macro('getFoo', fn () => 'macro-value');
+    MacroableTestComponent::macro('getFoo', fn (): string => 'macro-value');
 
     $component = new MacroableTestComponent;
 
-    expect(fn () => $component->foo = 'new-value')
+    expect(fn (): string => $component->foo = 'new-value')
         ->toThrow(InvalidCallException::class, 'Setting read-only property');
 });
 

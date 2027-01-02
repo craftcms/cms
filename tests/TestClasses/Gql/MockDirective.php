@@ -17,7 +17,7 @@ class MockDirective extends Directive
      */
     public static function create(): GqlDirective
     {
-        return GqlEntityRegistry::getOrCreate(static::name(), fn () => new self([
+        return GqlEntityRegistry::getOrCreate(static::name(), fn (): self => new self([
             'name' => static::name(),
             'locations' => [
                 DirectiveLocation::FIELD,

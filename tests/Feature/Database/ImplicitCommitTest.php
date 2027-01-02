@@ -34,4 +34,4 @@ it('completes the commit after a schema change implicitly commits a transaction'
         $connection->getSchemaBuilder()->dropIfExists('implicit_commit_test');
         DB::purge('implicit_commit_test');
     }
-})->skip(fn () => ! DB::isMysql(), 'Only MySQL implicitly commits transactions on schema changes.');
+})->skip(fn (): bool => ! DB::isMysql(), 'Only MySQL implicitly commits transactions on schema changes.');

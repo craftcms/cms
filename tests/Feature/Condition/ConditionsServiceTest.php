@@ -295,8 +295,8 @@ it('offers one rule for each label a field has across layouts', function () {
     $condition->setFieldLayouts([$layout(null), $layout(null), $layout('Teaser headline'), $layout(null)]);
 
     $labels = collect($condition->getSelectableConditionRules())
-        ->filter(fn ($rule) => $rule instanceof TextFieldConditionRule)
-        ->map(fn (TextFieldConditionRule $rule) => $rule->getLabel())
+        ->filter(fn ($rule): bool => $rule instanceof TextFieldConditionRule)
+        ->map(fn (TextFieldConditionRule $rule): string => $rule->getLabel())
         ->values()
         ->all();
 
@@ -305,7 +305,7 @@ it('offers one rule for each label a field has across layouts', function () {
 
 describe('createConditionFromRequest', function () {
     beforeEach(function () {
-        $this->authorConfig = fn (array|string $elementIds) => [
+        $this->authorConfig = fn (array|string $elementIds): array => [
             'class' => EntryCondition::class,
             'elementType' => Entry::class,
             'conditionRules' => [

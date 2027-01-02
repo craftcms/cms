@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Pest\Mixins\Expectation;
 
 use function Pest\Laravel\postJson;
 
@@ -53,7 +54,7 @@ it('runs app migrations that reference Craft tables on a fresh install', functio
         app()->useDatabasePath($databasePath);
     }
 })->with([
-    'craft:install' => [fn () => expect(Artisan::call('craft:install', [
+    'craft:install' => [fn (): Expectation => expect(Artisan::call('craft:install', [
         '--username' => 'admin',
         '--email' => 'admin@example.com',
         '--password' => 'Password123!',

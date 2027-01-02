@@ -97,7 +97,7 @@ test('users who can perform updates can start an install with a query string', f
         'install' => ['craft' => '100.0.0'],
         'packageNames' => ['craft' => 'craftcms/cms'],
     ])->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('initialState.nextUrl', action([UpdaterController::class, 'precheck'])));
 });
 
@@ -171,7 +171,7 @@ test('index returns Inertia Updater page', function () {
             'craft' => 'craftcms/cms',
         ],
     ])
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('updater/Index')
             ->where('title', 'Updater')
             ->has('initialState')
@@ -185,7 +185,7 @@ test('aborting after a failed backup turns maintenance mode off', function () {
     $updates = Mockery::mock(app(Updates::class));
     $updates->shouldReceive('areMigrationsPending')->andReturn(true);
     app()->instance(Updates::class, $updates);
-    Event::listen(BackupCreating::class, fn () => throw new RuntimeException('Backup failed'));
+    Event::listen(BackupCreating::class, fn (): never => throw new RuntimeException('Backup failed'));
     app(Maintenance::class)->startUpdate();
     $data = Crypt::encrypt(Json::encode(['migrate' => ['craft']]));
 
@@ -262,7 +262,7 @@ it('renders without the navigation while a Craft update is pending', function ()
 
     post(cp_url('updates'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.nav', []));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.nav', []));
 });
 
 test('reloading the updater page goes to the Updates utility', function (bool $updatePending) {
@@ -342,7 +342,7 @@ test('pending migrations can still be finished anonymously with updates disabled
     ])->assertOk()
         ->assertJsonPath('finished', true);
 
-    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+    Http::assertSent(fn ($request): bool => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
 test('missing Composer stops self-updates before maintenance mode', function () {
@@ -351,7 +351,7 @@ test('missing Composer stops self-updates before maintenance mode', function () 
     post(action([UpdaterController::class, 'index']), [
         'install' => ['craft' => '100.0.0'],
         'packageNames' => ['craft' => 'craftcms/cms'],
-    ])->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+    ])->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('initialState.error', 'Composer 2.2.0 or later must be installed and available in the PATH environment variable.')
         ->missing('initialState.nextUrl'));
 

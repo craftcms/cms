@@ -611,7 +611,7 @@ class TestFieldLayout extends FieldLayout
     #[Override]
     public function getCustomFieldElements(): array
     {
-        return array_map(fn (Field $field) => $field->layoutElement, $this->customFields);
+        return array_map(fn (Field $field): ?CustomField => $field->layoutElement, $this->customFields);
     }
 }
 

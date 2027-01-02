@@ -48,7 +48,7 @@ it('keeps a utility’s own assets on the page props', function () {
     // on subsequent Inertia visits, which never re-render the root template.
     get("/{$this->cpTrigger}/utilities/system-report")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('headHtml')
             ->has('bodyHtml')
             ->etc());

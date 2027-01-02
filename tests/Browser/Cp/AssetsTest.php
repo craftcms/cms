@@ -142,6 +142,6 @@ describe('with the workbench content', function () {
         assertCpPageRenders($path, $heading);
     })->with([
         'images volume' => ['assets/images', 'Images'],
-        'asset' => [fn () => cpEditPath(AssetElement::find()->volume('images')->one()), 'Showcase image'],
+        'asset' => [fn (): string => cpEditPath(AssetElement::find()->volume('images')->one()), 'Showcase image'],
     ]);
 });

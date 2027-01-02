@@ -59,7 +59,7 @@ test('index shows read-only state when allowAdminChanges is false', function () 
 
     get(action([PluginsController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('settings/Plugins')
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('settings/Plugins')
             ->where('readOnly', true)
         );
 });
@@ -72,7 +72,7 @@ test('explains disabled package actions only when Composer is the restriction', 
     $composer->shouldNotReceive('getIsAvailable');
 
     get(action([PluginsController::class, 'index']))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('composerUnavailableReason', $reason));
 })->with([
     'missing Composer' => [false, true, true, 'Composer 2.2.0 or later must be installed and available in the PATH environment variable.'],
@@ -122,7 +122,7 @@ test('plugin changes report to the Craft API once, after the response', function
 
     postJson(action([PluginsController::class, 'install'], ['test-plugin']))->assertOk();
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+    Http::assertSent(fn ($request): bool => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 
     postJson(action([PluginsController::class, 'disable'], ['test-plugin']))->assertOk();
     Http::assertSentCount(2);
@@ -210,7 +210,7 @@ test('editSettings loads for existing plugin', function () {
 
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('title', 'Test Plugin')
             ->where('ui.scope', ['settings'])
@@ -225,7 +225,7 @@ test('editSettings renders settings validation errors', function () {
 
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.errors.0.path', ['settings', 'foo'])
             ->where('ui.errors.0.messages', ['Foo is invalid.'])
         );
@@ -234,7 +234,7 @@ test('editSettings renders settings validation errors', function () {
 test('plugin settings UI targets the plugin CP route', function () {
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('submit', [
                 'method' => 'post',
                 'url' => cp_url('settings/plugins/test-plugin'),
@@ -245,7 +245,7 @@ test('plugin settings UI targets the plugin CP route', function () {
 test('plugin settings UI is refreshable', function () {
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.refreshable', true)
             ->where('refreshUrl', action([PluginsController::class, 'renderSettingsUi'], ['test-plugin']))
         );
@@ -268,7 +268,7 @@ test('editSettings returns read-only settings response when supported', function
 
     get(action([PluginsController::class, 'editSettings'], ['test-plugin']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('readOnly', true)
             ->where('ui.refreshable', false)
             ->where('ui.nodes.0.control.mode', 'readOnly')
@@ -281,7 +281,7 @@ test('standard editable settings responses require a settings model', function (
     $plugin = new class(app()) extends TestPlugin {};
     $plugin->handle = 'test-plugin';
 
-    expect(fn () => $plugin->getSettingsResponse())
+    expect(fn (): mixed => $plugin->getSettingsResponse())
         ->toThrow(LogicException::class, 'must provide a settings model');
 });
 
@@ -290,7 +290,7 @@ test('standard settings responses require a UI', function () {
     $plugin = new class(app()) extends TestPlugin {};
     $plugin->handle = 'test-plugin';
 
-    expect(fn () => $plugin->getSettingsResponse())
+    expect(fn (): mixed => $plugin->getSettingsResponse())
         ->toThrow(LogicException::class, 'must return a Ui from settingsUi()');
 });
 

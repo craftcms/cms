@@ -48,7 +48,7 @@ it('registers query-only schema components for settings', function () {
         'settings.volumes:read',
         'settings.usergroups:read',
     ])
-        ->and(collect(array_keys($mutations))->filter(fn (string $key) => str_starts_with($key, 'settings.')))->toBeEmpty();
+        ->and(collect(array_keys($mutations))->filter(fn (string $key): bool => str_starts_with($key, 'settings.')))->toBeEmpty();
 });
 
 it('only adds settings fields when their component is in the schema', function (Closure $getFields, string $fieldName, string $component) {

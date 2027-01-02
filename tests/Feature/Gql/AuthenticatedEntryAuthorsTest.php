@@ -83,8 +83,8 @@ it('only lets authenticated users change a peer entry’s authors with permissio
     expect(executeAsAuthor($this->user, $mutation))->not->toHaveKey('errors')
         ->and(authorIdsOf($this->entry))->not->toBe([$this->peer->id]);
 })->with([
-    'authorId' => fn () => "authorId: {$this->user->id}",
-    'authorIds' => fn () => "authorIds: [{$this->peer->id}, {$this->user->id}]",
+    'authorId' => fn (): string => "authorId: {$this->user->id}",
+    'authorIds' => fn (): string => "authorIds: [{$this->peer->id}, {$this->user->id}]",
 ]);
 
 it('still lets authenticated users save a peer entry without changing its authors', function (): void {

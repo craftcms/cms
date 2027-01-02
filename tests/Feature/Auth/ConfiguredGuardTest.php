@@ -43,7 +43,7 @@ beforeEach(function () {
         ],
     ]);
 
-    Auth::provider('test-host-users', fn () => new ConfiguredGuardTestUserProvider);
+    Auth::provider('test-host-users', fn (): ConfiguredGuardTestUserProvider => new ConfiguredGuardTestUserProvider);
     Auth::forgetGuards();
 
     Cms::config()->security->authGuard = 'craft';
@@ -94,7 +94,7 @@ it('logs out only the Craft guard', function () {
 it('restores the host default guard when Craft middleware throws', function () {
     expect(fn () => app(UseCraftAuthGuard::class)->handle(
         request(),
-        fn () => throw new RuntimeException('Expected failure'),
+        fn (): never => throw new RuntimeException('Expected failure'),
     ))->toThrow(RuntimeException::class, 'Expected failure');
 
     expect(Auth::getDefaultDriver())->toBe('host');
@@ -150,12 +150,12 @@ it('preserves the host session when the Craft password hash changes', function (
         SessionAuth::$authAccessParam => ['test-action'],
     ]);
 
-    LaravelAuthenticateSession::redirectUsing(fn () => null);
+    LaravelAuthenticateSession::redirectUsing(fn (): null => null);
 
     try {
         getJson($route === 'cp' ? cp_url('dashboard') : '_test/craft-session-auth')->assertUnauthorized();
     } finally {
-        LaravelAuthenticateSession::redirectUsing(fn () => route('login'));
+        LaravelAuthenticateSession::redirectUsing(fn (): string => route('login'));
     }
 
     Auth::forgetGuards();

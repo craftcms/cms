@@ -172,7 +172,7 @@ describe('with the workbench content', function () {
     })->with([
         'fields' => ['settings/fields', 'Fields'],
         'new field' => ['settings/fields/new', 'Create a new field'],
-        'markdown field' => [fn () => 'settings/fields/edit/'.Fields::getFieldByHandle('body')->id, 'Body'],
-        'link field' => [fn () => 'settings/fields/edit/'.Fields::getFieldByHandle('linkField')->id, 'Link'],
+        'markdown field' => [fn (): string => 'settings/fields/edit/'.Fields::getFieldByHandle('body')->id, 'Body'],
+        'link field' => [fn (): string => 'settings/fields/edit/'.Fields::getFieldByHandle('linkField')->id, 'Link'],
     ]);
 });

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\EntryQuery;
@@ -74,7 +75,7 @@ function createMutuallyRelatedResolverEntries(): array
         ->forSection($fixture['section'])
         ->forEntryType($fixture['entryType'])
         ->create()
-        ->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())
+        ->map(fn (EntryModel $entry): ElementInterface|array|null => EntryElement::find()->id($entry->id)->one())
         ->all();
 
     $source->setFieldValue('entriesField', [$target->id]);
@@ -301,7 +302,7 @@ it('narrows entries to those related to all relatedToAll ids', function () {
     Fields::invalidateCaches();
     Fields::refreshFields();
 
-    [$a, $b, $c, $d] = $entries->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())->all();
+    [$a, $b, $c, $d] = $entries->map(fn (EntryModel $entry): ElementInterface|array|null => EntryElement::find()->id($entry->id)->one())->all();
 
     $a->setFieldValue('entriesField', [$b->id, $c->id]);
     Elements::saveElement($a);
@@ -333,7 +334,7 @@ it('resolves concrete entry type fields without an inline fragment', function (b
         ->forSection($fixture['section'])
         ->forEntryType($fixture['entryType'])
         ->create()
-        ->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())
+        ->map(fn (EntryModel $entry): ElementInterface|array|null => EntryElement::find()->id($entry->id)->one())
         ->all();
     $source->setFieldValue('related', [$target->id]);
     Elements::saveElement($source);
@@ -426,7 +427,7 @@ it('still resolves fields the type doesn’t define when they have no arguments'
     Fields::refreshFields();
     EntryTypes::refreshEntryTypes();
 
-    [$source, $target] = $entries->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())->all();
+    [$source, $target] = $entries->map(fn (EntryModel $entry): ElementInterface|array|null => EntryElement::find()->id($entry->id)->one())->all();
 
     $source->setFieldValue('entriesField', [$target->id]);
     Elements::saveElement($source);
@@ -640,7 +641,7 @@ it('only lets resolver arguments set query params', function (string $key) {
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
 
     // Builder methods would get the entry's ID, so a `delete()` that got through would delete it
-    expect(fn () => Entry::prepareRootQuery([$key => $entry->id]))->toThrow(GqlException::class)
+    expect(fn (): mixed => Entry::prepareRootQuery([$key => $entry->id]))->toThrow(GqlException::class)
         ->and(EntryElement::find()->id($entry->id)->status(null)->exists())->toBeTrue();
 })->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck']);
 
@@ -650,7 +651,7 @@ it('doesn’t let resolver arguments set eager-loading plans', function (string 
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
 
     // `with` is a query param, but its plans take criteria for other queries, which GraphQL doesn't validate
-    expect(fn () => Entry::prepareRootQuery([$key => [['author', ['whereRaw' => '1=1']]]]))->toThrow(GqlException::class);
+    expect(fn (): mixed => Entry::prepareRootQuery([$key => [['author', ['whereRaw' => '1=1']]]]))->toThrow(GqlException::class);
 })->with(['with', 'WITH']);
 
 it('resolves the deprecated sourceId and sourceUid fields to the canonical entry', function () {
@@ -690,7 +691,7 @@ it('counts a relation field’s elements alongside a list of them', function (st
         ->forSection($fixture['section'])
         ->forEntryType($fixture['entryType'])
         ->create()
-        ->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())
+        ->map(fn (EntryModel $entry): ElementInterface|array|null => EntryElement::find()->id($entry->id)->one())
         ->all();
     $source = array_shift($entries);
     $targets = $entries;
@@ -702,7 +703,7 @@ it('counts a relation field’s elements alongside a list of them', function (st
 
     $result = $gql->executeQuery($gql->getActiveSchema(), "{ entry(id: {$source->id}) { ... on articlesType_Entry { $selection } } }", debugMode: true);
 
-    $targetIds = array_map(fn (EntryElement $entry) => ['id' => (string) $entry->id], $targets);
+    $targetIds = array_map(fn (EntryElement $entry): array => ['id' => (string) $entry->id], $targets);
 
     expect($result['errors'] ?? null)->toBeNull()
         ->and($result['data']['entry'])->toBe([

@@ -32,7 +32,7 @@ it('requires login', function () {
 it('requires the viewUsers permission', function () {
     get("/{$this->cpTrigger}/users/all")->assertOk();
 
-    Gate::before(fn ($user, $ability) => $ability === 'viewUsers' ? false : null);
+    Gate::before(fn ($user, $ability): ?false => $ability === 'viewUsers' ? false : null);
 
     get("/{$this->cpTrigger}/users")->assertForbidden();
 });
@@ -40,7 +40,7 @@ it('requires the viewUsers permission', function () {
 it('returns an Inertia response with elements and pagination', function () {
     get("/{$this->cpTrigger}/users/all?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('users/Index')
             ->has('data')
             ->has('pagination')
@@ -57,7 +57,7 @@ it('sends the bare index to the “all users” source it shows', function () {
 
     get("/{$this->cpTrigger}/users/all")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('slug', 'all')
             ->where('source.key', '*')
         );
@@ -66,7 +66,7 @@ it('sends the bare index to the “all users” source it shows', function () {
 it('selects the source matching the slug in the path', function () {
     get("/{$this->cpTrigger}/users/admins")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             // The raw slug echoes back so client reloads stay on this source;
             // the resolved key drives which source is active.
             ->where('slug', 'admins')
@@ -79,7 +79,7 @@ it('selects a user group source by its handle', function () {
 
     get("/{$this->cpTrigger}/users/authors")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('source.key', "group:{$group->uid}")
         );
 });
@@ -97,7 +97,7 @@ it('scopes the list to the selected group', function () {
         'viewMode' => 'table',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', 1)
         );
 });
@@ -105,7 +105,7 @@ it('scopes the list to the selected group', function () {
 it('falls back to the default source for an unknown slug', function () {
     get("/{$this->cpTrigger}/users/not-a-real-group")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('source.key', '*')
         );
 });
@@ -117,7 +117,7 @@ it('paginates users via query params', function () {
 
     get("/{$this->cpTrigger}/users/all?".http_build_query(['per_page' => 2, 'viewMode' => 'table']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.per_page', 2)
             ->count('data', 2)
         );
@@ -126,7 +126,7 @@ it('paginates users via query params', function () {
 it('exposes whether the current user can register users', function () {
     get("/{$this->cpTrigger}/users/all")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('canRegisterUsers', true)
             ->has('newUserLabel')
         );
@@ -144,10 +144,10 @@ it('404s on Solo', function () {
 it('crumbs the “all users” source by name', function () {
     get("/{$this->cpTrigger}/users/all")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('crumbs', 2)
             ->where('crumbs.0.label', 'Users')
-            ->where('crumbs.0.href', fn ($href) => str_ends_with((string) $href, "/{$this->cpTrigger}/users"))
+            ->where('crumbs.0.href', fn ($href): bool => str_ends_with((string) $href, "/{$this->cpTrigger}/users"))
             ->where('crumbs.1.label', 'All users')
         );
 });
@@ -157,7 +157,7 @@ it('adds an unlinked source crumb whose switcher links the source’s own slug U
     // links `users/admins` rather than a `?source=` query.
     get("/{$this->cpTrigger}/users/admins")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('crumbs', 2)
             ->where('crumbs.0.label', 'Users')
             ->where('crumbs.1.label', 'Admins')

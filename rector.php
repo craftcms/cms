@@ -122,7 +122,6 @@ return RectorConfig::configure()
             __DIR__.'/src/Section/Data/Section.php',
         ],
         // tests follow in a separate pull-request
-        AddArrowFunctionReturnTypeRector::class => [__DIR__.'/tests'],
         NarrowObjectReturnTypeRector::class => [__DIR__.'/tests'],
         ReturnTypeFromStrictNewArrayRector::class => [__DIR__.'/tests'],
         AddClosureNeverReturnTypeRector::class => [__DIR__.'/tests'],

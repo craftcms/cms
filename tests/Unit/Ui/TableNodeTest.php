@@ -82,21 +82,21 @@ it('resolves footer visibility from pagination and bulk actions unless overridde
 
     expect($payload->nodes[0]->props['showFooter'])->toBe($visible);
 })->with([
-    'static list' => [fn (Table $table) => $table, false],
-    'paginated list' => [fn (Table $table) => $table->dataUrl('/workflows/table-data'), true],
-    'Inertia-paginated list' => [fn (Table $table) => $table->pagination([
+    'static list' => [fn (Table $table): Table => $table, false],
+    'paginated list' => [fn (Table $table): Table => $table->dataUrl('/workflows/table-data'), true],
+    'Inertia-paginated list' => [fn (Table $table): Table => $table->pagination([
         'total' => 1, 'per_page' => 100, 'current_page' => 1, 'last_page' => 1,
         'next_page_url' => null, 'prev_page_url' => null, 'from' => 1, 'to' => 1,
     ]), true],
-    'bulk deletion' => [fn (Table $table) => $table->bulkDeletable('/workflows'), true],
-    'bulk actions' => [fn (Table $table) => $table->bulkActions([['label' => 'Approve', 'url' => '/workflows/approve']]), true],
-    'status actions' => [fn (Table $table) => $table->statusActions([['label' => 'Enable', 'url' => '/workflows/enable']]), true],
-    'move between pages' => [fn (Table $table) => $table->moveToPageUrl('/workflows/move'), true],
-    'row deletion' => [fn (Table $table) => $table->deletable(), false],
-    'explicitly shown' => [fn (Table $table) => $table->showFooter(), true],
-    'explicitly hidden for pagination' => [fn (Table $table) => $table->showFooter(false)->dataUrl('/workflows/table-data'), false],
-    'explicitly hidden for bulk actions' => [fn (Table $table) => $table->bulkDeletable('/workflows')->showFooter(false), false],
-    'returned to static rows' => [fn (Table $table) => $table->dataUrl('/workflows/table-data')->rows([]), false],
+    'bulk deletion' => [fn (Table $table): Table => $table->bulkDeletable('/workflows'), true],
+    'bulk actions' => [fn (Table $table): Table => $table->bulkActions([['label' => 'Approve', 'url' => '/workflows/approve']]), true],
+    'status actions' => [fn (Table $table): Table => $table->statusActions([['label' => 'Enable', 'url' => '/workflows/enable']]), true],
+    'move between pages' => [fn (Table $table): Table => $table->moveToPageUrl('/workflows/move'), true],
+    'row deletion' => [fn (Table $table): Table => $table->deletable(), false],
+    'explicitly shown' => [fn (Table $table): Table => $table->showFooter(), true],
+    'explicitly hidden for pagination' => [fn (Table $table): Table => $table->showFooter(false)->dataUrl('/workflows/table-data'), false],
+    'explicitly hidden for bulk actions' => [fn (Table $table): Table => $table->bulkDeletable('/workflows')->showFooter(false), false],
+    'returned to static rows' => [fn (Table $table): Table => $table->dataUrl('/workflows/table-data')->rows([]), false],
 ]);
 
 it('sends its appearance, leaving it to the page when unset', function (Closure $configure, ?string $appearance) {
@@ -105,10 +105,10 @@ it('sends its appearance, leaving it to the page when unset', function (Closure 
 
     expect($payload->nodes[0]->props['appearance'])->toBe($appearance);
 })->with([
-    'unset' => [fn (Table $table) => $table, null],
-    'enum' => [fn (Table $table) => $table->appearance(TableAppearance::Raised), 'raised'],
-    'string' => [fn (Table $table) => $table->appearance('flush'), 'flush'],
-    'reset' => [fn (Table $table) => $table->appearance('flush')->appearance(null), null],
+    'unset' => [fn (Table $table): Table => $table, null],
+    'enum' => [fn (Table $table): Table => $table->appearance(TableAppearance::Raised), 'raised'],
+    'string' => [fn (Table $table): Table => $table->appearance('flush'), 'flush'],
+    'reset' => [fn (Table $table): Table => $table->appearance('flush')->appearance(null), null],
 ]);
 
 it('rejects an unknown appearance', function () {

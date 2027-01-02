@@ -425,7 +425,7 @@ it('creates sqlite backups without data from ignored tables', function () {
 
 it('includes data from every table in sqlite backups of databases with many tables', function () {
     $connection = backupsTestSqliteConnection($this->tempDir.'/sqlite-many-tables.sqlite');
-    $tables = array_map(fn (int $i) => sprintf('craft_table%02d', $i), range(1, 60));
+    $tables = array_map(fn (int $i): string => sprintf('craft_table%02d', $i), range(1, 60));
 
     foreach ($tables as $table) {
         $connection->statement("create table $table (id integer primary key)");
@@ -562,7 +562,7 @@ it('installs pg_trgm before restoring PostgreSQL backups', function () {
     app(Backups::class)->restore($this->tempDir.'/nonexistent.dump');
 
     expect(TrigramExtension::schema(DB::connection()))->not->toBeNull();
-})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+})->skip(fn (): bool => ! DB::isPgsql(), 'PostgreSQL only');
 
 it('leaves the connection usable when it’s lost while installing pg_trgm before a restore', function () {
     // A connection outside the test transaction, so installing pg_trgm commits a real transaction
@@ -585,7 +585,7 @@ it('leaves the connection usable when it’s lost while installing pg_trgm befor
     } finally {
         DB::purge('backups_test_restore');
     }
-})->skip(fn () => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');
+})->skip(fn (): bool => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');
 
 it('includes pg_trgm in PostgreSQL backups when it’s installed', function () {
     $commands = [];
@@ -603,7 +603,7 @@ it('includes pg_trgm in PostgreSQL backups when it’s installed', function () {
 
     expect($commands[0])->toContain("--extension='pg_trgm'")
         ->and($commands[1])->not->toContain('--extension');
-})->skip(fn () => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');
+})->skip(fn (): bool => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');
 
 function backupsTestPgsqlSchemaConnection(): PostgresConnection
 {
@@ -640,7 +640,7 @@ it('rolls back plain-format PostgreSQL restores when a statement fails', functio
     } finally {
         backupsTestDropPgsqlSchema($connection);
     }
-})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+})->skip(fn (): bool => ! DB::isPgsql(), 'PostgreSQL only');
 
 it('restores plain-format PostgreSQL backups over tables they don’t include', function () {
     $connection = backupsTestPgsqlSchemaConnection();
@@ -659,7 +659,7 @@ it('restores plain-format PostgreSQL backups over tables they don’t include', 
     } finally {
         backupsTestDropPgsqlSchema($connection);
     }
-})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+})->skip(fn (): bool => ! DB::isPgsql(), 'PostgreSQL only');
 
 it('passes plain-format PostgreSQL backups to psql without their schema statements', function (string $backup, string $expected) {
     $backupPath = $this->tempDir.'/plain.sql';
@@ -693,4 +693,4 @@ it('restores plain-format PostgreSQL backups when the schema doesn’t exist', f
     } finally {
         backupsTestDropPgsqlSchema($connection);
     }
-})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+})->skip(fn (): bool => ! DB::isPgsql(), 'PostgreSQL only');

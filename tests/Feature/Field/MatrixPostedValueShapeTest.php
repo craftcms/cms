@@ -241,7 +241,7 @@ it('retains nested cards when only a sibling field in an outer block is edited',
 it('only marks the nested fields whose posted values changed as dirty', function () {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
-    $value = fn (string $firstText) => [
+    $value = fn (string $firstText): array => [
         'entries' => [
             "uid:$first" => ['type' => $blockType->handle, 'title' => 'First', 'fields' => ['shapeInnerText' => $firstText]],
             "uid:$second" => ['type' => $blockType->handle, 'title' => 'Second', 'fields' => ['shapeInnerText' => 'Untouched']],

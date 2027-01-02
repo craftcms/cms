@@ -247,9 +247,9 @@ it('merges and saves localized derivatives before the requested site', function 
 
     Event::assertDispatchedTimes(CanonicalChangesMerging::class, 1);
     Event::assertDispatchedTimes(CanonicalChangesMerged::class, 1);
-    Event::assertDispatched(fn (CanonicalChangesMerging $event) => $event->element === $draft);
-    Event::assertDispatched(fn (CanonicalChangesMerged $event) => $event->element === $draft);
-    Event::assertDispatched(fn (ElementLifecyclePropagated $event) => $event->element === $draft && $event->isNew === false);
+    Event::assertDispatched(fn (CanonicalChangesMerging $event): bool => $event->element === $draft);
+    Event::assertDispatched(fn (CanonicalChangesMerged $event): bool => $event->element === $draft);
+    Event::assertDispatched(fn (ElementLifecyclePropagated $event): bool => $event->element === $draft && $event->isNew === false);
 });
 
 it('merges localized elements, sets dateLastMerged, and resets the merging flag', function () {
@@ -282,7 +282,7 @@ it('merges localized elements, sets dateLastMerged, and resets the merging flag'
     $writes->shouldReceive('afterPropagate')->andReturnUsing(app(ElementWrites::class)->afterPropagate(...));
     $writes->shouldReceive('save')
         ->twice()
-        ->andReturnUsing(fn () => true);
+        ->andReturnUsing(fn (): true => true);
 
     $service = app(ElementCanonicalChanges::class, ['bulkOps' => app(BulkOps::class), 'elementWrites' => $writes, 'elementDuplicates' => Mockery::mock(ElementDuplicates::class)]);
 

@@ -50,7 +50,7 @@ test('throws for unsaved elements', function () {
     $element = TestDuplicateElementActionElement::create(['id' => null]);
     $action = duplicateAction();
 
-    expect(fn () => $action->duplicateElement($element))
+    expect(fn (): ElementInterface => $action->duplicateElement($element))
         ->toThrow(Exception::class, 'Attempting to duplicate an unsaved element.');
 });
 
@@ -63,7 +63,7 @@ test('throws when duplicating into an unsupported site', function () {
     ]);
     $action = duplicateAction();
 
-    expect(fn () => $action->duplicateElement($element))
+    expect(fn (): ElementInterface => $action->duplicateElement($element))
         ->toThrow(UnsupportedSiteException::class, 'Attempting to duplicate an element in an unsupported site.');
 });
 
@@ -91,7 +91,7 @@ test('disables clone and revalidates when uri is invalid', function () {
     expect($clone->enabled)->toBeFalse()
         ->and($clone->validateCallCount)->toBe(2);
 
-    Event::assertDispatched(fn (ElementLifecyclePropagated $event) => $event->element === $clone && $event->isNew);
+    Event::assertDispatched(fn (ElementLifecyclePropagated $event): bool => $event->element === $clone && $event->isNew);
 });
 
 test('throws when validation still fails', function () {
@@ -100,7 +100,7 @@ test('throws when validation still fails', function () {
     $element->forcedValidationMessage = 'Title is invalid.';
     $action = duplicateAction();
 
-    expect(fn () => $action->duplicateElement($element))
+    expect(fn (): ElementInterface => $action->duplicateElement($element))
         ->toThrow(InvalidElementException::class, "Element {$element->id} could not be duplicated because it doesn't validate.");
 });
 
@@ -334,7 +334,7 @@ test('throws when a localized site clone has an invalid slug', function () {
 
     $element->localizedElements = [$siteElement];
 
-    expect(fn () => $action->duplicateElement($element))
+    expect(fn (): ElementInterface => $action->duplicateElement($element))
         ->toThrow(InvalidElementException::class, "Element {$element->id} could not be duplicated for site {$site->id}: Slug is invalid.");
 });
 
@@ -416,7 +416,7 @@ test('throws when propagation to a missing source site fails', function () {
         ],
     ]);
 
-    expect(fn () => $action->duplicateElement($element))
+    expect(fn (): ElementInterface => $action->duplicateElement($element))
         ->toThrow(InvalidElementException::class, 'could not be propagated to site');
 });
 
@@ -636,7 +636,7 @@ test('only copies nested entries to sites the owner copy is in', function () {
         ->distinct()
         ->orderBy('siteId')
         ->pluck('siteId')
-        ->map(fn ($siteId) => (int) $siteId)
+        ->map(fn ($siteId): int => (int) $siteId)
         ->all();
     $nestedIds = DB::table(Table::ELEMENTS_OWNERS)->where('ownerId', $copy->id)->pluck('elementId')->all();
 

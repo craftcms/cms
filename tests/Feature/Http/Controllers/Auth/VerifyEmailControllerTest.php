@@ -60,7 +60,7 @@ test('show renders the control panel verification form with a control panel acti
         'uid' => $user->uid,
         'code' => $code,
     ]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/VerifyEmail')
             ->where('uid', $user->uid)
             ->where('code', $code)
@@ -75,7 +75,7 @@ test('show doesn’t reveal the control panel URL to a signed-in user on the sit
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
 
     $response = get(site_url('verifyemail', ['uid' => $user->uid, 'code' => $code]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/VerifyEmail')
             ->where('craft.currentUser.id', $user->id));
 
@@ -167,7 +167,7 @@ test('store renders the email-taken page when the new email can’t be verified'
     postJson(action([VerifyEmailController::class, 'store']), [
         'uid' => $user->uid,
         'code' => $code,
-    ])->assertInertia(fn (AssertableInertia $page) => $page
+    ])->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('auth/EmailTaken')
         ->where('email', 'taken@example.com'));
 });
@@ -181,7 +181,7 @@ test('store refuses an email address another account has taken', function () {
     postJson(action([VerifyEmailController::class, 'store']), [
         'uid' => $user->uid,
         'code' => $code,
-    ])->assertInertia(fn (AssertableInertia $page) => $page
+    ])->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->component('auth/EmailTaken')
         ->where('email', $other->email));
 

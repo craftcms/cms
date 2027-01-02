@@ -107,7 +107,7 @@ it('places the new entry before or after an entry in a structure section', funct
     $ids = ['first' => $first->id, 'second' => $second->id, 'new' => $new->id];
 
     expect(Entry::find()->sectionId($section->id)->status(null)->ids())
-        ->toBe(array_map(fn (string $name) => $ids[$name], $expectedOrder));
+        ->toBe(array_map(fn (string $name): ?int => $ids[$name], $expectedOrder));
 })->with([
     'before' => ['before', ['first', 'new', 'second']],
     'after' => ['after', ['first', 'new', 'second']],

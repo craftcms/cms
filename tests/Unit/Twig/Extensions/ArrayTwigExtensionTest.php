@@ -84,7 +84,7 @@ describe('ArrayTwigExtension', function () {
         $extension = new ArrayTwigExtension($this->pageLifecycle, $this->env);
 
         $filtered = $extension->filterFilter($this->env, false, [0, 1, 2, null]);
-        $mapped = $extension->mapFilter($this->env, false, [1, 2, 3], fn (int $v) => $v * 2);
+        $mapped = $extension->mapFilter($this->env, false, [1, 2, 3], fn (int $v): int => $v * 2);
 
         expect(array_values($filtered))->toBe([1, 2]);
         expect($mapped)->toBe([2, 4, 6]);
@@ -107,7 +107,7 @@ describe('ArrayTwigExtension', function () {
 
             $array = [1, 2, 3, 4];
 
-            expect($extension->groupFilter($this->env, true, $array, fn (int $v) => $v % 2 === 0 ? 'even' : 'odd'))->toBe([
+            expect($extension->groupFilter($this->env, true, $array, fn (int $v): string => $v % 2 === 0 ? 'even' : 'odd'))->toBe([
                 'odd' => [1, 3],
                 'even' => [2, 4],
             ]);

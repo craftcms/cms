@@ -93,8 +93,8 @@ it('can save a new volume', function () {
         VolumeSaved::class,
     ]);
 
-    Event::listen(VolumeSaving::class, fn () => null);
-    Event::listen(VolumeSaved::class, fn () => null);
+    Event::listen(VolumeSaving::class, fn (): null => null);
+    Event::listen(VolumeSaved::class, fn (): null => null);
 
     expect(Volume::count())->toBe(0);
     expect(Folders::getRootFolderByVolumeId(1))->toBeNull();
@@ -213,9 +213,9 @@ it('can delete a volume by id', function () {
         VolumeDeleted::class,
     ]);
 
-    Event::listen(VolumeDeleting::class, fn () => null);
-    Event::listen(VolumeDeletionApplied::class, fn () => null);
-    Event::listen(VolumeDeleted::class, fn () => null);
+    Event::listen(VolumeDeleting::class, fn (): null => null);
+    Event::listen(VolumeDeletionApplied::class, fn (): null => null);
+    Event::listen(VolumeDeleted::class, fn (): null => null);
 
     $this->volumes->saveVolume(new VolumeData([
         'name' => 'Delete Me',
@@ -250,9 +250,9 @@ it('can delete a volume', function () {
         VolumeDeleted::class,
     ]);
 
-    Event::listen(VolumeDeleting::class, fn () => null);
-    Event::listen(VolumeDeletionApplied::class, fn () => null);
-    Event::listen(VolumeDeleted::class, fn () => null);
+    Event::listen(VolumeDeleting::class, fn (): null => null);
+    Event::listen(VolumeDeletionApplied::class, fn (): null => null);
+    Event::listen(VolumeDeleted::class, fn (): null => null);
 
     $this->volumes->saveVolume(new VolumeData([
         'name' => 'Delete Me Too',

@@ -204,7 +204,7 @@ describe('uploads on a save that doesn’t finish', function () {
         ($this->upload)(['images' => ['uploaded.txt']]);
         Event::listen(ElementPersisted::class, function (ElementPersisted $event) {
             if ($event->element === $this->entry) {
-                DB::afterCommit(fn () => throw new RuntimeException('Callback failed'));
+                DB::afterCommit(fn (): never => throw new RuntimeException('Callback failed'));
             }
         });
 

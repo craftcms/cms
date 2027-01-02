@@ -116,10 +116,10 @@ class FakeMigrator extends Migrator
         $loggedMigrations = array_map(fn (array $migration) => $migration[0], $this->loggedMigrations);
 
         if (empty($paths)) {
-            return array_values(array_filter($this->pendingMigrations, fn (string $path) => ! in_array($this->getMigrationName($path), $loggedMigrations, true)));
+            return array_values(array_filter($this->pendingMigrations, fn (string $path): bool => ! in_array($this->getMigrationName($path), $loggedMigrations, true)));
         }
 
-        return array_values(array_filter($paths, fn (string $path) => ! in_array($this->getMigrationName($path), $loggedMigrations, true)));
+        return array_values(array_filter($paths, fn (string $path): bool => ! in_array($this->getMigrationName($path), $loggedMigrations, true)));
     }
 
     #[Override]

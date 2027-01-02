@@ -152,7 +152,7 @@ describe('photo selection', function () {
 
         $photos = Asset::find()->folderId($this->folder->id)->all();
         expect(User::findOne($this->user->id)->photoId)->toBe($this->photo->id)
-            ->and(array_map(fn (Asset $photo) => [$photo->id, $photo->getFilename()], $photos))
+            ->and(array_map(fn (Asset $photo): array => [$photo->id, $photo->getFilename()], $photos))
             ->toBe([[$this->photo->id, 'avatar.png']]);
     });
 
@@ -366,11 +366,11 @@ describe('photo selection', function () {
             ->photoId->toBeNull()
             ->firstName->toBe($this->user->firstName);
     })->with([
-        'base64 text' => fn () => ['filename' => 'note.txt', 'data' => 'data:text/plain;base64,YQ=='],
-        'base64 text named as an image' => fn () => ['filename' => 'note.png', 'data' => 'data:text/plain;base64,YQ=='],
+        'base64 text' => fn (): array => ['filename' => 'note.txt', 'data' => 'data:text/plain;base64,YQ=='],
+        'base64 text named as an image' => fn (): array => ['filename' => 'note.png', 'data' => 'data:text/plain;base64,YQ=='],
         'uploaded text named as an image' => fn () => UploadedFile::fake()->createWithContent('note.png', 'a'),
-        'base64 text named as an SVG' => fn () => ['filename' => 'note.svg', 'data' => 'data:text/plain;base64,YQ=='],
-        'base64 data without a type or extension' => fn () => ['filename' => 'portrait', 'data' => 'data:base64,YQ=='],
+        'base64 text named as an SVG' => fn (): array => ['filename' => 'note.svg', 'data' => 'data:text/plain;base64,YQ=='],
+        'base64 data without a type or extension' => fn (): array => ['filename' => 'portrait', 'data' => 'data:base64,YQ=='],
     ]);
 
     it('saves base64 photo data named without an extension', function (string $filename) {
@@ -633,7 +633,7 @@ it('shares the success flash with the profile screen after a CP save', function 
 
     get(cp_url('myaccount'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('users/Edit'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('users/Edit'))
         ->assertCpMessage('success', t('{type} saved.', ['type' => User::displayName()]));
 });
 
@@ -652,7 +652,7 @@ it('shows validation errors on the profile screen after a failed CP save', funct
     // next page, and used to 500 on the empty 'email' entry that the
     // unverifiedEmail error copying left behind.
     $errors = session('errors')->getBag('default')->getMessages();
-    expect(array_filter($errors, fn (array $messages) => $messages === []))->toBe([]);
+    expect(array_filter($errors, fn (array $messages): bool => $messages === []))->toBe([]);
 
     Pest\Laravel\get(cp_url('myaccount'))->assertOk();
 });

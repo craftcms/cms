@@ -41,7 +41,7 @@ function editUrl(): string
 it('renders a full page when nothing marks the request as a slideout', function () {
     get(editUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/entry-types/Edit')
             ->where('screen.mode', 'page'));
 });
@@ -50,7 +50,7 @@ it('loads screen assets with the initial document', function () {
     get(editUrl())
         ->assertOk()
         ->assertSee('/legacy/animationblocker/dist/AnimationBlocker.js', false)
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->missing('headHtml')
             ->missing('bodyHtml'));
 });
@@ -229,8 +229,8 @@ it('prefers the screen’s own edit URL', function () {
 it('gives no edit URL to a slideout that isn’t a standalone page', function (string $url, string $method) {
     expect(slideoutEditUrlFor(new CpScreenResponse, $url, $method))->toBeNull();
 })->with([
-    'CP action URL' => [fn () => Url::cpUrl(Cms::config()->routing->actionTrigger.'/elements/edit', ['elementId' => 1]), 'GET'],
-    'POST' => [fn () => Url::cpUrl('settings/things/new'), 'POST'],
+    'CP action URL' => [fn (): string => Url::cpUrl(Cms::config()->routing->actionTrigger.'/elements/edit', ['elementId' => 1]), 'GET'],
+    'POST' => [fn (): string => Url::cpUrl('settings/things/new'), 'POST'],
 ]);
 
 it('gives the legacy slideout the same fallback', function () {

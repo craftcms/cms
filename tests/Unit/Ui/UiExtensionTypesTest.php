@@ -44,16 +44,16 @@ it('builds Node containers from children, configuration closures, and conditions
     $field = Field::make('Title', Text::make('title'));
     $ui = Ui::make()
         ->addTab('Array tab', [$field])
-        ->addTab('Closure tab', fn (Tab $tab) => $tab->add($field), 'custom-tab')
+        ->addTab('Closure tab', fn (Tab $tab): Tab => $tab->add($field), 'custom-tab')
         ->addGroup('Array group', [$field])
-        ->addGroup('Closure group', fn (Group $group) => $group->label('Configured group')->add($field), 'custom-group');
+        ->addGroup('Closure group', fn (Group $group): Group => $group->label('Configured group')->add($field), 'custom-group');
 
     [$arrayTab, $closureTab, $arrayGroup, $closureGroup] = $ui->nodes();
     $conditionalGroup = Group::make('conditional')
-        ->when(true, fn (Group $group) => $group->add($field))
-        ->when(false, fn (Group $group) => $group->add($field))
-        ->unless(false, fn (Group $group) => $group->add($field))
-        ->unless(true, fn (Group $group) => $group->add($field));
+        ->when(true, fn (Group $group): Group => $group->add($field))
+        ->when(false, fn (Group $group): Group => $group->add($field))
+        ->unless(false, fn (Group $group): Group => $group->add($field))
+        ->unless(true, fn (Group $group): Group => $group->add($field));
 
     expect($arrayTab)->toBeInstanceOf(Tab::class)
         ->and($arrayTab)->toBeInstanceOf(Container::class)
@@ -134,7 +134,7 @@ it('rejects unregistered live types and non-JSON-safe properties', function () {
     {
         public function props(): array
         {
-            return ['callback' => fn () => null];
+            return ['callback' => fn (): null => null];
         }
     };
     app(UiNodeTypes::class)->register($invalid::class);

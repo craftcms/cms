@@ -105,7 +105,7 @@ it('can be dispatched with delay', function () {
 
     dispatch($job)->delay(60);
 
-    Queue::assertPushed($job::class, fn ($pushedJob, $queue, $delay) => $delay !== null);
+    Queue::assertPushed($job::class, fn ($pushedJob, $queue, $delay): bool => $delay !== null);
 });
 
 it('returns middleware array with CheckShouldRun', function () {

@@ -15,17 +15,17 @@ beforeEach(function () {
     Site::factory()->create(['handle' => 'other', 'baseUrl' => 'https://other.test/de']);
     Sites::refreshSites();
 
-    Route::get('app-target', fn () => 'app')->name('test.app');
+    Route::get('app-target', fn (): string => 'app')->name('test.app');
 
     Route::middleware(['craft', 'craft.web'])->group(function () {
-        Route::get('/', fn () => 'home:'.Sites::getCurrentSite()->handle)->name('test.home');
-        Route::get('target', fn () => 'target:'.Sites::getCurrentSite()->handle)->name('test.target');
-        Route::get('sites/{site}', fn (string $site) => $site)->name('test.site-param');
-        Route::domain('localhost')->get('domain-target', fn () => 'domain-target:'.Sites::getCurrentSite()->handle)->name('test.domain');
-        Route::get(Cms::config()->routing->cpTrigger.'/cp-path', fn () => 'cp-path')->name('test.cp-path');
-        Route::rootOnly()->get('root-only', fn () => 'root-only')->name('test.root-only');
-        Route::get('signed', fn (Request $request) => $request->hasValidSignature() ? 'valid' : 'invalid')->name('test.signed');
-        Route::get('links', fn () => [
+        Route::get('/', fn (): string => 'home:'.Sites::getCurrentSite()->handle)->name('test.home');
+        Route::get('target', fn (): string => 'target:'.Sites::getCurrentSite()->handle)->name('test.target');
+        Route::get('sites/{site}', fn (string $site): string => $site)->name('test.site-param');
+        Route::domain('localhost')->get('domain-target', fn (): string => 'domain-target:'.Sites::getCurrentSite()->handle)->name('test.domain');
+        Route::get(Cms::config()->routing->cpTrigger.'/cp-path', fn (): string => 'cp-path')->name('test.cp-path');
+        Route::rootOnly()->get('root-only', fn (): string => 'root-only')->name('test.root-only');
+        Route::get('signed', fn (Request $request): string => $request->hasValidSignature() ? 'valid' : 'invalid')->name('test.signed');
+        Route::get('links', fn (): array => [
             'route' => route('test.target', ['page' => 2]),
             'home' => route('test.home'),
             'relative' => route('test.target', absolute: false),

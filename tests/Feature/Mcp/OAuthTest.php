@@ -122,7 +122,7 @@ it('discovers and completes dynamic client registration and authorization', func
     $this->get($metadata['authorization_endpoint'].'?'.http_build_query($parameters))
         ->assertOk()
         ->assertHeader('X-Frame-Options', 'DENY')
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('clientName', 'Test MCP client')
             ->where('redirectUri', 'https://client.example/callback')
             ->where('redirectHost', 'client.example')
@@ -229,10 +229,10 @@ it('renders the endpoint page and consent screen as control panel pages without 
 
         $this->get('/mcp', ['Accept' => 'text/html'])
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('auth/McpEndpoint'));
         $this->get(route('craft.mcp.oauth.authorize').'?'.http_build_query(mcpAuthorizationParameters($clientId)))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->has('accessOptions'));
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('accessOptions'));
     } finally {
         Cms::config()->routing->cpTrigger = $cpTrigger;
     }
@@ -253,7 +253,7 @@ it('shows the control panel endpoint page to guests and users without control pa
 
     $this->get("/$cpTrigger/mcp", ['Accept' => 'text/html'])
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('auth/McpEndpoint'));
 })->with([
     'guest' => [null],
     'no permissions' => [[]],
@@ -425,7 +425,7 @@ it('requires an S256 PKCE challenge from every client', function (?string $authM
     ])))->assertCreated()->json('client_id');
 
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
-    $this->get(route($route, array_filter(mcpAuthorizationParameters($clientId, $overrides), fn ($value) => $value !== null)))
+    $this->get(route($route, array_filter(mcpAuthorizationParameters($clientId, $overrides), fn ($value): bool => $value !== null)))
         ->assertStatus(400)
         ->assertJsonPath('error', 'invalid_request');
 })->with([
@@ -578,7 +578,7 @@ it('grants the access level chosen on the consent screen', function (bool $admin
     $this->actingAs($user, Cms::config()->security->getAuthGuard());
     $this->get(route('craft.mcp.oauth.authorize').'?'.http_build_query($parameters))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('accessOptions', fn ($accessOptions): bool => collect($accessOptions)->pluck('value')->all() === $options));
 
     $location = $this->post(route('craft.mcp.oauth.approve'), [
@@ -604,9 +604,9 @@ it('accepts the consent screen’s auth token after its deferred props load', fu
     $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
     $consent = $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))->assertOk();
     $authToken = $consent->inertiaProps('authToken');
-    $consent->assertInertia(fn (AssertableInertia $page) => $page
-        ->loadDeferredProps('default', fn (AssertableInertia $reload) => $reload->has('navSourceBadges'))
-        ->reloadOnly('authToken', fn (AssertableInertia $reload) => $reload->where('authToken', $authToken)));
+    $consent->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+        ->loadDeferredProps('default', fn (AssertableInertia $reload): AssertableInertia => $reload->has('navSourceBadges'))
+        ->reloadOnly('authToken', fn (AssertableInertia $reload): AssertableInertia => $reload->where('authToken', $authToken)));
 
     $location = $this->post(route('craft.mcp.oauth.approve'), [
         'auth_token' => $authToken,

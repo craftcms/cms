@@ -21,7 +21,7 @@ it('has default batch size of 100', function () {
 it('rejects non-positive batch sizes', function (int $batchSize) {
     $job = new TestBatchedJob;
 
-    expect(fn () => $job->batchSize = $batchSize)
+    expect(fn (): int => $job->batchSize = $batchSize)
         ->toThrow(InvalidArgumentException::class, 'Batch size must be at least 1.');
 })->with([
     'zero' => 0,
@@ -107,7 +107,7 @@ it('spawns next batch when there are more items', function () {
 
     $job->handle();
 
-    Queue::assertPushed(TestBatchedJob::class, fn ($pushedJob) => $pushedJob->batchIndex === 1);
+    Queue::assertPushed(TestBatchedJob::class, fn ($pushedJob): bool => $pushedJob->batchIndex === 1);
 });
 
 it('does not spawn next batch when all items are processed', function () {
@@ -193,7 +193,7 @@ it('clones job for next batch with incremented batchIndex', function () {
 
     $job->handle();
 
-    Queue::assertPushed(TestBatchedJob::class, fn ($pushedJob) => $pushedJob !== $job
+    Queue::assertPushed(TestBatchedJob::class, fn ($pushedJob): bool => $pushedJob !== $job
         && $pushedJob->batchIndex === 1
         && $pushedJob->itemOffset === 2);
 });
@@ -215,7 +215,7 @@ it('queues the next batch without the running queue job', function () {
 
     $job->handle();
 
-    Queue::assertPushed(TestBatchedJob::class, fn (TestBatchedJob $pushedJob) => $pushedJob->job === null
+    Queue::assertPushed(TestBatchedJob::class, fn (TestBatchedJob $pushedJob): bool => $pushedJob->job === null
         && $pushedJob->batchIndex === 1
         && $pushedJob->itemOffset === 2);
 });

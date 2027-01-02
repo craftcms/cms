@@ -67,7 +67,7 @@ it('lets FormActionsResolving listeners change the screen and page form actions'
     Event::listen(function (FormActionsResolving $event) use (&$seen) {
         $seen = array_column($event->formActions, 'label');
         $event->formActions = [
-            ...array_filter($event->formActions, fn (array $action) => $action['label'] !== 'Delete'),
+            ...array_filter($event->formActions, fn (array $action): bool => $action['label'] !== 'Delete'),
             ['label' => 'Save and view'],
         ];
     });

@@ -49,7 +49,7 @@ it('leads each user settings screen with a linked Users crumb', function (string
 
     get(action([$controller, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('crumbs', 2)
             ->where('crumbs.0.label', 'Settings')
             ->where('crumbs.1.label', 'Users')
@@ -65,7 +65,7 @@ it('requires admin changes to save settings', function () {
     Cms::config()->allowAdminChanges = false;
 
     get(action([UserSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/users/Settings')
             ->where('readOnly', true));
 
@@ -75,7 +75,7 @@ it('requires admin changes to save settings', function () {
 
 it('renders the inertia user settings screen', function () {
     get(action([UserSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/users/Settings')
             ->where('title', 'User Settings')
             ->where('ui.values.requireEmailVerification', true)
@@ -98,7 +98,7 @@ it('only shows settings supported by the current edition', function () {
     Edition::set(Edition::Solo);
 
     get(action([UserSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('refreshUrl', null)
             ->where('ui.nodes', function ($nodes) {
                 $paths = collect($nodes)->pluck('control.path');
@@ -134,7 +134,7 @@ it('exposes all user photo volumes', function () {
     app(Volumes::class)->reset();
 
     get(action([UserSettingsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', function ($nodes) use ($publicVolume, $privateVolume) {
                 $control = collect($nodes)
                     ->pluck('control')

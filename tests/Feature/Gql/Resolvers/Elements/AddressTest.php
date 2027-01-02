@@ -80,7 +80,7 @@ it('restricts top-level results to addresses owned by users in allowed groups', 
     $addresses = $query->all();
 
     expect($query)->toBeInstanceOf(AddressQuery::class)
-        ->and(array_map(fn (AddressElement $address) => $address->id, $addresses))->toBe([$allowedAddress->id]);
+        ->and(array_map(fn (AddressElement $address): ?int => $address->id, $addresses))->toBe([$allowedAddress->id]);
 });
 
 it('applies arguments as method calls on the query', function () {

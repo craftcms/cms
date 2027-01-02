@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Conditions\IdConditionRule;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use Illuminate\Database\Query\Builder;
@@ -16,7 +17,7 @@ beforeEach(function () {
     ]);
 
     $this->elements = $this->entries->map(
-        fn (EntryModel $entry) => Entry::find()->id($entry->id)->one(),
+        fn (EntryModel $entry): ElementInterface|array|null => Entry::find()->id($entry->id)->one(),
     );
 
     $this->condition = new ElementCondition(Entry::class);
@@ -239,7 +240,7 @@ describe('modifyQuery', function () {
 
         $results = $query->all();
 
-        expect(collect($results)->every(fn ($el) => $el->id > $entry->id))->toBeTrue()
+        expect(collect($results)->every(fn ($el): bool => $el->id > $entry->id))->toBeTrue()
             ->and($results)->toHaveCount(2);
     });
 
@@ -252,7 +253,7 @@ describe('modifyQuery', function () {
 
         $results = $query->all();
 
-        expect(collect($results)->every(fn ($el) => $el->id <= $entry->id))->toBeTrue()
+        expect(collect($results)->every(fn ($el): bool => $el->id <= $entry->id))->toBeTrue()
             ->and($results)->toHaveCount(2);
     });
 
@@ -279,7 +280,7 @@ describe('modifyQuery', function () {
         $results = $query->all();
 
         expect($results)->toHaveCount(2)
-            ->and(collect($results)->every(fn ($el) => $el->id >= (int) $min))->toBeTrue();
+            ->and(collect($results)->every(fn ($el): bool => $el->id >= (int) $min))->toBeTrue();
     });
 
     test('between operator with only max filters correctly', function () {
@@ -291,7 +292,7 @@ describe('modifyQuery', function () {
 
         $results = $query->all();
 
-        expect(collect($results)->every(fn ($el) => $el->id <= (int) $max))->toBeTrue();
+        expect(collect($results)->every(fn ($el): bool => $el->id <= (int) $max))->toBeTrue();
     });
 
     test('between operator with neither bound returns all entries', function () {

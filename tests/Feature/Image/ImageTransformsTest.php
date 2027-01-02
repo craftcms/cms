@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Event;
 
 function registerNamedTransformTestDriver(string $driver = 'namedTransformTest'): string
 {
-    app(AssetTransformers::class)->extend($driver, fn () => new NamedTransformTestDriver);
+    app(AssetTransformers::class)->extend($driver, fn (): NamedTransformTestDriver => new NamedTransformTestDriver);
     defineAssetTransformer($driver);
 
     return $driver;
@@ -332,8 +332,8 @@ describe('saveTransform', function () {
 
     it('saves a new transform', function () {
         Event::fake([TransformSaving::class, TransformSaved::class]);
-        Event::listen(TransformSaving::class, fn () => null);
-        Event::listen(TransformSaved::class, fn () => null);
+        Event::listen(TransformSaving::class, fn (): null => null);
+        Event::listen(TransformSaved::class, fn (): null => null);
 
         expect(ImageTransformModel::count())->toBe(0);
 
@@ -436,8 +436,8 @@ describe('saveTransform', function () {
 
     it('fires TransformSaving with isNew true for new transforms', function () {
         Event::fake([TransformSaving::class, TransformSaved::class]);
-        Event::listen(TransformSaving::class, fn () => null);
-        Event::listen(TransformSaved::class, fn () => null);
+        Event::listen(TransformSaving::class, fn (): null => null);
+        Event::listen(TransformSaved::class, fn (): null => null);
 
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Test',
@@ -450,8 +450,8 @@ describe('saveTransform', function () {
 
     it('fires TransformSaved with isNew true for new transforms', function () {
         Event::fake([TransformSaving::class, TransformSaved::class]);
-        Event::listen(TransformSaving::class, fn () => null);
-        Event::listen(TransformSaved::class, fn () => null);
+        Event::listen(TransformSaving::class, fn (): null => null);
+        Event::listen(TransformSaved::class, fn (): null => null);
 
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Test',
@@ -472,8 +472,8 @@ describe('saveTransform', function () {
         $this->service->reset();
 
         Event::fake([TransformSaving::class, TransformSaved::class]);
-        Event::listen(TransformSaving::class, fn () => null);
-        Event::listen(TransformSaved::class, fn () => null);
+        Event::listen(TransformSaving::class, fn (): null => null);
+        Event::listen(TransformSaved::class, fn (): null => null);
 
         $transform = $this->service->getTransformByHandle('test');
         $transform->name = 'Updated';
@@ -502,9 +502,9 @@ class NamedTransformTestDriver implements AssetTransformDriver
 describe('deleteTransform', function () {
     it('deletes a transform', function () {
         Event::fake([TransformDeleting::class, TransformDeletionApplying::class, TransformDeleted::class]);
-        Event::listen(TransformDeleting::class, fn () => null);
-        Event::listen(TransformDeletionApplying::class, fn () => null);
-        Event::listen(TransformDeleted::class, fn () => null);
+        Event::listen(TransformDeleting::class, fn (): null => null);
+        Event::listen(TransformDeletionApplying::class, fn (): null => null);
+        Event::listen(TransformDeleted::class, fn (): null => null);
 
         $this->service->saveTransform(new ImageTransform([
             'name' => 'Delete Me',

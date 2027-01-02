@@ -16,7 +16,7 @@ function renderAndApplyExpiresHeaders(string $template): Response
 {
     app(TemplateManager::class)->renderString($template);
 
-    return app(SetHeaders::class)->handle(Request::create('foo'), fn () => new Response);
+    return app(SetHeaders::class)->handle(Request::create('foo'), fn (): Response => new Response);
 }
 
 it('sets cache headers with duration', function () {

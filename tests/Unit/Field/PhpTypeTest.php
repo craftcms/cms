@@ -51,15 +51,15 @@ test('normalized values satisfy phpType()', function (Closure $field, mixed $val
     expect(satisfiesPhpType($normalized, $field::phpType()))
         ->toBeTrue(sprintf('%s normalized to %s, which %s::phpType() (%s) does not allow', $field::class, get_debug_type($normalized), $field::class, $field::phpType()));
 })->with([
-    'Json with data' => [fn () => new Json, ['foo' => 'bar']],
-    'Json without data' => [fn () => new Json, null],
-    'Country with a code' => [fn () => new Country, 'NL'],
-    'Country without a code' => [fn () => new Country, null],
-    'Range with an integer' => [fn () => new Range, '5'],
-    'Range with a decimal' => [fn () => new Range, '5.5'],
-    'Range without a value' => [fn () => new Range, null],
-    'Money with an amount' => [fn () => new Money, ['value' => '12.34']],
-    'Money without an amount' => [fn () => new Money, null],
+    'Json with data' => [fn (): Json => new Json, ['foo' => 'bar']],
+    'Json without data' => [fn (): Json => new Json, null],
+    'Country with a code' => [fn (): Country => new Country, 'NL'],
+    'Country without a code' => [fn (): Country => new Country, null],
+    'Range with an integer' => [fn (): Range => new Range, '5'],
+    'Range with a decimal' => [fn (): Range => new Range, '5.5'],
+    'Range without a value' => [fn (): Range => new Range, null],
+    'Money with an amount' => [fn (): Money => new Money, ['value' => '12.34']],
+    'Money without an amount' => [fn (): Money => new Money, null],
 ]);
 
 test('relational phpType() strings give each generic class every template type', function (string $fieldClass) {

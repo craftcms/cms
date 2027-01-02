@@ -41,7 +41,7 @@ it('can process response headers', function () {
     putenv("CRAFT_LICENSE_KEY_PATH=$directory/license.key");
 
     // Web requests cache the trial info under the request's host
-    (fn () => $this->isRunningInConsole = false)->call(app());
+    (fn (): false => $this->isRunningInConsole = false)->call(app());
 
     try {
         $this->api->processResponseHeaders([
@@ -55,7 +55,7 @@ it('can process response headers', function () {
         expect($this->license->key())->toBe($key);
         expect(File::get("$directory/license.key"))->toBe(chunk_split($key, 50));
     } finally {
-        (fn () => $this->isRunningInConsole = true)->call(app());
+        (fn (): true => $this->isRunningInConsole = true)->call(app());
         putenv($previousPath === false ? 'CRAFT_LICENSE_KEY_PATH' : "CRAFT_LICENSE_KEY_PATH=$previousPath");
         File::deleteDirectory($directory);
     }

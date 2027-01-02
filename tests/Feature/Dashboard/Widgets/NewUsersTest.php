@@ -26,9 +26,9 @@ it('only shows New Users on editions that support it', function (Edition $editio
 
     get(route('craft.cp.dashboard'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('widgets', $available ? 1 : 0)
-            ->where('widgetTypes', fn ($types) => $types[NewUsers::class]['selectable'] === $available));
+            ->where('widgetTypes', fn ($types): bool => $types[NewUsers::class]['selectable'] === $available));
 })->with([
     'Solo' => [Edition::Solo, false],
     'Team' => [Edition::Team, false],
@@ -50,9 +50,9 @@ it('only shows New Users to users who can view users', function () {
 
     get(route('craft.cp.dashboard'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('widgets', 0)
-            ->where('widgetTypes', fn ($types) => $types[NewUsers::class]['selectable'] === false));
+            ->where('widgetTypes', fn ($types): bool => $types[NewUsers::class]['selectable'] === false));
 });
 
 it('names its user group for its total, singularized for a single user', function () {

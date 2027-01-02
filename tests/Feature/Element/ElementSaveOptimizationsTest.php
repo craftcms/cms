@@ -23,6 +23,7 @@ use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Pest\Mixins\Expectation;
 
 use function Pest\Laravel\actingAs;
 
@@ -86,7 +87,7 @@ function optimizationsOwner(array $texts): EntryElement
     $owner = optimizationsReloadOwner($model->id);
     $owner->title = 'Owner';
     $owner->setFieldValue('blocks', collect($texts)
-        ->mapWithKeys(fn (string $text, int $i) => ['new'.($i + 1) => [
+        ->mapWithKeys(fn (string $text, int $i): array => ['new'.($i + 1) => [
             'type' => 'block',
             'fields' => ['blockText' => $text],
         ]])
@@ -124,7 +125,7 @@ function optimizationsOwnershipRows(EntryElement $owner): array
         ->where('ownerId', $owner->id)
         ->orderBy('sortOrder')
         ->get(['elementId', 'sortOrder'])
-        ->map(fn (object $row) => [(int) $row->elementId, (int) $row->sortOrder])
+        ->map(fn (object $row): array => [(int) $row->elementId, (int) $row->sortOrder])
         ->all();
 }
 
@@ -160,19 +161,19 @@ function optimizationsSetElementType(int $elementId, string $type): void
 it('looks up a nested element’s owner type once per save, across all sites', function () {
     $owner = optimizationsOwner(['First', 'Second', 'Third']);
     $owner->setFieldValue('blocks', collect(optimizationsBlocks($owner))
-        ->mapWithKeys(fn (EntryElement $block) => [$block->id => [
+        ->mapWithKeys(fn (EntryElement $block): array => [$block->id => [
             'type' => 'block',
             'fields' => ['blockText' => $block->getFieldValue('blockText').' (edited)'],
         ]])
         ->all());
 
-    $count = optimizationsTypeQueryCount(fn () => expect(Elements::saveElement($owner))->toBeTrue(), $owner->id);
+    $count = optimizationsTypeQueryCount(fn (): Expectation => expect(Elements::saveElement($owner))->toBeTrue(), $owner->id);
 
     // 3 nested entries × 2 sites used to look up the owner’s type separately
     expect($count)->toBeLessThanOrEqual(1);
 
     foreach (Sites::getAllSiteIds() as $siteId) {
-        expect(collect(optimizationsBlocks($owner, $siteId))->map(fn (EntryElement $block) => $block->getFieldValue('blockText'))->all())
+        expect(collect(optimizationsBlocks($owner, $siteId))->map(fn (EntryElement $block): mixed => $block->getFieldValue('blockText'))->all())
             ->toBe(['First (edited)', 'Second (edited)', 'Third (edited)']);
     }
 });

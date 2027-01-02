@@ -9,7 +9,7 @@ use CraftCms\Cms\Site\Sites;
 
 it('applies native field providers', function () {
     $registry = app(NativeFields::class);
-    $registry->register('plugin', fn (FieldLayout $layout, array $fields) => [...$fields, EntryTitleField::class]);
+    $registry->register('plugin', fn (FieldLayout $layout, array $fields): array => [...$fields, EntryTitleField::class]);
 
     expect($registry->apply(new FieldLayout))->toBe([EntryTitleField::class]);
 });
@@ -39,8 +39,8 @@ it('resolves provider dependencies from the current scope with contextual argume
 
 it('rejects duplicate provider handles', function () {
     $registry = app(NativeFields::class);
-    $registry->register('plugin', fn (FieldLayout $layout, array $fields) => $fields);
+    $registry->register('plugin', fn (FieldLayout $layout, array $fields): array => $fields);
 
-    expect(fn () => $registry->register('plugin', fn (FieldLayout $layout, array $fields) => $fields))
+    expect(fn () => $registry->register('plugin', fn (FieldLayout $layout, array $fields): array => $fields))
         ->toThrow(InvalidArgumentException::class);
 });

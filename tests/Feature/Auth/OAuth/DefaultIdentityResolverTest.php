@@ -33,7 +33,7 @@ test('it trims scalar identities', function () {
 test('it rejects missing identities', function () {
     $resolver = new IdentityResolver;
 
-    expect(fn () => $resolver->handle(
+    expect(fn (): string => $resolver->handle(
         defaultIdentityResolverProviderDefinition(),
         FakeOAuthProvider::fakeUser(['id' => '   ']),
     ))->toThrow(RuntimeException::class, 'OAuth provider [test] did not return an identity.');

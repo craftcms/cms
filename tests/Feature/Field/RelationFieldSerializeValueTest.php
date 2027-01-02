@@ -41,7 +41,7 @@ test('eager-loading relation fields with maintainHierarchy does not log deprecat
 
     expect($entry->relatedEntries->ids()->all())->toBe([$relatedModel->id])
         ->and(collect(array_keys(Deprecator::getRequestLogs()))
-            ->filter(fn (string $key) => str_contains($key, '::orderBy'))
+            ->filter(fn (string $key): bool => str_contains($key, '::orderBy'))
             ->all())->toBe([]);
 });
 
@@ -77,7 +77,7 @@ test('relation fields with maintainHierarchy relate and show the missing ancesto
     $props = $control->props($control->getValue());
 
     expect($field->serializeValue($owner->getFieldValue('relatedEntries'), $owner))->toBe([$news->id, $clubNews->id, $events->id])
-        ->and(array_map(fn (array $element) => [$element['label'], $element['level']], $props['elements']))->toBe([
+        ->and(array_map(fn (array $element): array => [$element['label'], $element['level']], $props['elements']))->toBe([
             ['News', 1],
             ['Club news', 2],
             ['Events', 1],

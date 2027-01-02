@@ -84,7 +84,7 @@ it('ignores an unsigned return URL that leaves Craft', function (string $returnU
         ->and($default)->not->toContain('evil');
 })->with([
     'another host' => 'https://evil.example/landing',
-    'another host with the CP host as user info' => fn () => sprintf('http://%s@evil.example/', request()->getHttpHost()),
+    'another host with the CP host as user info' => fn (): string => sprintf('http://%s@evil.example/', request()->getHttpHost()),
     'protocol-relative' => '//evil.example/landing',
     'backslash-relative' => '/\\evil.example/landing',
     'javascript' => 'javascript:alert(1)//evil',
@@ -163,7 +163,7 @@ it('offers the settings of the field a nested element belongs to', function () {
     $entry->fieldId = $matrix->id;
     $address = new AddressElement(['fieldId' => $addresses->id, 'ownerId' => User::first()->id]);
 
-    $fieldSettings = fn (ElementInterface $element) => collect($element->actionMenuDescriptors())
+    $fieldSettings = fn (ElementInterface $element): mixed => collect($element->actionMenuDescriptors())
         ->firstWhere('label', 'Field settings')['behavior'] ?? null;
 
     expect($fieldSettings($entry))->toBe(['type' => 'slideout', 'url' => cp_url("settings/fields/edit/$matrix->id")])

@@ -83,7 +83,7 @@ class TestElementEagerLoaderQuery extends ElementQuery
     public function afterHydrate(Collection $items): Collection
     {
         self::$afterHydrateCalls[$this->elementType][] = $items
-            ->map(fn (ElementInterface $element) => $element->id)
+            ->map(fn (ElementInterface $element): ?int => $element->id)
             ->all();
 
         return $items;
@@ -97,7 +97,7 @@ class TestElementEagerLoaderQuery extends ElementQuery
         if ($allowedSiteIds !== null) {
             $rows = array_values(array_filter(
                 $rows,
-                fn (array $row) => in_array($row['siteId'], $allowedSiteIds, true),
+                fn (array $row): bool => in_array($row['siteId'], $allowedSiteIds, true),
             ));
         }
 
@@ -105,7 +105,7 @@ class TestElementEagerLoaderQuery extends ElementQuery
         if ($allowedIds !== null) {
             $rows = array_values(array_filter(
                 $rows,
-                fn (array $row) => in_array($row['id'], $allowedIds, true),
+                fn (array $row): bool => in_array($row['id'], $allowedIds, true),
             ));
         }
 
@@ -113,7 +113,7 @@ class TestElementEagerLoaderQuery extends ElementQuery
             $whereInIds = $this->whereInFilters['elements.id'];
             $rows = array_values(array_filter(
                 $rows,
-                fn (array $row) => in_array($row['id'], $whereInIds, true),
+                fn (array $row): bool => in_array($row['id'], $whereInIds, true),
             ));
         }
 

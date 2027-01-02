@@ -562,7 +562,7 @@ it('lists the user’s own conversations, grouped by the day of their latest mes
 it('logs an error the provider ends a reply with, which the chat only shows as a message', function () {
     Log::spy();
     AssistantAgent::fake([
-        static fn () => throw new StreamErrorException(new Error('error_1', 'rate_limit_exceeded', 'Rate limit reached.', true, time())),
+        static fn (): never => throw new StreamErrorException(new Error('error_1', 'rate_limit_exceeded', 'Rate limit reached.', true, time())),
     ]);
     $threadId = (string) Str::uuid();
 

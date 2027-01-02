@@ -42,14 +42,14 @@ it('exposes the authenticated MCP connection settings', function () {
     actingAs(User::find()->one());
 
     get(action(SettingsIndexController::class))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('settings.Extend.mcp.label', 'MCP')
             ->where('settings.Extend.mcp.url', route('craft.cp.settings.mcp.index'))
-            ->where('settings.Extend.mcp.iconName', fn ($iconName) => in_array($iconName, ['robot', 'light/robot'], true)))
+            ->where('settings.Extend.mcp.iconName', fn ($iconName): bool => in_array($iconName, ['robot', 'light/robot'], true)))
         ->assertOk();
 
     get(route('craft.cp.settings.mcp.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/mcp/Settings')
             ->where('ui.values.enabled', true)
             ->where('ui.values.route', '/mcp')
@@ -183,7 +183,7 @@ it('stores public MCP settings in project config', function (): void {
 
     app()->instance(Settings::class, new Settings($projectConfig->get('mcp')));
     get(route('craft.cp.settings.mcp.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.values.publicElementTypes', [Address::class])
             ->where('ui.values.publicUsers', ['*']))
         ->assertOk();
@@ -237,7 +237,7 @@ it('serves the MCP endpoint ahead of Settings → Routes routes that match its p
     $assertMcp = function (): void {
         get('/mcp', ['Accept' => 'text/html'])
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('auth/McpEndpoint'));
         postJson('/mcp', McpRequest::payload('tools/list'), McpRequest::headers('tools/list'))
             ->assertUnauthorized();
     };
@@ -264,7 +264,7 @@ it('serves the MCP endpoint ahead of Settings → Routes routes that match its p
 })->with(['route collection' => [false], 'compiled route collection' => [true]]);
 
 it('rejects an authorization endpoint whose OAuth routes would replace existing ones', function (): void {
-    Route::get('api/oauth/{action}', fn () => 'custom');
+    Route::get('api/oauth/{action}', fn (): string => 'custom');
     actingAs(User::find()->one());
 
     post(route('craft.cp.settings.mcp.store'), new Settings(['enabled' => true, 'authorizationRoute' => '/api'])->toArray())
@@ -332,7 +332,7 @@ it('discovers plugin capabilities in settings and requires approval before servi
     $settings = new Settings(['publicEnabled' => true, 'publicRoute' => '/_test/plugin-mcp']);
 
     get(route('craft.cp.settings.mcp.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', function ($nodes) use ($property, $identity, $label): bool {
                 $field = collect($nodes)->flatMap(fn (array $node): array => $node['children'] ?? [])->firstWhere('control.path', [$property]);
                 $permissions = $field['control']['props']['groups'][0]['permissions'] ?? [];

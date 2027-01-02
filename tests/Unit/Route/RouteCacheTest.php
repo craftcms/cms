@@ -26,11 +26,11 @@ beforeEach(function () {
     app()->useBootstrapPath($this->tempDir);
 
     $this->routes = new RouteCollection;
-    $this->routes->add(new Route('POST', '{cpTrigger}/{actionTrigger}/login/{provider?}', fn () => 'login')
+    $this->routes->add(new Route('POST', '{cpTrigger}/{actionTrigger}/login/{provider?}', fn (): string => 'login')
         ->name('cached-login')
         ->metadata(['craft.allowDuringMaintenance' => true])
         ->middleware('craft'));
-    $this->routes->add(new Route('GET', 'restricted', fn () => 'restricted')->name('restricted'));
+    $this->routes->add(new Route('GET', 'restricted', fn (): string => 'restricted')->name('restricted'));
     app(Router::class)->setRoutes($this->routes);
 });
 
@@ -88,7 +88,7 @@ it('stores URI templates in the route cache and replaces them when rebuilt', fun
     expect($templates)->toBe(['{cpTrigger}/{actionTrigger}/login/{provider?}']);
 
     $routes = new RouteCollection;
-    $routes->add(new Route('GET', 'replacement', fn () => 'replacement')->name('replacement'));
+    $routes->add(new Route('GET', 'replacement', fn (): string => 'replacement')->name('replacement'));
     app(Router::class)->setRoutes($routes);
     $this->artisan('route:cache', ['--no-interaction' => true])->assertSuccessful();
 
@@ -127,7 +127,7 @@ it('leaves the routes registered at runtime out of the route cache that optimize
     $names = collect(app(Router::class)->getRoutes()->getRoutes())->map(fn (Route $route) => $route->getName());
 
     expect($names)->toContain('craft.cp.settings.mcp.index')
-        ->and($names->filter(fn (?string $name) => str_starts_with((string) $name, 'craft.mcp.')))->toBeEmpty();
+        ->and($names->filter(fn (?string $name): bool => str_starts_with((string) $name, 'craft.mcp.')))->toBeEmpty();
 });
 
 class CraftMaintenanceRouteCacheCommand extends RouteCacheCommand

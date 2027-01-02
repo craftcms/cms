@@ -48,7 +48,7 @@ it('requires admin changes', function () {
     Cms::config()->allowAdminChanges = false;
 
     get(action([SitesController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.props.createUrl', null)
             ->where('ui.nodes.0.props.deletable', false)
             ->where('ui.nodes.0.props.reorderUrl', null)
@@ -56,7 +56,7 @@ it('requires admin changes', function () {
             ->where('ui.nodes.0.props.rows.0.name.url', route('craft.cp.settings.sites.edit', ['site' => Site::first()->id])));
 
     $this->get(action([SitesController::class, 'edit'], [Site::first()->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/sites/Edit')
             ->where('ui.nodes', fn ($nodes): bool => collect(flattenUiNodes(collect($nodes)->all()))
                 ->whereNotNull('control')
@@ -85,7 +85,7 @@ test('index shows all sites', function () {
     ]));
 
     $this->get(action([SitesController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('settings/sites/Index')
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('settings/sites/Index')
             ->has('ui.nodes.0.props.rows', 2)
             ->where('ui.nodes.0.props.rows.0.id', Site::first()->id)
             ->where('ui.nodes.0.props.rows.0.primary.label', 'Yes')
@@ -118,13 +118,13 @@ test('index can filter by group', function () {
     ]));
 
     $response = $this->get(action([SitesController::class, 'index'], ['groupId' => $group->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/sites/Index')
             ->has('ui.nodes.0.props.rows', 1)
             ->where('ui.nodes.0.props.rows.0.id', $newSite->id)
             ->where('ui.nodes.0.props.reorderUrl', route('craft.cp.settings.sites.reorder'))
             ->where('ui.nodes.0.props.createUrl', route('craft.cp.settings.sites.create', ['groupId' => $group->id]))
-            ->has('group', fn (AssertableInertia $page) => $page
+            ->has('group', fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('id', $group->id)
                 ->where('name', $group->name)
                 ->etc()
@@ -141,7 +141,7 @@ test('index can filter by group', function () {
 
 test('create can be loaded', function () {
     get(action([SitesController::class, 'create']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/sites/Edit')
             ->where('ui.values.siteId', null)
             ->where('ui.values.group', SiteGroup::first()->id)
@@ -167,7 +167,7 @@ test('it can edit a site', function () {
     $site = $this->sites->getSiteById(Site::first()->id);
 
     get(action([SitesController::class, 'edit'], [$site->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/sites/Edit')
             ->where('ui.values.siteId', $site->id)
             ->where('ui.values.name', $site->getName(false))
@@ -418,7 +418,7 @@ it('reports a site deletion that a listener stops', function () {
         'groupId' => SiteGroup::first()->id,
     ]));
 
-    Event::listen(SiteDeleting::class, fn (SiteDeleting $event) => $event->isValid = false);
+    Event::listen(SiteDeleting::class, fn (SiteDeleting $event): false => $event->isValid = false);
 
     deleteJson(action([SitesController::class, 'destroy'], [$newSite->id]), [
         'id' => $newSite->id,

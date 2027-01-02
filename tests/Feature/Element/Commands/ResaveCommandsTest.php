@@ -10,6 +10,7 @@ use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -193,7 +194,7 @@ it('passes fields and default value options to queued resave jobs', function () 
     $this->artisan('craft:resave:entries --with-fields=featured --set=featured --to-default --queue')
         ->assertSuccessful();
 
-    Queue::assertPushed(ResaveElements::class, fn (ResaveElements $job) => $job->withFields === ['featured']
+    Queue::assertPushed(ResaveElements::class, fn (ResaveElements $job): bool => $job->withFields === ['featured']
         && $job->set === 'featured'
         && $job->toDefault);
 });
@@ -316,7 +317,7 @@ it('applies site options when resaving entries', function (string $options, arra
     $entry = Entry::factory()->forSection($section)->title('Article')->createElement();
 
     $sites = fn () => EntryElement::find()->id($entry->id)->site('*')->status(null)->get()
-        ->mapWithKeys(fn (EntryElement $entry) => [$entry->getSite()->handle => [$entry->title, $entry->getEnabledForSite()]])
+        ->mapWithKeys(fn (EntryElement $entry): array => [$entry->getSite()->handle => [$entry->title, $entry->getEnabledForSite()]])
         ->all();
 
     expect($sites())->toBe(['defaultSite' => ['Article', true]]);
@@ -347,7 +348,7 @@ it('disables an existing site copy without changing the source', function (bool 
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
     $entry = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
-    $target = fn () => EntryElement::find()->id($entry->id)->site('secondary')->status(null)->one();
+    $target = fn (): ElementInterface|array|null => EntryElement::find()->id($entry->id)->site('secondary')->status(null)->one();
     expect($target()->getEnabledForSite())->toBeTrue();
 
     config(['queue.default' => 'database']);
@@ -373,7 +374,7 @@ it('keeps the selected range when disabling live entries across batches', functi
         $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
     }
 
-    expect(EntryElement::find()->status(null)->orderBy('elements.id')->get()->map(fn (EntryElement $entry) => $entry->getEnabledForSite())->all())
+    expect(EntryElement::find()->status(null)->orderBy('elements.id')->get()->map(fn (EntryElement $entry): ?bool => $entry->getEnabledForSite())->all())
         ->toBe([true, false, false, true]);
 });
 
@@ -462,7 +463,7 @@ it('disables every originally live site copy when also disabling the entry globa
     }
 
     expect(EntryElement::find()->id($entry->id)->site('*')->status(null)->get()
-        ->map(fn (EntryElement $copy) => $copy->getEnabledForSite())->all())->toBe([false, false]);
+        ->map(fn (EntryElement $copy): ?bool => $copy->getEnabledForSite())->all())->toBe([false, false]);
 });
 
 it('continues propagation when an entry with a pending site copy is deleted between batches', function () {
@@ -493,7 +494,7 @@ it('preserves a disabled site copy when propagating an archived entry', function
     expect(Elements::saveElement($entry))->toBeTrue();
     $entry->archived = true;
     expect(Elements::saveElement($entry, propagate: false))->toBeTrue();
-    $target = fn () => EntryElement::find()->id($entry->id)->site('secondary')->archived()->one();
+    $target = fn (): ElementInterface|array|null => EntryElement::find()->id($entry->id)->site('secondary')->archived()->one();
     expect($target()->getEnabledForSite())->toBeFalse();
 
     $this->artisan('craft:resave:entries --no-interaction --status=archived --propagate-to=secondary')->assertSuccessful();

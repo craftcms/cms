@@ -39,7 +39,7 @@ beforeEach(function () {
 
 function relationInputHtml(Users|Assets $field): string
 {
-    return (fn () => $this->inputHtml($this->normalizeValue(null, null), null, false))->call($field);
+    return (fn (): string => $this->inputHtml($this->normalizeValue(null, null), null, false))->call($field);
 }
 
 it('renders the element select custom element', function () {
@@ -54,12 +54,12 @@ it('refuses a template-based input without the adapter', function () {
         protected string $inputTemplate = 'my-plugin/_input';
     };
 
-    expect(fn () => relationInputHtml($field))
+    expect(fn (): string => relationInputHtml($field))
         ->toThrow(LogicException::class, 'only craftcms/yii2-adapter supports');
 });
 
 it('passes the asset upload and folder settings to the asset selector', function () {
-    $html = (fn () => $this->elementSelectHtml([
+    $html = (fn (): string => $this->elementSelectHtml([
         'id' => 'files',
         'name' => 'files',
         'elementType' => Asset::class,

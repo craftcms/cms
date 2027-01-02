@@ -42,8 +42,8 @@ abstract class TestElementEagerLoaderElement extends Element
     {
         self::$eagerLoadingCallsByClass[static::class][] = [
             'handle' => $handle,
-            'ids' => array_map(fn (ElementInterface $element) => $element->id, $sourceElements),
-            'siteIds' => array_map(fn (ElementInterface $element) => $element->siteId, $sourceElements),
+            'ids' => array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements),
+            'siteIds' => array_map(fn (ElementInterface $element): ?int => $element->siteId, $sourceElements),
         ];
 
         $map = self::$eagerLoadingMapsByClass[static::class][$handle] ?? null;

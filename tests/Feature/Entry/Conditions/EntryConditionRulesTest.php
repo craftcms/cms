@@ -178,8 +178,8 @@ it('leaves the query’s structure settings alone, since other rules in an “or
     expect($entries->keys()->all())->toEqualCanonicalizing([$structureEntry->id, $channelEntry->id])
         ->and($entries[$channelEntry->id]->structureId)->toBeNull();
 })->with([
-    'section' => [SectionConditionRule::class, fn (Section $structure) => [$structure->uid]],
-    'section type' => [SectionTypeConditionRule::class, fn () => [SectionType::Structure->value]],
+    'section' => [SectionConditionRule::class, fn (Section $structure): array => [$structure->uid]],
+    'section type' => [SectionTypeConditionRule::class, fn (): array => [SectionType::Structure->value]],
 ]);
 
 describe('SectionTypeConditionRule', function () {
@@ -573,7 +573,7 @@ describe('AuthorGroupConditionRule', function () {
         expect(Entry::find()->count())->toBeGreaterThan(0)
             ->and($query->count())->toBe(0)
             ->and($restored->getConditionRules()->getRules())->toHaveCount(1)
-            ->and(array_map(fn (ConditionRuleInterface $rule) => $rule::class, $restored->getSelectableConditionRules()))
+            ->and(array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $restored->getSelectableConditionRules()))
             ->not->toContain(AuthorGroupConditionRule::class);
     });
 

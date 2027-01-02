@@ -127,7 +127,7 @@ describe('duplicate', function () {
             'elementId' => $entry->id,
             'siteId' => $entry->siteId,
         ])->assertBadRequest()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', t('Couldn’t duplicate {type}.', ['type' => Entry::lowerDisplayName()]))
                 ->where('errors.title.0', 'Title is invalid.')
                 ->etc()
@@ -148,7 +148,7 @@ describe('duplicate', function () {
             'elementId' => $entry->id,
             'siteId' => $entry->siteId,
         ])->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', t('{type} duplicated.', ['type' => Entry::displayName()]))
                 ->where('modelName', 'element')
                 ->where('element.title', 'Canonical Title')
@@ -258,7 +258,7 @@ describe('duplicate', function () {
             'asUnpublishedDraft' => true,
             'deleteProvisionalDraft' => true,
         ])->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', t('{type} duplicated.', ['type' => Entry::displayName()]))
                 ->where('element.draftName', t('First draft'))
                 ->etc()
@@ -304,7 +304,7 @@ describe('bulkDuplicate', function () {
                 'typeId' => $this->entryType->id,
             ],
         ])->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', mb_ucfirst(t('{type} duplicated.', ['type' => Entry::displayName()])))
                 ->where('newElements', [])
                 ->etc()
@@ -402,7 +402,7 @@ describe('bulkDuplicate', function () {
 
         if ($failure === 'authorization') {
             $gate = Mockery::mock(Gate::getFacadeRoot())->makePartial();
-            $gate->shouldReceive('check')->withArgs(fn (string $ability, mixed $element) => $ability === 'duplicate' && $element instanceof Entry && $element->duplicateOf?->id === $entries[1]->id
+            $gate->shouldReceive('check')->withArgs(fn (string $ability, mixed $element): bool => $ability === 'duplicate' && $element instanceof Entry && $element->duplicateOf?->id === $entries[1]->id
             )->once()->andReturn(false);
             Gate::swap($gate);
         }
@@ -573,7 +573,7 @@ describe('bulkDuplicate', function () {
         ]);
 
         $asDraft
-            ? $response->assertOk()->assertJsonPath('newElements.0.draftId', fn ($draftId) => $draftId !== null)
+            ? $response->assertOk()->assertJsonPath('newElements.0.draftId', fn ($draftId): bool => $draftId !== null)
             : $response->assertForbidden();
     })->with([
         'draft' => [true],
@@ -602,7 +602,7 @@ describe('bulkDuplicate', function () {
                 'typeId' => $this->entryType->id,
             ],
         ])->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', mb_ucfirst(t('{type} duplicated.', ['type' => Entry::displayName()])))
                 ->has('newElements', 1)
                 ->where('newElements.0.title', 'Original Title')

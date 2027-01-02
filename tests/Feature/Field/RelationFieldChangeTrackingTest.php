@@ -49,7 +49,7 @@ test('non-localized relation changes are recorded in UTC for every site', functi
         ->where('elementId', $entryId)
         ->where('fieldId', $field->id)
         ->pluck('dateUpdated', 'siteId')
-        ->map(fn (string $date) => substr($date, 0, 19))
+        ->map(fn (string $date): string => substr($date, 0, 19))
         ->sortKeys()
         ->all())->toBe([
             $entry->siteId => '2026-12-14 10:00:00',

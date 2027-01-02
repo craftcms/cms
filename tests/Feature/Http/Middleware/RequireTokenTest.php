@@ -24,7 +24,7 @@ $handle = function (string $route, array $params, Request $request): mixed {
 it('throws if no token is found', function () {
     $this->expectExceptionMessage('Valid token required');
 
-    app(RequireToken::class)->handle(Request::create('foo'), fn () => 'bar');
+    app(RequireToken::class)->handle(Request::create('foo'), fn (): string => 'bar');
 });
 
 it('gives the action the params of a token created for it, rather than the request’s', function () use ($downloadRoute, $handle) {
@@ -50,15 +50,15 @@ it('rejects a token created for another route', function (Closure $route, Closur
     }
 })->with([
     'preview token' => [
-        fn () => ActionRoute::uriForSegments(['preview', 'preview'], false),
-        fn () => Request::create(ActionRoute::uriForSegments(['users', 'impersonate-with-token'], false).'?userId=1&prevUserId=1'),
+        fn (): string => ActionRoute::uriForSegments(['preview', 'preview'], false),
+        fn (): Request => Request::create(ActionRoute::uriForSegments(['users', 'impersonate-with-token'], false).'?userId=1&prevUserId=1'),
     ],
     'another action’s token' => [
-        fn () => ActionRoute::uriForSegments(['users', 'impersonate-with-token'], false),
-        fn () => Request::create(ActionRoute::uriForSegments(['assets', 'download-file'], false)),
+        fn (): string => ActionRoute::uriForSegments(['users', 'impersonate-with-token'], false),
+        fn (): Request => Request::create(ActionRoute::uriForSegments(['assets', 'download-file'], false)),
     ],
     'action param' => [
-        fn () => ActionRoute::uriForSegments(['preview', 'preview'], false),
-        fn () => Request::create('/?action=assets/download-file&assetId=1&userId=1'),
+        fn (): string => ActionRoute::uriForSegments(['preview', 'preview'], false),
+        fn (): Request => Request::create('/?action=assets/download-file&assetId=1&userId=1'),
     ],
 ]);

@@ -109,7 +109,7 @@ describe('CustomFieldIdeHelperGenerator', function () {
             $entryType = new EntryType(['name' => $handle, 'handle' => $handle]);
             $entryType->setFieldLayout(
                 new FieldLayoutData(['type' => EntryElement::class])
-                    ->tab('Content', fn (FieldLayoutTab $tab) => $tab->field('probeField'))
+                    ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->field('probeField'))
             );
 
             expect(app(EntryTypes::class)->saveEntryType($entryType))->toBeTrue();

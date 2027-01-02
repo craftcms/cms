@@ -172,7 +172,7 @@ function eagerLoadPlansForMatrixQuery(
         $fieldLayout = Mockery::mock(FieldLayout::class);
         $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $fieldHandle) => $layoutFields[$fieldHandle] ?? null);
         $fieldLayout->shouldReceive('getGeneratedFields')->andReturn(array_map(
-            fn (string $generatedHandle) => ['uid' => Str::uuid()->toString(), 'handle' => $generatedHandle, 'template' => ''],
+            fn (string $generatedHandle): array => ['uid' => Str::uuid()->toString(), 'handle' => $generatedHandle, 'template' => ''],
             $generatedFieldsByEntryType[$handle] ?? [],
         ));
 
@@ -204,7 +204,7 @@ function eagerLoadPlansForMatrixQuery(
         gqlSchemaWithAnyField($document),
         collect($document->definitions)
             ->whereInstanceOf(FragmentDefinitionNode::class)
-            ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
+            ->keyBy(fn (FragmentDefinitionNode $fragment): string => $fragment->name->value)
             ->all(),
         null,
         $operation,
@@ -223,7 +223,7 @@ function eagerLoadPlansForMatrixQuery(
  */
 function summarizeEagerLoadPlans(array $plans): array
 {
-    return array_map(fn (EagerLoadPlan $plan) => [
+    return array_map(fn (EagerLoadPlan $plan): array => [
         'handle' => $plan->handle,
         'alias' => $plan->alias,
         'criteria' => $plan->criteria,
@@ -636,7 +636,7 @@ it('resolves fields queried on a union of entry types as entry fields', function
         }
     };
     $fieldLayout = Mockery::mock(FieldLayout::class);
-    $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $handle) => $handle === 'addresses' ? $contacts : null);
+    $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $handle): ?object => $handle === 'addresses' ? $contacts : null);
     $fieldLayout->shouldReceive('getGeneratedFields')->andReturn([]);
     $entryType = new EntryType(['handle' => 'news']);
     $entryType->setFieldLayout($fieldLayout);
@@ -669,8 +669,8 @@ it('resolves fields queried on a union of entry types as entry fields', function
         ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['groupId' => [5]], 'nested' => []],
     ]);
 })->with([
-    'entry type' => fn () => new ObjectType(['name' => 'news_Entry', 'fields' => []]),
-    'type implementing the entry interface' => fn () => new ObjectType([
+    'entry type' => fn (): ObjectType => new ObjectType(['name' => 'news_Entry', 'fields' => []]),
+    'type implementing the entry interface' => fn (): ObjectType => new ObjectType([
         'name' => 'other_Thing',
         'fields' => [],
         'interfaces' => [new InterfaceType(['name' => 'EntryInterface', 'fields' => []])],
@@ -678,7 +678,7 @@ it('resolves fields queried on a union of entry types as entry fields', function
 ]);
 
 it('eager-loads fields that the type they’re selected on doesn’t define without their arguments', function () {
-    $entriesField = fn (int $id, string $handle) => new class(['id' => $id, 'handle' => $handle, 'context' => 'global']) extends Entries
+    $entriesField = fn (int $id, string $handle): object => new class(['id' => $id, 'handle' => $handle, 'context' => 'global']) extends Entries
     {
         public function getEagerLoadingGqlConditions(): array
         {
@@ -733,7 +733,7 @@ GRAPHQL);
         new Schema(['typeLoader' => fn (string $name): ?Type => $name === 'EntryInterface' ? $entryType : null]),
         collect($document->definitions)
             ->whereInstanceOf(FragmentDefinitionNode::class)
-            ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
+            ->keyBy(fn (FragmentDefinitionNode $fragment): string => $fragment->name->value)
             ->all(),
         null,
         $operation,
@@ -779,7 +779,7 @@ it('doesn’t eager-load transforms from a `@transform` argument value that does
     $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
     $builder->setArgumentManager(new ArgumentManager);
 
-    expect(fn () => $builder->extractQueryConditions())
+    expect(fn (): array => $builder->extractQueryConditions())
         ->toThrow(GraphQLError::class, 'Argument "width" has invalid value "100"');
 });
 
@@ -847,10 +847,10 @@ function relationFieldPlanCriteria(string $fieldClass, string $arguments, array 
 }
 
 it('narrows relation fields by their scoping arguments within what the schema allows', function (string $fieldClass, string $arguments, string $idParam, ?array $expectedHandles) {
-    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
+    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle): array => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
     app()->forgetInstance(Volumes::class);
-    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
-    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i) => [
+    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle): array => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
+    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i): array => [
         $handle => SectionModel::factory()->withEntryTypes($entryTypes->values()[$i])->create(['handle' => $handle])->id,
     ]);
     Sections::refreshSections();
@@ -886,13 +886,13 @@ it('narrows relation fields by their scoping arguments within what the schema al
 ]);
 
 it('keeps schema-enforced IDs when a scoping argument names something the schema doesn’t allow', function (string $fieldClass, string $arguments) {
-    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
+    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle): array => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
     app()->forgetInstance(Volumes::class);
-    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
-    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i) => [
+    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle): array => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
+    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i): array => [
         $handle => SectionModel::factory()->withEntryTypes($entryTypes->values()[$i])->create(['handle' => $handle])->id,
     ]);
-    $groups = collect(['group1', 'group2'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
+    $groups = collect(['group1', 'group2'])->mapWithKeys(fn (string $handle): array => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
     Sections::refreshSections();
     EntryTypes::refreshEntryTypes();
 
@@ -902,7 +902,7 @@ it('keeps schema-enforced IDs when a scoping argument names something the schema
         Users::class => ['groupId' => [$ids['group1']]],
         default => ['sectionId' => [$ids['section1']], 'typeId' => [$ids['type1']]],
     };
-    $arguments = preg_replace_callback('/\{(\w+)\}/', fn (array $match) => (string) $ids[$match[1]], $arguments);
+    $arguments = preg_replace_callback('/\{(\w+)\}/', fn (array $match): string => (string) $ids[$match[1]], $arguments);
 
     $query = Typecast::configure(
         ($fieldClass::elementType())::find(),
@@ -925,7 +925,7 @@ it('keeps schema-enforced IDs when a scoping argument names something the schema
 ]);
 
 it('keeps the and and not operators of a Users field’s group argument', function (string $arguments, array $expectedUsernames, array $allowedGroups = ['group1', 'group2']) {
-    $groups = collect(['group1', 'group2', 'group3'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
+    $groups = collect(['group1', 'group2', 'group3'])->mapWithKeys(fn (string $handle): array => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
     $users = collect([
         'user1' => ['group1', 'group2'],
         'user2' => ['group1'],
@@ -943,7 +943,7 @@ it('keeps the and and not operators of a Users field’s group argument', functi
 
     $usernames = collect(Typecast::configure(User::find()->status(null), $criteria)->all())
         ->filter(fn (User $user) => $users->contains($user->id))
-        ->map(fn (User $user) => $user->username)
+        ->map(fn (User $user): ?string => $user->username)
         ->sort()
         ->values()
         ->all();
@@ -1032,7 +1032,7 @@ it('limits counts to the elements the schema allows the counted field to return'
 
     $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
     $builder->setArgumentManager(new ArgumentManager);
-    $countPlans = array_values(array_filter($builder->extractQueryConditions()['with'], fn (EagerLoadPlan $plan) => $plan->count));
+    $countPlans = array_values(array_filter($builder->extractQueryConditions()['with'], fn (EagerLoadPlan $plan): bool => $plan->count));
 
     // The criteria of the count plans that apply to an element of the given type
     $criteriaFor = fn (Element $element): array => array_values(array_map(
@@ -1059,7 +1059,7 @@ it('limits counts to the elements the schema allows the counted field to return'
 
 it('counts elements outside the fragment that selects the counted field', function () {
     $related = FieldModel::factory()->create(['handle' => 'related', 'type' => Entries::class]);
-    $entryTypes = collect(['article', 'blog'])->mapWithKeys(fn (string $handle) => [
+    $entryTypes = collect(['article', 'blog'])->mapWithKeys(fn (string $handle): array => [
         $handle => EntryTypeModel::factory()
             ->withFieldLayout(FieldLayoutModel::factory()->withContentTab([new CustomField(config: ['fieldUid' => $related->uid])]))
             ->create(['handle' => $handle]),
@@ -1100,7 +1100,7 @@ it('passes variables within list arguments to eager-loaded relation fields', fun
     EntryTypes::refreshEntryTypes();
 
     $targets = array_map(
-        fn (int $i) => (string) EntryModel::factory()->forSection($news)->forEntryType($entryType)->createElement(['title' => "Target $i"])->id,
+        fn (int $i): string => (string) EntryModel::factory()->forSection($news)->forEntryType($entryType)->createElement(['title' => "Target $i"])->id,
         [0, 1, 2],
     );
     $source = EntryModel::factory()->forSection($news)->forEntryType($entryType)->createElement(['title' => 'Source']);
@@ -1121,7 +1121,7 @@ it('passes variables within list arguments to eager-loaded relation fields', fun
     );
 
     expect($result)->not->toHaveKey('errors')
-        ->and($result['data']['entry']['related'])->toBe(array_map(fn (int $i) => ['id' => $targets[$i]], $expectedTargets));
+        ->and($result['data']['entry']['related'])->toBe(array_map(fn (int $i): array => ['id' => $targets[$i]], $expectedTargets));
 })->with([
     'variable and literal' => ['$first: QueryArgument', 'id: [$first, {2}]', ['first' => '{0}'], [0, 2]],
     'multiple variables' => ['$first: QueryArgument, $second: QueryArgument', 'id: [$first, $second]', ['first' => '{1}', 'second' => '{2}'], [1, 2]],

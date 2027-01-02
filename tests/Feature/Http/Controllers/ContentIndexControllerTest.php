@@ -9,6 +9,7 @@ use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
@@ -85,7 +86,7 @@ it('includes table-row capabilities for page bulk actions', function () {
     ]);
 
     get($url)->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
             ->where('data.0.capabilities.deletable', true)
         );
@@ -93,7 +94,7 @@ it('includes table-row capabilities for page bulk actions', function () {
     Gate::before(fn ($user, string $ability): ?bool => $ability === 'delete' ? false : null);
 
     get($url)->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
             ->where('data.0.capabilities.deletable', false)
         );
@@ -140,7 +141,7 @@ it('includes the field layout IDs of table rows that can be compared', function 
     $entry = $fixture->element;
 
     get(route('craft.cp.content.index', ['page' => 'entries', 'viewMode' => 'table']))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
             ->where('data.0.capabilities.comparable', true)
             ->where('data.0.fieldLayoutId', $entry->getFieldLayout()->id)
@@ -210,14 +211,14 @@ it('renders page inline inputs only for explicitly editable table rows the user 
     ]);
 
     get($url)->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
             ->where('data.0.inlineEditable', true)
             ->missing('data.0.inlineInputHtml')
         );
 
     get("{$url}&editable=1")->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
             ->where("data.0.inlineInputHtml.{$attribute}", function (string $html) use ($entry): bool {
                 $payload = json_decode(
@@ -241,7 +242,7 @@ it('renders page inline inputs only for explicitly editable table rows the user 
         'viewMode' => 'cards',
         'editable' => true,
     ]))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
             ->missing('data.0.inlineEditable')
             ->missing('data.0.inlineInputHtml')
@@ -250,7 +251,7 @@ it('renders page inline inputs only for explicitly editable table rows the user 
     Gate::before(fn ($user, string $ability): ?bool => $ability === 'save' ? false : null);
 
     get("{$url}&editable=1")->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
             ->missing('data.0.inlineEditable')
             ->missing('data.0.inlineInputHtml')
@@ -272,9 +273,9 @@ it('namespaces inline input HTML from listeners where the index saves it', funct
         'columns' => ['slug'],
         'editable' => true,
     ]))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
-            ->where('data.0.inlineInputHtml.slug', fn (string $html) => new Crawler($html)->filter('input')->attr('name') === "inline[element-{$entry->id}][slug]")
+            ->where('data.0.inlineInputHtml.slug', fn (string $html): bool => new Crawler($html)->filter('input')->attr('name') === "inline[element-{$entry->id}][slug]")
         );
 });
 
@@ -287,7 +288,7 @@ it('selects fit for index tiles and inline cards', function (string $viewMode, s
 
     get("/{$this->cpTrigger}/content/entries?viewMode={$viewMode}")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
             ->where("data.0.{$key}", function (string $html) use ($mode, $size) {
                 expect($html)->toContainTag('craft-thumbnail', ['mode' => $mode, 'sizes' => "calc({$size}rem/16)"]);
@@ -379,7 +380,7 @@ it('tells the placeholders whether the source’s entries have thumbnails', func
     $url = "/{$this->cpTrigger}/content/entries?viewMode=table";
 
     get($url)->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('cardThumbs', null));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('cardThumbs', null));
 
     $layout = $entry->getFieldLayout();
     $layout->thumbSources = ['layoutElement:'.$layout->getCustomFieldElements()[0]->uid];
@@ -387,7 +388,7 @@ it('tells the placeholders whether the source’s entries have thumbnails', func
     expect(Fields::saveLayout($layout))->toBeTrue();
 
     get($url)->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('cardThumbs', ['style' => 'normal', 'alignment' => 'start'])
         );
 });
@@ -413,15 +414,15 @@ it('includes public URLs and only authorized edit URLs in every index view mode'
         'viewMode' => $viewMode,
         'sort' => [['field' => 'title', 'direction' => 'asc']],
     ]))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
-            ->where('data.0.cpEditUrl', fn (?string $url) => $canView
+            ->where('data.0.cpEditUrl', fn (?string $url): bool => $canView
                 ? $url !== null && Url::removeParam($url, 'returnUrl') === $entry->getCpEditUrl()
                 : $url === null)
             ->where('data.0.viewUrl', 'https://localhost/'.$entry->uri)
             // The title, card, or thumbnail links to the edit page only for someone who may view it.
-            ->where('data.0', fn ($row) => collect(Arr::dot($row))->contains(
-                fn ($value) => is_string($value) && str_contains($value, parse_url($entry->getCpEditUrl(), PHP_URL_PATH)),
+            ->where('data.0', fn ($row): bool => collect(Arr::dot($row))->contains(
+                fn ($value): bool => is_string($value) && str_contains($value, parse_url($entry->getCpEditUrl(), PHP_URL_PATH)),
             ) === $canView)
         );
 })->with([
@@ -438,7 +439,7 @@ it('returns an Inertia response with elements and pagination', function () {
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('content/Index')
             ->has('data')
             ->has('pagination')
@@ -452,7 +453,7 @@ it('leaves the rows out of a page load that names no view mode until they are re
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('content/Index')
             ->has('sources')
             ->where('cardThumbs', null)
@@ -482,7 +483,7 @@ it('renders a page load that names no view mode for the view state the browser p
 
     $response = get("/{$this->cpTrigger}/content/entries".($requestQuery !== [] ? '?'.http_build_query($requestQuery) : ''))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('data', 2)
             ->where('viewState.mode', $expectedQuery['viewMode'])
             ->where('pagination.per_page', (int) ($expectedQuery['per_page'] ?? 50))
@@ -531,7 +532,7 @@ it('waits for every view state before rendering page loads for them', function (
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.currentUser.elementIndexViewStatesSynced', false)
             ->missing('data')
         );
@@ -556,7 +557,7 @@ it('keeps rendering page loads for the view states for as long as the session is
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.currentUser.elementIndexViewStatesSynced', true)
             ->where('viewState.mode', 'cards')
             ->has('data', 2)
@@ -573,13 +574,13 @@ it('keeps rendering page loads for the view states for as long as the session is
     Edition::set(Edition::Pro);
     get("/{$this->cpTrigger}/users/all")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('viewState.mode', 'cards'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('viewState.mode', 'cards'));
 });
 
 it('includes the active source exporters in the page payload', function () {
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('exporters', fn ($exporters) => collect($exporters)->contains(
                 fn (array $exporter): bool => $exporter['type'] === Raw::class
                     && $exporter['name'] === 'Raw data (fastest)'
@@ -593,7 +594,7 @@ it('includes saved unpublished drafts in entry indexes', function () {
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data', fn ($entries) => collect($entries)->contains('id', $draft->id))
         );
 });
@@ -603,7 +604,7 @@ it('paginates elements via query params', function () {
 
     get("/{$this->cpTrigger}/content/entries?".http_build_query(['per_page' => 2, 'page' => 1, 'viewMode' => 'table']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('content/Index')
             ->where('pagination.per_page', 2)
             ->where('pagination.total', 5)
@@ -730,7 +731,7 @@ it('accepts sort parameters', function () {
         'sort' => [['field' => 'title', 'direction' => 'asc']],
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('sort.0.field', 'title')
             ->where('sort.0.direction', 'asc')
         );
@@ -742,7 +743,7 @@ it('defaults to the source’s defaultSort', function () {
     // The "All entries" (`*`) source declares `defaultSort: ['postDate', 'desc']`.
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('sort.0.field', 'postDate')
             ->where('sort.0.direction', 'desc')
         );
@@ -780,7 +781,7 @@ it('clamps per_page to minimum of 1', function () {
 
     get("/{$this->cpTrigger}/content/entries?per_page=0&viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.per_page', 1)
         );
 });
@@ -803,7 +804,7 @@ it('scopes the list to the current page or explicitly selected source', function
         'viewMode' => 'cards',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', $total)
             ->has('data', $total)
             ->where('source.key', $source === 'first' ? "section:$a->uid" : "section:$b->uid")
@@ -887,7 +888,7 @@ it('shows a non-Latin page whose first source shares its URL', function () {
  */
 function encodeUrl(string $url): string
 {
-    return (string) preg_replace_callback('/[^\x21-\x7e]+/', fn (array $match) => rawurlencode($match[0]), $url);
+    return (string) preg_replace_callback('/[^\x21-\x7e]+/', fn (array $match): string => rawurlencode($match[0]), $url);
 }
 
 /**
@@ -908,14 +909,14 @@ it('sends the editor back to the source it was opened from', function (Closure $
 
     get($indexUrl)
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $entry->id)
-            ->where('data.0.cpEditUrl', fn (string $url) => editReturnUrl($url) === $indexUrl)
-            ->where('data.0.title', fn (string $html) => preg_match('/<CpLink class="label-link" href="([^"]+)"/', $html, $match) === 1
+            ->where('data.0.cpEditUrl', fn (string $url): bool => editReturnUrl($url) === $indexUrl)
+            ->where('data.0.title', fn (string $html): bool => preg_match('/<CpLink class="label-link" href="([^"]+)"/', $html, $match) === 1
                 && editReturnUrl($match[1]) === $indexUrl)
         );
 })->with([
-    'section' => fn (Section $section) => ["content/entries/{$section->handle}", ['viewMode' => 'table']],
+    'section' => fn (Section $section): array => ["content/entries/{$section->handle}", ['viewMode' => 'table']],
     'custom source' => function () {
         app(ElementSources::class)->saveSources(EntryElement::class, [
             ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
@@ -951,7 +952,7 @@ it('orders a structure source by its structure rather than a literal column', fu
         'viewMode' => 'cards',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('source.structureId', $structure->id)
             ->where('sort.0.field', 'structure')
             ->where('structure.id', $structure->id)
@@ -991,7 +992,7 @@ it('emits a level and descendant flag per row in structure mode', function () {
         'viewMode' => 'structure',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $parent->id)
             ->where('data.0.level', 1)
             ->where('data.0.hasDescendants', true)
@@ -1027,7 +1028,7 @@ it('renders the ancestors and drafts columns in structure mode as in table mode'
         'columns' => ['ancestors', 'drafts'],
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.1.id', $child->id)
             ->where('data.1.ancestors', fn (string $html): bool => str_contains($html, 'Ancestor entry'))
             ->where('data.1.drafts', fn (string $html): bool => str_contains($html, 'Pending rework'))
@@ -1039,7 +1040,7 @@ it('sends a plain-text label for every row in flat table mode', function () {
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.label', $entry->getUiLabel())
         );
 });
@@ -1053,7 +1054,7 @@ it('renders title chips at the requested thumbnail size, in a chip size to suit'
         'thumbSize' => $thumbSize,
     ])))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.title', function (string $html) use ($expectedThumbSize, $expectedSize) {
                 $chip = new Crawler($html)->filter('craft-chip');
                 expect([$chip->attr('thumb-size'), $chip->attr('size')])->toBe([$expectedThumbSize, $expectedSize]);
@@ -1083,7 +1084,7 @@ it('renders tile thumbnails at the requested size', function (?string $thumbSize
         'thumbSize' => $thumbSize,
     ])))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.thumbHtml', function (string $html) use ($size) {
                 expect($html)->toContainTag('craft-thumbnail', ['sizes' => "calc({$size}rem/16)"]);
 
@@ -1101,7 +1102,7 @@ it('sends a plain-text label alongside the card HTML in cards view mode', functi
 
     get("/{$this->cpTrigger}/content/entries?viewMode=cards")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.label', $entry->getUiLabel())
         );
 });
@@ -1112,9 +1113,9 @@ it('sends the Untitled fallback text when an entry has no title', function () {
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.label', $entry->getUiLabel())
-            ->where('data.0.label', fn (string $label) => str_contains($label, 'Untitled'))
+            ->where('data.0.label', fn (string $label): bool => str_contains($label, 'Untitled'))
         );
 });
 
@@ -1146,7 +1147,7 @@ it('authorizes structure moves once the structure index has loaded', function ()
         'viewMode' => 'structure',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('structure.editable', true));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('structure.editable', true));
 
     postJson(action([StructuresController::class, 'moveElement']), $moveRequest)->assertOk();
 
@@ -1162,7 +1163,7 @@ it('drops the toggle from a parent once its visible children are gone', function
     ]);
 
     [$parent, $child, $disabled] = EntryModel::factory()->forSection($section)->count(3)->create()->all();
-    $find = fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->status(null)->one();
+    $find = fn (EntryModel $entry): ElementInterface|array|null => EntryElement::find()->id($entry->id)->status(null)->one();
 
     Structures::appendToRoot($structure->id, $find($parent));
     Structures::append($structure->id, $find($child), $find($parent));
@@ -1184,7 +1185,7 @@ it('drops the toggle from a parent once its visible children are gone', function
         'collapsedElementIds' => $collapsed ? [$parent->id] : [],
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.id', $parent->id)
             ->where('data.0.hasDescendants', false)
         );
@@ -1209,7 +1210,7 @@ it('keeps the toggle on a collapsed parent with visible children', function () {
         'collapsedElementIds' => [$parent->id],
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('data', 1)
             ->where('data.0.hasDescendants', true)
         );
@@ -1235,7 +1236,7 @@ it('excludes the descendants of collapsed elements in structure mode', function 
         'collapsedElementIds' => [$parent->id],
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('data', 1)
             ->where('data.0.id', $parent->id)
             ->where('pagination.total', 1)
@@ -1262,7 +1263,7 @@ it('keeps a flat table unfiltered when collapsed ids are sent outside structure 
         'collapsedElementIds' => [$parent->id],
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', 2)
         );
 });
@@ -1283,7 +1284,7 @@ it('shows disabled entries by default, matching Craft 5 status handling', functi
         'viewMode' => 'cards',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', 1)
         );
 });
@@ -1302,7 +1303,7 @@ it('narrows to a specific status when one is requested', function () {
         'viewMode' => 'cards',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', 1)
         );
 });
@@ -1318,7 +1319,7 @@ it('leaves unpublished drafts out of a specific status', function () {
         'viewMode' => 'table',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', 1)
             ->where('data.0.id', $entry->id)
         );
@@ -1336,15 +1337,15 @@ it('lists trashed entries, unlinked, with only Restore and Delete permanently on
         'viewMode' => 'table',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('statusOptions', fn ($options) => collect($options)->pluck('value')->take(-2)->values()->all() === ['drafts', 'trashed'])
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('statusOptions', fn ($options): bool => collect($options)->pluck('value')->take(-2)->values()->all() === ['drafts', 'trashed'])
             ->where('statusMenuValue', 'trashed')
             ->where('status', '')
             ->where('trashed', true)
             ->where('pagination.total', 1)
             ->where('data.0.id', $trashed->id)
             ->where('data.0.cpEditUrl', null)
-            ->where('actions', fn ($actions) => collect($actions)->pluck('label')->all() === ['Restore', 'Delete permanently'])
+            ->where('actions', fn ($actions): bool => collect($actions)->pluck('label')->all() === ['Restore', 'Delete permanently'])
         );
 });
 
@@ -1359,7 +1360,7 @@ it('lists drafts of published entries when Drafts is selected', function () {
         'viewMode' => 'table',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('drafts', true)
             ->where('pagination.total', 1)
             ->where('data.0.id', $draft->id)
@@ -1381,7 +1382,7 @@ it('falls back from structure view while listing drafts or trashed entries', fun
         'viewMode' => 'structure',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('viewState.mode', 'table')
             ->where('viewModes', fn ($modes) => collect($modes)->doesntContain('mode', 'structure'))
         );
@@ -1407,7 +1408,7 @@ it('shows a single that was auto-created on section save', function () {
         'viewMode' => 'cards',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', 1)
         );
 });
@@ -1422,7 +1423,7 @@ it('narrows results with a search term', function () {
         'viewMode' => 'table',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', 1)
             ->where('search', 'Needle')
         );
@@ -1437,7 +1438,7 @@ it('clamps out-of-range page numbers to the last page', function () {
         'viewMode' => 'table',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.current_page', 2)
             ->where('pagination.last_page', 2)
             ->count('data', 1)
@@ -1450,7 +1451,7 @@ it('serializes bulk action items for the active source', function () {
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('actions')
         );
 });
@@ -1467,7 +1468,7 @@ it('offers Move to as the section picker on a section source', function () {
         'viewMode' => 'table',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.capabilities.movable', true)
             ->where('actions', function ($actions) use ($section): bool {
                 $move = collect($actions)->firstWhere('key', 'move-to-section');
@@ -1488,7 +1489,7 @@ it('selects the source for a section-handle URL', function () {
 
     get("/{$this->cpTrigger}/content/entries/blog")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('source.key', "section:{$section->uid}")
         );
 });
@@ -1498,7 +1499,7 @@ it('renders only the default columns unless specific columns are requested', fun
 
     // `slug` is a valid column but not among the entry defaults.
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('data.0.title')
             ->missing('data.0.slug')
         );
@@ -1507,7 +1508,7 @@ it('renders only the default columns unless specific columns are requested', fun
         'columns' => ['slug'],
         'viewMode' => 'table',
     ]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('data.0.title')
             ->has('data.0.slug')
         );
@@ -1521,7 +1522,7 @@ it('ignores unknown requested columns', function () {
         'viewMode' => 'table',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('data.0.slug')
             ->missing('data.0.nope')
         );
@@ -1529,13 +1530,13 @@ it('ignores unknown requested columns', function () {
 
 it('serializes sort options with string values and default directions', function () {
     get("/{$this->cpTrigger}/content/entries")
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('sortOptions')
-            ->where('sortOptions', fn ($options) => collect($options)->isNotEmpty()
+            ->where('sortOptions', fn ($options): bool => collect($options)->isNotEmpty()
                 && collect($options)->pluck('value')->contains('title')
                 && collect($options)->pluck('value')->contains('postDate')
                 && collect($options)->every(
-                    fn ($option) => is_string($option['value'])
+                    fn ($option): bool => is_string($option['value'])
                         && $option['value'] !== ''
                         && in_array($option['defaultDir'], ['asc', 'desc'], true)
                 ))
@@ -1546,7 +1547,7 @@ it('offers only the fields of the sections All entries lists', function () {
     $field = fn (string $handle) => FieldModel::factory()->create(['name' => Str::title($handle), 'handle' => $handle, 'type' => PlainText::class]);
     $layout = fn (FieldModel $field, array ...$instances) => FieldLayout::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $field->uid]),
-        ...array_map(fn (array $config) => new CustomField(config: $config), $instances),
+        ...array_map(fn (array $config): CustomField => new CustomField(config: $config), $instances),
     ]);
     $summary = $field('summary');
     $heading = $field('heading');
@@ -1591,9 +1592,9 @@ it('offers only the fields of the sections All entries lists', function () {
 
     get(route('craft.cp.content.index', ['page' => 'entries']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sortOptions', fn ($options) => $labels($options) === ['Listener', 'Plugin', 'Shared', 'Summary'])
-            ->where('tableColumns', fn ($columns) => $labels($columns) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('sortOptions', fn ($options): bool => $labels($options) === ['Listener', 'Plugin', 'Shared', 'Summary'])
+            ->where('tableColumns', fn ($columns): bool => $labels($columns) === ['Listener', 'Plugin', 'Shared', 'Summary'])
             ->where('defaultTableColumns', ['pluginColumn', "field:$summary->uid"])
         );
 });
@@ -1615,8 +1616,8 @@ it('offers a renamed field instance column on All entries when a listed section 
 
     get(route('craft.cp.content.index', ['page' => 'entries']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tableColumns', fn ($columns) => collect($columns)->where('label', 'Shared text')->count() === 1)
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('tableColumns', fn ($columns): bool => collect($columns)->where('label', 'Shared text')->count() === 1)
             ->where('sortOptions', fn ($options) => collect($options)->where('label', 'Shared text')->isNotEmpty())
         );
 });
@@ -1635,15 +1636,15 @@ it('labels a field with its own name where a layout hides its label', function (
 
     get(route('craft.cp.content.index', ['page' => 'entries', 'sectionHandle' => $hidden->handle]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sortOptions', fn ($options) => collect($options)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('sortOptions', fn ($options): bool => collect($options)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
         );
 
     // Its layouts label it differently, so the All entries column goes by the field's name
     get(route('craft.cp.content.index', ['page' => 'entries']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tableColumns', fn ($columns) => collect($columns)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('tableColumns', fn ($columns): bool => collect($columns)->firstWhere('value', "field:$field->uid")['label'] === 'Plain Text')
         );
 });
 
@@ -1655,12 +1656,12 @@ it('serializes tableColumns as a list, unpolluted by the legacy context shape', 
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('tableColumns', function ($columns) {
                 $columns = collect($columns)->all();
 
                 return array_is_list($columns)
-                    && collect($columns)->every(fn ($column) => isset($column['label'], $column['value']));
+                    && collect($columns)->every(fn ($column): bool => isset($column['label'], $column['value']));
             })
         );
 });
@@ -1675,7 +1676,7 @@ it('renders title cells as element chips carrying the CP element metadata', func
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data', function ($rows) {
                 $title = (string) (collect($rows)->first()['title'] ?? '');
 
@@ -1691,7 +1692,7 @@ it('links only the title chip’s label, not the whole chip', function () {
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data', function ($rows) use ($entry) {
                 $title = trim((string) (collect($rows)->first()['title'] ?? ''));
 
@@ -1711,10 +1712,10 @@ it('crumbs the “all entries” source by name on the bare index', function () 
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('crumbs', 2)
             ->where('crumbs.0.label', 'Entries')
-            ->where('crumbs.0.href', fn ($href) => str_ends_with((string) $href, "/{$this->cpTrigger}/content/entries"))
+            ->where('crumbs.0.href', fn ($href): bool => str_ends_with((string) $href, "/{$this->cpTrigger}/content/entries"))
             ->where('crumbs.1.label', 'All entries')
             ->where('crumbs.1.href', null)
         );
@@ -1731,12 +1732,12 @@ it('leaves out the source crumb on a page with only one source', function () {
     // The page crumb already names it: “Team”, not “Team › Team”.
     get("/{$this->cpTrigger}/content/team/team")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('crumbs', 1)
             ->where('crumbs.0.label', 'Team')
         );
 
-    expect(array_map(fn (ActionItem|array $crumb) => $crumb['label'], EntryElement::find()->id($entry->id)->one()->getCrumbs()))->toBe(['Team']);
+    expect(array_map(fn (ActionItem|array $crumb): mixed => $crumb['label'], EntryElement::find()->id($entry->id)->one()->getCrumbs()))->toBe(['Team']);
 });
 
 it('adds an unlinked section crumb whose switcher links the section’s own index URL', function () {
@@ -1745,7 +1746,7 @@ it('adds an unlinked section crumb whose switcher links the section’s own inde
 
     get("/{$this->cpTrigger}/content/entries/{$section->handle}")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('crumbs', 2)
             ->where('crumbs.0.label', 'Entries')
             ->where('crumbs.1.label', 'Blog')
@@ -1753,7 +1754,7 @@ it('adds an unlinked section crumb whose switcher links the section’s own inde
             // The same URL Section::getCpIndexUri() hands the rest of the CP,
             // not a `?source=` query — the switcher shouldn't link a section by
             // a different URL than the sidebar and the edit screen do.
-            ->where('crumbs.1.items', fn ($actions) => str_ends_with(
+            ->where('crumbs.1.items', fn ($actions): bool => str_ends_with(
                 (string) collect($actions)
                     ->flatMap(fn (array $action): array => $action['type'] === 'group' ? $action['items'] : [$action])
                     ->firstWhere('label', 'Blog')['href'],
@@ -1771,7 +1772,7 @@ it('resolves the section crumb from a ?source= query too', function () {
         'source' => "section:{$section->uid}",
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->count('crumbs', 2)
             ->where('crumbs.1.label', 'Blog')
         );
@@ -1783,7 +1784,7 @@ it('hangs a source switcher off the section crumb', function () {
 
     get("/{$this->cpTrigger}/content/entries/blog")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('crumbs.1.items', function ($actions) {
                 $actions = collect($actions);
 
@@ -1797,7 +1798,7 @@ it('hangs a source switcher off the section crumb', function () {
                     && $choices->pluck('label')->contains('News')
                     // The bare index is reachable from the menu too.
                     && $choices->pluck('label')->contains('All entries')
-                    && $choices->every(fn ($action) => $action['type'] === 'link' && ! empty($action['href']))
+                    && $choices->every(fn ($action): bool => $action['type'] === 'link' && ! empty($action['href']))
                     && $choices->where('selected', true)->pluck('label')->all() === ['Blog'];
             })
         );
@@ -1842,13 +1843,13 @@ it('titles the screen after the selected source', function () {
     // The bare index is showing “all entries”, and says so.
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('title', 'All entries'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('title', 'All entries'));
 
     // A section index is named for the section, not the screen — the screen is
     // already named by the crumb above it.
     get("/{$this->cpTrigger}/content/entries/{$section->handle}")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('title', 'Blog')
             ->where('crumbs.0.label', 'Entries')
         );
@@ -1868,7 +1869,7 @@ it('scopes the index to the primary site by default', function () {
 
     get("/{$this->cpTrigger}/content/entries?viewMode=cards")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('siteId', $primary->id)
             ->where('pagination.total', 4)
             ->where('sources', fn ($sources) => collect($sources)->pluck('key')
@@ -1894,7 +1895,7 @@ it('scopes the index to the site named in the query', function () {
         'viewMode' => 'cards',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('siteId', $other->id)
             ->where('pagination.total', 0)
             ->where('sources', fn ($sources) => collect($sources)->pluck('key')
@@ -1916,8 +1917,8 @@ it('falls back off a source that the requested site hides', function () {
         'site' => $other->handle,
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('source.key', fn (string $key) => $key !== "section:{$primaryOnly->uid}")
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('source.key', fn (string $key): bool => $key !== "section:{$primaryOnly->uid}")
         );
 });
 
@@ -1932,12 +1933,12 @@ it('leads the crumbs with a shared site switcher on a multi-site install', funct
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             // Shared chrome rather than one of the index's own crumbs, so it
             // leads the trail on every screen and not just this one.
             ->where('craft.siteCrumb.id', 'site-crumb')
             ->where('craft.siteCrumb.label', $primary->name)
-            ->where('craft.siteCrumb.items', fn ($items) => collect($items)->pluck('label')->all() === [
+            ->where('craft.siteCrumb.items', fn ($items): bool => collect($items)->pluck('label')->all() === [
                 $primary->name,
                 $other->name,
             ])
@@ -1949,7 +1950,7 @@ it('leads the crumbs with a shared site switcher on a multi-site install', funct
             // — `world` is the Craft 5 alias and 404s in the browser. (The
             // Font Awesome icons aren't copied into cms-assets on CI, so this
             // checks against the icon names `scripts/copyicons.php` copies.)
-            ->where('craft.siteCrumb.icon', fn (string $icon) => in_array($icon, [
+            ->where('craft.siteCrumb.icon', fn (string $icon): bool => in_array($icon, [
                 'earth-africa',
                 'earth-americas',
                 'earth-asia',
@@ -1972,7 +1973,7 @@ it('points each site switcher option at the page you are on', function () {
 
     get("/{$this->cpTrigger}/content/entries/{$section->handle}")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.siteCrumb.items', function ($items) use ($other) {
                 $hrefs = collect($items)->pluck('href');
 
@@ -1993,7 +1994,7 @@ it('offers no site switcher on a screen no site scopes', function () {
     // screens alone — the CP chrome itself has no site selector.
     get("/{$this->cpTrigger}/dashboard")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.siteCrumb', null));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.siteCrumb', null));
 });
 
 it('offers no site switcher on an index whose elements are not localized', function () {
@@ -2003,13 +2004,13 @@ it('offers no site switcher on an index whose elements are not localized', funct
     // (The bare users index redirects to the source it shows.)
     get("/{$this->cpTrigger}/users/all")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.siteCrumb', null));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('craft.siteCrumb', null));
 });
 
 it('leaves the crumbs alone on a single-site install', function () {
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('crumbs.0.label', 'Entries')
             ->where('sites', [])
         );

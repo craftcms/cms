@@ -45,8 +45,8 @@ test('the site challenge redirects to sign-in without a recent pending user', fu
     get(site_url(CpAuthPath::TwoFactorChallenge->value))->assertRedirect('members/sign-in');
 })->with([
     'guest' => [[]],
-    'missing user' => fn () => ['user.pending_2fa_at' => now()->timestamp],
-    'expired challenge' => fn () => ['user.id' => User::findOne()->id, 'user.pending_2fa_at' => now()->subMinutes(6)->timestamp],
+    'missing user' => fn (): array => ['user.pending_2fa_at' => now()->timestamp],
+    'expired challenge' => fn (): array => ['user.id' => User::findOne()->id, 'user.pending_2fa_at' => now()->subMinutes(6)->timestamp],
 ]);
 
 test('showForm redirects to login when user id in session is invalid', function () {
@@ -325,7 +325,7 @@ test('showForm renders the sign-in page with the challenge for browsers', functi
         : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
 
     $response->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('auth/Login')
             ->where('authFormData.authMethod', TOTP::class)
             ->where('authFormData.returnUrl', 'https://localhost/account')

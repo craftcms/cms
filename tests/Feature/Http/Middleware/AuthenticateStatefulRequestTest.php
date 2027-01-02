@@ -20,7 +20,7 @@ beforeEach(function () {
     // A plugin API whose clients send tokens, so it skips CSRF verification
     Route::middleware(['craft', 'craft.web', AuthenticateStatefulRequest::class])
         ->withoutMiddleware(PreventRequestForgery::class)
-        ->any('stateful-api', fn (Request $request) => [
+        ->any('stateful-api', fn (Request $request): array => [
             'stateful' => $request->attributes->get(AuthenticateStatefulRequest::ATTRIBUTE) === true,
         ]);
 

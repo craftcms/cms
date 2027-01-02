@@ -85,7 +85,7 @@ it('uses the author selector criteria limit and IDs', function () {
 
 it('disables author controls when the author cannot be changed', function () {
     $entry = EntryModel::factory()->createElement();
-    Gate::before(fn ($user, $ability) => $ability === 'changeAuthor' ? false : null);
+    Gate::before(fn ($user, $ability): ?false => $ability === 'changeAuthor' ? false : null);
 
     $payload = inlineAttributePayload($entry->getInlineAttributeInputHtml('authors'));
 

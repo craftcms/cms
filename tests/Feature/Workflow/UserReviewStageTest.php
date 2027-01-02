@@ -178,7 +178,7 @@ it('excludes carried reviewers from later review actions and notifications', fun
         ->and($this->workflows->reviewData($this->draft, $this->reviewers[0])->actionProps['canReview'])->toBeFalse()
         ->and($this->reviewers[0]->notifications()->count())->toBe(1)
         ->and($this->reviewers[1]->notifications()->count())->toBe(1)
-        ->and(fn () => decideUserReview(
+        ->and(fn (): WorkflowRun => decideUserReview(
             $this->workflows,
             $this->reviewers[0],
             $run,
@@ -368,7 +368,7 @@ function makeUserReviewStageForGroups(string $name, array $groups, int $approval
 
 function submitUserReview(Workflows $workflows, Entry $draft, User $author): WorkflowRun
 {
-    return actAsUserReview($author, fn () => $workflows->submitForReview($draft));
+    return actAsUserReview($author, fn (): WorkflowRun => $workflows->submitForReview($draft));
 }
 
 function decideUserReview(Workflows $workflows, User $reviewer, WorkflowRun $run, WorkflowStageData $stage, UserReviewDecision $decision): WorkflowRun

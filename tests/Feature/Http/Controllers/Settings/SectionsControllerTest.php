@@ -65,7 +65,7 @@ it('requires admin changes', function () {
     Cms::config()->allowAdminChanges = false;
 
     // Read only
-    get(action([SectionsController::class, 'edit'], [Section::first()->id]))->assertInertia(fn (AssertableInertia $page) => $page->where('readOnly', true));
+    get(action([SectionsController::class, 'edit'], [Section::first()->id]))->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('readOnly', true));
 
     // Not allowed
     get(action([SectionsController::class, 'create']))->assertForbidden();
@@ -79,7 +79,7 @@ test('index serves linked section rows and actions allowed by admin changes', fu
     $section = Section::firstOrFail();
     $response = get(action([SectionsController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
         ->firstWhere('component', 'craft:admin-table');
 
@@ -157,7 +157,7 @@ test('index filters sorts and paginates sections', function (string $field, stri
 test('create can be loaded', function () {
     get(action([SectionsController::class, 'create']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/sections/Edit')
             ->where('title', t('Create a new section'))
             ->where('ui.values.sectionId', null)
@@ -180,7 +180,7 @@ test('it can edit a section', function () {
 
     get(action([SectionsController::class, 'edit'], [$section->id]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/sections/Edit')
             ->where('ui.values.sectionId', $section->id)
             ->where('ui.values.name', $section->name)
@@ -246,10 +246,10 @@ it('refreshes the fields that depend on the section type', function () {
 });
 
 it('warns about changing a saved channel or structure’s type, whatever type is chosen', function () {
-    $warning = fn (?int $sectionId, SectionType $type) => collect(flattenUiNodes(postJson(action([SectionsController::class, 'renderUi']), [
+    $warning = fn (?int $sectionId, SectionType $type): mixed => collect(flattenUiNodes(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(['sectionId' => $sectionId, 'type' => $type->value]),
         'scope' => [],
-    ])->assertOk()->json('ui.nodes')))->first(fn (array $node) => ($node['control']['path'] ?? null) === ['type'])['props']['warning'] ?? null;
+    ])->assertOk()->json('ui.nodes')))->first(fn (array $node): bool => ($node['control']['path'] ?? null) === ['type'])['props']['warning'] ?? null;
 
     $channel = Section::factory()->create(['type' => SectionType::Channel]);
     $single = Section::factory()->create(['type' => SectionType::Single]);
@@ -262,7 +262,7 @@ it('warns about changing a saved channel or structure’s type, whatever type is
 
 function sectionUiControl(array $nodes, string $path): array
 {
-    return collect(flattenUiNodes($nodes))->first(fn (array $node) => ($node['control']['path'] ?? null) === [$path])['control'];
+    return collect(flattenUiNodes($nodes))->first(fn (array $node): bool => ($node['control']['path'] ?? null) === [$path])['control'];
 }
 
 it('shows the site settings columns for the section type', function () {
@@ -290,8 +290,8 @@ it('shows the site settings columns for the section type', function () {
 });
 
 it('suggests named routes alongside templates for site settings destinations', function () {
-    Route::name('pages.show')->get('pages/{slug}', fn () => null);
-    Route::name('pages.store')->post('pages', fn () => null);
+    Route::name('pages.show')->get('pages/{slug}', fn (): null => null);
+    Route::name('pages.store')->post('pages', fn (): null => null);
 
     $options = sectionUiControl(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(),
@@ -306,9 +306,9 @@ it('suggests named routes alongside templates for site settings destinations', f
 });
 
 it('only suggests routes that can accept entries for section destinations', function () {
-    Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] EntryElement $entry) => null);
-    Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user) => null);
-    Route::name('elements.page')->get('element-page/{slug}', fn (ElementInterface $element) => null);
+    Route::name('entries.page')->get('entry-page/{slug}', fn (#[CurrentElement] EntryElement $entry): null => null);
+    Route::name('users.page')->get('user-page/{slug}', fn (#[CurrentElement] User $user): null => null);
+    Route::name('elements.page')->get('element-page/{slug}', fn (ElementInterface $element): null => null);
 
     $options = sectionUiControl(postJson(action([SectionsController::class, 'renderUi']), [
         'values' => sectionUiValues(),
@@ -415,7 +415,7 @@ function validSectionData(array $overrides = []): array
 }
 
 it('saves and reloads normalized route destinations without requiring application code to exist', function (string $input, string $expected) {
-    Route::name('services.show')->get('services/{slug}', fn () => null);
+    Route::name('services.show')->get('services/{slug}', fn (): null => null);
 
     $site = Site::first();
     $data = validSectionData();
@@ -429,7 +429,7 @@ it('saves and reloads normalized route destinations without requiring applicatio
     expect(ProjectConfig::get(ProjectConfigPaths::PATH_SECTIONS.'.'.$section->uid.'.siteSettings.'.$site->uid.'.route'))->toBe($expected);
     get(action([SectionsController::class, 'edit'], [$section->id]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.values.sites.'.$site->handle.'.destination', $expected));
 })->with([
     'named route' => [' services.show ', 'services.show'],
@@ -442,7 +442,7 @@ it('saves and reloads normalized route destinations without requiring applicatio
 ]);
 
 it('clears a section route when switching its destination to a template', function () {
-    Route::name('entries.show')->get('entries/{slug}', fn () => null);
+    Route::name('entries.show')->get('entries/{slug}', fn (): null => null);
 
     $site = Site::firstOrFail();
     $data = validSectionData();
@@ -459,7 +459,7 @@ it('clears a section route when switching its destination to a template', functi
 
     assertDatabaseHas('sections_sites', ['sectionId' => $section->id, 'siteId' => $site->id, 'template' => 'entries/show', 'route' => null]);
     get(action([SectionsController::class, 'edit'], [$section->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.values.sites.'.$site->handle.'.destination', 'entries/show'));
 });
 

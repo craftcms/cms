@@ -209,7 +209,7 @@ it('restores project config permissions after plugin lifecycle failures', functi
     }
 
     $failure = new RuntimeException('Plugin lifecycle failed.');
-    Event::listen($event, fn () => throw $failure);
+    Event::listen($event, fn (): never => throw $failure);
 
     $projectConfig = app(ProjectConfig::class);
     $originalReadOnly = $projectConfig->readOnly;
@@ -443,7 +443,7 @@ it('hydrates plugin-static configuration before register and boot while keeping 
 
 it('uses full defaults and shallow nested replacement without replaying fluent setters', function (bool $object) {
     app()->offsetUnset(TestPlugin::class);
-    app()->bind(TestPlugin::class, fn () => new class(app()) extends TestPlugin
+    app()->bind(TestPlugin::class, fn (): object => new class(app()) extends TestPlugin
     {
         protected static function createSettings(): SnapshotPluginSettings
         {
@@ -506,16 +506,16 @@ it('rejects unsupported configuration with its key and actual type', function (C
     expect(fn () => $this->plugins->createPlugin('test-plugin', []))
         ->toThrow(InvalidArgumentException::class, 'Configuration [craft.test-plugin] must be an array; got '.get_debug_type($input).'.');
 })->with([
-    'null' => [fn () => null],
-    'string' => [fn () => 'invalid'],
-    'integer' => [fn () => 42],
-    'float' => [fn () => 1.5],
-    'boolean' => [fn () => false],
-    'closure' => [fn () => fn () => []],
-    'base config' => [fn () => new class extends BaseConfig {}],
-    'arrayable' => [fn () => new Fluent(['foo' => 'File'])],
-    'validatable' => [fn () => new class extends Component {}],
-    'late settings object' => [fn () => new TestPluginSettings],
+    'null' => [fn (): null => null],
+    'string' => [fn (): string => 'invalid'],
+    'integer' => [fn (): int => 42],
+    'float' => [fn (): float => 1.5],
+    'boolean' => [fn (): false => false],
+    'closure' => [fn (): Closure => fn (): array => []],
+    'base config' => [fn (): object => new class extends BaseConfig {}],
+    'arrayable' => [fn (): Fluent => new Fluent(['foo' => 'File'])],
+    'validatable' => [fn (): object => new class extends Component {}],
+    'late settings object' => [fn (): TestPluginSettings => new TestPluginSettings],
 ]);
 
 it('keeps configuration compatible with plugins without settings', function (Closure $makeInput) {
@@ -526,9 +526,9 @@ it('keeps configuration compatible with plugins without settings', function (Clo
 
     expect($this->plugins->createPlugin('test-plugin', [])->getSettings())->toBeNull();
 })->with([
-    'empty snapshot' => [fn () => new class extends PluginSettings {}],
-    'populated snapshot' => [fn () => new TestPluginSettings()->foo('File')],
-    'sparse array' => [fn () => ['foo' => 'File']],
+    'empty snapshot' => [fn (): object => new class extends PluginSettings {}],
+    'populated snapshot' => [fn (): TestPluginSettings => new TestPluginSettings()->foo('File')],
+    'sparse array' => [fn (): array => ['foo' => 'File']],
 ]);
 
 it('accepts an empty snapshot when the plugin has a model', function () {
@@ -541,7 +541,7 @@ it('accepts an empty snapshot when the plugin has a model', function () {
 
 it('does not read file overrides without installed information', function () {
     app()->offsetUnset(TestPlugin::class);
-    Config::set('craft.test-plugin', fn () => throw new RuntimeException('Not evaluated'));
+    Config::set('craft.test-plugin', fn (): never => throw new RuntimeException('Not evaluated'));
 
     expect($this->plugins->createPlugin('test-plugin')->getSettings()->foo)->toBeNull();
 });
@@ -594,7 +594,7 @@ it('saves validation data outside the configured settings when configuration dat
             return $settings->bar('Input bar');
         }
     };
-    app()->bind(TestPlugin::class, fn () => $plugin);
+    app()->bind(TestPlugin::class, fn (): object => $plugin);
     $input = $plugin::config()->foo('Input foo')->bar('Input bar');
     Config::set('craft.test-plugin', $input);
     new ConfigServiceProvider(app())->register();

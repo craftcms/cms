@@ -36,11 +36,11 @@ it('renders the edit screen for the draft, to open in Live Preview', function ()
         'draftId' => $draft->draftId,
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('elements/Edit')
             ->where('title', 'Draft Title')
             ->where('draftId', $draft->draftId)
-            ->where('standalonePreview.redirect', fn (string $redirect) => Crypt::decrypt($redirect) === ElementHelper::postEditUrl($draft))
+            ->where('standalonePreview.redirect', fn (string $redirect): bool => Crypt::decrypt($redirect) === ElementHelper::postEditUrl($draft))
         );
 });
 
@@ -56,8 +56,8 @@ it('leaves for a signed return url once saved', function () {
         'returnUrl' => Crypt::encrypt('entries'),
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('standalonePreview.redirect', fn (string $redirect) => Crypt::decrypt($redirect) === 'entries')
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('standalonePreview.redirect', fn (string $redirect): bool => Crypt::decrypt($redirect) === 'entries')
         );
 });
 
@@ -76,7 +76,7 @@ it('renders the edit screen for revisions', function () {
         'revisionId' => $revision->revisionId,
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('elements/Edit')
             ->where('elementId', $revision->id)
             ->has('standalonePreview.redirect')
@@ -104,7 +104,7 @@ it('works without the slug, as Craft 5’s route did', function () {
 
     get(action(PreviewElementController::class, ['id' => $entry->id]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('standalonePreview'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('standalonePreview'));
 });
 
 it('returns a bad request when no element matches the preview request', function () {

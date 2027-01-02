@@ -26,7 +26,7 @@ beforeEach(function () {
             return 'ok';
         });
 
-        return collect($this->handler->getRecords())->mapWithKeys(fn (LogRecord $record) => [$record->message => $record->context]);
+        return collect($this->handler->getRecords())->mapWithKeys(fn (LogRecord $record): array => [$record->message => $record->context]);
     };
 });
 

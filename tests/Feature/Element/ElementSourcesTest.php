@@ -423,7 +423,7 @@ it('hides a source column as soon as the user stops matching its condition', fun
         'class' => UserCondition::class,
         'conditionRules' => [['class' => EmailConditionRule::class, 'operator' => '=', 'value' => $user->email]],
     ]);
-    $layout = FieldLayout::make(Entry::class)->tab('Content', fn (FieldLayoutTab $tab) => $tab->add($element));
+    $layout = FieldLayout::make(Entry::class)->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($element));
     Event::listen(ElementFieldLayoutsResolving::class, function (ElementFieldLayoutsResolving $event) use ($layout) {
         $event->fieldLayouts = [$layout];
     });
@@ -478,7 +478,7 @@ it('aligns field columns to the end for quantities', function () {
         'tabs' => [[
             'name' => 'Content',
             'elements' => $fields
-                ->map(fn ($field) => ['type' => CustomField::class, 'fieldUid' => $field->uid])
+                ->map(fn ($field): array => ['type' => CustomField::class, 'fieldUid' => $field->uid])
                 ->values()
                 ->all(),
         ]],

@@ -158,7 +158,7 @@ it('throws when project.yaml’s folder can’t be searched', function () {
     chmod($this->directory.'/project', 0600);
 
     try {
-        expect(fn () => $storage->exists('project'))->toThrow(RuntimeException::class);
+        expect(fn (): bool => $storage->exists('project'))->toThrow(RuntimeException::class);
     } finally {
         chmod($this->directory.'/project', 0775);
     }

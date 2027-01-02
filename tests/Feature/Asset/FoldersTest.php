@@ -703,7 +703,7 @@ it('moves transforms of assets in a renamed folder and its subfolders on remote 
     };
     $assetIds = [$createImage('Été/Trips/'), $createImage('été/Beaches/')];
     $transformers = app(AssetTransformers::class);
-    $transformPath = fn (int $assetId) => rawurldecode(Str::after(strtok($transformers->withImmediateTransforms(
+    $transformPath = fn (int $assetId): string => rawurldecode(Str::after(strtok($transformers->withImmediateTransforms(
         fn () => $transformers->transform(Asset::find()->id($assetId)->one(), ['width' => 100])->url,
     ), '?'), 'https://remote.test/media/'));
 
@@ -945,9 +945,9 @@ it('keeps the files of assets it didn’t get to when deleting a folder is inter
 
     Event::listen(ElementDeleting::class, match ($exceptionClass) {
         // A request that dies partway through, such as at PHP's max execution time
-        RuntimeException::class => fn () => throw new RuntimeException('Interrupted'),
+        RuntimeException::class => fn (): never => throw new RuntimeException('Interrupted'),
         // A listener that prevents an asset from being deleted
-        AssetOperationException::class => fn (ElementDeleting $event) => $event->isValid = false,
+        AssetOperationException::class => fn (ElementDeleting $event): false => $event->isValid = false,
     });
 
     try {
@@ -965,13 +965,13 @@ it('lets listeners prevent folders from being created or renamed', function () {
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
     $disk = Storage::disk('test-disk');
     $disk->deleteDirectory('');
-    Event::listen(FolderCreating::class, fn (FolderCreating $event) => $event->isValid = $event->folder->name !== 'Blocked');
-    Event::listen(FolderRenaming::class, fn (FolderRenaming $event) => $event->isValid = false);
+    Event::listen(FolderCreating::class, fn (FolderCreating $event): bool => $event->isValid = $event->folder->name !== 'Blocked');
+    Event::listen(FolderRenaming::class, fn (FolderRenaming $event): false => $event->isValid = false);
     $created = [];
     Event::listen(FolderCreated::class, function (FolderCreated $event) use (&$created) {
         $created[] = $event->folder->name;
     });
-    Event::listen(FolderRenamed::class, fn () => throw new RuntimeException('FolderRenamed was dispatched.'));
+    Event::listen(FolderRenamed::class, fn (): never => throw new RuntimeException('FolderRenamed was dispatched.'));
 
     try {
         $blocked = new VolumeFolder([

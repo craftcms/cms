@@ -205,8 +205,8 @@ it('can save an entry type', function () {
         EntryTypeSaved::class,
     ]);
 
-    Event::listen(EntryTypeSaving::class, fn () => null);
-    Event::listen(EntryTypeSaved::class, fn () => null);
+    Event::listen(EntryTypeSaving::class, fn (): null => null);
+    Event::listen(EntryTypeSaved::class, fn (): null => null);
 
     expect(EntryType::count())->toBe(0);
 
@@ -302,9 +302,9 @@ it('can delete an entry type by id', function () {
         EntryTypeDeleted::class,
     ]);
 
-    Event::listen(EntryTypeDeleting::class, fn () => null);
-    Event::listen(EntryTypeDeletionApplying::class, fn () => null);
-    Event::listen(EntryTypeDeleted::class, fn () => null);
+    Event::listen(EntryTypeDeleting::class, fn (): null => null);
+    Event::listen(EntryTypeDeletionApplying::class, fn (): null => null);
+    Event::listen(EntryTypeDeleted::class, fn (): null => null);
 
     $this->entryTypes->saveEntryType($entryType = new EntryTypeData([
         'name' => 'Pages',

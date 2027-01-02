@@ -21,7 +21,7 @@ test('health check action route responds successfully', function () {
 test('health check action route returns 500 when diagnosing health fails outside debug mode', function () {
     config()->set('app.debug', false);
 
-    Event::listen(DiagnosingHealth::class, fn () => throw new RuntimeException('Health failed'));
+    Event::listen(DiagnosingHealth::class, fn (): never => throw new RuntimeException('Health failed'));
 
     get(action(HealthCheckController::class))->assertInternalServerError()
         ->assertSee('Application experiencing problems');
@@ -31,7 +31,7 @@ test('health check action route rethrows exceptions in debug mode', function () 
     config()->set('app.debug', true);
     $this->withoutExceptionHandling();
 
-    Event::listen(DiagnosingHealth::class, fn () => throw new RuntimeException('Health failed'));
+    Event::listen(DiagnosingHealth::class, fn (): never => throw new RuntimeException('Health failed'));
 
     get(action(HealthCheckController::class));
 })->throws(RuntimeException::class, 'Health failed');

@@ -76,7 +76,7 @@ function runReplaceSinglesEntrySourceMigration(): array
  */
 function singlesPageSources(Section ...$singles): array
 {
-    return array_map(fn (Section $single) => [
+    return array_map(fn (Section $single): array => [
         'type' => ElementSources::TYPE_NATIVE,
         'key' => "section:$single->uid",
         'page' => 'Singles',
@@ -146,7 +146,7 @@ it('shows the custom Singles source to user groups that can view a single, listi
         ['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles', 'page' => 'Entries'],
     ]);
 
-    $custom = Arr::first(runReplaceSinglesEntrySourceMigration(), fn (array $source) => $source['type'] === ElementSources::TYPE_CUSTOM);
+    $custom = Arr::first(runReplaceSinglesEntrySourceMigration(), fn (array $source): bool => $source['type'] === ElementSources::TYPE_CUSTOM);
 
     expect($custom['userGroups'])->toEqualCanonicalizing([$editors->uid, $legacy->uid]);
 
@@ -170,7 +170,7 @@ it('shows the custom Singles source to user groups that can view a single, listi
     // Custom sources aren't limited to user groups below Pro.
     Edition::set(Edition::Team);
     saveOldEntrySources([['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles', 'page' => 'Entries']]);
-    expect(Arr::first(runReplaceSinglesEntrySourceMigration(), fn (array $source) => $source['type'] === ElementSources::TYPE_CUSTOM))
+    expect(Arr::first(runReplaceSinglesEntrySourceMigration(), fn (array $source): bool => $source['type'] === ElementSources::TYPE_CUSTOM))
         ->not->toHaveKey('userGroups');
 });
 
@@ -216,7 +216,7 @@ it('saves sources that were never customized, so the custom Singles source is ke
 
     get('/'.Cms::config()->routing->cpTrigger.'/content/entries?'.http_build_query(['source' => $custom['key'], 'viewMode' => 'cards']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('pagination.total', 2));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('pagination.total', 2));
 });
 
 it('adds the Singles source that saved sources left out, where it was shown', function () {
@@ -334,7 +334,7 @@ it('lists the Singles page before the other entry pages in a saved default navig
 
     $path = ProjectConfig::PATH_ELEMENT_SOURCES.'.'.Entry::class;
     app(ProjectConfig::class)->set($path, array_map(
-        fn (array $source) => ($source['key'] ?? null) === "section:{$this->home->uid}" ? [...$source, 'disabled' => false] : $source,
+        fn (array $source): array => ($source['key'] ?? null) === "section:{$this->home->uid}" ? [...$source, 'disabled' => false] : $source,
         app(ProjectConfig::class)->get($path),
     ));
     actingAs(User::find()->one());
@@ -342,7 +342,7 @@ it('lists the Singles page before the other entry pages in a saved default navig
 
     $content = collect(app(Navigation::class)->getTree())->firstWhere('id', 'nav-group-content');
 
-    expect(array_values(array_filter(array_column($content->subnav, 'id'), fn (string $id) => str_starts_with($id, 'nav-content-'))))
+    expect(array_values(array_filter(array_column($content->subnav, 'id'), fn (string $id): bool => str_starts_with($id, 'nav-content-'))))
         ->toBe(['nav-content-singles', 'nav-content-news', 'nav-content-entries']);
 });
 

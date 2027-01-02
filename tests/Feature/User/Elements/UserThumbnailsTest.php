@@ -53,7 +53,7 @@ it('forwards the requested mode to configured fields before falling back to nati
     Fields::refreshFields();
     $customField = new CustomField(config: ['fieldUid' => $field->uid, 'uid' => Str::uuid()->toString()]);
     $layout = $this->user->getFieldLayout();
-    $layout->tab('Thumbnail', fn (FieldLayoutTab $tab) => $tab->add($customField));
+    $layout->tab('Thumbnail', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($customField));
     $layout->thumbSources = ["layoutElement:{$customField->uid}"];
     expect(Fields::saveLayout($layout))->toBeTrue();
     $this->user->setFieldValue('thumbnail', $value);
@@ -84,7 +84,7 @@ it('shares square crops of the user photo for the account menu avatar', function
 
     get(action([PreferencesController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.currentUser.avatar', [
                 'label' => $user->getName(),
                 'src' => $hasPhoto ? '/transforms/40x40.webp' : null,
@@ -103,7 +103,7 @@ it('shares the account menu avatar from the user field layout’s thumb source',
     Fields::refreshFields();
     $customField = new CustomField(config: ['fieldUid' => $field->uid, 'uid' => Str::uuid()->toString()]);
     $layout = $this->user->getFieldLayout();
-    $layout->tab('Thumbnail', fn (FieldLayoutTab $tab) => $tab->add($customField));
+    $layout->tab('Thumbnail', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($customField));
     $layout->thumbSources = ["layoutElement:{$customField->uid}"];
     expect(Fields::saveLayout($layout))->toBeTrue();
 
@@ -117,16 +117,16 @@ it('shares the account menu avatar from the user field layout’s thumb source',
     $response = get(action([PreferencesController::class, 'index']))->assertOk();
 
     if ($type === Assets::class) {
-        $response->assertInertia(fn (AssertableInertia $page) => $page
+        $response->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.currentUser.avatar.src', '/transforms/40x40.webp')
             ->where('craft.currentUser.avatar.srcset', '/transforms/40x40.webp 40w, /transforms/80x80.webp 80w')
             ->where('craft.currentUser.avatar.animated', true)
             ->where('craft.currentUser.customThumb', false));
-        $avatarRequests = array_filter($this->driver->requests, fn ($request) => in_array($request->parameters['width'], [40, 80], true));
-        expect(array_map(fn ($request) => [$request->asset->id, $request->parameters['mode']], array_values($avatarRequests)))
+        $avatarRequests = array_filter($this->driver->requests, fn ($request): bool => in_array($request->parameters['width'], [40, 80], true));
+        expect(array_map(fn ($request): array => [$request->asset->id, $request->parameters['mode']], array_values($avatarRequests)))
             ->toBe([[$asset->id, 'crop'], [$asset->id, 'crop']]);
     } else {
-        $response->assertInertia(fn (AssertableInertia $page) => $page
+        $response->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('craft.currentUser.avatar.src', null)
             ->where('craft.currentUser.customThumb', true)
             ->where('craft.currentUser.thumbHtml', '<b>Custom thumbnail</b>'));

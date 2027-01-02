@@ -15,12 +15,12 @@ it('invalidates tags, skipping empty ones', function () {
     expect(app(CacheInvalidator::class)->invalidateTags(['nav', '', 'nav', '0']))->toBe(['nav', '0'])
         ->and(app(CacheInvalidator::class)->invalidateTags(''))->toBe([]);
     Event::assertDispatchedTimes(CacheTagsInvalidated::class, 1);
-    Event::assertDispatched(fn (CacheTagsInvalidated $event) => $event->tags === ['nav', '0']);
+    Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->tags === ['nav', '0']);
 });
 
 it('keeps tags it failed to invalidate right away pending, unless there are too many', function () {
     failCacheStore();
-    $many = array_map(fn (int $i) => "many-$i", range(1, 1000));
+    $many = array_map(fn (int $i): string => "many-$i", range(1, 1000));
 
     expect(fn () => app(CacheInvalidator::class)->invalidateTagsOrFail(['nav']))->toThrow(RuntimeException::class)
         ->and(fn () => app(CacheInvalidator::class)->invalidateTagsOrFail($many))->toThrow(RuntimeException::class)

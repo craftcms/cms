@@ -38,7 +38,7 @@ describe('selectableConditionRules', function () {
     it('returns entry-specific condition rule types', function () {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         expect($ruleClasses)
             ->toContain(AuthorConditionRule::class)
@@ -53,7 +53,7 @@ describe('selectableConditionRules', function () {
     it('includes parent ElementCondition rules', function () {
         $condition = new EntryCondition(Entry::class);
         $selectableRules = $condition->getSelectableConditionRules();
-        $ruleClasses = array_map(fn (ConditionRuleInterface $rule) => $rule::class, $selectableRules);
+        $ruleClasses = array_map(fn (ConditionRuleInterface $rule): string => $rule::class, $selectableRules);
 
         expect($ruleClasses)
             ->toContain(TitleConditionRule::class)
@@ -109,7 +109,7 @@ describe('config round-trip', function () {
         $postDateRule->endDate = '2025-12-31';
         $condition->addConditionRule($postDateRule);
 
-        $ruleConfigs = array_map(fn (ConditionComponentInterface $rule) => $rule->getConfig(), $condition->getConditionRules()->getRules());
+        $ruleConfigs = array_map(fn (ConditionComponentInterface $rule): array => $rule->getConfig(), $condition->getConditionRules()->getRules());
 
         $restored = new EntryCondition(Entry::class);
         $restored->setConditionRules($ruleConfigs);

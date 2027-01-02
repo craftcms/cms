@@ -7,6 +7,7 @@ use CraftCms\Cms\Twig\Exceptions\TemplateExitException;
 use CraftCms\Cms\Twig\TokenParsers\ExitTokenParser;
 use CraftCms\Cms\Twig\TokenParsers\NamespaceTokenParser;
 use CraftCms\Cms\View\TemplateManager;
+use Pest\Mixins\Expectation;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
 use Twig\Loader\ArrayLoader;
@@ -96,11 +97,11 @@ it('restores namespace and output buffers when the body throws', function (bool 
     $twig = new Environment(new ArrayLoader, ['use_yield' => $useYield]);
     $twig->addTokenParser(new NamespaceTokenParser);
     $twig->addTokenParser(new ExitTokenParser);
-    $twig->addFunction(new TwigFunction('fail', fn () => throw new $exception));
+    $twig->addFunction(new TwigFunction('fail', fn (): never => throw new $exception));
     InputNamespace::set('original');
     $level = ob_get_level();
 
-    expect(fn () => $twig->createTemplate('{% namespace "outer" %}{% namespace "inner" %}output'.($exception === TemplateExitException::class ? '{% exit %}' : '{{ fail() }}').'{% endnamespace %}{% endnamespace %}')->render([]))->toThrow(fn (RuntimeError $error) => expect($error->getPrevious())->toBeInstanceOf($exception));
+    expect(fn (): string => $twig->createTemplate('{% namespace "outer" %}{% namespace "inner" %}output'.($exception === TemplateExitException::class ? '{% exit %}' : '{{ fail() }}').'{% endnamespace %}{% endnamespace %}')->render([]))->toThrow(fn (RuntimeError $error): Expectation => expect($error->getPrevious())->toBeInstanceOf($exception));
 
     expect(InputNamespace::get())->toBe('original');
     expect(ob_get_level())->toBe($level);

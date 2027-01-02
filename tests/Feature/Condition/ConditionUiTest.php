@@ -76,7 +76,7 @@ it('preserves the country and custom administrative areas', function () {
 
     expect($payload->values['countryCode'])->toBe('US');
     expect($payload->values['values'])->toBe(['CA', 'Custom region']);
-    $regions = array_find($payload->nodes, fn ($node) => $node->control?->path === ['values']);
+    $regions = array_find($payload->nodes, fn ($node): bool => $node->control?->path === ['values']);
 
     expect($regions->control->props['requireOptionMatch'] ?? false)->toBeFalse();
 });
@@ -96,7 +96,7 @@ it('keeps disabled related elements selected when rendering a condition', functi
     $rule->condition = new ElementCondition(Entry::class);
     $rule->setElementIds([$entry->id]);
     $payload = app(UiResolver::class)->resolve($rule->getUi(), new UiContext);
-    $selector = array_find($payload->nodes, fn ($node) => $node->control?->component === 'craft:element-select');
+    $selector = array_find($payload->nodes, fn ($node): bool => $node->control?->component === 'craft:element-select');
 
     expect(array_column($selector->control->props['elements'], 'id'))->toBe([$entry->id]);
 });
@@ -119,7 +119,7 @@ it('includes saved authors in the element selector', function () {
     $rule->setElementIds([$author->id]);
 
     $payload = app(UiResolver::class)->resolve($rule->getUi(), new UiContext);
-    $selector = array_find($payload->nodes, fn ($node) => $node->control?->component === 'craft:element-select');
+    $selector = array_find($payload->nodes, fn ($node): bool => $node->control?->component === 'craft:element-select');
 
     expect(array_column($selector->control->props['elements'], 'id'))->toBe([$author->id]);
 });
@@ -157,7 +157,7 @@ it('visually hides condition rule field labels', function () {
         'value' => 'Foo',
     ]);
     $payload = app(UiResolver::class)->resolve($rule->getUi(), new UiContext);
-    $fields = array_filter($payload->nodes, fn (NodePayload $node) => $node->component === 'craft:field');
+    $fields = array_filter($payload->nodes, fn (NodePayload $node): bool => $node->component === 'craft:field');
 
     expect($fields)->not->toBeEmpty();
     expect(array_column(array_column($fields, 'props'), 'labelSrOnly'))
@@ -173,7 +173,7 @@ it('keeps condition rule date field labels visible', function () {
     $payload = app(UiResolver::class)->resolve($rule->getUi(), new UiContext);
     $labelSrOnly = fn (string $path) => array_find(
         $payload->nodes,
-        fn ($node) => $node->control?->path === [$path],
+        fn ($node): bool => $node->control?->path === [$path],
     )->props['labelSrOnly'] ?? false;
 
     expect($labelSrOnly('rangeType'))->toBeTrue();

@@ -52,7 +52,7 @@ function noCustomNavigations(): CustomNavigations
 function findNavItem(array $items, string $label): ?NavItem
 {
     return collect($items)
-        ->flatMap(fn (NavItem $item) => $item->group ? $item->subnav : [$item])
+        ->flatMap(fn (NavItem $item): false|array => $item->group ? $item->subnav : [$item])
         ->firstWhere('label', $label);
 }
 
@@ -68,7 +68,7 @@ beforeEach(function () {
     // out again once Mockery has defined the class for it.
     $this->totalEditableSections = 0;
     Sections::shouldReceive('hasEditableSections')
-        ->andReturnUsing(fn () => $this->totalEditableSections > 0);
+        ->andReturnUsing(fn (): bool => $this->totalEditableSections > 0);
     Volumes::shouldReceive('getTotalViewableVolumes')->andReturn(0);
 
     $user = Mockery::mock(CraftUser::class);
@@ -271,10 +271,10 @@ it('hands a group\'s children up for the legacy sidebar, which has no groups', f
 
     // Flat, and every one of them somewhere to go — a heading with no URL
     // would render as an unclickable nav item in the Twig sidebar.
-    expect($items->every(fn ($item) => ! $item->group))->toBeTrue()
+    expect($items->every(fn ($item): bool => ! $item->group))->toBeTrue()
         ->and($children->pluck('label'))->toContain('General')
-        ->and($children->every(fn ($item) => ! $item->group))->toBeTrue()
-        ->and($children->every(fn ($item) => $item->href !== null))->toBeTrue();
+        ->and($children->every(fn ($item): bool => ! $item->group))->toBeTrue()
+        ->and($children->every(fn ($item): bool => $item->href !== null))->toBeTrue();
 });
 
 it('lists the administrative nav items under an Administration group', function () {
@@ -338,7 +338,7 @@ it('lists ungrouped plugin nav items before grouped ones', function () {
     );
 
     $labels = collect($navigation->getTree())
-        ->flatMap(fn (NavItem $item) => $item->label === 'Content' ? $item->subnav : [$item])
+        ->flatMap(fn (NavItem $item): false|array => $item->label === 'Content' ? $item->subnav : [$item])
         ->pluck('label')
         ->all();
 
@@ -605,7 +605,7 @@ it('links a source the way the nav does, on whichever page it lives', function (
     $sources = Mockery::mock(ElementSources::class);
     $sources->shouldReceive('getPages')->andReturn(collect(['Entries', 'Blog Posts']));
     $sources->shouldReceive('getSources')->andReturnUsing(
-        fn (string $elementType, string $context = ElementSources::CONTEXT_INDEX, bool $withDisabled = false, ?string $page = null) => collect(
+        fn (string $elementType, string $context = ElementSources::CONTEXT_INDEX, bool $withDisabled = false, ?string $page = null): Collection => collect(
             $page === 'Blog Posts'
                 ? [
                     [
@@ -812,7 +812,7 @@ it('gives settings sections the same id in every language', function () {
         );
 
         return collect($navigation->getTree())
-            ->flatMap(fn (NavItem $item) => $item->group ? $item->subnav : [$item])
+            ->flatMap(fn (NavItem $item): false|array => $item->group ? $item->subnav : [$item])
             ->firstWhere('id', 'nav-settings')
             ->subnav;
     };

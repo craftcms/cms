@@ -12,7 +12,7 @@ use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\TextNode;
 
 beforeEach(function () {
-    Str::createRandomStringsUsing(fn () => 'RANDOM_STRING');
+    Str::createRandomStringsUsing(fn (): string => 'RANDOM_STRING');
 });
 
 afterEach(function () {

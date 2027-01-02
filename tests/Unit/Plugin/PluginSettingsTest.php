@@ -15,7 +15,7 @@ use Illuminate\Support\ServiceProvider;
 it('creates fresh plugin configuration without resolving plugins providers or the database', function () {
     DB::shouldReceive('connection')->never();
     foreach ([Plugins::class, ServiceProvider::class, 'db', 'db.connection'] as $service) {
-        app()->beforeResolving($service, fn () => throw new RuntimeException("Unexpected resolution: $service"));
+        app()->beforeResolving($service, fn (): never => throw new RuntimeException("Unexpected resolution: $service"));
     }
 
     $first = FluentTestPlugin::config()->foo('File');
@@ -64,7 +64,7 @@ it('keeps plugins without a settings factory valid', function () {
 
     expect($plugin->getSettings())->toBeNull()
         ->and($plugin->getSettings())->toBeNull();
-    expect(fn () => $plugin::config())->toThrow(LogicException::class, $plugin::class);
+    expect(fn (): PluginSettings => $plugin::config())->toThrow(LogicException::class, $plugin::class);
 });
 
 it('retains an absent runtime model without calling the factory again', function () {

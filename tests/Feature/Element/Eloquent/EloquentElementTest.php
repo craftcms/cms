@@ -151,7 +151,7 @@ it('doesn’t hydrate a model through another model type’s link with the same 
         ->where('elementId', $graceElementId)
         ->update(['modelType' => 'another-model', 'modelKey' => (string) $ada->id]);
 
-    $models = CustomerElement::find()->status(null)->collect()->mapWithKeys(fn (CustomerElement $element) => [
+    $models = CustomerElement::find()->status(null)->collect()->mapWithKeys(fn (CustomerElement $element): array => [
         $element->id => $element->getModel()->getKey(),
     ]);
 
@@ -187,7 +187,7 @@ it('edits an element beneath its index, with a crumb back to it', function () {
 
     get($element->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('elements/Edit')
             ->where('crumbs.0.label', 'Customers')
             ->where('crumbs.0.href', cp_url('customers')));
@@ -201,9 +201,9 @@ it('returns to the element type’s index after saving or deleting, or to the da
 
     get($elementType::findForModel($model)->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('redirectUrl', fn (string $url) => Url::cpUrl(Crypt::decrypt($url)) === $expectedUrl)
-            ->where('actionMenu', fn (Collection $items) => $items->firstWhere('label', 'Delete customer')['behavior']['redirect'] === $expectedUrl)
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('redirectUrl', fn (string $url): bool => Url::cpUrl(Crypt::decrypt($url)) === $expectedUrl)
+            ->where('actionMenu', fn (Collection $items): bool => $items->firstWhere('label', 'Delete customer')['behavior']['redirect'] === $expectedUrl)
             ->etc());
 })->with([
     'with an index' => [CustomerElement::class, 'customers'],
@@ -321,7 +321,7 @@ it('syncs other models an observer writes while an element saves its own', funct
 
 it('fails an element save the model refuses', function () {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
-    Customer::saving(fn () => false);
+    Customer::saving(fn (): false => false);
 
     $element = CustomerElement::findForModel($customer);
     $element->email = 'countess@example.com';
@@ -332,7 +332,7 @@ it('fails an element save the model refuses', function () {
 
 it('fails the sync when an element can’t be created', function () {
     Customer::withoutEvents(fn () => Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
-    Event::listen(ElementSaving::class, fn (ElementSaving $event) => $event->isValid = false);
+    Event::listen(ElementSaving::class, fn (ElementSaving $event): false => $event->isValid = false);
 
     artisan('craft:eloquent-elements:sync')->assertFailed();
 });
@@ -437,7 +437,7 @@ it('fails a new row’s save when the element its key was linked to can’t be d
     $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
     $goneElementId = CustomerElement::findForModel($gone)->id;
     DB::table('customers')->where('id', $gone->id)->delete();
-    Event::listen(ElementDeleting::class, fn (ElementDeleting $event) => $event->isValid = false);
+    Event::listen(ElementDeleting::class, fn (ElementDeleting $event): false => $event->isValid = false);
 
     $new = new Customer(['name' => 'Katherine Johnson', 'email' => 'katherine@example.com']);
     $new->id = $gone->id;
@@ -523,7 +523,7 @@ it('shows model writes on the element’s activity timeline', function () {
     $element = CustomerElement::findForModel($customer);
 
     get($element->getCpEditUrl())
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('activityTimelineUrl', Url::actionUrl('elements/activity')));
 
     app()->forgetScopedInstances();
@@ -586,7 +586,7 @@ it('opens a new element’s editor from a draft, without creating its model', fu
 
     get($draft->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('editorActions.primary.label', 'Create customer')
             ->where('editorActions.buttons', fn (Collection $buttons) => $buttons->pluck('label')->doesntContain('Apply draft')));
 });
@@ -625,11 +625,11 @@ describe('field layouts defined in code', function () {
 
         get(CustomerElement::findForModel($customer)->getCpEditUrl())
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('ui.nodes.0.props.label', 'Contact')
                 ->where('ui.nodes.1.props.label', 'Company')
                 ->where('ui.nodes.1.children', [])
-                ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+                ->loadDeferredProps(fn (AssertableInertia $reload): AssertableInertia => $reload
                     ->where('deferredTabs.nodes.0.props.label', 'Company')
                     ->where('deferredTabs.nodes.0.children.1.component', 'craft:callout')));
     });
@@ -687,7 +687,7 @@ describe('templates', function () {
         ]));
 
         expect(renderSandboxedString('{{ customer.email }}', ['customer' => $customer]))->toBe('ada@example.com')
-            ->and(fn () => renderSandboxedString('{{ customer.company }}', ['customer' => $customer]))
+            ->and(fn (): string => renderSandboxedString('{{ customer.company }}', ['customer' => $customer]))
             ->toThrow(SecurityNotAllowedPropertyError::class)
             ->and(renderSandboxedString("{% for value in customer %}{% if value is same as('Analytical Engines') %}hidden{% endif %}{% endfor %}", ['customer' => $customer]))
             ->toBe('');
@@ -783,7 +783,7 @@ describe('models that are kept while their element is trashed', function () {
 
     it('keeps an element whose model refuses to be deleted', function () {
         $element = TestKeptCustomerElement::findForModel(TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
-        TestKeptCustomer::deleting(fn () => false);
+        TestKeptCustomer::deleting(fn (): false => false);
 
         expect(fn () => Elements::deleteElement($element, hardDelete: true))->toThrow(RuntimeException::class)
             ->and(DB::table(Table::ELEMENTS)->where('id', $element->id)->exists())->toBeTrue();
@@ -796,7 +796,7 @@ describe('models that are kept while their element is trashed', function () {
         DB::table(Table::ELEMENTS)->where('id', $element->id)->update([
             'dateDeleted' => now()->subSeconds(Cms::config()->garbageCollection->softDeleteDuration + 1),
         ]);
-        TestKeptCustomer::deleting(fn () => false);
+        TestKeptCustomer::deleting(fn (): false => false);
 
         app(HardDeleteElements::class)();
 
@@ -853,7 +853,7 @@ describe('registration', function () {
 
         get(cp_url('customers'))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('elements/Index')
                 ->where('elementType', CustomerElement::class)
                 ->where('newElement.label', 'New customer')
@@ -1330,7 +1330,7 @@ class TestNotedCustomerElement extends TestKeptCustomerElement
 
     public static function defineFieldLayout(FieldLayout $layout): FieldLayout
     {
-        return $layout->tab('Content', fn (FieldLayoutTab $tab) => $tab
+        return $layout->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab
             ->add(new TextField(['attribute' => 'name', 'label' => 'Name']))
             ->field('notes'));
     }
@@ -1389,7 +1389,7 @@ class TestCompanyFieldCustomerElement extends TestKeptCustomerElement
 
     public static function defineFieldLayout(FieldLayout $layout): FieldLayout
     {
-        return $layout->tab('Content', fn (FieldLayoutTab $tab) => $tab->field('company'));
+        return $layout->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->field('company'));
     }
 }
 

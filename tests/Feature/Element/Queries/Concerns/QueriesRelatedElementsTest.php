@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
@@ -190,7 +191,7 @@ test('relations stored for any of the queried sites match', function (bool $allS
         ]);
     }
 
-    $query = fn () => entryQuery()->siteId($allSites ? '*' : [$site->id, $otherSite->id]);
+    $query = fn (): EntryQuery => entryQuery()->siteId($allSites ? '*' : [$site->id, $otherSite->id]);
 
     expect($query()->relatedTo($target->id)->ids())->toBe([$source->id])
         ->and($query()->relatedTo(['sourceElement' => $owner->id, 'field' => $matrixField->id])->ids())->toBe([$nestedTarget->id])

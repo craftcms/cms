@@ -33,10 +33,10 @@ it('accepts an appearance enum', function () {
 });
 
 it('rejects appearances the web component does not support', function () {
-    expect(fn () => EmptyState::make()->appearance('solid'))
+    expect(fn (): EmptyState => EmptyState::make()->appearance('solid'))
         ->toThrow(InvalidArgumentException::class);
 
-    expect(fn () => EmptyState::make()->appearance('sparkly'))
+    expect(fn (): EmptyState => EmptyState::make()->appearance('sparkly'))
         ->toThrow(ValueError::class);
 });
 

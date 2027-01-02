@@ -47,7 +47,7 @@ it('sends buttons added by event listeners with the edit page, apart from the sa
 
     get($this->entry->getCpEditUrl())
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('additionalButtons.0.label', 'Export')
             ->where('additionalButtons.0.behavior.type', 'download')
             ->where('editorActions.buttons', fn (Collection $actions) => $actions->doesntContain('label', 'Export'))

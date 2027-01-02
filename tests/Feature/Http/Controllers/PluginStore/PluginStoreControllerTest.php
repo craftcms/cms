@@ -28,7 +28,7 @@ it('requires login', function () {
 it('renders the discover page with the install’s context and crumb', function () {
     get(action([PluginStoreController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('plugin-store/Index')
             ->where('context.edition', Edition::get()->handle())
             ->where('context.phpVersion', PHP::version())
@@ -69,7 +69,7 @@ it('keeps browsing available but disables package changes without Composer', fun
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
 
     get(action([PluginStoreController::class, 'index']))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('context.allowUpdates', false)
             ->where('context.allowPurchases', true)
             ->where('craft.general.allowUpdates', false));

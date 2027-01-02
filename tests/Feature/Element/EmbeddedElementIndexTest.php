@@ -293,9 +293,9 @@ it('carries elements in the criteria as their IDs', function () {
 });
 
 it('rejects criteria and field layouts the token can’t carry', function () {
-    expect(fn () => EmbeddedElementIndex::make(Entry::class)->criteria(['id' => new stdClass]))
+    expect(fn (): EmbeddedElementIndex => EmbeddedElementIndex::make(Entry::class)->criteria(['id' => new stdClass]))
         ->toThrow(InvalidArgumentException::class, 'id')
-        ->and(fn () => EmbeddedElementIndex::make(Entry::class)->fieldLayouts([new FieldLayout(['type' => Entry::class])]))
+        ->and(fn (): EmbeddedElementIndex => EmbeddedElementIndex::make(Entry::class)->fieldLayouts([new FieldLayout(['type' => Entry::class])]))
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -596,10 +596,10 @@ it('applies inline edits to the elements they were posted for, whatever order th
     ($this->postToIndex)(SaveElementIndexElementsController::class, $index, [
         'siteId' => $entries[0]->siteId,
         'namespace' => 'inline',
-        'inline' => $entries->mapWithKeys(fn (Entry $entry) => ["element-$entry->id" => ['title' => "$entry->title saved"]])->all(),
+        'inline' => $entries->mapWithKeys(fn (Entry $entry): array => ["element-$entry->id" => ['title' => "$entry->title saved"]])->all(),
     ])->assertOk();
 
-    expect($entries->map(fn (Entry $entry) => Entry::find()->id($entry->id)->status(null)->one()->title)->all())
+    expect($entries->map(fn (Entry $entry): ?string => Entry::find()->id($entry->id)->status(null)->one()->title)->all())
         ->toBe(['Alpha saved', 'Bravo saved', 'Charlie saved']);
 });
 
@@ -628,7 +628,7 @@ it('authorizes inline edits after applying them', function () {
         'inline' => ["element-$entry->id" => ['title' => 'Before saved']],
     ])->assertOk();
     // The save is authorized with the posted attributes applied
-    Gate::before(fn ($user, string $ability, array $arguments) => $ability === 'save' && ($arguments[0] ?? null) instanceof Entry && $arguments[0]->title === 'Denied' ? false : null);
+    Gate::before(fn ($user, string $ability, array $arguments): ?false => $ability === 'save' && ($arguments[0] ?? null) instanceof Entry && $arguments[0]->title === 'Denied' ? false : null);
     ($this->postToIndex)(SaveElementIndexElementsController::class, $index, [
         'siteId' => $entry->siteId,
         'namespace' => 'inline',

@@ -140,7 +140,7 @@ class TestCase extends Orchestra
         }
 
         Factory::guessFactoryNamesUsing(
-            fn (string $modelName) => 'CraftCms\\Cms\\Database\\Factories\\'.class_basename($modelName).'Factory'
+            fn (string $modelName): string => 'CraftCms\\Cms\\Database\\Factories\\'.class_basename($modelName).'Factory'
         );
 
         Http::preventStrayRequests();

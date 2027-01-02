@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Events\ElementsEagerLoading;
 use CraftCms\Cms\Element\Exporters\Expanded;
@@ -84,7 +85,7 @@ it('eager-loads linked elements and their nested elements with()', function () {
 
     expect($owners[0]->link)->toBeInstanceOf(LinkData::class)
         ->and(array_map(fn (Entry $owner) => $owner->link->getElement()->id, $owners))->toBe(array_column($targets, 'id'))
-        ->and(array_map(fn (Entry $owner) => $owner->link->getUrl(), $owners))->toBe(array_map(fn (Entry $target) => $target->getUrl() ?? '', $targets))
+        ->and(array_map(fn (Entry $owner) => $owner->link->getUrl(), $owners))->toBe(array_map(fn (Entry $target): string => $target->getUrl() ?? '', $targets))
         ->and($owners[1]->link->getElement()->getAuthors())->toBe([])
         ->and(DB::getQueryLog())->toBe([]);
 });
@@ -133,7 +134,7 @@ it('counts the linked elements', function () {
     $ids = linkOwnerIds([entryLink(EntryModel::factory()->createElement()), ['type' => 'url', 'value' => 'https://example.com']]);
     $owners = Entry::find()->id($ids)->fixedOrder()->with([['link', ['count' => true]]])->all();
 
-    expect(array_map(fn (Entry $owner) => $owner->getEagerLoadedElementCount('link'), $owners))->toBe([1, 0])
+    expect(array_map(fn (Entry $owner): ?int => $owner->getEagerLoadedElementCount('link'), $owners))->toBe([1, 0])
         ->and($owners[0]->link)->toBeInstanceOf(LinkData::class);
 });
 
@@ -209,7 +210,7 @@ it('eager-loads every field that shares a handle', function () {
         ->element;
     $owners = Entry::find()->id([$linkOwner->id, $entriesOwner->id])->fixedOrder()->with(['related'])->all();
 
-    expect(array_map(fn (Entry $entry) => $entry->id, $owners[1]->getEagerLoadedElements('related')?->all() ?? []))->toBe([$target->id]);
+    expect(array_map(fn (Entry $entry): ?int => $entry->id, $owners[1]->getEagerLoadedElements('related')?->all() ?? []))->toBe([$target->id]);
 });
 
 it('lets every field that shares a handle fetch its own value when one skips eager-loading', function () {
@@ -283,7 +284,7 @@ it('collects each cache block’s linked element', function (array $with) {
         // Read one link instance several times, as a template does when it keeps the link in a variable
         $link = $owner->link;
 
-        foreach ([fn (LinkData $link) => $link->getUrl(), fn (LinkData $link) => $link->getUrl(), fn (LinkData $link) => $link->getElement()] as $read) {
+        foreach ([fn (LinkData $link): string => $link->getUrl(), fn (LinkData $link): string => $link->getUrl(), fn (LinkData $link): ?ElementInterface => $link->getElement()] as $read) {
             $dependencies = app(CacheDependencyCollector::class)->start();
             $read($link);
             app(CacheDependencyCollector::class)->stop($dependencies);
@@ -343,11 +344,11 @@ it('loads the other links’ elements when a link is first read', function (Clos
 
     expect($owners[1]->link->getElement()?->id)->toBe($targets[1]->id);
 })->with([
-    'getElement()' => [fn (LinkData $link) => $link->getElement()],
-    'getUrl()' => [fn (LinkData $link) => $link->getUrl()],
-    'getValue()' => [fn (LinkData $link) => $link->getValue()],
-    'getLabel()' => [fn (LinkData $link) => $link->getLabel()],
-    'getFilename(false)' => [fn (LinkData $link) => $link->getFilename(false)],
+    'getElement()' => [fn (LinkData $link): ?ElementInterface => $link->getElement()],
+    'getUrl()' => [fn (LinkData $link): string => $link->getUrl()],
+    'getValue()' => [fn (LinkData $link): string => $link->getValue()],
+    'getLabel()' => [fn (LinkData $link): ?string => $link->getLabel()],
+    'getFilename(false)' => [fn (LinkData $link): ?string => $link->getFilename(false)],
 ]);
 
 it('resolves eager-loaded and lazily loaded links to the same site', function (array $with) {
@@ -465,7 +466,7 @@ it('doesn’t eager-load linked elements for expanded exports', function () {
     $ids = linkOwnerIds([entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
     $handles = [];
     Event::listen(ElementsEagerLoading::class, function (ElementsEagerLoading $event) use (&$handles) {
-        array_push($handles, ...array_map(fn (EagerLoadPlan $plan) => $plan->handle, $event->with));
+        array_push($handles, ...array_map(fn (EagerLoadPlan $plan): ?string => $plan->handle, $event->with));
     });
 
     $data = new Expanded()->export(Entry::find()->id($ids)->fixedOrder());

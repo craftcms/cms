@@ -35,10 +35,10 @@ test('sanitizers can be extended with supported definition forms', function (arr
         'allow_elements' => ['p' => ['class']],
     ]],
     'instance' => [new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('p', ['class']))],
-    'closure returning an array' => [fn () => [
+    'closure returning an array' => [fn (): array => [
         'allow_elements' => ['p' => ['class']],
     ]],
-    'closure returning an instance' => [fn () => new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('p', ['class']))],
+    'closure returning an instance' => [fn (): HtmlSanitizer => new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('p', ['class']))],
 ]);
 
 test('sanitizers with a different input limit are separate from named sanitizers', function () {
@@ -89,7 +89,7 @@ test('default callbacks take effect after drivers are forgotten', function () {
         ->toBe('<p>Hello</p>');
 
     $this->sanitizers->defaults(
-        static fn (HtmlSanitizerConfig $config) => $config->allowAttribute('data-test', ['p']),
+        static fn (HtmlSanitizerConfig $config): HtmlSanitizerConfig => $config->allowAttribute('data-test', ['p']),
     );
 
     expect($this->sanitizers->sanitize('<p data-test="yes">Hello</p>'))
@@ -110,14 +110,14 @@ test('the default sanitizer can be replaced', function () {
 });
 
 test('invalid definitions are rejected', function () {
-    $this->sanitizers->extend('invalid', fn () => new stdClass);
+    $this->sanitizers->extend('invalid', fn (): stdClass => new stdClass);
 
     expect(fn () => $this->sanitizers->sanitizer('invalid'))
         ->toThrow(UnexpectedValueException::class, 'HTML sanitizer [invalid]');
 });
 
 test('default callbacks must return a sanitizer config', function () {
-    $this->sanitizers->defaults(static fn () => null);
+    $this->sanitizers->defaults(static fn (): null => null);
 
     expect(fn () => $this->sanitizers->defaultConfig())
         ->toThrow(UnexpectedValueException::class, HtmlSanitizerConfig::class);
@@ -201,7 +201,7 @@ test('configs can be returned for array definitions and the default sanitizer', 
     expect($sanitizer->sanitize('<p>P</p><strong>S</strong><div data-oembed-url="/v"></div>'))->toBe($expected);
 })->with([
     'array' => ['custom', ['allow_elements' => ['p' => []]], '<p>P</p>'],
-    'closure returning an array' => ['custom', fn () => ['allow_elements' => ['p' => []]], '<p>P</p>'],
+    'closure returning an array' => ['custom', fn (): array => ['allow_elements' => ['p' => []]], '<p>P</p>'],
     'default' => [null, null, '<p>P</p><strong>S</strong><div data-oembed-url="/v"></div>'],
     'default replaced with an array' => [null, ['allow_elements' => ['strong' => []]], '<strong>S</strong>'],
 ]);

@@ -109,8 +109,8 @@ it('can move an entry to a different section', function () {
         EntryMovedToSection::class,
     ]);
 
-    Event::listen(EntryMovingToSection::class, fn () => null);
-    Event::listen(EntryMovedToSection::class, fn () => null);
+    Event::listen(EntryMovingToSection::class, fn (): null => null);
+    Event::listen(EntryMovedToSection::class, fn (): null => null);
 
     $entryType = EntryType::factory()->create();
 

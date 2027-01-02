@@ -12,7 +12,7 @@ it('doesn’t reuse a lock that expired and another process took while its trans
     $ran = false;
 
     DB::transaction(function () use ($locks, &$ran) {
-        $locks->withLock(123, fn () => null);
+        $locks->withLock(123, fn (): null => null);
         test()->travel(61)->seconds();
         expect(Cache::lock('element:123', 15, 'other-process')->get())->toBeTrue();
 
@@ -28,8 +28,8 @@ it('doesn’t reuse a lock whose release was skipped after its transaction ended
     $locks = app(ElementLocks::class);
 
     expect(fn () => DB::transaction(function () use ($locks) {
-        DB::afterCommit(fn () => throw new RuntimeException('after-commit failure'));
-        $locks->withLock(123, fn () => null);
+        DB::afterCommit(fn (): never => throw new RuntimeException('after-commit failure'));
+        $locks->withLock(123, fn (): null => null);
     }))->toThrow(RuntimeException::class, 'after-commit failure');
 
     Cache::lock('element:123')->forceRelease();
@@ -49,7 +49,7 @@ it('holds a lock taken inside a savepoint until the root transaction ends', func
     DB::transaction(function () use ($locks) {
         try {
             DB::transaction(function () use ($locks) {
-                $locks->withLock(123, fn () => null);
+                $locks->withLock(123, fn (): null => null);
 
                 throw new RuntimeException('savepoint failure');
             });

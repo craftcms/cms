@@ -73,7 +73,7 @@ test('the control shows the value formatted for the formatting locale, and reads
 ]);
 
 test('the control keeps a native number input when the field has a step', function () {
-    $props = I18N::withLocale('en-US', 'de-DE', fn () => new Number(['step' => 0.5, 'decimals' => 1])
+    $props = I18N::withLocale('en-US', 'de-DE', fn (): array => new Number(['step' => 0.5, 'decimals' => 1])
         ->uiControl(new FieldContext('number', 1234.5))
         ->props());
 

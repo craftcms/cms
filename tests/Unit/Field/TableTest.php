@@ -150,7 +150,7 @@ it('validates optional built-in cell values and reports their table paths', func
 ]);
 
 it('describes columns by their cells’ own settings, which pasted rows are checked against', function () {
-    $control = fn (string $currency) => new Table([
+    $control = fn (string $currency): Control => new Table([
         'name' => 'Rows',
         'handle' => 'rows',
         'columns' => [

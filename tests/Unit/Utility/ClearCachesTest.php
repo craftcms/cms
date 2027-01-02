@@ -16,7 +16,7 @@ it('adds cache options lazily', function () {
 
         return [
             'label' => 'Plugin caches',
-            'action' => fn () => null,
+            'action' => fn (): null => null,
         ];
     });
 
@@ -31,7 +31,7 @@ it('adds cache options lazily', function () {
 });
 
 it('adds cache tags lazily', function () {
-    ClearCaches::addTag('plugin', fn () => 'Plugin caches');
+    ClearCaches::addTag('plugin', fn (): string => 'Plugin caches');
 
     expect(ClearCaches::tagOptions())->toContain([
         'tag' => 'plugin',

@@ -50,13 +50,13 @@ it('requires admin changes for mutations', function () {
 
     get(action([RoutesController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/routes/Index')
             ->where('readOnly', true));
 
     get(action([RoutesController::class, 'edit'], ['uid' => $uid]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/routes/Edit')
             ->where('route.uid', $uid)
             ->where('readOnly', true));
@@ -78,7 +78,7 @@ it('can show the routes screen', function () {
 
     get(action([RoutesController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/routes/Index')
             ->where('title', 'Routes')
             ->where('routes', fn ($routes): bool => collect($routes)->contains(fn (array $route): bool => $route['uid'] === $uid
@@ -91,7 +91,7 @@ it('can show the routes screen', function () {
 it('can show the create route screen', function () {
     get(action([RoutesController::class, 'create']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/routes/Edit')
             ->where('title', 'Create a new route')
             ->where('route.uid', null)
@@ -113,7 +113,7 @@ it('can show the edit route screen', function () {
 
     get(action([RoutesController::class, 'edit'], ['uid' => $uid]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/routes/Edit')
             ->where('title', 'Edit Route')
             ->where('route.uid', $uid)
@@ -206,7 +206,7 @@ it('saves a controller action destination as the route’s route', function () {
         ->and($config)->not->toHaveKey('template');
 
     get(action([RoutesController::class, 'edit'], ['uid' => $uid]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('route.route', ProjectConfigRouteController::class.'@archive'));
 });
 

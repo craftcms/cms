@@ -132,7 +132,7 @@ it('applies the branch limit to structured elements', function () {
     StructuresFacade::partialMock()
         ->shouldReceive('applyBranchLimitToElements')
         ->once()
-        ->withArgs(fn (array $elements, int $branchLimit) => $branchLimit === 1
+        ->withArgs(fn (array $elements, int $branchLimit): bool => $branchLimit === 1
             && $elements[0]->id === $root->id
             && $elements[1]->id === $child->id
             && $elements[2]->id === $secondRoot->id)
@@ -193,7 +193,7 @@ it('returns a hierarchical selection in structure order with missing ancestors f
     ])->assertOk();
 
     expect(array_map(
-        fn (array $element) => [$element['id'], $element['label'], $element['level']],
+        fn (array $element): array => [$element['id'], $element['label'], $element['level']],
         $response->json('elements'),
     ))->toBe([
         [$news->id, 'News', 1],

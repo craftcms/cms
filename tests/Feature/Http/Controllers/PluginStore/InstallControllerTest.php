@@ -95,7 +95,7 @@ test('index', function () {
         'edition' => 'standard',
         'version' => '1.0.0',
     ])
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('updater/Index')
             ->where('title', 'Plugin Installer')
             ->where('initialState.nextUrl', action([InstallController::class, 'precheck']))
@@ -192,7 +192,7 @@ test('migrate', function () {
     ]);
 
     Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+    Http::assertSent(fn ($request): bool => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
 test('a failed license info update still finishes the install', function () {

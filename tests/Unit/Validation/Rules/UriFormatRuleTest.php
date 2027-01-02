@@ -16,18 +16,18 @@ it('names the attribute in its messages', function (Closure $uriFormat, bool $re
     expect($validator->errors()->first('uriFormat'))->toBe($expected());
 })->with([
     'missing slug' => [
-        fn () => 'news',
+        fn (): string => 'news',
         true,
-        fn () => 'Entry URI Format must contain “{slug}”',
+        fn (): string => 'Entry URI Format must contain “{slug}”',
     ],
     'starts with the action trigger' => [
-        fn () => Cms::config()->routing->actionTrigger.'/{slug}',
+        fn (): string => Cms::config()->routing->actionTrigger.'/{slug}',
         false,
-        fn () => 'Entry URI Format cannot start with the routing.actionTrigger config setting.',
+        fn (): string => 'Entry URI Format cannot start with the routing.actionTrigger config setting.',
     ],
     'starts with the control panel trigger' => [
-        fn () => Cms::config()->routing->cpTrigger.'/{slug}',
+        fn (): string => Cms::config()->routing->cpTrigger.'/{slug}',
         false,
-        fn () => 'Entry URI Format cannot start with the routing.cpTrigger config setting.',
+        fn (): string => 'Entry URI Format cannot start with the routing.cpTrigger config setting.',
     ],
 ]);

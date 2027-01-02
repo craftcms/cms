@@ -196,7 +196,7 @@ it('can get all fields with or without content', function () {
     DB::table(Table::FIELDS)->where('handle', 'gone')->update(['type' => 'some\\unrecognized\\Field']);
     $this->fields->refreshFields();
 
-    expect($this->fields->getFieldsWithoutContent()->map(fn ($field) => [$field->handle, $field::class])->values()->all())
+    expect($this->fields->getFieldsWithoutContent()->map(fn ($field): array => [$field->handle, $field::class])->values()->all())
         ->toEqualCanonicalizing([['blocks', Matrix::class], ['gone', MissingField::class]]);
 });
 
@@ -465,7 +465,7 @@ it('can hard delete a field layout by id', function () {
     FieldsFacade::refreshFields();
 
     $layout = FieldLayout::make(EntryElement::class)
-        ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomFieldElement::make($field->handle)));
+        ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomFieldElement::make($field->handle)));
 
     expect($this->fields->saveLayout($layout))->toBeTrue();
 
@@ -604,7 +604,7 @@ it('can find field usages and render provider links', function (bool $unresolved
         $labels[] = '1 entry field layout';
     }
 
-    expect($crawler->filter('li')->each(fn (Crawler $item) => $item->text()))->toBe($labels)
+    expect($crawler->filter('li')->each(fn (Crawler $item): string => $item->text()))->toBe($labels)
         ->and($crawler->filter('li a')->extract(['href']))->toBe([$links['Alpha & Beta'], $links['Zulu']])
         ->and($html)->toContain('Alpha &amp; Beta');
 })->with([false, true]);
@@ -620,7 +620,7 @@ it('links field usages in asset volume layouts to their volumes', function () {
 
     $crawler = new Crawler(app(FieldHtml::class)->metadataHtml($field));
 
-    expect($crawler->filter('li')->each(fn (Crawler $item) => $item->text()))->toBe(['Images'])
+    expect($crawler->filter('li')->each(fn (Crawler $item): string => $item->text()))->toBe(['Images'])
         ->and($crawler->filter('li a')->extract(['href']))->toBe([VolumesFacade::getVolumeById($volume->id)->getCpEditUrl()]);
 });
 
@@ -713,7 +713,7 @@ it('drops the outgoing field’s relations that the persisting field already has
         ->where('sourceId', $sourceId)
         ->orderBy('targetId')
         ->get(['fieldId', 'sourceSiteId', 'targetId'])
-        ->map(fn (object $row) => [(int) $row->fieldId, $row->sourceSiteId === null ? null : (int) $row->sourceSiteId, (int) $row->targetId])
+        ->map(fn (object $row): array => [(int) $row->fieldId, $row->sourceSiteId === null ? null : (int) $row->sourceSiteId, (int) $row->targetId])
         ->all();
 
     expect($rows)->toBe([
@@ -793,7 +793,7 @@ it('points merged fields’ condition rules and Content Block layouts at the per
                 ->toBe([$persistingField->uid, $conditionalField->uid], "The $source still references the outgoing field.")
                 ->and($elements[1]['elementCondition']['conditionRules']['rules'][0]['fieldUid'] ?? null)
                 ->toBe($persistingField->uid, "The $source has a condition rule that still references the outgoing field.")
-                ->and(array_filter($elements, fn (array $element) => array_key_exists('oldFieldUid', $element)))
+                ->and(array_filter($elements, fn (array $element): bool => array_key_exists('oldFieldUid', $element)))
                 ->toBeEmpty("The $source still stores oldFieldUid.");
         }
     } finally {
@@ -830,13 +830,13 @@ it('returns laravel-style pagination metadata for table data', function () {
 it('counts each saved layout that includes a field once in table data', function () {
     $fieldModel = FieldModel::factory()->create(['type' => PlainText::class]);
     $unusedFieldModel = FieldModel::factory()->create(['type' => PlainText::class]);
-    $element = fn (FieldModel $field, ?string $handle = null) => [
+    $element = fn (FieldModel $field, ?string $handle = null): array => [
         'type' => CustomFieldElement::class,
         'uid' => Str::uuid()->toString(),
         'fieldUid' => $field->uid,
         'handle' => $handle,
     ];
-    $config = fn (array ...$tabs) => ['tabs' => array_map(fn (array $elements) => ['name' => 'Tab', 'elements' => $elements], $tabs)];
+    $config = fn (array ...$tabs): array => ['tabs' => array_map(fn (array $elements): array => ['name' => 'Tab', 'elements' => $elements], $tabs)];
 
     // Twice in one layout, once in a layout without a provider, and once in a deleted layout
     FieldLayoutModel::factory()->create(['config' => $config([$element($fieldModel)], [$element($fieldModel, 'again')])]);
@@ -860,7 +860,7 @@ test('field layouts', function () {
     FieldsFacade::refreshFields();
 
     $layout = FieldLayout::make(EntryElement::class)
-        ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomFieldElement::make($field->handle)));
+        ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomFieldElement::make($field->handle)));
 
     expect($this->fields->saveLayout($layout))->toBeTrue()
         ->and($layout->id)->toBeInt()
@@ -870,7 +870,7 @@ test('field layouts', function () {
 
     $layout
         ->removeTab(FieldLayout::defaultTabName())
-        ->tab('Updated', fn (FieldLayoutTab $tab) => $tab->add(CustomFieldElement::make($field->handle)));
+        ->tab('Updated', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomFieldElement::make($field->handle)));
 
     expect($this->fields->saveLayout($layout))->toBeTrue();
 
@@ -882,7 +882,7 @@ test('field layouts', function () {
 
 test('an element type without a saved layout gets the same layout element UIDs in every request', function () {
     $uids = fn (Fields $fields): array => collect($fields->getLayoutByType(User::class)->getTabs())
-        ->flatMap(fn (FieldLayoutTab $tab) => $tab->getElements())
+        ->flatMap(fn (FieldLayoutTab $tab): array => $tab->getElements())
         ->pluck('uid')
         ->all();
 

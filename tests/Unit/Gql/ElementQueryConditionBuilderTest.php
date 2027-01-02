@@ -131,7 +131,7 @@ it('resolves variables within a list in eager-loading conditions, alongside valu
 });
 
 it('doesn’t build eager-loading conditions from an argument value that doesn’t fit its type', function () {
-    expect(fn () => typedChildrenPlanCriteria('{ entries { children(limit: "2") { id } } }'))
+    expect(fn (): array => typedChildrenPlanCriteria('{ entries { children(limit: "2") { id } } }'))
         ->toThrow(GraphQLError::class, 'Argument "limit" has invalid value "2"');
 });
 

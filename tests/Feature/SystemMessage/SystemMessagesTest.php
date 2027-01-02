@@ -26,10 +26,10 @@ beforeEach(function () {
 
 it('requests immediate transforms while rendering system messages', function () {
     $driver = new SystemMessageAssetTransformDriver;
-    app(AssetTransformers::class)->extend('system-message', fn () => $driver);
+    app(AssetTransformers::class)->extend('system-message', fn (): SystemMessageAssetTransformDriver => $driver);
     useAssetTransformer('system-message');
     $asset = Asset::factory()->createElement();
-    $this->systemMessages->register('asset-transform', fn () => new SystemMessage([
+    $this->systemMessages->register('asset-transform', fn (): SystemMessage => new SystemMessage([
         'key' => 'asset-transform',
         'heading' => 'Asset transform',
         'subject' => 'Asset transform',
@@ -141,7 +141,7 @@ it('keeps each template mode’s Twig environment after rendering for another si
     $cpTwig = Twig::get(TemplateMode::Cp);
     $siteTwig = Twig::get(TemplateMode::Site);
 
-    app(SystemMessageRenderContext::class)->run($otherSite->id, 'en-US', fn () => null);
+    app(SystemMessageRenderContext::class)->run($otherSite->id, 'en-US', fn (): null => null);
 
     expect(Twig::get(TemplateMode::Cp))->toBe($cpTwig)
         ->and(Twig::get(TemplateMode::Site))->toBe($siteTwig);

@@ -29,7 +29,7 @@ it('can be rendered', function () {
 
     get(action([DashboardController::class, 'index']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Dashboard')
             ->has('crumbs', 1)
             ->where('crumbs.0.label', t('Dashboard'))
@@ -80,7 +80,7 @@ it('preserves an intentionally empty dashboard', function () {
     UserModel::query()->whereKey($user->id)->update(['hasDashboard' => true]);
 
     get(route('craft.cp.dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('widgets', 0));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('widgets', 0));
 
     expect(Widget::query()->where('userId', $user->id)->where('hidden', false)->count())->toBe(0);
 });
@@ -97,7 +97,7 @@ it('omits hidden widgets from the dashboard', function () {
     ]);
 
     get(route('craft.cp.dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('widgets', 0));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->has('widgets', 0));
 });
 
 it('omits widgets the user can no longer use', function () {
@@ -119,7 +119,7 @@ it('omits widgets the user can no longer use', function () {
 
     actingAs($admin);
     get(route('craft.cp.dashboard'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('widgets', 2)
             ->where('widgets.0.type', AdminOnlyWidget::class)
             ->where('widgets.1.type', MyDrafts::class));
@@ -128,7 +128,7 @@ it('omits widgets the user can no longer use', function () {
     actingAs($user);
     get(route('craft.cp.dashboard'))
         ->assertDontSee(AdminOnlyWidget::HTML)
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('widgets', 1)
             ->where('widgets.0.type', MyDrafts::class));
 });
@@ -160,7 +160,7 @@ it('renders a plugin component without a core widget mapping', function () {
 
     get(route('craft.cp.dashboard'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('widgets.0.component', 'example:dashboard-widget')
             ->where('widgets.0.hasSettings', true)
             ->where('widgetTypes.'.DashboardVueWidget::class.'.hasSettings', true)

@@ -22,7 +22,7 @@ class ControlPanelAssetTransformDriver implements AssetTransformDriver
     public function register(): void
     {
         $driver = $this;
-        app(AssetTransformers::class)->extend('test', fn () => $driver);
+        app(AssetTransformers::class)->extend('test', fn (): static => $driver);
         defineAssetTransformer('test');
     }
 

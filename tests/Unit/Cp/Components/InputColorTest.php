@@ -32,7 +32,7 @@ describe('input-color', function () {
     });
 
     it('emits alpha on the host only when the legacy config asks for it', function () {
-        $host = fn (array $config) => new Crawler(FormFields::colorHtml(['id' => 'c', 'name' => 'c', ...$config]))->filter('craft-input-color');
+        $host = fn (array $config): Crawler => new Crawler(FormFields::colorHtml(['id' => 'c', 'name' => 'c', ...$config]))->filter('craft-input-color');
 
         expect($host(['alpha' => true])->attr('alpha'))->toBe('')
             ->and($host([])->attr('alpha'))->toBeNull();

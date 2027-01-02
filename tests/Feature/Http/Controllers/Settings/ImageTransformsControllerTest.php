@@ -77,7 +77,7 @@ function validTransformData(array $overrides = []): array
 
 function registerControllerAssetTransformDriver(string $driver = 'custom'): string
 {
-    app(AssetTransformers::class)->extend($driver, fn () => new ControllerAssetTransformDriver);
+    app(AssetTransformers::class)->extend($driver, fn (): ControllerAssetTransformDriver => new ControllerAssetTransformDriver);
     defineAssetTransformer($driver);
 
     return $driver;
@@ -100,7 +100,7 @@ it('requires admin changes', function () {
     Cms::config()->allowAdminChanges = false;
 
     get(action([ImageTransformsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('readOnly', true)
             ->where('ui.nodes.0.props.createUrl', null)
@@ -108,7 +108,7 @@ it('requires admin changes', function () {
             ->missing('ui.nodes.0.props.rows.0._deleteUrl')
             ->where('ui.nodes.0.props.rows.0.name.url', action([ImageTransformsController::class, 'edit'], ['transformHandle' => $transform->handle])));
     get(action([ImageTransformsController::class, 'edit'], ['transformHandle' => $transform->handle]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/assets/transforms/Edit')
             ->where('readOnly', true));
 
@@ -120,7 +120,7 @@ it('requires admin changes', function () {
 
 it('renders an empty index with a creation action', function () {
     get(action([ImageTransformsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('ui.nodes.0.props.rows', [])
             ->where('ui.nodes.0.props.emptyMessage', 'No image transforms exist yet.')
@@ -151,7 +151,7 @@ it('lists transforms by name with edit links, copyable handles, and formatted va
     ]);
 
     $response = get(action([ImageTransformsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
         ->firstWhere('component', 'craft:admin-table');
     $rows = $table['props']['rows'];
@@ -183,7 +183,7 @@ it('lists transforms by name with edit links, copyable handles, and formatted va
 
 it('renders a functional create form', function () {
     get(action([ImageTransformsController::class, 'create']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/assets/transforms/Edit')
             ->where('title', t('Create a new image transform'))
             ->where('ui.values.transformId', null)
@@ -199,7 +199,7 @@ it('renders declared parameters under their driver name', function () {
     $transformer = registerControllerAssetTransformDriver();
 
     get(action([ImageTransformsController::class, 'create']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', fn ($nodes): bool => collect(flattenUiNodes(collect($nodes)->all()))
                 ->pluck('control.path')
                 ->contains(['parameters', $transformer, 'blur'])));
@@ -209,7 +209,7 @@ it('renders edit for an existing transform', function () {
     $transform = createTestTransform();
 
     get(action([ImageTransformsController::class, 'edit'], ['transformHandle' => $transform->handle]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/assets/transforms/Edit')
             ->where('title', $transform->name)
             ->where('ui.values.transformId', $transform->id)

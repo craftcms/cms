@@ -58,8 +58,8 @@ describe('with the workbench content', function () {
     })->with([
         'users' => ['users', 'Users'],
         'new user' => ['users/new', 'New user'],
-        'user' => [fn () => 'users/'.User::query()->where('username', 'ada')->value('id'), 'Ada Lovelace'],
-        'user addresses' => [fn () => 'users/'.User::query()->where('username', 'ada')->value('id').'/addresses', 'Ada Lovelace'],
-        'user permissions' => [fn () => 'users/'.User::query()->where('username', 'ada')->value('id').'/permissions', 'Ada Lovelace'],
+        'user' => [fn (): string => 'users/'.User::query()->where('username', 'ada')->value('id'), 'Ada Lovelace'],
+        'user addresses' => [fn (): string => 'users/'.User::query()->where('username', 'ada')->value('id').'/addresses', 'Ada Lovelace'],
+        'user permissions' => [fn (): string => 'users/'.User::query()->where('username', 'ada')->value('id').'/permissions', 'Ada Lovelace'],
     ]);
 });

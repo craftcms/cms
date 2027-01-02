@@ -249,7 +249,7 @@ it('duplicates an existing matrix entry and returns its UI', function () {
         ->assertJsonStructure(['uid', 'ui', 'values']);
 
     $entries = MatrixControllerFixture::entries($this->fixture);
-    $duplicate = $entries->first(fn (EntryElement $entry) => $entry->id !== $source->id);
+    $duplicate = $entries->first(fn (EntryElement $entry): bool => $entry->id !== $source->id);
 
     expect($entries)->toHaveCount(2)
         ->and($duplicate)->not->toBeNull()

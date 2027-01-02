@@ -19,7 +19,7 @@ test('unscored search filters candidates without materializing matching index ro
     DB::flushQueryLog();
 
     $results = entryQuery()->id($entry->id)->search('orchard')->ids();
-    $queries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'searchindex'));
+    $queries = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'searchindex'));
 
     DB::disableQueryLog();
 
@@ -78,7 +78,7 @@ test('MySQL full-text search returns every matching asset across sites without a
     $ids = $assets->modelKeys();
     expect($query->ids())->toEqualCanonicalizing([...$ids, ...$ids]);
     expect($query->unique()->count())->toBe(2);
-})->skip(fn () => ! DB::isMysql(true), 'Requires MySQL full-text search.');
+})->skip(fn (): bool => ! DB::isMysql(true), 'Requires MySQL full-text search.');
 
 test('unscored search paginates unique matching elements', function () {
     $entries = EntryModel::factory()->title('Orchard')->slug('orchard')->indexed()->count(3)->create();

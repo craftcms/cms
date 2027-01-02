@@ -46,7 +46,7 @@ it('declares items for every array in tool input schemas', function () {
     $tools = McpRequest::tools($this);
 
     expect($tools)->not->toBeEmpty()
-        ->and(collect($tools)->flatMap(fn (array $tool) => $arraysWithoutItems($tool['inputSchema'], $tool['name']))->all())->toBe([]);
+        ->and(collect($tools)->flatMap(fn (array $tool): array => $arraysWithoutItems($tool['inputSchema'], $tool['name']))->all())->toBe([]);
 });
 
 it('names every tool in snake_case', function () {
@@ -59,7 +59,7 @@ it('names every tool in snake_case', function () {
     $names = array_column(McpRequest::tools($this), 'name');
 
     expect($names)->not->toBeEmpty()
-        ->and(array_values(array_filter($names, fn (string $name) => ! preg_match('/^[a-z0-9_]{1,64}$/', $name))))->toBe([]);
+        ->and(array_values(array_filter($names, fn (string $name): bool => ! preg_match('/^[a-z0-9_]{1,64}$/', $name))))->toBe([]);
 });
 
 describe('query builder criteria', function () {

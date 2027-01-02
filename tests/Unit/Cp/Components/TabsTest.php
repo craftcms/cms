@@ -23,7 +23,7 @@ it('renders attributes', function () {
 });
 
 it('requires a label', function () {
-    expect(fn () => Tabs::make()->tab('One', 'Panel one')->toHtml())
+    expect(fn (): string => Tabs::make()->tab('One', 'Panel one')->toHtml())
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -47,7 +47,7 @@ it('accepts an enum layout', function () {
 });
 
 it('rejects an invalid layout string', function () {
-    expect(fn () => Tabs::make()->label('Tabs')->layout('diagonal')->toHtml())
+    expect(fn (): string => Tabs::make()->label('Tabs')->layout('diagonal')->toHtml())
         ->toThrow(ValueError::class);
 });
 
@@ -103,7 +103,7 @@ it('takes tabs as config arrays', function () {
 });
 
 it('rejects tab items that are neither a Tab nor a config array', function () {
-    expect(fn () => Tabs::make()->label('Tabs')->tabs(['One']))
+    expect(fn (): Tabs => Tabs::make()->label('Tabs')->tabs(['One']))
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -170,7 +170,7 @@ it('validates placement strings against the enum', function () {
     expect(Tabs::make()->label('Tabs')->placement('inline-end')->toHtml())
         ->toContain('placement="inline-end"');
 
-    expect(fn () => Tabs::make()->label('Tabs')->placement('sideways')->toHtml())
+    expect(fn (): string => Tabs::make()->label('Tabs')->placement('sideways')->toHtml())
         ->toThrow(ValueError::class);
 });
 
@@ -178,7 +178,7 @@ it('renders the appearance, validating strings against the enum', function () {
     expect(Tabs::make()->label('Tabs')->appearance(TabsAppearance::Fill)->toHtml())
         ->toContain('appearance="fill"');
 
-    expect(fn () => Tabs::make()->label('Tabs')->appearance('dotted')->toHtml())
+    expect(fn (): string => Tabs::make()->label('Tabs')->appearance('dotted')->toHtml())
         ->toThrow(ValueError::class);
 });
 

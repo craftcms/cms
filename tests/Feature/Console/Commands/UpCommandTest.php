@@ -25,7 +25,7 @@ beforeEach(function () {
     // Default cache options aren't registered while tests are running, but craft:up clears this one.
     ClearCaches::add('compiled-templates', [
         'label' => 'Compiled templates',
-        'action' => fn () => null,
+        'action' => fn (): null => null,
     ]);
     Artisan::registerCommand(new ClearCachesCommand(
         signature: 'craft:clear-caches:compiled-templates',
@@ -61,7 +61,7 @@ it('runs registered tasks in the order they were added, with their output below 
 it('fails when a registered task fails, but still runs the tasks after it', function (Closure|string $failingTask) {
     $ran = false;
 
-    Artisan::registerCommand(new ClosureCommand('test:up-failing-task', fn () => 1));
+    Artisan::registerCommand(new ClosureCommand('test:up-failing-task', fn (): int => 1));
 
     UpCommand::add('Failing', $failingTask);
     UpCommand::add('Succeeding', function () use (&$ran) {
@@ -72,8 +72,8 @@ it('fails when a registered task fails, but still runs the tasks after it', func
 
     expect($ran)->toBeTrue();
 })->with([
-    'closure returning false' => [fn () => fn () => false],
-    'closure throwing' => [fn () => fn () => throw new RuntimeException('Nope')],
+    'closure returning false' => [fn (): Closure => fn (): false => false],
+    'closure throwing' => [fn (): Closure => fn (): never => throw new RuntimeException('Nope')],
     'command exiting non-zero' => ['test:up-failing-task'],
 ]);
 

@@ -229,7 +229,7 @@ describe('elementCardHtml', function () {
 
         expect($html)->toContainTag('craft-action-menu', ['hidden' => $hidden]);
     })->with([
-        'the current user, with only Edit' => [fn () => User::findOne(1), true],
+        'the current user, with only Edit' => [fn (): ?User => User::findOne(1), true],
         'an entry, with View and Copy too' => [fn () => Entry::factory()->createElement(), false],
     ]);
 
@@ -309,7 +309,7 @@ describe('elementCardHtml', function () {
             ->withField('images', Assets::class, value: [$asset->id])
             ->createElementWithFields()->element;
         $layout = $entry->getFieldLayout();
-        $layout->thumbSources = array_map(fn (CustomField $field) => "layoutElement:{$field->uid}", $layout->getCustomFieldElements());
+        $layout->thumbSources = array_map(fn (CustomField $field): string => "layoutElement:{$field->uid}", $layout->getCustomFieldElements());
         $layout->setCardThumbStyle('cover');
 
         expect($this->elementHtml->elementCardAttributes($entry)['cover-src'] ?? null)
@@ -466,7 +466,7 @@ describe('elementCardLabelHtml', function () {
             ->status(null)
             ->orderBy('sortOrder')
             ->collect()
-            ->mapWithKeys(fn (EntryElement $entry) => [
+            ->mapWithKeys(fn (EntryElement $entry): array => [
                 $entry->title => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($entry), $match)
                     ? $match[1]
                     : null,
@@ -547,7 +547,7 @@ describe('elementCardLabelHtml', function () {
         [$firstRevision, $secondRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
         $bRevisions = EntryElement::find()->revisions()->revisionOf($b->id)->status(null)->orderBy('id')->all();
 
-        expect(collect($bRevisions)->map(fn (EntryElement $revision) => $revision->title)->unique()->all())->toBe(['B'])
+        expect(collect($bRevisions)->map(fn (EntryElement $revision): ?string => $revision->title)->unique()->all())->toBe(['B'])
             ->and(($this->cardStatuses)($secondRevision))->toBe([
                 'A' => null,
                 'B' => 'This entry has been edited.',
@@ -573,7 +573,7 @@ describe('elementCardLabelHtml', function () {
         app(Revisions::class)->revertToRevision($secondRevision, auth()->id());
         $restoredRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[2];
         $bStatuses = collect([$secondRevision, $restoredRevision])
-            ->map(fn (EntryElement $owner) => EntryElement::find()->ownerId($owner->id)->revisions(null)->status(null)->title('B')->one()->getStatus())
+            ->map(fn (EntryElement $owner): ?string => EntryElement::find()->ownerId($owner->id)->revisions(null)->status(null)->title('B')->one()->getStatus())
             ->all();
 
         expect($bStatuses)->toBe([EntryElement::STATUS_LIVE, EntryElement::STATUS_EXPIRED])
@@ -585,7 +585,7 @@ describe('elementCardLabelHtml', function () {
 
     it('doesn’t mark the nested entries whose stored fields only changed order', function () {
         $fields = collect(['first', 'second'])->map(fn (string $handle) => Field::factory()->create(['handle' => $handle, 'type' => PlainText::class]));
-        $blockType = EntryTypeModel::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab($fields->map(fn (Field $field) => new CustomField(config: ['fieldUid' => $field->uid]))->all()))->create(['handle' => 'twoFields', 'hasTitleField' => true]);
+        $blockType = EntryTypeModel::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab($fields->map(fn (Field $field): CustomField => new CustomField(config: ['fieldUid' => $field->uid]))->all()))->create(['handle' => 'twoFields', 'hasTitleField' => true]);
         $blocksField = Field::factory()->create([
             'handle' => 'blocks',
             'type' => Matrix::class,
@@ -655,9 +655,9 @@ describe('elementCardLabelHtml', function () {
         $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
 
         $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
-        $page->setFieldValue('blocks', collect(['A' => 'first', 'B' => 'first', 'C' => 'second'])->map(fn (string $type, string $title) => [
+        $page->setFieldValue('blocks', collect(['A' => 'first', 'B' => 'first', 'C' => 'second'])->map(fn (string $type, string $title): array => [
             'type' => $type, 'title' => $title, 'fields' => ['inner' => ['new1' => ['type' => 'leaf', 'title' => "$title leaf"]]],
-        ])->values()->mapWithKeys(fn (array $block, int $i) => ["new$i" => $block])->all());
+        ])->values()->mapWithKeys(fn (array $block, int $i): array => ["new$i" => $block])->all());
         expect(Elements::saveElement($page))->toBeTrue();
         $blocks = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
 
@@ -706,7 +706,7 @@ describe('elementCardLabelHtml', function () {
                         'tabs' => [[
                             'uid' => Str::uuid()->toString(),
                             'name' => 'Content',
-                            'elements' => array_map(fn (Field $field) => [
+                            'elements' => array_map(fn (Field $field): array => [
                                 'uid' => Str::uuid()->toString(),
                                 'type' => CustomField::class,
                                 'fieldUid' => $field->uid,
@@ -729,7 +729,7 @@ describe('elementCardLabelHtml', function () {
         $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
 
         $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
-        $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i) => [
+        $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i): array => [
             "new$i" => ['type' => 'block', 'title' => $title, 'fields' => ['details' => ['fields' => [
                 'related' => [$related->id],
                 'inner' => ['new1' => ['type' => 'leaf', 'title' => "$title leaf", 'enabled' => false]],
@@ -766,7 +766,7 @@ describe('elementCardLabelHtml', function () {
         DB::table(Table::ELEMENTS)->whereIn('id', [$secondRevisionABlock->id, $secondRevisionALeafId])->update(['revisionId' => null]);
 
         $cards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->all();
-        $status = fn (EntryElement $card) => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
+        $status = fn (EntryElement $card): ?string => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
         $firstStatus = $status($cards[0]);
 
         // The first card looks up what the revision's cards share.
@@ -779,7 +779,7 @@ describe('elementCardLabelHtml', function () {
             ->and(DB::getQueryLog())->toHaveCount(3);
 
         // A card rendered on its own loads its nested elements with a query of its own, not eagerly.
-        $alone = array_map(fn (EntryElement $card) => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
+        $alone = array_map(fn (EntryElement $card): ?string => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
         expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
     });
 
@@ -804,7 +804,7 @@ describe('elementCardLabelHtml', function () {
         $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
 
         $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
-        $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i) => [
+        $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i): array => [
             "new$i" => ['type' => 'block', 'title' => $title, 'fields' => ['inner' => ['new1' => ['type' => 'leaf', 'title' => "$title leaf", 'fields' => ['related' => [$related->id]]]]]],
         ])->all());
         expect(Elements::saveElement($page))->toBeTrue();
@@ -831,7 +831,7 @@ describe('elementCardLabelHtml', function () {
 
         $cards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->all();
 
-        $status = fn (EntryElement $card) => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
+        $status = fn (EntryElement $card): ?string => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
         $firstStatus = $status($cards[0]);
 
         // The first card looks up what the revision's cards share.
@@ -846,7 +846,7 @@ describe('elementCardLabelHtml', function () {
         expect(array_map($status, $eagerCards))->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
 
         // A card rendered on its own loads its nested elements with a query of its own, not eagerly.
-        $alone = array_map(fn (EntryElement $card) => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
+        $alone = array_map(fn (EntryElement $card): ?string => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
         expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
     });
 
@@ -919,7 +919,7 @@ describe('elementCardLabelHtml', function () {
         $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
 
         $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
-        $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i) => [
+        $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i): array => [
             "new$i" => ['type' => 'relatedBlock', 'title' => $title, 'fields' => ['related' => [$related->id]]],
         ])->all());
         expect(Elements::saveElement($page))->toBeTrue();
@@ -942,7 +942,7 @@ describe('elementCardLabelHtml', function () {
         $restoredRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[2];
         $cards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->all();
 
-        $status = fn (EntryElement $card) => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
+        $status = fn (EntryElement $card): ?string => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
         $firstStatus = $status($cards[0]);
 
         // The first card looks up what the revision's cards share.

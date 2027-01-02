@@ -16,7 +16,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
-    Route::get('/test-2fa', fn () => 'ok')->middleware(Enforce2fa::class);
+    Route::get('/test-2fa', fn (): string => 'ok')->middleware(Enforce2fa::class);
 });
 
 test('allows guest through', function () {
@@ -173,9 +173,9 @@ test('allows confirming a password and logging out before 2fa is set up', functi
 
 test('only exempts the routes needed to sign in, set up 2fa, or log out', function () {
     $exempt = collect(app(Router::class)->getRoutes()->getRoutes())
-        ->filter(fn (IlluminateRoute $route) => $route->getMetadata(Enforce2fa::METADATA) === true);
+        ->filter(fn (IlluminateRoute $route): bool => $route->getMetadata(Enforce2fa::METADATA) === true);
 
-    expect($exempt->reject(fn (IlluminateRoute $route) => in_array(Enforce2fa::class, $route->excludedMiddleware())))->toBeEmpty()
+    expect($exempt->reject(fn (IlluminateRoute $route): bool => in_array(Enforce2fa::class, $route->excludedMiddleware())))->toBeEmpty()
         ->and($exempt->map(fn (IlluminateRoute $route) => $route->uri())->unique()->sort()->values()->all())->toBe(collect([
             '{actionTrigger}/auth/download-recovery-codes',
             '{actionTrigger}/auth/generate-recovery-codes',
@@ -235,7 +235,7 @@ test('only exempts the routes needed to sign in, set up 2fa, or log out', functi
 
 test('refuses control panel requests from users who can’t access the control panel when 2fa is required but not active', function () {
     $cpTrigger = Cms::config()->routing->cpTrigger;
-    Route::get("$cpTrigger/test-2fa", fn () => 'ok')->middleware(Enforce2fa::class);
+    Route::get("$cpTrigger/test-2fa", fn (): string => 'ok')->middleware(Enforce2fa::class);
     ProjectConfig::set('users.require2fa', 'all');
 
     $this->actingAs(UserModel::factory()->createElement())

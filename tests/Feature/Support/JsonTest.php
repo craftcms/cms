@@ -28,7 +28,7 @@ test('decode', function (mixed $expected, mixed $str, bool $asArray) {
 ]);
 
 test('decode rejects invalid values', function (mixed $value) {
-    expect(fn () => Json::decode($value))
+    expect(fn (): mixed => Json::decode($value))
         ->toThrow(InvalidArgumentException::class, 'Invalid JSON data.');
 })->with([
     'malformed JSON' => ['{"test":"test"'],

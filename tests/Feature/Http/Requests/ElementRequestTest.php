@@ -11,6 +11,7 @@ use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 
 use function CraftCms\Cms\currentUser;
@@ -30,7 +31,7 @@ it('prefers the current users provisional draft when resolving by canonical elem
     Elements::saveElement($draft);
 
     $request = ElementRequest::create('/', 'POST');
-    $request->setUserResolver(fn () => currentUser());
+    $request->setUserResolver(fn (): ?CraftUser => currentUser());
 
     app()->instance('request', $request);
     app(RequestedSite::class)->reset();
@@ -58,7 +59,7 @@ it('resolves unpublished drafts by id when no canonical element exists', functio
     app(Drafts::class)->saveElementAsDraft($draft, auth()->id(), markAsSaved: false);
 
     $request = ElementRequest::create('/', 'POST');
-    $request->setUserResolver(fn () => currentUser());
+    $request->setUserResolver(fn (): ?CraftUser => currentUser());
 
     app()->instance('request', $request);
     app(RequestedSite::class)->reset();
@@ -79,7 +80,7 @@ it('does not redirect when a non-strict request resolves the element in the requ
     // Mirrors an Inertia navigation: Accept: text/html (not JSON), so the
     // controller resolves the element with strictSite disabled.
     $request = ElementRequest::create('/', 'GET');
-    $request->setUserResolver(fn () => currentUser());
+    $request->setUserResolver(fn (): ?CraftUser => currentUser());
 
     app()->instance('request', $request);
     app(RequestedSite::class)->reset();
@@ -107,7 +108,7 @@ it('resolves unpublished drafts by uid when no canonical element exists', functi
     $request = ElementRequest::create('/', 'POST', [
         'elementUid' => $draft->uid,
     ]);
-    $request->setUserResolver(fn () => currentUser());
+    $request->setUserResolver(fn (): ?CraftUser => currentUser());
 
     app()->instance('request', $request);
     app(RequestedSite::class)->reset();

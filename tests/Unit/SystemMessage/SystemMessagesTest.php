@@ -9,19 +9,19 @@ use Illuminate\Contracts\Foundation\Application;
 
 beforeEach(function () {
     I18N::shouldReceive('getSiteLocaleIds')->andReturn(collect([app()->getLocale()]));
-    I18N::shouldReceive('translate')->andReturnUsing(fn (string $message) => $message);
+    I18N::shouldReceive('translate')->andReturnUsing(fn (string $message): string => $message);
 });
 
 it('resolves registered factories in message-key order and omits removed messages', function () {
     $registry = app(SystemMessages::class);
 
-    $registry->register('custom', fn () => systemMessage('custom', 'First'));
+    $registry->register('custom', fn (): SystemMessage => systemMessage('custom', 'First'));
     $registry->register('after_custom', function (Application $application) {
         expect($application)->toBe(app());
 
         return systemMessage('after_custom', 'After');
     });
-    $registry->register('custom', fn () => systemMessage('custom', 'Updated'));
+    $registry->register('custom', fn (): SystemMessage => systemMessage('custom', 'Updated'));
     $registry->remove('test_email', 'missing');
 
     $messages = $registry->messages();
@@ -39,7 +39,7 @@ it('does not invoke factories during registration', function () {
     $resolved = false;
     $registry = app(SystemMessages::class);
 
-    $registry->register('lazy', fn () => systemMessage('lazy'));
+    $registry->register('lazy', fn (): SystemMessage => systemMessage('lazy'));
     $registry->register('lazy', function () use (&$resolved) {
         $resolved = true;
 
@@ -52,7 +52,7 @@ it('does not invoke factories during registration', function () {
 it('rejects empty keys immediately', function () {
     $registry = app(SystemMessages::class);
 
-    expect(fn () => $registry->register('', fn () => systemMessage('message')))
+    expect(fn () => $registry->register('', fn (): SystemMessage => systemMessage('message')))
         ->toThrow(InvalidArgumentException::class)
         ->and(fn () => $registry->remove(''))
         ->toThrow(InvalidArgumentException::class);
@@ -64,8 +64,8 @@ it('rejects invalid factory results when resolving', function (string $key, Clos
 
     expect(fn () => $registry->messages())->toThrow(InvalidArgumentException::class);
 })->with([
-    'invalid result' => ['invalid', fn () => new stdClass],
-    'mismatched key' => ['expected', fn () => systemMessage('actual')],
+    'invalid result' => ['invalid', fn (): stdClass => new stdClass],
+    'mismatched key' => ['expected', fn (): SystemMessage => systemMessage('actual')],
 ]);
 
 it('lists a message\'s own template variables before the common ones', function () {

@@ -79,7 +79,7 @@ it('stores a DB_URL that parses back to the given credentials, with the prefix a
         }
     });
 
-    $withBasePath = fn (mixed $value) => is_string($value) && str_contains($value, '{basePath}')
+    $withBasePath = fn (mixed $value): mixed => is_string($value) && str_contains($value, '{basePath}')
         ? str_replace(['{basePath}', '/'], [$this->basePath, DIRECTORY_SEPARATOR], $value)
         : $value;
     $options = array_map($withBasePath, $options);

@@ -93,7 +93,7 @@ describe('renderString', function () {
 
         $renders = $escapeFirst ? [true, false] : [false, true];
         $results = array_combine(
-            array_map(fn (bool $escapeHtml) => $escapeHtml ? 'escaped' : 'plain', $renders),
+            array_map(fn (bool $escapeHtml): string => $escapeHtml ? 'escaped' : 'plain', $renders),
             array_map($render, $renders),
         );
 
@@ -353,7 +353,7 @@ describe('sandboxed rendering', function () {
         expect($result)->toBe('Hello from test template');
 
         Event::assertDispatched(TemplateRendering::class);
-        Event::assertDispatched(fn (TemplateRendered $event) => $event->rendererName === TemplateEngine::Twig->value);
+        Event::assertDispatched(fn (TemplateRendered $event): bool => $event->rendererName === TemplateEngine::Twig->value);
     });
 
     it('returns the template as-is when sandbox is enabled and there are no dynamic tags', function () {

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use Pest\Mixins\Expectation;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\get;
@@ -53,7 +54,7 @@ it('503s if the configured database can’t be reached', function () {
 
     try {
         expect(fn () => app(InstallController::class))
-            ->toThrow(fn (HttpException $e) => expect($e->getStatusCode())->toBe(503));
+            ->toThrow(fn (HttpException $e): Expectation => expect($e->getStatusCode())->toBe(503));
     } finally {
         DB::setDefaultConnection($default);
     }
@@ -120,11 +121,11 @@ it('shows the install page', function () {
                 ->missing('timezoneOptions')
                 ->loadDeferredProps(function (AssertableInertia $reload) {
                     $reload->has('licenseHtml')
-                        ->where('licenseHtml', fn ($html) => str_contains($html, 'Copyright © Pixel &amp; Tonic, Inc.'))
+                        ->where('licenseHtml', fn ($html): bool => str_contains($html, 'Copyright © Pixel &amp; Tonic, Inc.'))
                         ->has('localeOptions')
                         ->has('timezoneOptions')
                         ->where('timezoneOptions', fn ($options) => collect($options)->contains(
-                            fn ($option) => ($option['value'] ?? null) === 'America/New_York' && str_ends_with($option['label'], '– New York'),
+                            fn ($option): bool => ($option['value'] ?? null) === 'America/New_York' && str_ends_with($option['label'], '– New York'),
                         ));
                 });
         })
@@ -140,7 +141,7 @@ it('shows the install page during Laravel maintenance', function () {
 
 it('provides driver-specific db defaults to the install page', function () {
     get(action([InstallController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('dbDefaults.sqlite.database', 'database.sqlite')
             ->where('dbDefaults.mysql.port', '3306')
             ->where('dbDefaults.pgsql.port', '5432')

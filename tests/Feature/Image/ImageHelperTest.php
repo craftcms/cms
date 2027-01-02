@@ -162,7 +162,7 @@ it('reads png image metadata', function (array|false $expected, string $file) {
     $path = $file === '' ? '' : $this->sandboxPath.'/'.$file;
 
     expect(ImageHelper::pngImageInfo($path))->toBe($expected);
-})->with(fn () => [
+})->with(fn (): array => [
     [[
         'width' => 200,
         'height' => 200,
@@ -182,7 +182,7 @@ it('reads png image metadata', function (array|false $expected, string $file) {
 
 it('determines if files can contain exif data', function (bool $expected, string $path) {
     expect(ImageHelper::canHaveExifData($this->sandboxPath.'/'.$path))->toBe($expected);
-})->with(fn () => [
+})->with(fn (): array => [
     [true, 'background.jpg'],
     [true, 'background.jpeg'],
     [true, 'random.tiff'],
@@ -197,7 +197,7 @@ it('returns image sizes from file paths', function (array $expected, string $pat
     }
 
     expect(ImageHelper::imageSize($this->sandboxPath.'/'.$path))->toBe($expected);
-})->with(fn () => [
+})->with(fn (): array => [
     [[960, 640], 'background.jpg', false],
     [[200, 200], 'google.png', false],
     [[1728, 2376], 'random.tiff', true],
@@ -210,7 +210,7 @@ it('returns [0,0] for image size when file is invalid', function () {
 
 it('parses svg sizes from markup', function (array $expected, string $svg) {
     expect(ImageHelper::parseSvgSize($svg))->toBe($expected);
-})->with(fn () => [
+})->with(fn (): array => [
     [[140, 41], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/craft-logo.svg')],
     [[100, 100], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/gng.svg')],
     [[100, 100], (string) file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/no-dimension-svg.svg')],
@@ -230,7 +230,7 @@ it('returns image dimensions from supported stream signatures', function (array|
     } finally {
         fclose($stream);
     }
-})->with(fn () => [
+})->with(fn (): array => [
     [[32, 24], 'example-gif.gif'],
     [[960, 640], 'background.jpg'],
     [[200, 200], 'google.png'],
@@ -298,7 +298,7 @@ it('doesn’t read TIFF dimensions it can’t trust from a stream', function (st
 ]);
 
 it('throws for non-resource stream input', function () {
-    expect(fn () => ImageHelper::imageSizeByStream(1))->toThrow(TypeError::class);
+    expect(fn (): array|false => ImageHelper::imageSizeByStream(1))->toThrow(TypeError::class);
 });
 
 it('uses the primary item property for ISO BMFF images', function () {
@@ -329,7 +329,7 @@ it('returns empty dimensions for malformed stream structures', function (string 
     } finally {
         fclose($stream);
     }
-})->with(fn () => [
+})->with(fn (): array => [
     'broken-jpg-structure.jpg',
     'broken-gif-signature.gif',
     'broken-png-signature.png',

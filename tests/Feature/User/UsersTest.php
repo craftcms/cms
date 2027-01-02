@@ -10,6 +10,7 @@ use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -280,8 +281,8 @@ describe('user photos', function () {
         $this->photo = $this->user->getPhoto();
         $this->volumeDisk->assertExists($this->photo->getPath());
 
-        $this->findPhoto = fn (?bool $trashed = false) => Asset::find()->id($this->photo->id)->status(null)->trashed($trashed)->one();
-        $this->findTrashedUser = fn () => User::find()->id($this->user->id)->status(null)->trashed()->one();
+        $this->findPhoto = fn (?bool $trashed = false): ElementInterface|array|null => Asset::find()->id($this->photo->id)->status(null)->trashed($trashed)->one();
+        $this->findTrashedUser = fn (): ElementInterface|array|null => User::find()->id($this->user->id)->status(null)->trashed()->one();
     });
 
     afterEach(function () {
@@ -403,7 +404,7 @@ test('account transitions do not publish failed writes', function (string $metho
     $attributes = ['active', 'pending', 'locked', 'suspended', 'unverifiedEmail', 'email', 'username', 'invalidLoginCount', 'lastLoginDate', 'lastInvalidLoginDate'];
     $original = UserModel::findOrFail($user->id)->only($attributes);
     Event::fake([UserActivated::class, UserDeactivated::class, UserSuspended::class, UserUnsuspended::class, UserUnlocked::class, UserLocked::class]);
-    Event::listen('eloquent.saving: '.UserModel::class, fn () => $throws ? throw new RuntimeException('Write failed') : false);
+    Event::listen('eloquent.saving: '.UserModel::class, fn (): false => $throws ? throw new RuntimeException('Write failed') : false);
 
     expect(fn () => $this->users->{$method}($user))->toThrow($throws ? RuntimeException::class : InvalidElementException::class);
 
@@ -472,7 +473,7 @@ test('user activation email as username with no unverified email', function () {
 test('standalone verification remains saved when activation is cancelled', function () {
     $user = UserModel::factory()->pending()->createElement(['active' => false, 'unverifiedEmail' => 'verified@example.test']);
     Event::fake([UserActivated::class]);
-    Event::listen(UserActivating::class, fn ($event) => $event->isValid = false);
+    Event::listen(UserActivating::class, fn ($event): false => $event->isValid = false);
 
     expect(fn () => $this->users->verifyEmailForUser($user))->toThrow(InvalidElementException::class);
 
@@ -613,23 +614,23 @@ test('account changes invalidate cached user index queries', function (Closure $
 })->with([
     'suspendUser' => [
         fn () => UserModel::factory()->active()->createElement(),
-        fn (User $user) => in_array($user->id, User::find()->status(User::STATUS_SUSPENDED)->cache()->ids()),
+        fn (User $user): bool => in_array($user->id, User::find()->status(User::STATUS_SUSPENDED)->cache()->ids()),
         fn (User $user) => app(Users::class)->suspendUser($user),
     ],
     'activateUser' => [
         fn () => UserModel::factory()->pending()->createElement(['active' => false]),
-        fn (User $user) => in_array($user->id, User::find()->status(User::STATUS_ACTIVE)->cache()->ids()),
+        fn (User $user): bool => in_array($user->id, User::find()->status(User::STATUS_ACTIVE)->cache()->ids()),
         fn (User $user) => app(Users::class)->activateUser($user),
     ],
     'handleValidLogin' => [
         fn () => UserModel::factory()->active()->createElement(['lastLoginDate' => null]),
-        fn (User $user) => User::find()->status(null)->cache()->collect()
+        fn (User $user): bool => User::find()->status(null)->cache()->collect()
             ->firstWhere('id', $user->id)?->lastLoginDate !== null,
         fn (User $user) => app(Users::class)->handleValidLogin($user),
     ],
     'assignUserToGroups' => [
         fn () => UserModel::factory()->active()->createElement(),
-        fn (User $user, UserGroup $group) => in_array($user->id, User::find()->groupId($group->id)->cache()->ids()),
+        fn (User $user, UserGroup $group): bool => in_array($user->id, User::find()->groupId($group->id)->cache()->ids()),
         fn (User $user, UserGroup $group) => app(Users::class)->assignUserToGroups($user->id, [$group->id]),
     ],
 ]);
@@ -845,7 +846,7 @@ test('sendActivationEmail', function () {
     Notification::assertSentTo(
         $user,
         ActivationNotification::class,
-        fn ($notification, $channels) => in_array(MailChannel::class, $channels)
+        fn ($notification, $channels): bool => in_array(MailChannel::class, $channels)
     );
 });
 
@@ -947,15 +948,15 @@ test('destroyOtherSessions preserves the current session', function () {
 });
 
 test('a user model respects a custom gate’s restrictions on individual abilities', function () {
-    $gate = new class(app(), fn () => null) extends LaravelGate
+    $gate = new class(app(), fn (): null => null) extends LaravelGate
     {
         public function check($abilities, $arguments = []): bool
         {
             return $abilities !== 'publish' && parent::check($abilities, $arguments);
         }
     };
-    $gate->define('publish', fn () => true);
-    $gate->define('edit', fn () => true);
+    $gate->define('publish', fn (): true => true);
+    $gate->define('edit', fn (): true => true);
     app()->instance(Gate::class, $gate);
 
     $user = new UserModel;
@@ -1001,7 +1002,7 @@ test('the current user’s element has its custom field values', function () {
     $field = Field::factory()->create(['handle' => 'bio', 'type' => PlainText::class]);
     Fields::refreshFields();
     $layout = Fields::getLayoutByType(User::class);
-    $layout->tab('Profile', fn (FieldLayoutTab $tab) => $tab->add(new CustomField(config: [
+    $layout->tab('Profile', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new CustomField(config: [
         'fieldUid' => $field->uid,
         'uid' => Str::uuid()->toString(),
     ])));

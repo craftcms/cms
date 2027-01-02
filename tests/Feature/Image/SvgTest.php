@@ -98,7 +98,7 @@ it('saves manipulated svgs to a new file', function () {
 });
 
 it('throws when saving svg to a raster extension', function () {
-    expect(fn () => (new Svg)
+    expect(fn (): bool => (new Svg)
         ->loadImage($this->sandboxPath.'/craft-logo.svg')
         ->saveAs($this->sandboxPath.'/invalid.png'))
         ->toThrow(ImageException::class);

@@ -143,7 +143,7 @@ describe('getActionMenuItems', function () {
         $items = $this->entry->getActionMenuItems();
 
         $hasDestructiveItems = collect($items)
-            ->contains(fn ($item) => ($item['destructive'] ?? false) === true);
+            ->contains(fn ($item): bool => ($item['destructive'] ?? false) === true);
 
         expect($items)->toBeArray();
         expect($hasDestructiveItems)->toBeTrue();
@@ -534,7 +534,7 @@ describe('getSidebarHtml', function () {
 
         $html = (string) $entry->getSidebarHtml(false);
         $paths = collect($entry->sidebarUi()->nodes())
-            ->map(fn ($node) => $node instanceof UiField ? $node->getControl()?->path() : null)
+            ->map(fn ($node): string|array|null => $node instanceof UiField ? $node->getControl()?->path() : null)
             ->all();
 
         expect(str_contains($html, 'name="postDate[date]"'))->toBe($showPostDate)
@@ -620,7 +620,7 @@ describe('getMetadata', function () {
 
     test('callable metadata can return false to omit', function () {
         Event::listen(function (ElementMetadataResolving $event) {
-            $event->metadata['Hidden'] = fn () => false;
+            $event->metadata['Hidden'] = fn (): false => false;
         });
 
         $metadata = $this->entry->getMetadata();
@@ -638,7 +638,7 @@ describe('getCrumbs', function () {
         $section = $this->entry->getSection();
 
         $crumbs = array_map(
-            fn (ActionItem $crumb) => [$crumb->label, $crumb->href],
+            fn (ActionItem $crumb): array => [$crumb->label, $crumb->href],
             $this->entry->getCrumbs(),
         );
 
@@ -740,12 +740,12 @@ describe('createAnother', function () {
 function sitesStatusActions(Entry $entry): array
 {
     $sitesField = collect($entry->sidebarUi()->nodes())
-        ->first(fn ($node) => $node instanceof UiField && $node->getControl() instanceof ElementSites);
-    $menu = collect($sitesField?->children() ?? [])->first(fn ($node) => $node instanceof UiActionMenu);
+        ->first(fn ($node): bool => $node instanceof UiField && $node->getControl() instanceof ElementSites);
+    $menu = collect($sitesField?->children() ?? [])->first(fn ($node): bool => $node instanceof UiActionMenu);
 
     return collect($menu?->props()['items'] ?? [])
-        ->filter(fn (array $item) => ($item['action']['name'] ?? null) === 'craft:set-element-site-statuses')
-        ->mapWithKeys(fn (array $item) => [$item['label'] => [
+        ->filter(fn (array $item): bool => ($item['action']['name'] ?? null) === 'craft:set-element-site-statuses')
+        ->mapWithKeys(fn (array $item): array => [$item['label'] => [
             'disabled' => (bool) ($item['disabled'] ?? false),
             'hidden' => (bool) ($item['hidden'] ?? false),
         ]])

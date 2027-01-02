@@ -38,7 +38,7 @@ beforeEach(function () {
 
     $section = Section::factory()->withEntryTypes($type)->create(['name' => 'Articles', 'handle' => 'articles']);
 
-    $this->entries = collect(['Alpha', 'Bravo', 'Charlie', 'Home'])->mapWithKeys(fn (string $title) => [
+    $this->entries = collect(['Alpha', 'Bravo', 'Charlie', 'Home'])->mapWithKeys(fn (string $title): array => [
         $title => Entry::factory()->forSection($section)->forEntryType($type)->indexed()->createElement(['title' => $title]),
     ]);
 });

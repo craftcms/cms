@@ -148,7 +148,7 @@ it('still fires the deprecated ElementCachesInvalidated for element invalidation
 
     $element = elementCachesTestElement(123);
     $this->elementCaches->invalidateForElement($element);
-    Event::assertDispatched(fn (ElementCachesInvalidated $event) => $event->element === $element && in_array('element::123', $event->tags, true));
+    Event::assertDispatched(fn (ElementCachesInvalidated $event): bool => $event->element === $element && in_array('element::123', $event->tags, true));
 });
 
 it('keeps the deprecated collection methods working and logs their deprecation', function () {
@@ -493,7 +493,7 @@ it('invalidates pending tags when the request terminates if an earlier after-com
     $invalidations = recordElementCachesTagInvalidations();
 
     DB::beginTransaction();
-    DB::afterCommit(fn () => throw new RuntimeException('Callback failed'));
+    DB::afterCommit(fn (): never => throw new RuntimeException('Callback failed'));
     $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
 
     expect(fn () => DB::commit())->toThrow(RuntimeException::class, 'Callback failed')
@@ -511,7 +511,7 @@ it('invalidates leftover tags when a queued job finishes, but not a sync one', f
     $invalidations = recordElementCachesTagInvalidations();
 
     DB::beginTransaction();
-    DB::afterCommit(fn () => throw new RuntimeException('Callback failed'));
+    DB::afterCommit(fn (): never => throw new RuntimeException('Callback failed'));
     $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
 
     expect(fn () => DB::commit())->toThrow(RuntimeException::class, 'Callback failed');
@@ -540,7 +540,7 @@ it('reports a failed invalidation and keeps its tags pending for the next flush'
 
     $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
 
-    Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'Cache store failed');
+    Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'Cache store failed');
     expect(app(CacheInvalidator::class)->hasPending(['element::123']))->toBeTrue();
 
     $store['fails'] = false;
@@ -554,7 +554,7 @@ it('reports a failed invalidation and keeps its tags pending for the next flush'
 
 it('drops a failed invalidation’s tags instead of retrying them when there are more than 1,000', function () {
     Exceptions::fake();
-    Event::listen(TagsInvalidated::class, fn () => throw new RuntimeException('Cache store failed'));
+    Event::listen(TagsInvalidated::class, fn (): never => throw new RuntimeException('Cache store failed'));
 
     app(CacheInvalidator::class)->deferInvalidations(function () {
         foreach (range(1, 1000) as $id) {
@@ -562,7 +562,7 @@ it('drops a failed invalidation’s tags instead of retrying them when there are
         }
     });
 
-    Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'Cache store failed');
+    Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'Cache store failed');
     expect(app(CacheInvalidator::class)->hasPending(['element::1']))->toBeFalse();
 });
 

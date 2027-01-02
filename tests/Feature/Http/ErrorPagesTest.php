@@ -82,7 +82,7 @@ it('renders site error templates for exceptions outside debug mode', function ()
     File::put("{$this->tempDir}/errors/500.twig", 'custom-500 {{ statusCode }} {{ message }}');
 
     Route::middleware(['web', 'craft', 'craft.web'])
-        ->get('throws', fn () => throw new RuntimeException('Boom'));
+        ->get('throws', fn (): never => throw new RuntimeException('Boom'));
 
     $this->get('/throws')
         ->assertInternalServerError()
@@ -125,7 +125,7 @@ it('drops cache headers set before Laravel renders an exception', function (Thro
 
     expect($response->headers->get('Cache-Control'))->toBe('no-cache, private');
 })->with([
-    'authentication' => fn () => new AuthenticationException(redirectTo: '/login'),
+    'authentication' => fn (): AuthenticationException => new AuthenticationException(redirectTo: '/login'),
     'validation' => fn () => ValidationException::withMessages(['email' => 'Invalid']),
 ]);
 
@@ -168,7 +168,7 @@ it('drops cache headers set by an error template that fails', function () {
     File::put("{$this->tempDir}/errors/500.twig", '{% expires in 1 hour %}{% exit 500 %}');
 
     Route::middleware(['web', 'craft', 'craft.web'])
-        ->get('throws', fn () => throw new RuntimeException('Boom'));
+        ->get('throws', fn (): never => throw new RuntimeException('Boom'));
 
     $response = $this->get('/throws')->assertInternalServerError();
 
@@ -181,7 +181,7 @@ it('shows exception details to admins who chose to see them outside debug mode',
     File::put("{$this->tempDir}/errors/500.twig", 'custom-500');
 
     Route::middleware(['web', 'craft', 'craft.web'])
-        ->get('throws', fn () => throw new RuntimeException('Boom'));
+        ->get('throws', fn (): never => throw new RuntimeException('Boom'));
 
     $admin = User::find()->admin()->one();
 
@@ -223,7 +223,7 @@ it('hides an unexpected exception’s message on the control panel’s error pag
     config(['app.debug' => false]);
 
     Route::middleware(['web', 'craft', 'craft.web'])
-        ->get('throws', fn () => throw new RuntimeException('secret details'));
+        ->get('throws', fn (): never => throw new RuntimeException('secret details'));
 
     $this->get('/throws')
         ->assertInternalServerError()

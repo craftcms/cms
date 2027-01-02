@@ -38,7 +38,7 @@ it('dispatches deletion blocker events with the default relation blocker', funct
             ->and($event->hardDelete)->toBeTrue()
             ->and($event->blockers)->toHaveCount(2);
 
-        $blockerClasses = collect($event->blockers)->map(fn (object $blocker) => $blocker::class);
+        $blockerClasses = collect($event->blockers)->map(fn (object $blocker): string => $blocker::class);
 
         expect($blockerClasses)
             ->toContain(RelationDeletionBlocker::class)
@@ -48,7 +48,7 @@ it('dispatches deletion blocker events with the default relation blocker', funct
     });
 
     $blockers = Entry::deletionBlockers(ElementCollection::make([$entry]), true);
-    $blockerClasses = collect($blockers)->map(fn (object $blocker) => $blocker::class);
+    $blockerClasses = collect($blockers)->map(fn (object $blocker): string => $blocker::class);
 
     expect($blockers)->toHaveCount(3)
         ->and($blockerClasses)
@@ -251,7 +251,7 @@ it('queues relation replacement from the controller response', function () {
         ->assertOk()
         ->assertJsonPath('message', 'Relation queued to be replaced.');
 
-    Queue::assertPushed(ReplaceRelations::class, fn ($job) => $job->sourceElementType === Entry::class &&
+    Queue::assertPushed(ReplaceRelations::class, fn ($job): bool => $job->sourceElementType === Entry::class &&
         $job->targetElementType === Entry::class &&
         $job->sourceIds === [$source->id] &&
         $job->oldTargetIds === [$oldTarget->id] &&

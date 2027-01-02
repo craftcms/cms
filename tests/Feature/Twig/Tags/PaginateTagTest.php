@@ -128,7 +128,7 @@ it('does not treat old path-style urls as paginated requests', function () {
 it('uses the paginator current page resolver', function () {
     User::factory()->count(4)->create();
     swapUrlRequest('/users?page=1');
-    Paginator::currentPageResolver(fn () => 2);
+    Paginator::currentPageResolver(fn (): int => 2);
 
     $result = $this->manager->renderString(
         '{% paginate query as pageInfo, items %}{{ pageInfo.currentPage }}:{{ items|length }}',

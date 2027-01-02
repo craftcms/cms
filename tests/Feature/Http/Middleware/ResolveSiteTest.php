@@ -25,7 +25,7 @@ it('sets the current site from a path-based site url', function () {
 
     $request = Request::create('https://localhost/fr/news');
 
-    $this->middleware->handle($request, fn () => 'passed');
+    $this->middleware->handle($request, fn (): string => 'passed');
 
     expect(Sites::getCurrentSite()->id)->toBe($site->id);
 });
@@ -42,7 +42,7 @@ it('prefers a site token over the request url', function () {
         config('craft.general.routing.siteToken') => Crypt::encrypt($site->id.':'.time()),
     ]);
 
-    $this->middleware->handle($request, fn () => 'passed');
+    $this->middleware->handle($request, fn (): string => 'passed');
 
     expect(Sites::getCurrentSite()->id)->toBe($site->id);
 });
@@ -69,6 +69,6 @@ it('only accepts site tokens until the default token duration has passed', funct
     'expired token' => [false, fn (int $siteId, int $duration) => Crypt::encrypt("$siteId:".(time() - $duration - 60))],
     'token without a timestamp' => [false, fn (int $siteId) => Crypt::encrypt((string) $siteId)],
     'token without serialization' => [false, fn (int $siteId) => Crypt::encryptString("$siteId:".time())],
-    'array token' => [false, fn () => ['invalid']],
-    'unencrypted token' => [false, fn (int $siteId) => "$siteId:".time()],
+    'array token' => [false, fn (): array => ['invalid']],
+    'unencrypted token' => [false, fn (int $siteId): string => "$siteId:".time()],
 ]);

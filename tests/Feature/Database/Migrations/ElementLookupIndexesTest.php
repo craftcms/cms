@@ -10,4 +10,4 @@ it('preserves the SQLite URI expression index through installation', function ()
 
     expect(array_column($columns, 'cid'))->toBe([-2, 2])
         ->and($plan[0]->detail)->toContain('sites_uri_siteid_index');
-})->skip(fn () => ! DB::isSqlite(), 'SQLite expression index regression.');
+})->skip(fn (): bool => ! DB::isSqlite(), 'SQLite expression index regression.');

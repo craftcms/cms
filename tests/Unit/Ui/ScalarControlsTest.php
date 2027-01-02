@@ -234,7 +234,7 @@ it('serializes and validates combobox behavior', function () {
             'showAllOnEmpty' => true,
             'dir' => 'rtl',
         ])
-        ->and(fn () => Combobox::make('path')->limit(0))->toThrow(InvalidArgumentException::class);
+        ->and(fn (): Combobox => Combobox::make('path')->limit(0))->toThrow(InvalidArgumentException::class);
 });
 
 it('allows selecting more combobox options than its limit lists', function () {
@@ -409,7 +409,7 @@ it('renders sortable choices selected-first in a checkbox select', function () {
         ['three', 'two'],
     );
     $values = $crawler->filter('craft-checkbox-select[sortable] input[type="checkbox"]')
-        ->each(fn (Crawler $node) => $node->attr('value'));
+        ->each(fn (Crawler $node): ?string => $node->attr('value'));
 
     expect($values)->toBe(['three', 'two', 'one']);
 });
@@ -417,7 +417,7 @@ it('renders sortable choices selected-first in a checkbox select', function () {
 it('uses scalar and choice Controls in built-in field settings', function () {
     $payload = app(UiResolver::class)->resolve(new PlainText()->settingsUi(), new UiContext(namespace: 'settings'));
     $components = collect($payload->nodes)
-        ->flatMap(fn ($node) => $node->children === null ? [$node] : [$node, ...$node->children])
+        ->flatMap(fn ($node): array => $node->children === null ? [$node] : [$node, ...$node->children])
         ->map(fn ($node) => $node->control?->component)
         ->filter();
 

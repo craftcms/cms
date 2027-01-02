@@ -22,18 +22,18 @@ it('lists jobs with links to their pages and the actions their status allows', f
 
     get('/admin/utilities/queue-manager')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.0.component', 'craft:queue-tracker')
             ->where('ui.nodes.1.props.pagination.total', 2)
             ->where('ui.nodes.1.props.rows', function ($rows): bool {
-                $actions = collect($rows)->mapWithKeys(fn (array $row) => [
+                $actions = collect($rows)->mapWithKeys(fn (array $row): array => [
                     $row['id'] => array_column($row['actions']['actions'], 'url'),
                 ]);
-                $contexts = collect($rows)->mapWithKeys(fn (array $row) => [
+                $contexts = collect($rows)->mapWithKeys(fn (array $row): array => [
                     $row['id'] => array_unique(array_column($row['actions']['actions'], 'context')),
                 ]);
                 $base = '/'.Cms::config()->routing->cpTrigger.'/utilities/queue-manager';
-                $links = collect($rows)->mapWithKeys(fn (array $row) => [
+                $links = collect($rows)->mapWithKeys(fn (array $row): array => [
                     $row['id'] => parse_url($row['description']['url'], PHP_URL_PATH),
                 ]);
 
@@ -56,7 +56,7 @@ it('links its pages with the page trigger, keeping the page size', function () {
 
     get('/admin/utilities/queue-manager?per_page=1&p=2')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes.1.props.pagination.current_page', 2)
             ->where('ui.nodes.1.props.pagination.prev_page_url', function (string $url): bool {
                 parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
@@ -71,10 +71,10 @@ it('shows a job’s attributes and data, with its own toolbar', function () {
 
     get('/admin/utilities/queue-manager/job-1')
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('toolbarHtml', fn (string $html): bool => str_contains($html, '<QueueJobToolbar'))
             ->where('ui.nodes.1.props.rows', fn ($rows): bool => collect($rows)->contains(
-                fn (array $row) => $row['name'] === 'Error' && str_contains($row['value']['html'], 'Out of memory'),
+                fn (array $row): bool => $row['name'] === 'Error' && str_contains($row['value']['html'], 'Out of memory'),
             ))
             ->where('ui.nodes.2.children.0.props.html', fn (string $html): bool => str_contains($html, 'language-json') && str_contains($html, 'job-1'))
             ->etc());

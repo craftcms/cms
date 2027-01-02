@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -282,7 +283,7 @@ it('groups the field menu items by what they do', function () {
 
 it('counts blocks afresh for Max Entries once the field has rendered', function () {
     [$owner, $uid] = matrixActionsFixture(['maxEntries' => 2, 'viewMode' => Matrix::VIEW_MODE_CARDS]);
-    $block = fn () => entryQuery()->ownerId($owner->id)->status(null)->one();
+    $block = fn (): ElementInterface|array|null => entryQuery()->ownerId($owner->id)->status(null)->one();
 
     expect(Gate::allows('duplicate', $block()))->toBeTrue();
 

@@ -11,12 +11,12 @@ use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
     // Site route (no admin prefix)
-    Route::get('/test-2fa-recent', fn () => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
-    Route::post('/test-2fa-recent', fn () => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
+    Route::get('/test-2fa-recent', fn (): string => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
+    Route::post('/test-2fa-recent', fn (): string => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
 
     // CP route (with admin prefix)
-    Route::get('/admin/test-2fa-recent', fn () => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
-    Route::post('/admin/test-2fa-recent', fn () => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
+    Route::get('/admin/test-2fa-recent', fn (): string => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
+    Route::post('/admin/test-2fa-recent', fn (): string => 'ok')->middleware(EnsureTwoFactorChallengeIsRecent::class);
 });
 
 afterEach(function () {
@@ -67,7 +67,7 @@ test('returns 419 json when session is expired and request wants json', function
     $this->withSession(['user.pending_2fa_at' => now()->subSeconds(301)->timestamp])
         ->postJson('/admin/test-2fa-recent')
         ->assertStatus(419)
-        ->assertJsonPath('message', fn (string $m) => str_contains($m, 'expired'));
+        ->assertJsonPath('message', fn (string $m): bool => str_contains($m, 'expired'));
 });
 
 test('returns 419 json when pending_2fa_at is missing and request wants json', function () {

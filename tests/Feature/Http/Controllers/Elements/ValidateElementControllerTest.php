@@ -76,7 +76,7 @@ it('returns a failure response for invalid elements', function () {
         'siteId' => $entry->siteId,
     ])
         ->assertBadRequest()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('message', t('{type} validation failed.', ['type' => Entry::displayName()]))
             ->where('modelName', 'element')
             ->where('element.title', 'Valid Title')
@@ -101,7 +101,7 @@ it('returns a success response for valid elements', function () {
         'siteId' => $entry->siteId,
     ])
         ->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('message', t('{type} validation successful.', ['type' => Entry::displayName()]))
             ->where('modelName', 'element')
             ->where('element.title', 'Valid Title')

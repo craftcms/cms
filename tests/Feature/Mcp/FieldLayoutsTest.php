@@ -91,7 +91,7 @@ it('keeps custom field content when a layout update omits layout element UIDs', 
 
     if ($reorderWithExplicitUid) {
         // The UID-less instance comes first, so it must skip the UID the other instance claims.
-        $firstUid = array_find($layout['config']['tabs'][0]['elements'], fn (array $element) => ($element['fieldUid'] ?? null) === $field->uid)['uid'];
+        $firstUid = array_find($layout['config']['tabs'][0]['elements'], fn (array $element): bool => ($element['fieldUid'] ?? null) === $field->uid)['uid'];
         $elements = [$second, ['uid' => $firstUid, ...$first]];
     } else {
         $elements = [$first, $second];

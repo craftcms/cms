@@ -197,7 +197,7 @@ it('lets a field that isn’t eager-loaded return nested entries of public owner
         'scope' => ["sections.{$this->section->uid}:read"],
     ]));
     $ids = [$owner->id, $live, $doublyNested, $draftOnly, $disabled, $otherSectionOwner->id, $otherSectionNested];
-    $fieldIds = fn (array $arguments) => array_map(intval(...), EntryResolver::prepareQuery((object) [
+    $fieldIds = fn (array $arguments): array => array_map(intval(...), EntryResolver::prepareQuery((object) [
         'field' => EntryElement::find()->id($ids)->status(null)->drafts(null)->revisions(null),
     ], $arguments, 'field')->ids());
 

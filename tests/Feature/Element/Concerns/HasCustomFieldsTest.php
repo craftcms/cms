@@ -50,7 +50,7 @@ beforeEach(function () {
         ]);
     };
 
-    $this->reloadDraft = fn (ElementInterface $draft) => entryQuery()
+    $this->reloadDraft = fn (ElementInterface $draft): ElementInterface|array|null => entryQuery()
         ->id($draft->id)
         ->draftId($draft->draftId)
         ->one();

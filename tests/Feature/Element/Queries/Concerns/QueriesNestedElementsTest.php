@@ -14,6 +14,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Pest\Mixins\Expectation;
 
 test('nested element query', function () {
     $field = Field::factory()->create([
@@ -209,7 +210,7 @@ test('clones of queried nested entries only look up their own owners', function 
     expect($nestedEntries)->toHaveCount(4);
 
     $clone = clone $nestedEntries[3];
-    expect($countElementQueries(fn () => expect($clone->getPrimaryOwner()->id)->toBe($primaryOwnerIds[$clone->id])))->toBe(1);
+    expect($countElementQueries(fn (): Expectation => expect($clone->getPrimaryOwner()->id)->toBe($primaryOwnerIds[$clone->id])))->toBe(1);
     expect($countElementQueries(function () use ($nestedEntries, $primaryOwnerIds) {
         foreach ($nestedEntries as $nestedEntry) {
             expect($nestedEntry->getPrimaryOwner()->id)->toBe($primaryOwnerIds[$nestedEntry->id]);
@@ -220,7 +221,7 @@ test('clones of queried nested entries only look up their own owners', function 
     expect($nestedEntries)->toHaveCount(4);
 
     $clone = clone $nestedEntries[3];
-    expect($countElementQueries(fn () => expect($clone->getOwner()->id)->toBe($secondaryOwner->id)))->toBe(1);
+    expect($countElementQueries(fn (): Expectation => expect($clone->getOwner()->id)->toBe($secondaryOwner->id)))->toBe(1);
     expect($countElementQueries(function () use ($nestedEntries, $secondaryOwner) {
         foreach ($nestedEntries as $nestedEntry) {
             expect($nestedEntry->getOwner()->id)->toBe($secondaryOwner->id);

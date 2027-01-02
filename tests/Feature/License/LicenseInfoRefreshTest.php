@@ -40,12 +40,12 @@ it('sends nothing when no refresh is pending', function () {
 });
 
 it('logs a failed refresh as a warning', function () {
-    Http::fake(fn () => throw new ConnectionException('Connection refused'));
+    Http::fake(fn (): never => throw new ConnectionException('Connection refused'));
     Log::spy();
 
     app(LicenseInfoRefresh::class)->refresh();
 
-    Log::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_starts_with($message, "Couldn't get updates"))->once();
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_starts_with($message, "Couldn't get updates"))->once();
 });
 
 it('saves plugin license keys the refresh receives after a request', function () {

@@ -32,14 +32,14 @@ function userTabs(): array
     Once::flush();
 
     return array_map(
-        fn (array $tab) => [$tab['name'], array_map(fn (WidgetInterface $widget) => $widget::class, $tab['widgets'])],
+        fn (array $tab): array => [$tab['name'], array_map(fn (WidgetInterface $widget): string => $widget::class, $tab['widgets'])],
         app(Dashboard::class)->getTabs(),
     );
 }
 
 it('lets users add a tab, move widgets onto it, show it alone, and remove it again', function () {
     $key = postJson(action([DashboardTabsController::class, 'store']), ['name' => 'Mine'])->assertOk()->json('key');
-    $news = app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget) => $widget instanceof Feed);
+    $news = app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget): bool => $widget instanceof Feed);
 
     postJson(action([DashboardTabsController::class, 'moveWidget']), ['id' => $news->id, 'tab' => $key])->assertOk();
     postJson(action([WidgetsController::class, 'store']), ['type' => MyDrafts::class, 'tab' => $key])->assertOk();
@@ -83,7 +83,7 @@ it('keeps users’ changes to inherited tabs, without bringing back tabs admins 
 
     // Removing a tab of their own sends an inherited widget back to the admin's tab, not the main one.
     $key = postJson(action([DashboardTabsController::class, 'store']), ['name' => 'Mine'])->json('key');
-    $news = app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget) => $widget instanceof Feed);
+    $news = app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget): bool => $widget instanceof Feed);
     postJson(action([DashboardTabsController::class, 'moveWidget']), ['id' => $news->id, 'tab' => $key])->assertOk();
     postJson(action([DashboardTabsController::class, 'delete']), ['key' => $key])->assertOk();
 

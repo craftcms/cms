@@ -589,7 +589,7 @@ describe('LanguageConditionRule', function () {
             ->and($query->count())->toBe(0)
             ->and($condition->matchElement($entry))->toBeFalse();
     })->with([
-        'unused language' => ['in', fn () => ['xx-XX']],
+        'unused language' => ['in', fn (): array => ['xx-XX']],
         'excluding every site language' => ['ni', fn () => Sites::getAllSites()->pluck('language')->unique()->values()->all()],
     ]);
 

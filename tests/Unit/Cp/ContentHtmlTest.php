@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Support\Html;
+use Yiisoft\Html\Tag\Ul;
 
 describe('metadataHtml', function () {
     it('renders metadata rows and omits false values', function () {
         $html = app(ContentHtml::class)->metadataHtml([
             'One' => 'Value',
-            'Two' => fn () => 'Computed',
-            'Three' => fn () => Html::ul(['Item']),
-            'Hidden' => fn () => false,
+            'Two' => fn (): string => 'Computed',
+            'Three' => fn (): Ul => Html::ul(['Item']),
+            'Hidden' => fn (): false => false,
         ]);
 
         expect($html)->toContain('<dl class="cp-metadata-list">')
@@ -23,7 +24,7 @@ describe('metadataHtml', function () {
     });
 
     it('gives each of a list of values its own dd', function () {
-        $html = app(ContentHtml::class)->metadataHtml(['Location' => fn () => ['<a href="#">Link</a>', '<div>Map</div>']]);
+        $html = app(ContentHtml::class)->metadataHtml(['Location' => fn (): array => ['<a href="#">Link</a>', '<div>Map</div>']]);
 
         expect(substr_count($html, '<dd>'))->toBe(2)
             ->and($html)->toContain('<dd><a href="#">Link</a></dd>', '<dd><div>Map</div></dd>');

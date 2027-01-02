@@ -133,7 +133,7 @@ function createMatrixManager(Matrix $field): NestedElementManager
 {
     return new NestedElementManager(
         EntryElement::class,
-        fn (ElementInterface $owner) => createMatrixQuery($field, $owner),
+        fn (ElementInterface $owner): EntryQuery => createMatrixQuery($field, $owner),
         [
             'field' => $field,
             'criteria' => [
@@ -728,10 +728,10 @@ it('builds the shared control for plugin nested element types', function () {
     $user = UserModel::factory()->createElement();
     $manager = new NestedElementManager(
         TestPluginNestedElement::class,
-        fn (ElementInterface $owner) => AddressElement::find()->id(false),
+        fn (ElementInterface $owner): AddressQuery => AddressElement::find()->id(false),
         [
             'attribute' => 'pluginItems',
-            'valueGetter' => fn (ElementInterface $owner) => AddressElement::find()->id(false),
+            'valueGetter' => fn (ElementInterface $owner): AddressQuery => AddressElement::find()->id(false),
         ],
     );
 
@@ -1023,7 +1023,7 @@ it('creates eager-loaded field addresses with the requested source owner', funct
 it('reports translatability for Custom propagation without throwing when no key format is set', function () {
     $manager = new NestedElementManager(
         AddressElement::class,
-        fn () => AddressElement::find(),
+        fn (): AddressQuery => AddressElement::find(),
         [
             'attribute' => 'addresses',
             'propagationMethod' => PropagationMethod::Custom,
@@ -1180,7 +1180,7 @@ it('preserves nested entry sort order across three duplicated entries', function
         ->all();
 
     expect($duplicated)->toHaveCount(3)
-        ->and(array_map(fn (EntryElement $e) => $e->title, $duplicated))->toBe(['First', 'Second', 'Third']);
+        ->and(array_map(fn (EntryElement $e): ?string => $e->title, $duplicated))->toBe(['First', 'Second', 'Third']);
 });
 
 it('ignores in-memory unsaved elements without an id when duplicating', function () {
@@ -1524,7 +1524,7 @@ it('keeps nested entries when saving a draft as a new draft', function () {
     $newNested = EntryElement::find()->fieldId($field->id)->ownerId($newDraft->id)->status(null)->all();
 
     expect($newDraft->getCanonicalId())->toBe($owner->id)
-        ->and(array_map(fn (EntryElement $entry) => $entry->title, $newNested))->toBe(['Shared', 'Edited', 'Added'])
+        ->and(array_map(fn (EntryElement $entry): ?string => $entry->title, $newNested))->toBe(['Shared', 'Edited', 'Added'])
         // Unmodified nested entries stay shared with the canonical owner
         ->and($newNested[0]->id)->toBe($canonicalShared->id)
         // Modified ones belong to the new draft, still derived from the canonical nested entry
@@ -1538,7 +1538,7 @@ it('keeps nested entries when saving a draft as a new draft', function () {
 
     $finalNested = EntryElement::find()->fieldId($field->id)->ownerId($owner->id)->status(null)->all();
 
-    expect(array_map(fn (EntryElement $entry) => $entry->title, $finalNested))->toBe(['Shared', 'Edited', 'Added'])
+    expect(array_map(fn (EntryElement $entry): ?string => $entry->title, $finalNested))->toBe(['Shared', 'Edited', 'Added'])
         ->and($finalNested[0]->id)->toBe($canonicalShared->id)
         ->and($finalNested[1]->id)->toBe($canonicalEdited->id);
 });
@@ -1673,9 +1673,9 @@ it('keeps nested elements added to the canonical owner in the second its draft w
 
     $owner = EntryElement::find()->id($owner->id)->one();
 
-    expect($owner->getFieldValue('matrixField')->status(null)->collect()->map(fn (EntryElement $entry) => $entry->title)->all())
+    expect($owner->getFieldValue('matrixField')->status(null)->collect()->map(fn (EntryElement $entry): ?string => $entry->title)->all())
         ->toBe(['Edited', 'Live addition'])
-        ->and($owner->getFieldValue('addressesField')->status(null)->collect()->map(fn (AddressElement $address) => $address->addressLine1)->all())
+        ->and($owner->getFieldValue('addressesField')->status(null)->collect()->map(fn (AddressElement $address): ?string => $address->addressLine1)->all())
         ->toBe(['Edited address', 'Live address']);
 })->with([
     'unmerged draft' => [false],
@@ -1741,6 +1741,6 @@ it('keeps doubly-nested entries added live in the second a draft was merged', fu
 
     $finalBlockA = EntryElement::find()->fieldId($blockA->fieldId)->ownerId($owner->id)->status(null)->one();
 
-    expect($finalBlockA->getFieldValue('innerMatrix')->status(null)->collect()->map(fn (EntryElement $entry) => $entry->title)->all())
+    expect($finalBlockA->getFieldValue('innerMatrix')->status(null)->collect()->map(fn (EntryElement $entry): ?string => $entry->title)->all())
         ->toBe(['v2', 'Live addition']);
 });

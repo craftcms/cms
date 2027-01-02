@@ -26,7 +26,7 @@ use function Pest\Laravel\get;
 function topNavLabels(): array
 {
     return collect(app(Navigation::class)->getTree())
-        ->flatMap(fn (NavItem $item) => $item->group ? [$item->label, ...array_column($item->subnav, 'label')] : [$item->label])
+        ->flatMap(fn (NavItem $item): array => $item->group ? [$item->label, ...array_column($item->subnav, 'label')] : [$item->label])
         ->all();
 }
 
@@ -41,7 +41,7 @@ it('saves the default navigation from the builder, and resets it', function () {
 
     $tree = get(cp_url('settings/cp-nav'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('settings/cp-nav/Edit'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('settings/cp-nav/Edit'))
         ->viewData('page')['props']['tree'];
 
     $tree[0]['hidden'] = true;
@@ -143,7 +143,7 @@ it('lays out a group’s navigation from what the group can see, and saves only 
     actingAs($admin);
 
     $labels = fn (array $tree): array => collect($tree)
-        ->flatMap(fn (array $node) => [$node['label'], ...array_column($node['children'], 'label')])
+        ->flatMap(fn (array $node): array => [$node['label'], ...array_column($node['children'], 'label')])
         ->all();
     $adminTree = get(cp_url('settings/cp-nav'))->viewData('page')['props']['tree'];
     $groupTree = get(cp_url('settings/cp-nav/'.$group->uid))
@@ -158,8 +158,8 @@ it('lays out a group’s navigation from what the group can see, and saves only 
     $administration = collect($adminTree)->firstWhere('label', 'Administration');
     $settingsId = collect($administration['children'])->firstWhere('label', 'Settings')['id'];
     $usersId = collect($administration['children'])->firstWhere('label', 'Users')['id'];
-    $tree = collect($adminTree)->map(fn (array $node) => $node['label'] === 'Administration'
-        ? [...$node, 'children' => array_map(fn (array $child) => [...$child, 'hidden' => true], $node['children'])]
+    $tree = collect($adminTree)->map(fn (array $node): array => $node['label'] === 'Administration'
+        ? [...$node, 'children' => array_map(fn (array $child): array => [...$child, 'hidden' => true], $node['children'])]
         : $node)->all();
 
     $this->put(cp_url('settings/cp-nav/'.$group->uid), ['nav' => $tree])
@@ -183,11 +183,11 @@ it('lists group navigations in the order they apply, in a tab beside the default
 
     $table = get(cp_url('settings/cp-nav'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('settings/cp-nav/Edit'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('settings/cp-nav/Edit'))
         ->inertiaProps('groupsTable.nodes.0.props');
 
     expect(array_column($table['createMenuItems'], 'label'))->toContain('Writers')->not->toContain('Editors', 'Contractors')
-        ->and(array_map(fn (array $row) => [$row['name']['label'], $row['changes']], $table['rows']))->toBe([
+        ->and(array_map(fn (array $row): array => [$row['name']['label'], $row['changes']], $table['rows']))->toBe([
             ['Contractors', 'No changes'],
             ['Editors', '1 hidden'],
         ]);

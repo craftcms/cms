@@ -17,6 +17,7 @@ use CraftCms\Cms\Element\Events\ElementActionsResolving;
 use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -375,7 +376,7 @@ it('restores a trashed nested entry from the embedded index', function () {
         'elementIds' => [$elementId],
         'criteria' => $criteria,
     ]);
-    $draftEntries = fn () => Entry::find()
+    $draftEntries = fn (): EntryQuery => Entry::find()
         ->fieldId($fixture['field']->id)
         ->ownerId($fixture['draft']->id)
         ->status(null)

@@ -63,7 +63,7 @@ function contentBlockPropagationFixture(Site $otherSite, string $translationMeth
                         [
                             'uid' => Str::uuid()->toString(),
                             'name' => 'Content',
-                            'elements' => array_map(fn (Field $field) => [
+                            'elements' => array_map(fn (Field $field): array => [
                                 'uid' => Str::uuid()->toString(),
                                 'type' => CustomField::class,
                                 'fieldUid' => $field->uid,
@@ -149,8 +149,8 @@ function contentBlockInSite(object $fixture, int $entryId, int $siteId): array
     return [
         'blockId' => $block->id,
         'text' => $block->getFieldValue('blockText'),
-        'childIds' => array_map(fn (EntryElement $child) => $child->id, $children),
-        'childTitles' => array_map(fn (EntryElement $child) => $child->title, $children),
+        'childIds' => array_map(fn (EntryElement $child): ?int => $child->id, $children),
+        'childTitles' => array_map(fn (EntryElement $child): ?string => $child->title, $children),
     ];
 }
 

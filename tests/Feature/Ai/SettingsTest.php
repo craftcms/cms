@@ -30,7 +30,7 @@ beforeEach(function (): void {
 
 it('lists the AI connections screen under the Extend settings', function (): void {
     get(action(SettingsIndexController::class))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('settings.Extend.connections.url', route('craft.cp.settings.ai.index')))
         ->assertOk();
 });
@@ -41,7 +41,7 @@ it('shows registered tasks with their stored mappings', function (): void {
     ]);
 
     get(route('craft.cp.settings.ai.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('ui.values.tasks.test:summarize.enabled', '0')
             ->where('ui.values.tasks.test:summarize.provider', 'anthropic'))
@@ -125,7 +125,7 @@ it('warns about re-indexing only when a task uses embeddings', function (bool $h
     }
 
     get(route('craft.cp.settings.ai.index'))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', fn ($nodes): bool => collect($nodes)->contains('uid', 'ai-embeddings-warning') === $hasEmbeddingsTask))
         ->assertOk();
 })->with(['embeddings task' => true, 'no embeddings task' => false]);
@@ -204,7 +204,7 @@ it('only checks models when a task’s provider or model changes, or when its la
 
 it('shows errors that can be fixed right away after saving, rather than in the settings', function (): void {
     app(AiTasks::class)->register(AltTextTask::class);
-    AttachmentProbe::fake([fn () => throw ProviderConnectionException::forProvider('anthropic')]);
+    AttachmentProbe::fake([fn (): never => throw ProviderConnectionException::forProvider('anthropic')]);
 
     post(route('craft.cp.settings.ai.store'), [
         'tasks' => ['test:altText' => ['enabled' => '1', 'provider' => 'anthropic', 'model' => 'claude-vision']],

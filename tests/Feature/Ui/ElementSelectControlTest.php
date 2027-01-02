@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Events\ThumbUrlResolving;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
@@ -67,14 +68,14 @@ it('resolves and renders ordered element relationships', function () {
         // Identity only; the payload also carries what the chip's own action
         // menu needs (`url`, `canEdit`, `canCopy`, …), covered separately.
         ->and(array_map(
-            fn (array $element) => array_intersect_key($element, array_flip(['id', 'label', 'siteId'])),
+            fn (array $element): array => array_intersect_key($element, array_flip(['id', 'label', 'siteId'])),
             $control->props['elements'],
         ))->toBe([
             ['id' => $second->id, 'label' => 'Second entry', 'siteId' => 1],
             ['id' => $first->id, 'label' => 'First entry', 'siteId' => 1],
         ])
         ->and($crawler->filter('craft-chip')->each(
-            fn (Crawler $chip) => $chip->filter('input')->attr('value'),
+            fn (Crawler $chip): ?string => $chip->filter('input')->attr('value'),
         ))->toBe([(string) $second->id, (string) $first->id])
         ->and($crawler->filter('input[name="settings[related][]"]'))->toHaveCount(2)
         ->and($crawler->filter('craft-entry-select-input'))->toHaveCount(1)
@@ -135,7 +136,7 @@ it('resolves non-empty modern relationship values', function (Closure $createEle
     expect($payload->nodes[0]->control->props['elements'][0]['id'])->toBe($element->getId());
 })->with([
     'assets' => fn () => AssetModel::factory()->createElement(['filename' => 'document.pdf', 'kind' => 'pdf']),
-    'entries' => fn () => EntryElement::find()->id(Entry::factory()->create()->id)->one(),
+    'entries' => fn (): ElementInterface|array|null => EntryElement::find()->id(Entry::factory()->create()->id)->one(),
     'users' => fn () => UserModel::factory()->createElement(),
 ]);
 
@@ -162,7 +163,7 @@ it('resolves JSON-safe props for every element type', function (Closure $createE
     expect(json_encode($payload->nodes[0]->control->props, JSON_THROW_ON_ERROR))->toBeString();
 })->with([
     'assets' => fn () => AssetModel::factory()->createElement(['filename' => 'document.pdf', 'kind' => 'pdf']),
-    'entries' => fn () => EntryElement::find()->id(Entry::factory()->create()->id)->one(),
+    'entries' => fn (): ElementInterface|array|null => EntryElement::find()->id(Entry::factory()->create()->id)->one(),
     'users' => fn () => UserModel::factory()->createElement(),
 ]);
 

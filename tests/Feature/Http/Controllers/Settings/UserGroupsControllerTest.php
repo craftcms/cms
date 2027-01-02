@@ -50,7 +50,7 @@ it('requires admin changes', function () {
 
     // Read only
     get(action([UserGroupsController::class, 'edit'], [UserGroup::factory()->create()->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/users/groups/Edit')
             ->where('deleteAction', null)
             ->where('ui.nodes', function (Collection $nodes): bool {
@@ -79,7 +79,7 @@ test('create requires pro edition', function () {
     Edition::set(Edition::Pro);
 
     get(action([UserGroupsController::class, 'create']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/users/groups/Edit')
             ->where('ui.values.id', null)
             ->where('ui.values.permissions', [])
@@ -107,7 +107,7 @@ test('index lists linked groups and copyable handles with actions allowed by adm
     ]);
 
     $response = get(action([UserGroupsController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui'));
 
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
@@ -151,7 +151,7 @@ test('edit renders team page when edition is team', function () {
 test('team page posts stored permissions that aren’t registered', function () {
     Edition::set(Edition::Team);
     $group = UserGroups::getTeamGroup();
-    UserPermissions::registerPermissionGroup('plugin:probe', fn () => new PermissionGroup(
+    UserPermissions::registerPermissionGroup('plugin:probe', fn (): PermissionGroup => new PermissionGroup(
         handle: 'plugin:probe',
         heading: 'Probe',
         permissions: collect([new Permission('probe:view', 'View')]),
@@ -163,7 +163,7 @@ test('team page posts stored permissions that aren’t registered', function () 
 
     $postedPermissions = new Crawler($response->inertiaProps('content'))
         ->filter('#permissions input[type="hidden"][name="permissions[]"]')
-        ->each(fn (Crawler $input) => $input->attr('value'));
+        ->each(fn (Crawler $input): ?string => $input->attr('value'));
     expect($postedPermissions)->toBe(['probe:view']);
 });
 
@@ -175,14 +175,14 @@ test('team page form saves permissions and returns to the page', function () {
 
     $data = new Crawler(get($url)->assertOk()->inertiaProps('content'))
         ->filter('input[type="hidden"][name]')
-        ->each(fn (Crawler $input) => [$input->attr('name'), $input->attr('value')]);
+        ->each(fn (Crawler $input): array => [$input->attr('name'), $input->attr('value')]);
     $data[] = ['permissions[]', 'accessSiteWhenSystemIsOff'];
-    parse_str(implode('&', array_map(fn (array $field) => urlencode($field[0]).'='.urlencode($field[1]), $data)), $data);
+    parse_str(implode('&', array_map(fn (array $field): string => urlencode($field[0]).'='.urlencode($field[1]), $data)), $data);
 
     post($url, $data)->assertRedirect($url);
 
     expect(UserPermissions::getPermissionsByGroupId($group->id)->all())->toContain('accessSiteWhenSystemIsOff');
-    get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('messages.0.message', 'Permissions saved.'));
+    get($url)->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('messages.0.message', 'Permissions saved.'));
 });
 
 test('edit renders user group page when edition is pro or higher', function () {
@@ -191,7 +191,7 @@ test('edit renders user group page when edition is pro or higher', function () {
     Edition::set(Edition::Pro);
 
     get(action([UserGroupsController::class, 'edit'], $group->id))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('settings/users/groups/Edit')
             ->where('ui.values.id', $group->id)
             ->where('ui.values.name', $group->name)

@@ -31,7 +31,7 @@ test('inReverse keeps the order of multiple order columns', function () {
     Structures::appendToRoot($structure->id, $a1);
     Structures::appendToRoot($structure->id, $b);
 
-    $query = fn () => entryQuery()->sectionId($section->id);
+    $query = fn (): EntryQuery => entryQuery()->sectionId($section->id);
 
     expect($query()->ids())->toBe([$a2->id, $a1->id, $b->id])
         ->and($query()->inReverse()->ids())->toBe([$b->id, $a1->id, $a2->id])
@@ -133,7 +133,7 @@ it('maps concrete element table order columns', function (Closure $query, string
     'entry expiry date' => [entryQuery(...), 'expiryDate', 'entries.expiryDate'],
     'user full name' => [userQuery(...), 'fullName', 'users.fullName'],
     'user last login date' => [userQuery(...), 'lastLoginDate', 'users.lastLoginDate'],
-    'address country code' => [fn () => new AddressQuery, 'countryCode', 'addresses.countryCode'],
+    'address country code' => [fn (): AddressQuery => new AddressQuery, 'countryCode', 'addresses.countryCode'],
 ]);
 
 it('parses string order columns with directions', function () {
@@ -166,6 +166,6 @@ it('logs a deprecation for legacy string order columns', function () {
     entryQuery()->orderBy('dateUpdated DESC');
 
     expect(collect(array_keys(Deprecator::getRequestLogs()))
-        ->contains(fn (string $key) => str_starts_with($key, EntryQuery::class.'::orderBy(string)-')))
+        ->contains(fn (string $key): bool => str_starts_with($key, EntryQuery::class.'::orderBy(string)-')))
         ->toBeTrue();
 });

@@ -55,7 +55,7 @@ it('edits a system message in the language asked for', function () {
         'language' => 'en-US',
     ]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('title', 'Edit Message')
             ->where('ui.values.key', 'account_activation')
@@ -67,7 +67,7 @@ it('edits a system message in the language asked for', function () {
         );
 
     get(action([SystemMessagesController::class, 'show'], ['key' => 'verify_new_email']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.values.subject', t('verify_new_email_subject'))
             ->etc()
         );

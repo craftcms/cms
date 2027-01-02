@@ -39,7 +39,7 @@ it('registers configured cache options and tags', function () {
     $plugin->setCacheOptions([
         'test-plugin' => [
             'label' => 'Test Plugin caches',
-            'action' => fn () => null,
+            'action' => fn (): null => null,
         ],
     ]);
     $plugin->setCacheTags(['test-plugin' => 'Test Plugin caches']);

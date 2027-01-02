@@ -26,7 +26,7 @@ it('renders UIs and legacy HTML under the same modal namespace', function () {
 
     $response = new CpModalResponse()
         ->action('entries/reassign')
-        ->contentHtml(fn () => '<input name="legacy" value="kept">')
+        ->contentHtml(fn (): string => '<input name="legacy" value="kept">')
         ->ui(Ui::make([
             HiddenField::make('hardDelete'),
             HiddenField::make(['oldUserIds', '0']),

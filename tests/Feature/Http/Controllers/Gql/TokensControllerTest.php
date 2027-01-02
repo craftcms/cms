@@ -82,7 +82,7 @@ it('allows token creation but forbids deletion without admin changes', function 
     expect($token)->not->toBeNull();
 
     $response = get(action([TokensController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
         ->firstWhere('component', 'craft:admin-table');
 
@@ -107,7 +107,7 @@ it('lists linked tokens by name with dates and named deletion, excluding the pub
     expect(Gql::saveToken($publicToken))->toBeTrue();
 
     $response = get(action([TokensController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
         ->firstWhere('component', 'craft:admin-table');
     $rows = $table['props']['rows'];
@@ -127,7 +127,7 @@ it('lists linked tokens by name with dates and named deletion, excluding the pub
 
 it('offers creation when no tokens exist', function () {
     $response = get(action([TokensController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('Ui'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('Ui'));
     $table = collect(flattenUiNodes($response->inertiaProps('ui.nodes')))
         ->firstWhere('component', 'craft:admin-table');
 
@@ -145,17 +145,17 @@ it('renders the token create and edit screens', function () {
     $publicSchema = Gql::getPublicSchema();
 
     get(action([TokensController::class, 'create']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('graphql/tokens/Edit')
             ->where('token.id', null)
             ->where('title', 'Create a new GraphQL token')
-            ->where('accessToken', fn ($accessToken) => is_string($accessToken) && $accessToken !== '')
+            ->where('accessToken', fn ($accessToken): bool => is_string($accessToken) && $accessToken !== '')
             ->where('schemaOptions', fn ($options) => collect($options)
                 ->pluck('value')
                 ->doesntContain($publicSchema?->id)));
 
     get(action([TokensController::class, 'edit'], ['tokenId' => $token->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('graphql/tokens/Edit')
             ->where('token.id', $token->id)
             ->where('title', $token->name)
@@ -167,7 +167,7 @@ it('shows a blank schema option when editing a token without a schema', function
     $token = createTokenForTokensControllerTest(overrides: ['schemaId' => null]);
 
     get(action([TokensController::class, 'edit'], ['tokenId' => $token->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('graphql/tokens/Edit')
             ->where('schemaOptions.0.value', ''));
 });

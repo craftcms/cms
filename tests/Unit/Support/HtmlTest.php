@@ -82,15 +82,15 @@ test('DisableInputs', function (?string $expected, callable|string|null $html) {
     ],
     [
         null,
-        fn () => null,
+        fn (): null => null,
     ],
     [
         '',
-        fn () => '',
+        fn (): string => '',
     ],
     [
         '<input type="text" name="foo" disabled>',
-        fn () => '<input type="text" name="foo">',
+        fn (): string => '<input type="text" name="foo">',
     ],
     // https://github.com/nystudio107/craft-retour/issues/329
     [
@@ -491,5 +491,5 @@ test('Svg files', function (string $expected, string $filename, string $contents
 
 test('Svg omits SVGs that can’t be sanitized unless exceptions are requested', function (): void {
     expect(Html::svg('<svg><g>'))->toBe('')
-        ->and(fn () => Html::svg('<svg><g>', throwException: true))->toThrow(InvalidArgumentException::class);
+        ->and(fn (): string => Html::svg('<svg><g>', throwException: true))->toThrow(InvalidArgumentException::class);
 });

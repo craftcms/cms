@@ -60,7 +60,7 @@ test('addresses eager-loading populates the private property directly', function
             'postalCode' => '90002',
         ],
     ];
-    $addresses = array_map(fn (array $data) => new Address($data), $addressData);
+    $addresses = array_map(fn (array $data): Address => new Address($data), $addressData);
     $plan = new EagerLoadPlan(handle: 'addresses');
 
     $user->setEagerLoadedElements('addresses', $addresses, $plan);

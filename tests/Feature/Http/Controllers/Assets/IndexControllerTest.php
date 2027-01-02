@@ -299,7 +299,7 @@ it('reports thumbnail jobs created while rendering the requested page data', fun
     $response = get(route('craft.cp.assets.index', ['defaultSource' => $volume->handle, ...($queueOnly ? [] : ['viewMode' => 'table'])]), $headers)->assertOk();
 
     if (! $inertia) {
-        $response->assertInertia(fn (AssertableInertia $page) => $page
+        $response->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('queue.hasWaitingJobs', true)
             ->where('queue.hasReservedJobs', false)
             ->where('queue.displayedJob', fn ($job): bool => $job !== null)
@@ -342,16 +342,16 @@ it('includes a volume’s subfolders in the index results', function () {
 
     get("/{$cpTrigger}/assets/{$volumeModel->handle}?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('assets/Index')
             ->where('pagination.total', 1)
             ->has('data', 1)
             // The folder row is flagged and carries the URL to navigate into it.
             ->where('data.0.isFolder', true)
             ->where('data.0.parentFolderId', Folders::getRootFolderByVolumeId($volumeModel->id)->id)
-            ->where('data.0.folderUrl', fn (string $url) => str_contains($url, "assets/{$volumeModel->handle}/a-subfolder"))
+            ->where('data.0.folderUrl', fn (string $url): bool => str_contains($url, "assets/{$volumeModel->handle}/a-subfolder"))
             // Only the chip's label is the link, not the whole chip.
-            ->where('data.0.title', fn (string $html) => str_starts_with($html, '<craft-chip')
+            ->where('data.0.title', fn (string $html): bool => str_starts_with($html, '<craft-chip')
                 && preg_match("/<a class=\"label-link\" href=\"[^\"]*assets\\/{$volumeModel->handle}\\/a-subfolder\" data-folder-link>/", $html) === 1)
         );
 });
@@ -390,7 +390,7 @@ it('lists folders by name ahead of assets in the source’s default sort', funct
 
     get('/'.Cms::config()->routing->cpTrigger."/assets/{$volume->handle}?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('pagination.total', 5)
             ->where('data', fn (Collection $rows): bool => $rows
                 ->map(fn (array $row) => $row['folderName'] ?? $row['assetFilename'])
@@ -414,15 +414,15 @@ it('links folder labels in the card and thumb views', function () {
 
     get("{$url}?viewMode=cards")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.0.cardContentHtml', fn (string $html) => preg_match($folderLink, $html) === 1)
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('data.0.cardContentHtml', fn (string $html): bool => preg_match($folderLink, $html) === 1)
         );
 
     get("{$url}?viewMode=thumbs")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.url', null)
-            ->where('data.0.labelUrl', fn (string $labelUrl) => str_ends_with($labelUrl, "assets/{$volumeModel->handle}/a-subfolder"))
+            ->where('data.0.labelUrl', fn (string $labelUrl): bool => str_ends_with($labelUrl, "assets/{$volumeModel->handle}/a-subfolder"))
             ->where('data.0.labelLinkAttributes', ['data-folder-link' => ''])
         );
 });
@@ -443,12 +443,12 @@ it('scopes the results to the subfolder named in the path', function () {
 
     get("/{$cpTrigger}/assets/{$volumeModel->handle}/parent?viewMode=table")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('source.data.folder-id', $parent->id)
             ->where('pagination.total', 1)
             ->has('data', 1)
             ->where('data.0.isFolder', true)
-            ->where('data.0.folderUrl', fn (string $url) => str_contains($url, "assets/{$volumeModel->handle}/parent/child"))
+            ->where('data.0.folderUrl', fn (string $url): bool => str_contains($url, "assets/{$volumeModel->handle}/parent/child"))
         );
 });
 
@@ -462,7 +462,7 @@ it('passes the route path segment through as defaultSource', function () {
 
     get("/{$cpTrigger}/assets/{$volume->handle}")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('assets/Index')
             // The raw path echoes back so client reloads keep the folder in the
             // URL; the resolved source key drives which source is active.
@@ -480,7 +480,7 @@ it('shows the volume breadcrumb when selecting a source from the sidebar', funct
 
     get(route('craft.cp.assets.index', ['source' => "volume:{$volume->uid}"]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('source.key', "volume:{$volume->uid}")
             ->has('breadcrumbs', 1)
             ->where('breadcrumbs.0.label', 'Test volume')
@@ -497,7 +497,7 @@ it('sends breadcrumb labels as plain text, for the page to escape', function () 
 
     get(route('craft.cp.assets.index', ['defaultSource' => 'testvolume/R&D']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('breadcrumbs.0.label', 'Photos & <b>Art</b>')
             ->where('breadcrumbs.1.label', 'R&D')
         );
@@ -753,7 +753,7 @@ it('provides folder actions separately from element actions', function () {
 
     get(route('craft.cp.assets.index', ['defaultSource' => 'testvolume']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('actions', function ($actions): bool {
                 $folderActions = $actions->where('appliesTo', 'folders');
 
@@ -775,7 +775,7 @@ it('limits the Move folder picker to volumes folders can move into', function ()
 
     get(route('craft.cp.assets.index', ['defaultSource' => 'testvolume']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('actions', function ($actions) use ($volumeModel): bool {
                 $sources = $actions->firstWhere('key', 'move-folder')['action']['detail']['sources'];
 
@@ -794,7 +794,7 @@ it('hands asset file actions to the page as client events', function () {
 
     get(route('craft.cp.assets.index', ['defaultSource' => 'testvolume']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('actions', function ($actions) use ($root): bool {
                 $actions = $actions->keyBy('key');
                 $move = $actions->get('move-assets');
@@ -819,7 +819,7 @@ it('offers Show in folder only when searching or filtering subfolders', function
 
     get(route('craft.cp.assets.index', ['defaultSource' => 'testvolume', ...$query]))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('actions', fn ($actions): bool => $actions->contains('key', 'show-in-folder') === $offered)
         );
 })->with([
@@ -848,7 +848,7 @@ it('gives asset rows what their file actions need', function () {
 
     get(route('craft.cp.assets.index', ['defaultSource' => 'testvolume', 'viewMode' => 'table']))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('data.0.assetFilename', 'photo.jpg')
             ->where('data.0.folderId', $rootFolderId)
             ->where('data.0.imageWidth', 400)
@@ -881,7 +881,7 @@ it('gives the index a header trail like every other index has', function () {
     // the trail *to* it, which the header had none of.
     get("/{$cpTrigger}/assets/{$volume->handle}")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('crumbs', fn (Collection $crumbs): bool => $crumbs->count() === 2
                 && $crumbs->first()['label'] === 'Assets'
                 && str_ends_with((string) $crumbs->first()['href'], '/assets')
@@ -897,7 +897,7 @@ it('leaves the bare index a single crumb', function () {
 
     get("/{$cpTrigger}/assets")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('crumbs', fn (Collection $crumbs): bool => $crumbs->isNotEmpty()
                 && $crumbs->first()['label'] === 'Assets'
             )

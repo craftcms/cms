@@ -9,6 +9,7 @@ use CraftCms\Cms\Twig\Exceptions\TemplateLoaderException;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 beforeEach(function () {
@@ -41,7 +42,7 @@ function expectTemplateLoaderExceptionRendersAs404(Closure $callback): void
 it('does not render private templates by default', function () {
     file_put_contents($this->tempDir.'/_entry.twig', 'Private entry template');
 
-    expectTemplateLoaderExceptionRendersAs404(fn () => new TemplateRoute('_entry')
+    expectTemplateLoaderExceptionRendersAs404(fn (): Response => new TemplateRoute('_entry')
         ->handle(Request::create('/news/test-entry')));
 });
 
@@ -77,7 +78,7 @@ BLADE);
 it('does not render private Blade templates by default', function () {
     file_put_contents($this->tempDir.'/_entry.blade.php', 'Private Blade entry template');
 
-    expectTemplateLoaderExceptionRendersAs404(fn () => new TemplateRoute('_entry')
+    expectTemplateLoaderExceptionRendersAs404(fn (): Response => new TemplateRoute('_entry')
         ->handle(Request::create('/news/test-entry')));
 });
 
@@ -90,6 +91,6 @@ it('does not render Blade templates in headless mode', function () {
 })->throws(NotFoundHttpException::class);
 
 it('does not render internal laravel views through public template routing', function () {
-    expectTemplateLoaderExceptionRendersAs404(fn () => new TemplateRoute('mail/system-message')
+    expectTemplateLoaderExceptionRendersAs404(fn (): Response => new TemplateRoute('mail/system-message')
         ->handle(Request::create('/mail/system-message', 'GET', ['htmlBody' => '<script>alert(1)</script>'])));
 });

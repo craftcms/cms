@@ -16,7 +16,7 @@ it('throws for an invalid site id in multi-site mode', function () {
     Site::factory()->create();
     Sites::refreshSites();
 
-    expect(fn () => FormFields::fieldHtml('<input>', ['siteId' => -1]))
+    expect(fn (): string => FormFields::fieldHtml('<input>', ['siteId' => -1]))
         ->toThrow(InvalidArgumentException::class, 'Invalid site ID: -1');
 });
 

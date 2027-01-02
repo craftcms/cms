@@ -364,7 +364,7 @@ class TemplateEloquentTarget extends Model
 
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'Accessor');
+        return Attribute::get(fn (): string => 'Accessor');
     }
 
     /**

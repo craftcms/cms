@@ -69,7 +69,7 @@ it('passes validation for resolved values', function (mixed $value, array $rules
     expect(makeEnvValueRuleValidator($value, $rules)->passes())->toBeTrue();
 })->with([
     'literal email' => ['test@example.com', ['required', 'email']],
-    'environment variable email' => ['$ENV_VALUE_RULE_EMAIL', ['required', 'email'], fn () => putenv('ENV_VALUE_RULE_EMAIL=test@example.com')],
+    'environment variable email' => ['$ENV_VALUE_RULE_EMAIL', ['required', 'email'], fn (): bool => putenv('ENV_VALUE_RULE_EMAIL=test@example.com')],
     'alias email' => ['@env-value-rule-email', ['required', 'email'], fn () => Aliases::set('@env-value-rule-email', 'test@example.com')],
     'nullable missing environment variable' => ['$ENV_VALUE_RULE_MISSING', ['nullable', 'email']],
 ]);
@@ -82,7 +82,7 @@ it('fails validation for resolved values', function (mixed $value, array $rules,
     expect($validator->fails())->toBeTrue()
         ->and($validator->errors()->has('value'))->toBeTrue();
 })->with([
-    'invalid environment variable email' => ['$ENV_VALUE_RULE_EMAIL', ['required', 'email'], fn () => putenv('ENV_VALUE_RULE_EMAIL=not-an-email')],
+    'invalid environment variable email' => ['$ENV_VALUE_RULE_EMAIL', ['required', 'email'], fn (): bool => putenv('ENV_VALUE_RULE_EMAIL=not-an-email')],
     'required missing environment variable' => ['$ENV_VALUE_RULE_MISSING', ['required', 'email']],
     'required blank value' => ['', ['required', 'email']],
 ]);
@@ -148,8 +148,8 @@ it('formats parsed values in errors according to sensitivity', function (string 
     expect($validator->fails())->toBeTrue()
         ->and($validator->errors()->first('value'))->toBe($expected);
 })->with([
-    'non-sensitive environment variable' => ['$ENV_VALUE_RULE_EMAIL', 'Invalid value. (resolved-value)', fn () => putenv('ENV_VALUE_RULE_EMAIL=resolved-value')],
-    'sensitive environment variable' => ['$PASSWORD', 'Invalid value.', fn () => putenv('PASSWORD=resolved-value')],
+    'non-sensitive environment variable' => ['$ENV_VALUE_RULE_EMAIL', 'Invalid value. (resolved-value)', fn (): bool => putenv('ENV_VALUE_RULE_EMAIL=resolved-value')],
+    'sensitive environment variable' => ['$PASSWORD', 'Invalid value.', fn (): bool => putenv('PASSWORD=resolved-value')],
 ]);
 
 it('parses boolean environment variables for the boolean rule', function (string $envValue, bool $shouldPass) {

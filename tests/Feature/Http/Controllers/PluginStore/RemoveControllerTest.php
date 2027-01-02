@@ -83,7 +83,7 @@ test('index', function () {
     postJson(action([RemoveController::class, 'index']), [
         'packageName' => 'craftcms/test-plugin',
     ])
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('updater/Index')
             ->where('initialState.nextUrl', action([RemoveController::class, 'precheck']))
             ->where('initialState.finishUrl', action([RemoveController::class, 'finish']))
@@ -114,7 +114,7 @@ test('missing Composer prevents the removal workflow from starting', function ()
 
     postJson(action([RemoveController::class, 'index']), [
         'packageName' => 'craftcms/test-plugin',
-    ])->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+    ])->assertOk()->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
         ->where('initialState.error', 'Composer 2.2.0 or later must be installed and available in the PATH environment variable.')
         ->missing('initialState.nextUrl'));
 });

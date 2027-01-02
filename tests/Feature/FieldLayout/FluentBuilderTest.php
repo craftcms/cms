@@ -30,8 +30,8 @@ it('resolves custom fields by handle', function () {
 
 it('adds custom fields by handle', function () {
     $layout = new FieldLayout;
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab
-        ->field('body', fn (CustomField $field) => $field->required()));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab
+        ->field('body', fn (CustomField $field): CustomField => $field->required()));
 
     $element = $layout->getTab(FieldLayout::defaultTabName())->getElements()[0];
 
@@ -41,17 +41,17 @@ it('adds custom fields by handle', function () {
 });
 
 it('rejects unknown field handles', function () {
-    expect(fn () => CustomField::make('missing'))
+    expect(fn (): CustomField => CustomField::make('missing'))
         ->toThrow(InvalidArgumentException::class);
 });
 
 it('removes fields by handle and rejects unknown handles', function () {
     $layout = new FieldLayout;
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomField::make('body')));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make('body')));
 
     expect($layout->removeField('body'))->toBe($layout)
         ->and($layout->getCustomFields())->toBeEmpty()
-        ->and(fn () => $layout->removeField('missing'))
+        ->and(fn (): FieldLayout => $layout->removeField('missing'))
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -61,14 +61,14 @@ it('modifies and persists a factory-created field layout', function () {
     EntryTypes::refreshEntryTypes();
 
     $layout = EntryTypes::getEntryTypeById($entryTypeModel->id)->getFieldLayout();
-    $layout->tab('SEO', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make('body')->required()));
+    $layout->tab('SEO', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make('body')->required()));
 
     expect(Fields::saveLayout($layout))->toBeTrue();
 
     $savedLayout = Fields::getLayoutById($layout->id);
     $savedField = array_find(
         $savedLayout->getTab('SEO')->getElements(),
-        fn ($element) => $element instanceof CustomField && $element->getFieldUid() === $this->field->uid,
+        fn ($element): bool => $element instanceof CustomField && $element->getFieldUid() === $this->field->uid,
     );
 
     expect($savedField)->toBeInstanceOf(CustomField::class)

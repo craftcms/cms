@@ -16,7 +16,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
 
 test('unique', function (bool $generic) {
-    $query = fn () => $generic ? new ElementQuery(EntryElement::class) : entryQuery();
+    $query = fn (): ElementQuery => $generic ? new ElementQuery(EntryElement::class) : entryQuery();
     $site1 = Site::firstOrFail();
     $site2 = Site::factory()->create();
 
@@ -101,8 +101,8 @@ test('unique still deduplicates when siteId changes after the site filter is app
             ->siteId([$site1->id, $site2->id])
             ->preferSites([$site1->id])
             ->status(null),
-        fn (ContentBlockQuery $query) => $query->beforeQuery(
-            fn (ContentBlockQuery $query) => $query->owner(entryQuery()->id($owner->id)->one())
+        fn (ContentBlockQuery $query): ElementQuery => $query->beforeQuery(
+            fn (ContentBlockQuery $query): ContentBlockQuery => $query->owner(entryQuery()->id($owner->id)->one())
         ),
     );
 

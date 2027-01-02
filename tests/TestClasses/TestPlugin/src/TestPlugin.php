@@ -335,7 +335,7 @@ class TestPlugin extends Plugin
 
         return Ui::make([
             Field::make('Foo', Text::make('foo')->reactive()),
-        ])->when(($context->values['settings']['foo'] ?? null) === 'show-bar', fn (Ui $ui) => $ui->add(
+        ])->when(($context->values['settings']['foo'] ?? null) === 'show-bar', fn (Ui $ui): Ui => $ui->add(
             Group::make('test-plugin-bar', [
                 Field::make('Bar', Text::make('bar')),
             ])->dependsOn('settings.foo'),

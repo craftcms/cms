@@ -94,7 +94,7 @@ it('keeps rule types with the same label and hint when they belong to different 
 });
 
 it('sorts rule types by group, then label, then hint', function () {
-    $type = fn (?string $group, string $label, ?string $hint = null) => [
+    $type = fn (?string $group, string $label, ?string $hint = null): array => [
         'class' => TestBuilderConditionRule::class,
         'ruleGroup' => $group,
         'ruleLabel' => $label,
@@ -109,7 +109,7 @@ it('sorts rule types by group, then label, then hint', function () {
         $type('Attributes', 'Title'),
     ]);
 
-    expect(array_map(fn (array $type) => [$type['group'], $type['label'], $type['hint']], $ruleTypes))->toBe([
+    expect(array_map(fn (array $type): array => [$type['group'], $type['label'], $type['hint']], $ruleTypes))->toBe([
         [null, 'Zone', null],
         ['Attributes', 'Title', null],
         ['Fields', 'Author', 'a'],

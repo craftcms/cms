@@ -107,7 +107,7 @@ test('it applies the foreign key actions of rows that reference deleted orphans'
 test('it skips orphaned rows it can’t delete, and keeps deleting the rest', function () {
     createTestComments(fn ($foreign) => $foreign->restrictOnDelete());
     foreach (array_chunk(range(1, 1500), 500) as $ids) {
-        DB::table('test_posts')->insert(array_map(fn (int $id) => ['id' => $id, 'author_id' => $id, 'title' => "orphan $id"], $ids));
+        DB::table('test_posts')->insert(array_map(fn (int $id): array => ['id' => $id, 'author_id' => $id, 'title' => "orphan $id"], $ids));
     }
     DB::table('test_comments')->insert(['post_id' => 1]);
     addTestPostsAuthorForeignKey();

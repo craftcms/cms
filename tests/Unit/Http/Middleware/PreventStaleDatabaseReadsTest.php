@@ -54,7 +54,7 @@ it('reads from the write connection on safe requests shortly after the session w
 it('keeps read-only actions on the read connection', function () {
     $request = Request::create('/element-indexes/get-elements', 'POST');
     $route = new Route(['POST'], '/element-indexes/get-elements', [ElementIndexController::class, 'getElements']);
-    $request->setRouteResolver(fn () => $route);
+    $request->setRouteResolver(fn (): Route => $route);
 
     $value = ($this->send)($request, fn () => $this->db->table('markers')->value('value'));
 

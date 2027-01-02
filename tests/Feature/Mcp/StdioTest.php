@@ -149,7 +149,7 @@ it('saves project config changes before responding, rather than when the server 
     rewind($input);
     StdioTestOutput::$saved = [];
     stream_wrapper_register('stdio-test-output', StdioTestOutput::class);
-    $this->beforeApplicationDestroyed(fn () => stream_wrapper_unregister('stdio-test-output'));
+    $this->beforeApplicationDestroyed(fn (): bool => stream_wrapper_unregister('stdio-test-output'));
     app()->bind(StdioTransport::class, fn (): StdioTransport => new StdioTransport($input, fopen('stdio-test-output://', 'w')));
 
     $this->artisan('craft:mcp:serve', ['--user' => User::query()->where('admin', true)->firstOrFail()->username])->assertSuccessful();

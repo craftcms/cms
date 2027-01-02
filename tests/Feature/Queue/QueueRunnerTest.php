@@ -11,6 +11,8 @@ use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\Template;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Contracts\Queue\Queue;
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
@@ -20,7 +22,7 @@ beforeEach(function () {
     Cms::config()->queue->runAutomatically(true);
     $this->queue = $this->mock(Queue::class);
     $this->queue->allows('size')->andReturn(1)->byDefault();
-    Route::middleware(['craft', 'craft.web'])->get('page', fn () => '<html><body>Page</body></html>');
+    Route::middleware(['craft', 'craft.web'])->get('page', fn (): string => '<html><body>Page</body></html>');
 });
 
 it('injects one script before the closing body tag when jobs are waiting', function () {
@@ -55,7 +57,7 @@ it('keeps the page when the queue check fails', function () {
 });
 
 it('leaves responses alone whose body a header describes', function (string $header, string $value) {
-    Route::middleware(['craft', 'craft.web'])->get('described', fn () => response('<p>Hi</p>', 200, ['Content-Type' => 'text/html', $header => $value]));
+    Route::middleware(['craft', 'craft.web'])->get('described', fn (): ResponseFactory|Response => response('<p>Hi</p>', 200, ['Content-Type' => 'text/html', $header => $value]));
     $this->get('/described')->assertOk()->assertContent('<p>Hi</p>');
 })->with([
     'ETag' => ['ETag', '"abc"'],
@@ -67,7 +69,7 @@ it('leaves Ajax responses alone', function () {
 });
 
 it('leaves errors and bodyless responses alone', function (string $method, int $status) {
-    Route::middleware(['craft', 'craft.web'])->get('status', fn () => response('', $status, ['Content-Type' => 'text/html']));
+    Route::middleware(['craft', 'craft.web'])->get('status', fn (): ResponseFactory|Response => response('', $status, ['Content-Type' => 'text/html']));
 
     $this->call($method, '/status')->assertStatus($status)->assertContent('');
 })->with([
@@ -78,7 +80,7 @@ it('leaves errors and bodyless responses alone', function (string $method, int $
 ]);
 
 it('appends the script to XHTML fragments and updates Content-Length', function () {
-    Route::middleware(['craft', 'craft.web'])->get('fragment', fn () => response('<p>Hi</p>', 200, [
+    Route::middleware(['craft', 'craft.web'])->get('fragment', fn (): ResponseFactory|Response => response('<p>Hi</p>', 200, [
         'Content-Type' => 'Application/XHTML+XML; charset=UTF-8',
         'Content-Length' => '9',
     ]));
@@ -89,7 +91,7 @@ it('appends the script to XHTML fragments and updates Content-Length', function 
 });
 
 it('does not treat a parameter mentioning HTML as the media type', function () {
-    Route::middleware(['craft', 'craft.web'])->get('text', fn () => response('Plain', 200, ['Content-Type' => 'text/plain; example="text/html"']));
+    Route::middleware(['craft', 'craft.web'])->get('text', fn (): ResponseFactory|Response => response('Plain', 200, ['Content-Type' => 'text/plain; example="text/html"']));
     $this->get('/text')->assertOk()->assertContent('Plain');
 });
 
@@ -132,21 +134,21 @@ it('runs the queue on the control panel login page', function () {
 });
 
 it('leaves unrelated Laravel routes alone', function () {
-    Route::middleware('web')->get('app', fn () => 'App');
+    Route::middleware('web')->get('app', fn (): string => 'App');
     $this->get('/app')->assertOk()->assertContent('App');
 });
 
 it('honors routes that exclude queue middleware', function (string $middleware) {
-    Route::middleware(['craft', 'craft.web'])->get('excluded', fn () => 'Excluded')->withoutMiddleware($middleware);
+    Route::middleware(['craft', 'craft.web'])->get('excluded', fn (): string => 'Excluded')->withoutMiddleware($middleware);
     $this->get('/excluded')->assertOk()->assertContent('Excluded');
 })->with([RunQueue::class, 'craft.web']);
 
 it('lets a site route opt out of queue injection', function () {
-    Route::middleware(['craft', 'craft.web'])->get('opt-out', fn () => 'Page')->metadata(['craft.runQueue' => false]);
+    Route::middleware(['craft', 'craft.web'])->get('opt-out', fn (): string => 'Page')->metadata(['craft.runQueue' => false]);
     $this->get('/opt-out')->assertOk()->assertContent('Page');
 });
 
 it('still supports routes that explicitly use the middleware', function () {
-    Route::middleware(RunQueue::class)->get('standalone', fn () => 'Standalone');
+    Route::middleware(RunQueue::class)->get('standalone', fn (): string => 'Standalone');
     $this->get('/standalone')->assertOk()->assertSee('queue\\/run', false);
 });

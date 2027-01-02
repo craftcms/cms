@@ -19,7 +19,7 @@ test('Craft maintenance middleware replaces Laravel middleware without exposing 
         ->toContain(CraftMaintenanceMiddleware::class)
         ->not->toContain(LaravelMaintenanceMiddleware::class);
 
-    Route::middleware('web')->get('host-maintenance-test', fn () => 'ok');
+    Route::middleware('web')->get('host-maintenance-test', fn (): string => 'ok');
     actingAs(User::findOne());
     app()->maintenanceMode()->activate([]);
 

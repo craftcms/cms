@@ -131,7 +131,7 @@ it('only stores explicitly supplied custom field criteria', function () {
     $queryBindings = $query->getBindings();
     $clone = clone $query;
     $roundTrippedCriteria = $query->getCriteria()
-        |> (fn (array $criteria) => array_intersect_key($criteria, array_flip(['queriedField', 'unusedField'])))
+        |> (fn (array $criteria): array => array_intersect_key($criteria, array_flip(['queriedField', 'unusedField'])))
         |> serialize(...)
         |> unserialize(...);
 
@@ -243,7 +243,7 @@ it('matches option values that are also logical operators', function (string $fi
 
     foreach ([['or'], ['and'], ['not'], ['or', 'x'], ['x', 'or'], ['not', 'and']] as $values) {
         $param = array_map(Query::escapeParam(...), $values);
-        $expected = array_values(array_filter($ids, fn (int $id, int $i) => in_array($options[$i], $values, true), ARRAY_FILTER_USE_BOTH));
+        $expected = array_values(array_filter($ids, fn (int $id, int $i): bool => in_array($options[$i], $values, true), ARRAY_FILTER_USE_BOTH));
 
         expect(entryQuery()->id($ids)->optionsField($param)->orderBy('elements.id')->ids())
             ->toBe($expected, 'in ['.implode(', ', $values).']')

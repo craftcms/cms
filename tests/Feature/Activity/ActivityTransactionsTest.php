@@ -59,7 +59,7 @@ it('rolls back entry and draft edits when activity recording fails', function (b
     }
 
     DB::table(Table::ACTIVITYEVENTS)->delete();
-    ActivityEvent::creating(fn () => throw new $exceptionType('Activity insert failed.'));
+    ActivityEvent::creating(fn (): never => throw new $exceptionType('Activity insert failed.'));
     $entry->title = 'Changed title';
 
     expect(fn () => Elements::saveElement($entry, updateSearchIndex: false))
@@ -75,7 +75,7 @@ it('rolls back entry and draft edits when activity recording fails', function (b
 it('rolls back draft creation when activity recording fails', function () {
     $entry = EntryModel::factory()->createElement();
     $elementCount = DB::table(Table::ELEMENTS)->count();
-    ActivityEvent::creating(fn () => throw new RuntimeException('Activity insert failed.'));
+    ActivityEvent::creating(fn (): never => throw new RuntimeException('Activity insert failed.'));
 
     expect(fn () => app(Drafts::class)->createDraft($entry, User::findOne()->id))
         ->toThrow(RuntimeException::class, 'Activity insert failed.');
@@ -91,7 +91,7 @@ it('rolls back draft application when activity recording fails', function () {
     $draft->title = 'Changed title';
     Elements::saveElement($draft, updateSearchIndex: false);
     DB::table(Table::ACTIVITYEVENTS)->delete();
-    ActivityEvent::creating(fn () => throw new RuntimeException('Activity insert failed.'));
+    ActivityEvent::creating(fn (): never => throw new RuntimeException('Activity insert failed.'));
 
     expect(fn () => app(Drafts::class)->applyDraft($draft))
         ->toThrow(RuntimeException::class, 'Activity insert failed.');
@@ -105,7 +105,7 @@ it('rolls back draft application when activity recording fails', function () {
 it('rolls back unpublished draft creation when activity recording fails', function () {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ACTIVITYEVENTS)->delete();
-    ActivityEvent::creating(fn () => throw new RuntimeException('Activity insert failed.'));
+    ActivityEvent::creating(fn (): never => throw new RuntimeException('Activity insert failed.'));
 
     expect(fn () => app(Drafts::class)->saveElementAsDraft($entry, User::findOne()->id))
         ->toThrow(RuntimeException::class, 'Activity insert failed.');

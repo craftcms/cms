@@ -172,7 +172,7 @@ it('renders plain values with attributeHtml', function () {
 
 it('renders dates in the current formatting locale even when the language stays the same', function () {
     $date = new DateTimeImmutable('2001-11-23 12:00:00');
-    $render = fn () => strip_tags(app(ElementAttributeRenderer::class)->attributeHtml($date));
+    $render = fn (): string => strip_tags(app(ElementAttributeRenderer::class)->attributeHtml($date));
 
     I18N::withLocale('en', 'en-US', function () use ($render) {
         expect($render())->toBe('11/23/2001')
@@ -187,7 +187,7 @@ it('uses the new date format when a locale alias changes between requests', func
         app()->forgetInstance(I18NService::class);
         I18N::clearResolvedInstance(I18NService::class);
 
-        return I18N::withLocale('en', 'custom', fn () => strip_tags(
+        return I18N::withLocale('en', 'custom', fn (): string => strip_tags(
             app(ElementAttributeRenderer::class)->attributeHtml(new DateTimeImmutable('2001-11-23 12:00:00')),
         ));
     };
@@ -229,12 +229,12 @@ it('only links to entries the site routes to in the link column', function (bool
         expect($html)->toBe('');
     }
 })->with([
-    'live' => [true, fn (EntryElement $entry) => null],
+    'live' => [true, fn (EntryElement $entry): null => null],
     'pending' => [false, fn (EntryElement $entry) => $entry->postDate = now()->addDay()],
     'expired' => [false, fn (EntryElement $entry) => $entry->expiryDate = now()->subHour()],
-    'disabled' => [false, fn (EntryElement $entry) => $entry->enabled = false],
+    'disabled' => [false, fn (EntryElement $entry): false => $entry->enabled = false],
     'disabled for the site' => [false, fn (EntryElement $entry) => $entry->setEnabledForSite(false)],
-    'archived' => [false, fn (EntryElement $entry) => $entry->archived = true],
+    'archived' => [false, fn (EntryElement $entry): true => $entry->archived = true],
 ]);
 
 it('renders the homepage uri as a labelled home icon', function () {

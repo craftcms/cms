@@ -311,7 +311,7 @@ it('returns true when only the read connection is reachable', function () {
     createInfoRow();
     $db = DB::connection();
     $db->setReadPdo($db->getPdo());
-    $db->setPdo(fn () => throw new PDOException('connection failed'));
+    $db->setPdo(fn (): never => throw new PDOException('connection failed'));
     $db->useWriteConnectionWhenReading(false);
 
     expect(Cms::isInstalled())->toBeTrue();

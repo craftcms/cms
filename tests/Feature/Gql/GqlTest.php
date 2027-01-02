@@ -165,7 +165,7 @@ it('executes a query through the new service', function () {
 it('stops collecting dependencies when GraphQL validation setup throws', function () {
     $gql = app(Gql::class);
     $schema = $gql->getPublicSchema();
-    Event::listen(GqlValidationRulesResolving::class, fn () => throw new RuntimeException('Invalid rules'));
+    Event::listen(GqlValidationRulesResolving::class, fn (): never => throw new RuntimeException('Invalid rules'));
 
     expect(fn () => $gql->executeQuery($schema, '{ping}'))->toThrow(RuntimeException::class, 'Invalid rules')
         ->and(app(CacheDependencyCollector::class)->isCollecting())->toBeFalse();
@@ -314,7 +314,7 @@ it('flushes graphql registries and loaders', function () {
     app(Gql::class)->flushCaches();
 
     expect(GqlEntityRegistry::getEntity($typeName))->toBeFalse()
-        ->and(fn () => TypeLoader::loadType($typeName))->toThrow(GqlException::class);
+        ->and(fn (): Type => TypeLoader::loadType($typeName))->toThrow(GqlException::class);
 });
 
 it('changes schema definitions when token scope changes', function (bool $newScope) {
@@ -520,7 +520,7 @@ class MockQuery extends BaseQuery
             'mockQuery' => [
                 'type' => Type::string(),
                 'args' => [],
-                'resolve' => static fn ($source, $arguments, $context, $resolveInfo) => GqlHelper::applyDirectives($source, $resolveInfo, 'mocked'),
+                'resolve' => static fn ($source, $arguments, $context, $resolveInfo): mixed => GqlHelper::applyDirectives($source, $resolveInfo, 'mocked'),
             ],
         ];
     }
@@ -546,7 +546,7 @@ class MockMutation extends BaseMutation
             'mockMutation' => [
                 'type' => Type::string(),
                 'args' => [],
-                'resolve' => static fn () => 'mocked',
+                'resolve' => static fn (): string => 'mocked',
             ],
         ];
     }
@@ -618,7 +618,7 @@ it('reverses each order column with inReverse', function () {
     gqlActivateFullAccessSchema();
 
     $ids = fn (string $args) => collect(graphQL("{ entries($args) { id } }")->assertOk()->json('data.entries'))
-        ->map(fn (array $entry) => (int) $entry['id'])
+        ->map(fn (array $entry): int => (int) $entry['id'])
         ->all();
 
     expect($ids('section: "pages", inReverse: true'))->toBe([$b->id, $a1->id, $a2->id])
@@ -633,7 +633,7 @@ class ThrowingMockQuery extends BaseQuery
             'throwingQuery' => [
                 'type' => Type::string(),
                 'args' => [],
-                'resolve' => static fn () => throw new RuntimeException('Internal resolver failure'),
+                'resolve' => static fn (): never => throw new RuntimeException('Internal resolver failure'),
             ],
         ];
     }

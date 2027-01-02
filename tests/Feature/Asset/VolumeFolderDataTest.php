@@ -36,7 +36,7 @@ it('throws for invalid volume IDs', function () {
         'volumeId' => 999999,
     ]);
 
-    expect(fn () => $folder->getVolume())
+    expect(fn (): Volume => $folder->getVolume())
         ->toThrow(RuntimeException::class, 'Invalid volume ID: 999999');
 });
 

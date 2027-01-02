@@ -88,7 +88,7 @@ it('returns a failure response when saving the draft fails', function () {
 
     postJson(action(CreateElementController::class), createElementControllerPayload($this->section, $this->entryType))
         ->assertBadRequest()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('message', mb_ucfirst(t('Couldn’t create {type}.', [
                 'type' => Entry::lowerDisplayName(),
             ])))
@@ -103,13 +103,13 @@ it('creates a draft and returns its control panel edit url for json requests', f
         cp_url('actions/elements/create'),
         createElementControllerPayload($this->section, $this->entryType),
     )->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('message', t('{type} created.', ['type' => t('Draft')]))
             ->where('modelName', 'element')
             ->where('element.title', 'New Draft Entry')
             ->where('element.sectionId', $this->section->id)
             ->where('element.typeId', $this->entryType->id)
-            ->where('element.draftId', fn (int $draftId) => $draftId > 0)
+            ->where('element.draftId', fn (int $draftId): bool => $draftId > 0)
             ->etc()
         );
 

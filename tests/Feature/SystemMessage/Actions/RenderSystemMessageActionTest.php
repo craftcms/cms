@@ -79,7 +79,7 @@ it('escapes variables in the html body but not in the text body', function () {
 
 it('suggests only variables that render for the message', function (string $key, Closure $variables, bool $hasUser) {
     $systemMessages = app(SystemMessages::class);
-    $systemMessages->register('contact_submission', fn () => new SystemMessage([
+    $systemMessages->register('contact_submission', fn (): SystemMessage => new SystemMessage([
         'key' => 'contact_submission',
         'heading' => 'When someone submits the contact form:',
         'subject' => 'New message',
@@ -96,7 +96,7 @@ it('suggests only variables that render for the message', function (string $key,
         expect(renderSandboxedString("{{ $name }}", $rendered->variables))->toBeString();
     }
 })->with([
-    'message sent without a user' => ['contact_submission', fn () => ['message' => 'Hello'], false],
+    'message sent without a user' => ['contact_submission', fn (): array => ['message' => 'Hello'], false],
     'message sent to a user' => ['forgot_password', fn () => app(SystemMessages::class)->mailable(
         'forgot_password',
         User::find()->id(UserModel::factory()->createElement()->id)->one(),

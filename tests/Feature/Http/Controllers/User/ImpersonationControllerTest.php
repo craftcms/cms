@@ -60,7 +60,7 @@ it('only impersonates with a token created for impersonating', function (string 
 
     assertGuest();
 })->with([
-    'action path' => fn () => ActionRoute::uriForSegments(['users', 'impersonate-with-token'], false).'?userId=',
+    'action path' => fn (): string => ActionRoute::uriForSegments(['users', 'impersonate-with-token'], false).'?userId=',
     'action param' => '/?action=users/impersonate-with-token&userId=',
 ]);
 

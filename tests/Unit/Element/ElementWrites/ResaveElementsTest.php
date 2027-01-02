@@ -70,15 +70,15 @@ it('resaves matching elements and dispatches lifecycle events', function () {
     expect($this->saveElementAction->calls[1]['element'])->toBe($secondElement);
 
     Event::assertDispatchedTimes(ElementsResaving::class, 1);
-    Event::assertDispatched(fn (ElementsResaving $event) => $event->query === $query);
+    Event::assertDispatched(fn (ElementsResaving $event): bool => $event->query === $query);
     Event::assertDispatchedTimes(ElementResaving::class, 2);
-    Event::assertDispatched(fn (ElementResaving $event) => $event->element === $firstElement && $event->position === 1);
-    Event::assertDispatched(fn (ElementResaving $event) => $event->element === $secondElement && $event->position === 2);
+    Event::assertDispatched(fn (ElementResaving $event): bool => $event->element === $firstElement && $event->position === 1);
+    Event::assertDispatched(fn (ElementResaving $event): bool => $event->element === $secondElement && $event->position === 2);
     Event::assertDispatchedTimes(ElementResaved::class, 2);
-    Event::assertDispatched(fn (ElementResaved $event) => $event->element === $firstElement && $event->position === 1 && $event->exception === null);
-    Event::assertDispatched(fn (ElementResaved $event) => $event->element === $secondElement && $event->position === 2 && $event->exception === null);
+    Event::assertDispatched(fn (ElementResaved $event): bool => $event->element === $firstElement && $event->position === 1 && $event->exception === null);
+    Event::assertDispatched(fn (ElementResaved $event): bool => $event->element === $secondElement && $event->position === 2 && $event->exception === null);
     Event::assertDispatchedTimes(ElementsResaved::class, 1);
-    Event::assertDispatched(fn (ElementsResaved $event) => $event->query === $query);
+    Event::assertDispatched(fn (ElementsResaved $event): bool => $event->query === $query);
 });
 
 it('reports save errors and continues when continueOnError is enabled', function () {
@@ -95,12 +95,12 @@ it('reports save errors and continues when continueOnError is enabled', function
 
     expect($this->saveElementAction->calls)->toHaveCount(2);
 
-    Event::assertDispatched(fn (ElementResaved $event) => $event->element === $firstElement &&
+    Event::assertDispatched(fn (ElementResaved $event): bool => $event->element === $firstElement &&
         $event->position === 1 &&
         $event->exception instanceof RuntimeException &&
         $event->exception->getMessage() === 'First save failed.');
 
-    Event::assertDispatched(fn (ElementResaved $event) => $event->element === $secondElement && $event->position === 2 && $event->exception === null);
+    Event::assertDispatched(fn (ElementResaved $event): bool => $event->element === $secondElement && $event->position === 2 && $event->exception === null);
     Event::assertDispatchedTimes(ElementsResaved::class, 1);
 });
 
@@ -134,7 +134,7 @@ it('skips revisions with a fallback label when no UI label exists', function () 
 
     expect($this->saveElementAction->calls)->toBeEmpty();
 
-    Event::assertDispatched(fn (ElementResaved $event) => $event->element === $element &&
+    Event::assertDispatched(fn (ElementResaved $event): bool => $event->element === $element &&
         $event->position === 1 &&
         $event->exception instanceof InvalidElementException &&
         $event->exception->getMessage() === "Skipped resaving test element 42 because it's a revision.");
@@ -153,7 +153,7 @@ it('wraps root lookup errors with the element UI label', function () {
 
     expect($this->saveElementAction->calls)->toBeEmpty();
 
-    Event::assertDispatched(fn (ElementResaved $event) => $event->element === $element &&
+    Event::assertDispatched(fn (ElementResaved $event): bool => $event->element === $element &&
         $event->position === 1 &&
         $event->exception instanceof InvalidElementException &&
         $event->exception->getMessage() === 'Skipped resaving Block A (13) due to an error obtaining its root element: Owner lookup failed');
@@ -172,7 +172,7 @@ it('resaves revisions when skipRevisions is disabled', function () {
     expect($this->saveElementAction->calls)->toHaveCount(1);
     expect($this->saveElementAction->calls[0]['element'])->toBe($element);
 
-    Event::assertDispatched(fn (ElementResaved $event) => $event->element === $element && $event->exception === null);
+    Event::assertDispatched(fn (ElementResaved $event): bool => $event->element === $element && $event->exception === null);
 });
 
 it('fails silently when the query aborts', function () {

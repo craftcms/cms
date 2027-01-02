@@ -47,7 +47,7 @@ it('rearranges entries from the reorder menu', function () {
         ->assertVisible('#main tbody tr:nth-child(1) >> role=link[name="Charlie"]');
 
     expect(EntryElement::find()->section('pages')->orderBy('lft')->collect()
-        ->map(fn (EntryElement $entry) => "$entry->level $entry->title")->all())
+        ->map(fn (EntryElement $entry): string => "$entry->level $entry->title")->all())
         ->toBe(['1 Charlie', '1 Alpha', '2 Bravo']);
 });
 
@@ -57,6 +57,6 @@ it('nests an entry by dragging it onto another', function () {
         ->assertSeeIn('#main tbody tr:has-text("Charlie")', 'Level 2');
 
     expect(EntryElement::find()->section('pages')->orderBy('lft')->collect()
-        ->map(fn (EntryElement $entry) => "$entry->level $entry->title")->all())
+        ->map(fn (EntryElement $entry): string => "$entry->level $entry->title")->all())
         ->toBe(['1 Alpha', '2 Charlie', '1 Bravo']);
 });

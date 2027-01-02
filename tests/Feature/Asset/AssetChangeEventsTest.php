@@ -63,7 +63,7 @@ beforeEach(function () {
     Event::listen([AssetFileChanged::class, DeletingTransformedImage::class, FolderRenamed::class], function (object $e) {
         $this->events[] = $e;
     });
-    $this->of = fn (string $class) => array_values(array_filter($this->events, fn ($e) => $e instanceof $class));
+    $this->of = fn (string $class): array => array_values(array_filter($this->events, fn ($e): bool => $e instanceof $class));
 });
 
 it('reports a replaced file with its old URL', function () {
@@ -110,7 +110,7 @@ it('reports the URL each file was served from, as well as its disk URL', functio
     }
 
     // A plugin serves assets from its own URLs
-    Event::listen(AssetUrlDefined::class, fn (AssetUrlDefined $e) => $e->url = 'https://img.example.test/'.$e->asset->id.'?w=200');
+    Event::listen(AssetUrlDefined::class, fn (AssetUrlDefined $e): string => $e->url = 'https://img.example.test/'.$e->asset->id.'?w=200');
     $moved = ($this->image)('c.jpg');
     expect(app(Assets::class)->moveAsset($moved, app(Folders::class)->getFolderById($this->rootId)))->toBeTrue();
 
@@ -206,7 +206,7 @@ it('reports deleted transform files with the URLs they were served from', functi
     app(AssetTransformers::class)->invalidate($asset);
 
     $deleted = ($this->of)(DeletingTransformedImage::class);
-    $generated = array_values(array_filter($deleted, fn (DeletingTransformedImage $e) => $e->url !== null));
+    $generated = array_values(array_filter($deleted, fn (DeletingTransformedImage $e): bool => $e->url !== null));
     expect($deleted)->toHaveCount(2)
         ->and($url)->toContain('My%20Photos/')
         ->and($url)->toContain('?v=')
@@ -238,7 +238,7 @@ it('deletes transform files even if a cache invalidation listener throws', funct
     app(AssetTransformers::class)->withImmediateTransforms(fn () => $asset->getUrl($transform));
     $path = collect($this->disk->allFiles('_'.$this->volume->uid))->sole();
 
-    Event::listen(CacheTagsInvalidated::class, fn () => throw new RuntimeException('Invalidation failed'));
+    Event::listen(CacheTagsInvalidated::class, fn (): never => throw new RuntimeException('Invalidation failed'));
     $transformer = app(ImageTransformer::class);
     $asset->dateModified = now()->addMinute();
     expect(fn () => $staleIndex

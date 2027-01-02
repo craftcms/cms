@@ -80,7 +80,7 @@ it('disables the selected entries', function () {
         ->assertMissing('#main >> role=button[name="Clear selection"]')
         ->assertSeeIn('#main tbody tr:has-text("Alpha")', 'Disabled');
 
-    expect(EntryElement::find()->section('articles')->status(null)->collect()->mapWithKeys(fn ($entry) => [$entry->title => $entry->enabled])->sortKeys()->all())
+    expect(EntryElement::find()->section('articles')->status(null)->collect()->mapWithKeys(fn ($entry): array => [$entry->title => $entry->enabled])->sortKeys()->all())
         ->toBe(['Alpha' => false, 'Bravo' => false, 'Charlie' => true]);
 });
 
@@ -152,7 +152,7 @@ it('moves between sources with Back and Forward', function () {
     $section = Section::factory()->withEntryTypes($type)->create(['name' => 'Notes', 'handle' => 'notes']);
     Entry::factory()->forSection($section)->forEntryType($type)->indexed()->createElement(['title' => 'Delta']);
 
-    $source = fn (string $name) => "nav[aria-label=\"Primary\"] >> role=link[name=\"$name\"]";
+    $source = fn (string $name): string => "nav[aria-label=\"Primary\"] >> role=link[name=\"$name\"]";
 
     $page = visitCp('content/entries/articles')
         ->type('#main input[name="search"]', 'Alpha')

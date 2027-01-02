@@ -72,7 +72,7 @@ it('requires admin changes', function () {
     Cms::config()->allowAdminChanges = false;
 
     get(action([VolumesController::class, 'index']))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('Ui')
             ->where('readOnly', true)
             ->where('ui.nodes.0.props.createUrl', null)
@@ -82,7 +82,7 @@ it('requires admin changes', function () {
             ->missing('ui.nodes.0.props.rows.0._deleteUrl'));
 
     get(action([VolumesController::class, 'edit'], ['volumeId' => $volume->id]))
-        ->assertInertia(fn (AssertableInertia $page) => $page
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('ui.nodes', fn (Collection $nodes): bool => collect(flattenUiNodes($nodes->toArray()))
                 ->filter(fn (array $node): bool => isset($node['control']))
                 ->every(fn (array $node): bool => $node['control']['mode'] === 'readOnly'))
@@ -108,7 +108,7 @@ describe('index', function () {
         $secondVolume = createTestVolume(['name' => 'Volume A', 'handle' => 'volumeA', 'subpath' => 'a']);
 
         get(action([VolumesController::class, 'index']))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('Ui')
                 ->where('ui.nodes.0.props.reorderUrl', action([VolumesController::class, 'reorder']))
                 ->where('ui.nodes.0.props.deletable', true)
@@ -131,7 +131,7 @@ describe('index', function () {
 
     test('empty index offers volume creation', function () {
         get(action([VolumesController::class, 'index']))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->component('Ui')
                 ->where('ui.nodes.0.props.rows', [])
                 ->where('ui.nodes.0.props.emptyMessage', t('No volumes exist yet.'))
@@ -143,7 +143,7 @@ describe('index', function () {
 describe('create / edit', function () {
     test('create renders a functional UI', function () {
         get(action([VolumesController::class, 'create']))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('title', t('Create a new asset volume'))
                 ->where('ui.values.volumeId', null)
                 ->where('ui.values.name', '')
@@ -177,7 +177,7 @@ describe('create / edit', function () {
         $volume = createTestVolume();
 
         get(action([VolumesController::class, 'edit'], ['volumeId' => $volume->id]))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('title', $volume->name)
                 ->where('ui.values.volumeId', $volume->id)
                 ->where('ui.values.name', $volume->name)
@@ -194,11 +194,11 @@ describe('create / edit', function () {
         );
 
         get(action([VolumesController::class, 'create']))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('ui.nodes', $hasDiskOption(true)));
 
         get(action([VolumesController::class, 'edit'], ['volumeId' => $volume->id]))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('ui.nodes', $hasDiskOption(false)));
     });
 
@@ -400,7 +400,7 @@ describe('delete', function () {
 
         app()->forgetInstance(Volumes::class);
         get(action([VolumesController::class, 'index']))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('ui.nodes.0.props.rows', fn (Collection $rows): bool => $rows->pluck('id')->doesntContain($volume->id)));
     });
 });
@@ -434,7 +434,7 @@ describe('reorder', function () {
 
         app()->forgetInstance(Volumes::class);
         get(action([VolumesController::class, 'index']))
-            ->assertInertia(fn (AssertableInertia $page) => $page
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
                 ->where('ui.nodes.0.props.rows', fn (Collection $rows): bool => $rows->pluck('id')->all() === [$volume2->id, $volume1->id]));
     });
 });

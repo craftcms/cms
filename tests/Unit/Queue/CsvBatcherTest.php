@@ -54,6 +54,6 @@ it('resumes from the position after the last row read', function () {
 it('rejects rows with more values than the header has columns', function () {
     file_put_contents($this->path, "name\nAlpha,extra\n");
 
-    expect(fn () => iterator_to_array(new CsvBatcher($this->path)->getSlice(0, 1)))
+    expect(fn (): array => iterator_to_array(new CsvBatcher($this->path)->getSlice(0, 1)))
         ->toThrow(UnexpectedValueException::class);
 });

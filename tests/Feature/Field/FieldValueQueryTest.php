@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Date;
@@ -111,7 +112,7 @@ test('numeric field comparisons retain their type across field layouts', functio
     $other->setFieldValue('numericValue', 2.75);
     expect(Elements::saveElement($other))->toBeTrue();
 
-    $query = fn () => Entry::find()->id([$result->element->id, $other->id]);
+    $query = fn (): EntryQuery => Entry::find()->id([$result->element->id, $other->id]);
 
     expect($query()->numericValue('>= 4')->ids())->toBe([$result->element->id])
         ->and($query()->numericValue('< 4')->ids())->toBe([$other->id])
@@ -185,7 +186,7 @@ test('date custom fields compare and sort chronologically', function () {
     $earlier = EntryModel::factory()->createElement(['typeId' => $entry->typeId, 'sectionId' => $entry->sectionId]);
     $earlier->setFieldValue('dateValue', new DateTime('2026-02-10 09:00:00', new DateTimeZone('UTC')));
     expect(Elements::saveElement($earlier))->toBeTrue();
-    $query = fn () => Entry::find()->id([$entry->id, $earlier->id]);
+    $query = fn (): EntryQuery => Entry::find()->id([$entry->id, $earlier->id]);
     $field = $entry->getFieldLayout()->getFieldByHandle('dateValue');
 
     expect($query()->dateValue('>= 2026-02-10 10:00:00 UTC')->ids())->toBe([$entry->id])

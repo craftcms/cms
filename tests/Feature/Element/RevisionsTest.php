@@ -39,8 +39,8 @@ it('can create a revision', function () {
         RevisionCreated::class,
     ]);
 
-    Event::listen(RevisionCreating::class, fn () => true);
-    Event::listen(RevisionCreated::class, fn () => true);
+    Event::listen(RevisionCreating::class, fn (): true => true);
+    Event::listen(RevisionCreated::class, fn (): true => true);
 
     Entry::factory()->create();
     $element = EntryElement::findOne();
@@ -88,8 +88,8 @@ it('can revert an element to a revision', function () {
         RevertedToRevision::class,
     ]);
 
-    Event::listen(ElementRevertingToRevision::class, fn () => true);
-    Event::listen(RevertedToRevision::class, fn () => true);
+    Event::listen(ElementRevertingToRevision::class, fn (): true => true);
+    Event::listen(RevertedToRevision::class, fn (): true => true);
 
     Entry::factory()->create();
     $element = EntryElement::findOne();

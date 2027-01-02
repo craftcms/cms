@@ -172,7 +172,7 @@ class TestDuplicateElementActionElement extends Element
 
         return array_filter(
             $this->mockFieldValues,
-            fn (string $handle) => in_array($handle, $fieldHandles, true),
+            fn (string $handle): bool => in_array($handle, $fieldHandles, true),
             ARRAY_FILTER_USE_KEY,
         );
     }

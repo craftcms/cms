@@ -285,7 +285,7 @@ it('treats requests with a preview token as previews, without a preview param', 
         'canonicalId' => $this->entry->id,
     ])->json('token');
 
-    Route::get('/', fn () => request()->isPreview() ? 'is preview' : 'not preview');
+    Route::get('/', fn (): string => request()->isPreview() ? 'is preview' : 'not preview');
 
     get('/?token='.$token)
         ->assertOk()

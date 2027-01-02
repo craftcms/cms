@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\FieldLayout\FieldPreviews;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\Ui\Controls\Slug as PluginSlug;
+use CraftCms\Cms\Ui\ControlPayload;
 use CraftCms\Cms\Ui\Controls\ElementSelect;
 use CraftCms\Cms\Ui\Controls\Money;
 use CraftCms\Cms\Ui\Controls\NestedElementBlocks;
@@ -28,7 +29,7 @@ it('says only a control that opts in has a value scripts can read and write, or 
         Field::make('Content', NestedElementBlocks::make('matrix')->entryTypes(['text' => 'Text'])),
     ]), new UiContext(namespace: 'fields'));
 
-    [$text, $number, $plugin, $matrix] = array_map(fn (NodePayload $node) => $node->control, $payload->nodes);
+    [$text, $number, $plugin, $matrix] = array_map(fn (NodePayload $node): ?ControlPayload => $node->control, $payload->nodes);
 
     expect($text->jsonSerialize())
         ->toHaveKey('readable', true)
@@ -46,7 +47,7 @@ it('copies values only between controls in the same value scope', function () {
         Field::make('Hero', ElementSelect::make('hero')->elementType(Entry::class)->valueScope('hero-field')),
     ]), new UiContext(namespace: 'fields'));
 
-    [$text, $money, $hero] = array_map(fn (NodePayload $node) => $node->control->jsonSerialize(), $payload->nodes);
+    [$text, $money, $hero] = array_map(fn (NodePayload $node): array => $node->control->jsonSerialize(), $payload->nodes);
 
     expect($text)->not->toHaveKey('valueScope')
         ->and($money['valueScope'])->toBe('EUR')
@@ -55,7 +56,7 @@ it('copies values only between controls in the same value scope', function () {
 });
 
 it('scopes tables to their money columns’ currencies', function () {
-    $table = fn (array $columns) => Table::make('rows')->columns($columns)->getValueScope();
+    $table = fn (array $columns): ?string => Table::make('rows')->columns($columns)->getValueScope();
 
     expect($table(['col1' => ['type' => 'singleline']]))->toBeNull()
         ->and($table(['col1' => ['type' => 'money', 'currency' => 'EUR']]))
@@ -64,7 +65,7 @@ it('scopes tables to their money columns’ currencies', function () {
 });
 
 it('keeps scoping a table to its currencies when it has a scope of its own', function () {
-    $table = fn (array $columns) => Table::make('rows')->columns($columns)->valueScope('field-uid')->getValueScope();
+    $table = fn (array $columns): ?string => Table::make('rows')->columns($columns)->valueScope('field-uid')->getValueScope();
 
     expect($table(['col1' => ['type' => 'singleline']]))->toBe('field-uid')
         ->and($table(['col1' => ['type' => 'money', 'currency' => 'EUR']]))

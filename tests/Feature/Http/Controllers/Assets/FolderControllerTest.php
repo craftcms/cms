@@ -328,7 +328,7 @@ it('moves folders even when FolderCreating listeners block new folders', functio
         'path' => "$destinationName/",
         'name' => $destinationName,
     ]);
-    Event::listen(FolderCreating::class, fn (FolderCreating $event) => $event->isValid = false);
+    Event::listen(FolderCreating::class, fn (FolderCreating $event): false => $event->isValid = false);
 
     postJson(action([FolderController::class, 'move']), [
         'folderId' => $source->id,

@@ -241,7 +241,7 @@ test('named aliases keep credentials scopes and cached drivers isolated', functi
         }
     }
 
-    $socialite->extend('github', fn () => throw new RuntimeException('Construction failed'));
+    $socialite->extend('github', fn (): never => throw new RuntimeException('Construction failed'));
     expect(fn () => $oauth->buildProvider($oauth->getProviderDefinition('first')))
         ->toThrow(RuntimeException::class, 'Construction failed');
     expect(Config::get('services.github'))->toBe($baseline);

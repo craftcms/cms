@@ -453,7 +453,7 @@ describe('generated URLs', function () {
         $locale = app()->getLocale();
 
         expect(Url::siteUrl('news', siteId: $target->id))->toBe($expected);
-        expect(fn () => Url::siteUrl('news', ['#' => []], siteId: $target->id))->toThrow(TypeError::class);
+        expect(fn (): string => Url::siteUrl('news', ['#' => []], siteId: $target->id))->toThrow(TypeError::class);
         expect(Sites::getCurrentSite())->toBe($current)
             ->and(app()->getLocale())->toBe($locale);
     })->with([
@@ -479,7 +479,7 @@ describe('generated URLs', function () {
     ]);
 
     it('throws for invalid site IDs', function () {
-        expect(fn () => Url::siteUrl('', null, null, 12892))
+        expect(fn (): string => Url::siteUrl('', null, null, 12892))
             ->toThrow(Exception::class, 'Invalid site ID: 12892');
     });
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -40,8 +41,8 @@ it('refreshes cached entries and search results after replacing a title', functi
     if ($trashed) {
         Elements::deleteElement(EntryElement::findOne($entryId));
     }
-    $query = fn () => EntryElement::find()->trashed($trashed)->id($entryId);
-    $cachedTitle = fn () => $query()->cache()->one()->title;
+    $query = fn (): EntryQuery => EntryElement::find()->trashed($trashed)->id($entryId);
+    $cachedTitle = fn (): ?string => $query()->cache()->one()->title;
 
     expect($cachedTitle())->toBe('Hello World')
         ->and($query()->search('title:World')->ids())->toBe([$entryId]);
@@ -127,7 +128,7 @@ it('allows a second connection to cancel a job before the next batch', function 
         ->and(EntryElement::findOne($first)->title)->toBe(DB::isSqlite() ? 'Bluebell' : 'Sunflower')
         ->and(EntryElement::findOne($second)->title)->toBe('Sunflower seeds');
     Queue::assertNotPushed(FindAndReplace::class);
-})->skip(fn () => DB::connection()->getDatabaseName() === ':memory:');
+})->skip(fn (): bool => DB::connection()->getDatabaseName() === ':memory:');
 
 it('does not repeat committed replacements when retrying a failed batch', function () {
     $first = Entry::factory()->title('Sunflower')->create()->getKey();
@@ -170,7 +171,7 @@ it('keeps the index locked until the replacement commits or rolls back', functio
 
 it('rolls back the replacement if indexing fails', function () {
     $id = Entry::factory()->indexed()->title('Sunflower')->create()->getKey();
-    Event::listen(KeywordsIndexing::class, fn () => throw new RuntimeException('Indexing failed'));
+    Event::listen(KeywordsIndexing::class, fn (): never => throw new RuntimeException('Indexing failed'));
 
     expect(fn () => new FindAndReplace('Sunflower', 'Bluebell')->handle())
         ->toThrow(RuntimeException::class, 'Indexing failed');
@@ -190,7 +191,7 @@ it('updates search results for an entry and its draft when a shared nested entry
 
     $draft = app(Drafts::class)->createDraft($owner);
     Search::indexElementAttributes($draft);
-    $matches = fn (string $term) => EntryElement::find()->drafts(null)->search("flowers:$term")->ids();
+    $matches = fn (string $term): array => EntryElement::find()->drafts(null)->search("flowers:$term")->ids();
 
     expect($matches('Sunflower'))->toEqualCanonicalizing([$owner->id, $draft->id]);
 
@@ -270,7 +271,7 @@ it('replaces every match once across batches when the replacement still matches'
 
     expect($handled)->toBe(3)
         ->and(DB::table(Table::ELEMENTS_SITES)->whereIn('id', $rowIds)->orderBy('id')->pluck('title')->all())
-        ->toBe($rowIds->keys()->map(fn (int $i) => "foobar $i")->all());
+        ->toBe($rowIds->keys()->map(fn (int $i): string => "foobar $i")->all());
 });
 
 it('can replace with empty string', function () {

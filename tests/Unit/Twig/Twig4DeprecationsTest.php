@@ -29,7 +29,7 @@ function uniqueTwigComment(): string
 function twigDeprecationLogs(): array
 {
     return collect(app(Deprecator::class)->getRequestLogs())
-        ->map(fn ($log) => ['message' => $log->message, 'line' => $log->line])
+        ->map(fn ($log): array => ['message' => $log->message, 'line' => $log->line])
         ->values()
         ->all();
 }
@@ -93,11 +93,11 @@ it('logs extensions, token parsers, and nodes that Twig 4 will reject', function
         ->toContain('`'.get_debug_type($tokenParser).'::getTag()` must declare a return type to be compatible with Twig 4.')
         ->toContain('`'.get_debug_type($node).'::compile()` must declare a return type to be compatible with Twig 4.')
         ->toContain('`'.get_debug_type($node)."` captures output with `ob_start()`, which won't capture anything on Twig 4. Wrap the nodes it captures in `Twig\\Node\\CaptureNode` instead.")
-        ->and(collect($messages)->contains(fn (string $message) => str_ends_with($message, '::getFilters()` must declare a return type to be compatible with Twig 4.')))->toBeTrue()
-        ->and(collect($messages)->contains(fn (string $message) => str_contains($message, '::getTokenParsers()')))->toBeFalse();
+        ->and(collect($messages)->contains(fn (string $message): bool => str_ends_with($message, '::getFilters()` must declare a return type to be compatible with Twig 4.')))->toBeTrue()
+        ->and(collect($messages)->contains(fn (string $message): bool => str_contains($message, '::getTokenParsers()')))->toBeFalse();
 
     // Anonymous class names contain a NUL byte, which PostgreSQL can't store
-    expect(collect($messages)->contains(fn (string $message) => str_contains($message, "\0")))->toBeFalse()
+    expect(collect($messages)->contains(fn (string $message): bool => str_contains($message, "\0")))->toBeFalse()
         ->and(collect(app(Deprecator::class)->getRequestLogs())->pluck('key'))
         ->toContain('twig4-return-type:'.str_replace("\0", '', $node::class).'::compile');
 });
@@ -106,7 +106,7 @@ it('logs duplicate macros with their template line', function () {
     renderString("{% macro a() %}{% endmacro %}\n{% macro a() %}{% endmacro %}".uniqueTwigComment());
 
     $log = collect(app(Deprecator::class)->getRequestLogs())
-        ->first(fn ($log) => str_contains($log->message, 'Defining the macro "a" more than once'));
+        ->first(fn ($log): bool => str_contains($log->message, 'Defining the macro "a" more than once'));
 
     expect($log->file)->not->toEndWith('.php')
         ->and($log->line)->toBe(2);
@@ -154,7 +154,7 @@ it('doesn’t mistake strings and methods named `ob_start` for output buffering'
     });
 
     expect(renderString('{% quoted %}'.uniqueTwigComment()))->toBe('ob_start()')
-        ->and(collect(app(Deprecator::class)->getRequestLogs())->pluck('key')->filter(fn (string $key) => str_starts_with($key, 'twig4-ob-start:')))->toBeEmpty();
+        ->and(collect(app(Deprecator::class)->getRequestLogs())->pluck('key')->filter(fn (string $key): bool => str_starts_with($key, 'twig4-ob-start:')))->toBeEmpty();
 });
 
 it('attributes deprecations to unquoted template names that contain spaces', function () {

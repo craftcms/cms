@@ -83,7 +83,7 @@ it('prompts for sections when the section option is omitted', function () {
     app(Revisions::class)->createRevision($otherEntry, $this->user->id, force: true);
 
     $sectionOptions = SectionsFacade::getAllSections()
-        ->mapWithKeys(fn ($section) => [$section->handle => sprintf('%s (%s)', $section->name, $section->handle)])
+        ->mapWithKeys(fn ($section): array => [$section->handle => sprintf('%s (%s)', $section->name, $section->handle)])
         ->all();
 
     $this->artisan('craft:utils:prune-revisions')

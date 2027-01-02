@@ -43,7 +43,7 @@ it('passes mode to direct layout fields', function (ImageTransformMode $mode) {
     };
     $field->uid = Str::uuid()->toString();
     $layout = FieldLayout::make($entry::class)
-        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add($field));
+        ->tab('Content', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
 
     expect($layout->getThumbHtmlForElement("layoutElement:{$field->uid}", $entry, 120, $mode))
         ->toBe('<b>Native field thumbnail</b>')
@@ -78,7 +78,7 @@ it('uses the first thumb source with a thumbnail for the element', function () {
         ->withField('otherThumbnail', ThumbnailField::class, value: '<b>Third thumbnail</b>')
         ->createElementWithFields(save: false)->element;
     $layout = $entry->getFieldLayout();
-    $layout->thumbSources = array_map(fn (CustomField $field) => "layoutElement:{$field->uid}", $layout->getCustomFieldElements());
+    $layout->thumbSources = array_map(fn (CustomField $field): string => "layoutElement:{$field->uid}", $layout->getCustomFieldElements());
 
     expect($entry->getThumbHtml(120))->toBe('<b>Second thumbnail</b>');
 });

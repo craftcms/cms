@@ -19,7 +19,7 @@ beforeEach(function () {
 it('sets locale for site request based on site language', function () {
     $request = Request::create('/site-page');
 
-    $this->middleware->handle($request, fn () => 'passed');
+    $this->middleware->handle($request, fn (): string => 'passed');
 
     expect(app()->getLocale())->toBe(Sites::getCurrentSite()->getLanguage());
 });
@@ -31,9 +31,9 @@ it('sets locale for CP request based on user preference', function () {
     app(Users::class)->saveUserPreferences($user, ['language' => 'de']);
 
     $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard');
-    $request->setUserResolver(fn () => $user);
+    $request->setUserResolver(fn (): ?User => $user);
 
-    $this->middleware->handle($request, fn () => 'passed');
+    $this->middleware->handle($request, fn (): string => 'passed');
 
     expect(app()->getLocale())->toBe('de');
 });
@@ -47,7 +47,7 @@ it('uses defaultCpLanguage when user has no language preference', function () {
     $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard');
     $request->setUserResolver(fn () => $user);
 
-    $this->middleware->handle($request, fn () => 'passed');
+    $this->middleware->handle($request, fn (): string => 'passed');
 
     expect(app()->getLocale())->toBe('fr');
 });
@@ -61,9 +61,9 @@ it('uses fallback locale when user preference is invalid', function () {
     Cms::config()->cp->defaultLanguage = 'es';
 
     $request = Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard');
-    $request->setUserResolver(fn () => $user);
+    $request->setUserResolver(fn (): ?User => $user);
 
-    $this->middleware->handle($request, fn () => 'passed');
+    $this->middleware->handle($request, fn (): string => 'passed');
 
     expect(app()->getLocale())->toBe('es');
 });

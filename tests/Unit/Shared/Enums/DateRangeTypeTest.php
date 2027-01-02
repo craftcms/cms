@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonInterface;
 use CraftCms\Cms\Shared\Enums\DateRangeType;
 use CraftCms\Cms\Support\DateTimeHelper;
 use Illuminate\Support\Facades\Date;
@@ -27,7 +28,7 @@ test('range returns expected start and end dates', function (DateRangeType $rang
     ],
     'thisWeek' => [
         DateRangeType::ThisWeek,
-        fn () => now()->startOfWeek(DateTimeHelper::firstWeekDay()),
+        fn (): CarbonInterface => now()->startOfWeek(DateTimeHelper::firstWeekDay()),
         fn () => now()->startOfWeek(DateTimeHelper::firstWeekDay())->addWeek(),
     ],
     'thisMonth' => [

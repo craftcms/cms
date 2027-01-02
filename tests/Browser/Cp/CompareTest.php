@@ -22,6 +22,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
+use Pest\Browser\Api\Webpage;
 
 use function Pest\Laravel\actingAs;
 
@@ -134,14 +135,14 @@ it('copies a field’s value from the older version, and undoes it', function ()
         ->assertValue('role=group[name=/showing/i] >> role=textbox[name=/^Summary/]', 'Opens in March')
         ->assertMissing('role=button[name="Copy Summary from Current"]');
 
-    expect(eventually($page, fn () => savedDraft($draft)?->getFieldValue('summary'), 'Opens in March'))->toBe('Opens in March');
+    expect(eventually($page, fn (): mixed => savedDraft($draft)?->getFieldValue('summary'), 'Opens in March'))->toBe('Opens in March');
 
     $page->click('role=button[name="Undo"]')
         ->assertValue('role=group[name=/showing/i] >> role=textbox[name=/^Summary/]', 'Opens in May')
         ->assertVisible('role=button[name="Copy Summary from Current"]')
         ->assertDontSee('Field value copied.');
 
-    expect(eventually($page, fn () => savedDraft($draft)?->getFieldValue('summary'), 'Opens in May'))->toBe('Opens in May');
+    expect(eventually($page, fn (): mixed => savedDraft($draft)?->getFieldValue('summary'), 'Opens in May'))->toBe('Opens in May');
 
     assertNoJavaScriptErrors($page);
 });
@@ -159,7 +160,7 @@ it('offers no copy once a table is edited back to the older version’s value, a
         ->append($cell, '!')
         ->assertVisible($copy);
 
-    expect(eventually($page, fn () => savedDraft($draft)?->getFieldValue('programme')[0]['col1'] ?? null, 'Opening talk!'))->toBe('Opening talk!');
+    expect(eventually($page, fn (): mixed => savedDraft($draft)?->getFieldValue('programme')[0]['col1'] ?? null, 'Opening talk!'))->toBe('Opening talk!');
 
     $page->keys($cell, ['Backspace'])
         ->assertValue($cell, 'Opening talk')
@@ -179,7 +180,7 @@ it('copies a field’s value from the newer version into the older one, which is
         ->assertMissing('role=button[name="Copy Summary from Extended run"]')
         ->assertMissing('role=button[name="Copy Summary from Current"]');
 
-    $edits = fn () => EntryElement::find()->provisionalDrafts()->draftOf($this->entry)->status(null)->one()?->getFieldValue('summary');
+    $edits = fn (): mixed => EntryElement::find()->provisionalDrafts()->draftOf($this->entry)->status(null)->one()?->getFieldValue('summary');
 
     expect(eventually($page, $edits, 'Opens in May'))->toBe('Opens in May');
 
@@ -236,7 +237,7 @@ it('saves the side a value was copied into with Cmd/Ctrl+S', function () {
         ->assertSee('Field value copied.')
         ->keys('main[id]', ['Control+s']);
 
-    $saved = fn () => EntryElement::find()->id($this->entry->id)->status(null)->one()?->getFieldValue('summary');
+    $saved = fn (): mixed => EntryElement::find()->id($this->entry->id)->status(null)->one()?->getFieldValue('summary');
 
     expect(eventually($page, $saved, 'Opens in June'))->toBe('Opens in June');
 
@@ -377,7 +378,7 @@ it('keeps what keyboard focus moves to clear of the version menus in the stacked
     // Narrow enough to stack the sides, and short enough that the page scrolls.
     $page = visitCompare($draft)->resize(600, 420);
     $summary = 'document.querySelector("[data-compare-side=to] input[name=\"fields[summary]\"]")';
-    $shiftTab = fn () => $page->withKeyDown('Shift', fn ($page) => $page->withKeyDown('Tab', fn () => null));
+    $shiftTab = fn (): Webpage => $page->withKeyDown('Shift', fn ($page) => $page->withKeyDown('Tab', fn (): null => null));
 
     // Shift+Tab from B's summary moves focus to the field's actions. With them scrolled just under the stuck version
     // menus, still within the panel, the browser only scrolls them clear if it knows the menus are there.

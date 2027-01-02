@@ -527,7 +527,7 @@ describe('normalizeTransform', function () {
     ]);
 
     test('rejects arrays with a class key', function (array $input) {
-        expect(fn () => ImageTransformHelper::normalizeTransform($input))
+        expect(fn (): ?ImageTransform => ImageTransformHelper::normalizeTransform($input))
             ->toThrow(InvalidArgumentException::class, 'Invalid transform config.');
     })->with([
         'class' => [['width' => 800, 'class' => 'SomeClass']],
@@ -830,7 +830,7 @@ describe('generateTransform', function () {
         $asset = new Asset;
         $asset->setFilename('test-image.jpg');
 
-        expect(fn () => ImageTransformHelper::generateTransform($asset, new ImageTransform(['width' => 50, 'format' => $format])))
+        expect(fn (): string => ImageTransformHelper::generateTransform($asset, new ImageTransform(['width' => 50, 'format' => $format])))
             ->toThrow(ImageTransformException::class, 'not a valid transform format');
     })->with([
         'php' => ['php'],

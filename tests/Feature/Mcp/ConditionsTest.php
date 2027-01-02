@@ -66,7 +66,7 @@ it('rejects field layout visibility rules Craft would drop, and saves valid ones
     expect($result['isError'] ?? false)->toBeTrue()
         ->and($result['content'][0]['text'])->toContain($message);
 })->with([
-    'field outside the layout' => [fn () => ['class' => TextFieldConditionRule::class, 'fieldUid' => test()->elsewhere->uid, 'operator' => '=', 'value' => 'x'], 'not included in the available field layouts'],
+    'field outside the layout' => [fn (): array => ['class' => TextFieldConditionRule::class, 'fieldUid' => test()->elsewhere->uid, 'operator' => '=', 'value' => 'x'], 'not included in the available field layouts'],
     'unknown setting' => [['class' => TitleConditionRule::class, 'operator' => '=', 'value' => 'x', 'text' => 'x'], 'text'],
 ]);
 

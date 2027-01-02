@@ -10,7 +10,7 @@ use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\ConstantExpression;
 
 it('compiles', function () {
-    Str::createRandomStringsUsing(fn () => 'RANDOM_STRING');
+    Str::createRandomStringsUsing(fn (): string => 'RANDOM_STRING');
 
     $node = new DeprecatedNode(
         new ConstantExpression('This feature is deprecated', 1),

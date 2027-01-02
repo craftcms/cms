@@ -16,7 +16,7 @@ it('does nothing if there is no namespace header', function () {
         ],
     ]);
 
-    $this->middleware->handle($request, fn () => 'bar');
+    $this->middleware->handle($request, fn (): string => 'bar');
 
     expect($request->input('title'))->toBeNull();
 });
@@ -30,7 +30,7 @@ it('merges input from a simple namespace', function () {
         'HTTP_X_CRAFT_NAMESPACE' => 'foo',
     ]);
 
-    $this->middleware->handle($request, fn () => 'bar');
+    $this->middleware->handle($request, fn (): string => 'bar');
 
     expect($request->input('title'))->toBe('Namespaced Title');
 });
@@ -51,7 +51,7 @@ it('merges input from a bracketed namespace', function () {
         'HTTP_X_CRAFT_NAMESPACE' => 'fields[body][blocks][new1]',
     ]);
 
-    $this->middleware->handle($request, fn () => 'bar');
+    $this->middleware->handle($request, fn (): string => 'bar');
 
     expect($request->input('title'))->toBe('Block Title')
         ->and($request->boolean('enabled'))->toBeTrue();
@@ -64,7 +64,7 @@ it('ignores namespaces that do not resolve to an array', function () {
         'HTTP_X_CRAFT_NAMESPACE' => 'foo',
     ]);
 
-    $this->middleware->handle($request, fn () => 'bar');
+    $this->middleware->handle($request, fn (): string => 'bar');
 
     expect($request->input())->toBe([
         'foo' => 'bar',

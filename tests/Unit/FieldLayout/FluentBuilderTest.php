@@ -52,7 +52,7 @@ it('uses the translated default tab name', function () {
         $name = FieldLayout::defaultTabName();
         $tab = $layout->getTab($name);
 
-        $layout->tab($name, fn (FieldLayoutTab $tab) => $tab->add(Heading::make('Metadata')));
+        $layout->tab($name, fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(Heading::make('Metadata')));
 
         expect($name)->toBe('Inhalt')
             ->and($layout->getTabs())->toBe([$tab])
@@ -65,10 +65,10 @@ it('creates and reuses attached tabs', function () {
     $content = Heading::make('Content');
     $metadata = Heading::make('Metadata');
 
-    expect($layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add($content)))->toBe($layout);
+    expect($layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($content)))->toBe($layout);
 
     $tab = $layout->getTab(FieldLayout::defaultTabName());
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add($metadata));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($metadata));
 
     expect($tab->getLayout())->toBe($layout)
         ->and($layout->getTabs())->toBe([$tab])
@@ -83,14 +83,14 @@ it('creates tabs without a configuration callback', function () {
 });
 
 it('rejects unknown tab names', function () {
-    expect(fn () => new FieldLayout()->getTab('Missing'))
+    expect(fn (): FieldLayoutTab => new FieldLayout()->getTab('Missing'))
         ->toThrow(InvalidArgumentException::class);
 });
 
 it('adds elements with back references and dates', function () {
     $layout = new FieldLayout;
     $element = CustomField::make(fluentField());
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add($element));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($element));
     $tab = $layout->getTab(FieldLayout::defaultTabName());
 
     expect($tab->getElements())->toBe([$element])
@@ -108,13 +108,13 @@ it('rejects duplicate single-instance fields including within one batch', functi
         }
     };
     $layout = new FieldLayout;
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($field)));
     $tab = $layout->getTab(FieldLayout::defaultTabName());
     $batchLayout = new FieldLayout;
 
-    expect(fn () => $tab->add(CustomField::make($field)))
+    expect(fn (): FieldLayoutTab => $tab->add(CustomField::make($field)))
         ->toThrow(InvalidArgumentException::class)
-        ->and(fn () => $batchLayout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field), CustomField::make($field))))
+        ->and(fn (): FieldLayout => $batchLayout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($field), CustomField::make($field))))
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -124,7 +124,7 @@ it('allows duplicate multi-instance fields', function () {
     $body = CustomField::make($field);
     $secondaryBody = CustomField::make($field)->handle('secondaryBody');
 
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
         $body,
         $secondaryBody,
     ));
@@ -168,7 +168,7 @@ it('keeps custom field overrides synchronized', function () {
         ->label('Teaser')
         ->instructions('Short copy');
 
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add($field));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
 
     expect($field->attribute())->toBe('teaser')
         ->and($field->getField()->name)->toBe('Teaser')
@@ -197,7 +197,7 @@ it('invalidates lookup caches when replacing a custom field', function (string $
     Fields::shouldReceive('getFieldById')->with(42)->atMost()->once()->andReturn($replacement);
     $field = new CustomField(config: ['fieldUid' => $original->uid]);
     $layout = new FieldLayout;
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add($field));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add($field));
 
     expect($layout->getCustomFields())->toBe([$field->getField()])
         ->and($layout->getFieldByHandle('body'))->toBe($field->getField());
@@ -292,23 +292,23 @@ it('defaults the card thumb style by element type, and keeps a chosen one throug
 ]);
 
 it('rejects invalid constrained fluent values', function () {
-    expect(fn () => new TextField(['attribute' => 'title'])->instructionsPosition('middle'))
+    expect(fn (): TextField => new TextField(['attribute' => 'title'])->instructionsPosition('middle'))
         ->toThrow(InvalidArgumentException::class)
-        ->and(fn () => new FieldLayout()->cardThumbAlignment('middle'))
+        ->and(fn (): FieldLayout => new FieldLayout()->cardThumbAlignment('middle'))
         ->toThrow(InvalidArgumentException::class)
-        ->and(fn () => new FieldLayout()->cardThumbStyle('banner'))
+        ->and(fn (): FieldLayout => new FieldLayout()->cardThumbStyle('banner'))
         ->toThrow(InvalidArgumentException::class)
-        ->and(fn () => Template::make('_includes/card')->templateMode('invalid'))
+        ->and(fn (): Template => Template::make('_includes/card')->templateMode('invalid'))
         ->toThrow(ValueError::class);
 });
 
 it('adds elements with tab helpers', function () {
     $layout = new FieldLayout;
 
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab
-        ->field(fluentField(), fn (CustomField $field) => $field->required())
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab
+        ->field(fluentField(), fn (CustomField $field): CustomField => $field->required())
         ->heading('Metadata')
-        ->tip('Keep this concise.', fn (Tip $tip) => $tip->dismissible())
+        ->tip('Keep this concise.', fn (Tip $tip): Tip => $tip->dismissible())
         ->warning('This is required.')
         ->markdown('## Details')
         ->template('_includes/card')
@@ -320,14 +320,14 @@ it('adds elements with tab helpers', function () {
         ->getElements();
 
     expect($elements)->toHaveCount(8)
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof CustomField && $element->required))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Heading && $element->heading === 'Metadata'))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Tip && $element->dismissible))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Tip && $element->style === Tip::STYLE_WARNING))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Markdown))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof Template))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof HorizontalRule))->toBeTrue()
-        ->and(array_any($elements, fn (FieldLayoutElement $element) => $element instanceof LineBreak))->toBeTrue();
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof CustomField && $element->required))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Heading && $element->heading === 'Metadata'))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Tip && $element->dismissible))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Tip && $element->style === Tip::STYLE_WARNING))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Markdown))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof Template))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof HorizontalRule))->toBeTrue()
+        ->and(array_any($elements, fn (FieldLayoutElement $element): bool => $element instanceof LineBreak))->toBeTrue();
 });
 
 it('invalidates field caches when fields are added and removed', function () {
@@ -336,7 +336,7 @@ it('invalidates field caches when fields are added and removed', function () {
 
     expect($layout->getCustomFields())->toBeEmpty();
 
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($field)));
 
     expect($layout->getCustomFields())->toHaveCount(1);
 
@@ -348,8 +348,8 @@ it('invalidates field caches when fields are added and removed', function () {
 it('removes a field from every tab', function () {
     $layout = new FieldLayout;
     $field = fluentField();
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
-    $layout->tab('SEO', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)->handle('seoBody')));
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($field)));
+    $layout->tab('SEO', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(CustomField::make($field)->handle('seoBody')));
 
     $layout->removeField($field);
 
@@ -367,13 +367,13 @@ it('removes tabs and rehomes mandatory fields', function () {
     });
 
     $layout = new FieldLayout;
-    $layout->tab('Legacy', fn (FieldLayoutTab $tab) => $tab->add(Heading::make('Legacy')));
+    $layout->tab('Legacy', fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(Heading::make('Legacy')));
 
     $layout->removeTab(FieldLayout::defaultTabName());
 
     $mandatoryField = array_find(
         $layout->getTab('Legacy')->getElements(),
-        fn (FieldLayoutElement $element) => $element instanceof TextField && $element->attribute() === 'title',
+        fn (FieldLayoutElement $element): bool => $element instanceof TextField && $element->attribute() === 'title',
     );
 
     expect($layout->getTabs())->toHaveCount(1)
@@ -398,11 +398,11 @@ it('keeps only the first instance of a native field', function (string $factory)
         'thumbSources' => ['layoutElement:photo-2'],
     ]);
 
-    $uids = fn (string $tab) => array_map(
-        fn (FieldLayoutElement $element) => $element->uid,
+    $uids = fn (string $tab): array => array_map(
+        fn (FieldLayoutElement $element): ?string => $element->uid,
         array_values(array_filter(
             $layout->getTab($tab)->getElements(),
-            fn (FieldLayoutElement $element) => $element instanceof PhotoField || $element instanceof Heading,
+            fn (FieldLayoutElement $element): bool => $element instanceof PhotoField || $element instanceof Heading,
         )),
     );
 
@@ -414,7 +414,7 @@ it('keeps only the first instance of a native field', function (string $factory)
 
 it('round trips config after correcting generated handles', function (string $handle) {
     $layout = new FieldLayout;
-    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(
+    $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(
         CustomField::make(fluentField())->required()->instructionsPosition('after'),
         Heading::make('Metadata'),
     ));

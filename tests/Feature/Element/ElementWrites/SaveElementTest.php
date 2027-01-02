@@ -158,7 +158,7 @@ class TestLocalizedSaveElementActionElement extends TestSaveElementActionElement
     public function getSupportedSites(): array
     {
         return collect(Sites::getAllSites(true))
-            ->map(fn ($site) => [
+            ->map(fn ($site): array => [
                 'siteId' => $site->id,
                 'propagate' => true,
                 'enabledByDefault' => true,
@@ -492,7 +492,7 @@ it('stores generated field values after save', function () {
         ->toMatchArray(['generated-field-uid' => 'Generated element']);
 
     $element->title = 'Rolled back';
-    $element->beforePropagation = fn () => throw new RuntimeException('Propagation failed');
+    $element->beforePropagation = fn (): never => throw new RuntimeException('Propagation failed');
     expect(fn () => $this->writes->saveElement($element, updateSearchIndex: false))
         ->toThrow(RuntimeException::class, 'Propagation failed');
     expect(DB::table(Table::ELEMENTS_SITES)->where('id', $element->siteSettingsId)->value('content'))
@@ -641,7 +641,7 @@ it('keeps missing field values on every site when the element is saved', functio
     $bodyBySite = DB::table(Table::ELEMENTS_SITES)
         ->where('elementId', $entryId)
         ->pluck('content', 'siteId')
-        ->map(fn (?string $content) => json_decode((string) $content, true)[$layoutElementUid] ?? null)
+        ->map(fn (?string $content): mixed => json_decode((string) $content, true)[$layoutElementUid] ?? null)
         ->all();
 
     expect($bodyBySite)->toBe([
@@ -780,7 +780,7 @@ it('invalidates each element’s caches before its ElementSaved fires during bul
         EntryModel::factory()->createElement(),
         EntryModel::factory()->createElement(),
     ];
-    $ids = array_map(fn (Entry $entry) => $entry->id, $entries);
+    $ids = array_map(fn (Entry $entry): ?int => $entry->id, $entries);
 
     $invalidated = [];
     Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated) {

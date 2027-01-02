@@ -634,7 +634,7 @@ describe('store', function () {
             'siteId' => $entry->siteId,
             'title' => 'Updated Title',
         ])->assertBadRequest()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', mb_ucfirst(t('Couldn’t save {type}.', [
                     'type' => Entry::lowerDisplayName(),
                 ])))
@@ -673,7 +673,7 @@ describe('store', function () {
             'siteId' => $entry->siteId,
             'title' => 'Updated Title',
         ])->assertBadRequest()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('errors.siteId.0', 'Unsupported site.')
                 ->etc()
             );
@@ -729,7 +729,7 @@ describe('store', function () {
         ]);
 
         $response->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', t('{type} saved.', ['type' => Entry::displayName()]))
                 ->where('modelName', 'element')
                 ->where('element.id', $entry->id)
@@ -986,7 +986,7 @@ describe('storeForDerivative', function () {
             'newOwnerId' => $fixture['ownerDraft']->id,
             'title' => 'Updated Block Title',
         ])->assertBadRequest()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', mb_ucfirst(t('Couldn’t save {type}.', [
                     'type' => Entry::lowerDisplayName(),
                 ])))
@@ -1036,7 +1036,7 @@ describe('storeForDerivative', function () {
             'newOwnerId' => $fixture['ownerDraft']->id,
             'title' => 'Updated Block Title',
         ])->assertBadRequest()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('errors.siteId.0', 'Unsupported site.')
                 ->etc()
             );
@@ -1073,7 +1073,7 @@ describe('storeForDerivative', function () {
         ]);
 
         $response->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', t('{type} saved.', ['type' => Entry::displayName()]))
                 ->where('modelName', 'element')
                 ->where('element.id', $fixture['draftBlock']->id)
@@ -1296,7 +1296,7 @@ describe('storeForDerivative', function () {
         expect(Elements::saveElement($entry))->toBeTrue();
         $group = Entry::find()->ownerId($entry->id)->fieldId($groupsField->id)->status(null)->one();
         $item = Entry::find()->ownerId($group->id)->fieldId($itemsField->id)->status(null)->one();
-        $nestedEntry = fn (int $id, int $ownerId) => Entry::find()->id($id)->ownerId($ownerId)->drafts(null)->status(null)->one();
+        $nestedEntry = fn (int $id, int $ownerId): ElementInterface|array|null => Entry::find()->id($id)->ownerId($ownerId)->drafts(null)->status(null)->one();
         $saveForDerivative = function (array $params) {
             Route::getRoutes()->getByAction(SaveElementController::class.'@storeForDerivative')->flushController();
             app()->forgetScopedInstances();
@@ -1344,7 +1344,7 @@ describe('storeForDerivative', function () {
             ->fieldId($itemsField->id)
             ->status(null)
             ->collect()
-            ->map(fn (Entry $entry) => $entry->getFieldValue('text'))
+            ->map(fn (Entry $entry): mixed => $entry->getFieldValue('text'))
             ->all();
         expect($itemTexts($draftGroupDraft->id))->toBe(['a1 draft'])
             ->and($itemTexts($group->id))->toBe(['a1']);
@@ -1366,7 +1366,7 @@ describe('storeForDerivative', function () {
             'newOwnerId' => $ownerDraft->id,
             'title' => 'Updated Block Title',
         ])->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('element.id', $blockDraft->id)
                 ->where('element.isDraft', false)
                 ->where('element.isProvisionalDraft', false)

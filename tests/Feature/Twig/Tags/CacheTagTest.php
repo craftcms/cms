@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->section = Section::factory()->create();
 
     // The render marker shows whether the output came from the cache
-    $this->render = fn (string $expression, string $render) => trim((string) app(TemplateManager::class)->renderString(
+    $this->render = fn (string $expression, string $render): string => trim((string) app(TemplateManager::class)->renderString(
         "{% cache globally using key \"entries\" %}{{ render }}:{{ $expression }}{% endcache %}",
         ['sectionId' => $this->section->id, 'render' => $render],
     ));
@@ -116,7 +116,7 @@ it('refreshes a cached block that uses structure params when a pending entry it 
     $rootElement->makeRoot();
     new StructureElement(['structureId' => $structure->id, 'elementId' => $child->id])->appendTo($rootElement);
 
-    $render = fn (string $marker) => trim((string) app(TemplateManager::class)->renderString(
+    $render = fn (string $marker): string => trim((string) app(TemplateManager::class)->renderString(
         "{% cache globally using key \"structure\" %}{{ marker }}:{{ $expression }}{% endcache %}",
         ['structureId' => $structure->id, 'rootId' => $root->id, 'marker' => $marker],
     ));

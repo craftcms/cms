@@ -49,13 +49,13 @@ it('resolves, encodes and renders settings for every layout component', function
         ->and(Json::encode($payload))->toBeString()
         ->and(app(UiHtmlRenderer::class)->render($payload))->toBeString()->not->toBe('');
 })->with([
-    'tab' => fn () => attachedTo(new FieldLayoutTab(['name' => 'Content', 'uid' => 'tab-uid'])),
-    'heading' => fn () => attachedTo(new Heading(['heading' => 'Hi', 'uid' => 'heading-uid'])),
-    'markdown' => fn () => attachedTo(new Markdown(['content' => '# Hi', 'uid' => 'md-uid'])),
-    'tip' => fn () => attachedTo(new Tip(['tip' => 'Careful.', 'uid' => 'tip-uid'])),
-    'template' => fn () => attachedTo(new Template(['template' => '_foo', 'uid' => 'tpl-uid'])),
-    'horizontal rule' => fn () => attachedTo(new HorizontalRule(['uid' => 'hr-uid'])),
-    'line break' => fn () => attachedTo(new LineBreak(['uid' => 'br-uid'])),
+    'tab' => fn (): FieldLayoutComponent => attachedTo(new FieldLayoutTab(['name' => 'Content', 'uid' => 'tab-uid'])),
+    'heading' => fn (): FieldLayoutComponent => attachedTo(new Heading(['heading' => 'Hi', 'uid' => 'heading-uid'])),
+    'markdown' => fn (): FieldLayoutComponent => attachedTo(new Markdown(['content' => '# Hi', 'uid' => 'md-uid'])),
+    'tip' => fn (): FieldLayoutComponent => attachedTo(new Tip(['tip' => 'Careful.', 'uid' => 'tip-uid'])),
+    'template' => fn (): FieldLayoutComponent => attachedTo(new Template(['template' => '_foo', 'uid' => 'tpl-uid'])),
+    'horizontal rule' => fn (): FieldLayoutComponent => attachedTo(new HorizontalRule(['uid' => 'hr-uid'])),
+    'line break' => fn (): FieldLayoutComponent => attachedTo(new LineBreak(['uid' => 'br-uid'])),
 ]);
 
 it('edits settings that are rendered as Markdown with Markdown controls', function (FieldLayoutComponent $component, array $names) {
@@ -75,9 +75,9 @@ it('edits settings that are rendered as Markdown with Markdown controls', functi
         expect($components[$name] ?? null)->toBe('craft:markdown', $name);
     }
 })->with([
-    'field' => fn () => [attachedTo(new EntryTitleField(['uid' => 'title-uid'])), ['instructions', 'tip', 'warning']],
-    'markdown' => fn () => [attachedTo(new Markdown(['content' => '# Hi', 'uid' => 'md-uid'])), ['content']],
-    'tip' => fn () => [attachedTo(new Tip(['tip' => 'Careful.', 'uid' => 'tip-uid'])), ['tip']],
+    'field' => fn (): array => [attachedTo(new EntryTitleField(['uid' => 'title-uid'])), ['instructions', 'tip', 'warning']],
+    'markdown' => fn (): array => [attachedTo(new Markdown(['content' => '# Hi', 'uid' => 'md-uid'])), ['content']],
+    'tip' => fn (): array => [attachedTo(new Tip(['tip' => 'Careful.', 'uid' => 'tip-uid'])), ['tip']],
 ]);
 
 it('separates settings from conditions, and omits the separator when there are no settings', function () {
@@ -91,7 +91,7 @@ it('separates settings from conditions, and omits the separator when there are n
         ->resolve($conditionsOnly->settingsUi(settingsContext()), settingsContext())
         ->nodes;
 
-    $separators = fn (array $nodes) => array_values(array_filter(
+    $separators = fn (array $nodes): array => array_values(array_filter(
         $nodes,
         fn ($node): bool => $node->component === 'craft:separator',
     ));

@@ -23,7 +23,7 @@ function items(): array
 
 function objects(): array
 {
-    return array_map(fn (array $item) => (object) $item, items());
+    return array_map(fn (array $item): stdClass => (object) $item, items());
 }
 
 describe('construction & basic interface', function () {
@@ -291,7 +291,7 @@ describe('normalizer', function () {
     test('normalizer is applied when calling all', function () {
         $array = new MemoizableArray(
             [['name' => 'alice'], ['name' => 'bob']],
-            fn (array $element) => array_merge($element, ['normalized' => true]),
+            fn (array $element): array => array_merge($element, ['normalized' => true]),
         );
 
         $result = $array->all();
@@ -304,7 +304,7 @@ describe('normalizer', function () {
     test('normalizer is applied when iterating', function () {
         $array = new MemoizableArray(
             [['name' => 'alice']],
-            fn (array $element) => array_merge($element, ['normalized' => true]),
+            fn (array $element): array => array_merge($element, ['normalized' => true]),
         );
 
         $collected = [];
@@ -319,7 +319,7 @@ describe('normalizer', function () {
     test('normalizer is applied to firstWhere results', function () {
         $array = new MemoizableArray(
             [['id' => 1, 'name' => 'alice'], ['id' => 2, 'name' => 'bob']],
-            fn (array $element) => array_merge($element, ['normalized' => true]),
+            fn (array $element): array => array_merge($element, ['normalized' => true]),
         );
 
         $result = $array->firstWhere('id', 1);

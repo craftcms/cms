@@ -36,7 +36,7 @@ describe('getEnvSuggestions', function () {
         $_SERVER['TEST_SHORT_ENV'] = 'no';
         $_SERVER['TEST_LONG_ENV'] = 'longer';
 
-        $filter = fn ($value) => is_string($value) && strlen($value) > 5;
+        $filter = fn ($value): bool => is_string($value) && strlen($value) > 5;
         $suggestions = SelectOptions::getEnvSuggestions(filter: $filter);
         $values = array_column($suggestions[0]['options'], 'value');
 
@@ -109,7 +109,7 @@ describe('getEnvTextExpanderTriggers', function () {
     });
 
     it('omits empty triggers', function () {
-        expect(SelectOptions::getEnvTextExpanderTriggers(true, fn () => false))->toBeEmpty();
+        expect(SelectOptions::getEnvTextExpanderTriggers(true, fn (): false => false))->toBeEmpty();
     });
 });
 
@@ -129,7 +129,7 @@ describe('getObjectTemplateTextExpanderTriggers', function () {
             'uid' => 'meta-description-field',
         ]);
         $contentBlockLayout = FieldLayout::make(ContentBlockElement::class)
-            ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(new CustomField($nestedField)));
+            ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(new CustomField($nestedField)));
         $contentBlock = new ContentBlock([
             'name' => 'SEO',
             'handle' => 'seo',
@@ -142,7 +142,7 @@ describe('getObjectTemplateTextExpanderTriggers', function () {
             'uid' => 'summary-field',
         ]);
         $layout = FieldLayout::make(Entry::class)
-            ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab
+            ->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab
                 ->add(new CustomField($summary))
                 ->add(new CustomField($contentBlock)));
 
@@ -326,14 +326,14 @@ describe('getLanguageOptions', function () {
 
     it('includes locale IDs when showLocaleIds is true', function () {
         $options = SelectOptions::getLanguageOptions(showLocaleIds: true);
-        $hasHint = array_any($options, fn (array $option) => isset($option['data']['hint']));
+        $hasHint = array_any($options, fn (array $option): bool => isset($option['data']['hint']));
 
         expect($hasHint)->toBeTrue();
     });
 
     it('includes localized names when showLocalizedNames is true', function () {
         $options = SelectOptions::getLanguageOptions(showLocalizedNames: true);
-        $hasHintLang = array_any($options, fn (array $option) => isset($option['data']['hint']));
+        $hasHintLang = array_any($options, fn (array $option): bool => isset($option['data']['hint']));
 
         expect($hasHintLang)->toBeTrue();
     });

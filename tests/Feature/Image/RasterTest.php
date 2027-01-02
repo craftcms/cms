@@ -88,7 +88,7 @@ it('loads raster images from svg when imagick is available', function () {
 });
 
 it('throws when loading a missing raster image', function () {
-    expect(fn () => (new Raster)->loadImage($this->sandboxPath.'/missing.png'))
+    expect(fn (): Raster => (new Raster)->loadImage($this->sandboxPath.'/missing.png'))
         ->toThrow(ImageException::class);
 });
 

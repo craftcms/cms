@@ -20,7 +20,7 @@ it('rebinds rewritten action requests as the current request', function () {
 
     $handledRequest = app(HandleActionRequest::class)->handle(
         $request,
-        fn (Request $request) => $request,
+        fn (Request $request): Request => $request,
     );
 
     expect($handledRequest->path())->toBe('admin/actions/query/execute')
@@ -37,7 +37,7 @@ it('rebinds rewritten root control panel action requests as the current request'
 
     $handledRequest = app(HandleActionRequest::class)->handle(
         $request,
-        fn (Request $request) => $request,
+        fn (Request $request): Request => $request,
     );
 
     expect($handledRequest->path())->toBe('actions/query/execute')
@@ -54,7 +54,7 @@ it('does not rebind action requests that already use the normalized action uri',
 
     $handledRequest = app(HandleActionRequest::class)->handle(
         $request,
-        fn (Request $request) => $request,
+        fn (Request $request): Request => $request,
     );
 
     expect($handledRequest)->toBe($request)
@@ -67,7 +67,7 @@ it('does not rebind non-action requests', function () {
 
     app(HandleActionRequest::class)->handle(
         $request,
-        fn (Request $request) => $request,
+        fn (Request $request): Request => $request,
     );
 
     expect(request())->toBe($request);

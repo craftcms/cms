@@ -81,7 +81,7 @@ test('render elements returns chip html for entries', function () {
     ]);
 
     $response->assertOk()
-        ->assertJsonPath("elements.{$entry->id}.default", fn (string $html) => str_contains($html, 'chip') && str_contains($html, (string) $entry->id));
+        ->assertJsonPath("elements.{$entry->id}.default", fn (string $html): bool => str_contains($html, 'chip') && str_contains($html, (string) $entry->id));
 });
 
 test('re-rendered chips keep their appearance', function () {
@@ -126,7 +126,7 @@ test('rendered nested element cards include the nested actions for their owner',
         ->assertOk()
         ->assertJsonPath(
             "elements.{$address->id}.0",
-            fn (string $html) => str_contains($html, 'data-move-forward-action')
+            fn (string $html): bool => str_contains($html, 'data-move-forward-action')
                 && str_contains($html, 'data-move-backward-action')
                 && str_contains($html, 'data-duplicate-action')
                 && str_contains($html, 'data-delete-action'),
@@ -157,7 +157,7 @@ test('client-supplied configs cannot request the nested actions without ownershi
         ->assertOk()
         ->assertJsonPath(
             "elements.{$address->id}.0",
-            fn (string $html) => ! str_contains($html, 'data-duplicate-action') && ! str_contains($html, 'data-delete-action'),
+            fn (string $html): bool => ! str_contains($html, 'data-duplicate-action') && ! str_contains($html, 'data-delete-action'),
         );
 });
 
@@ -219,7 +219,7 @@ test('render components skips unresolved component types', function () {
     ]);
 
     $response->assertOk()
-        ->assertJson(fn (AssertableJson $json) => $json
+        ->assertJson(fn (AssertableJson $json): AssertableJson => $json
             ->where('components', [])
             ->where('menuItems', [])
             ->etc()
@@ -231,16 +231,16 @@ test('render components returns chip and menu item html for sections', function 
         'name' => $name,
         'handle' => strtolower($name),
     ]));
-    $baseComponents = $sections->map(fn (Section $section) => SectionData::get($section->id));
+    $baseComponents = $sections->map(fn (Section $section): ?SectionData => SectionData::get($section->id));
     $instances = [
         ['showHandle' => true, 'overrides' => ['name' => 'Custom label']],
         ['showHandle' => true],
         ['showHandle' => true, 'overrides' => ['id' => 12345]],
     ];
-    $orderedInstances = array_map(fn (int $index) => $instances[$index], $order);
+    $orderedInstances = array_map(fn (int $index): array => $instances[$index], $order);
 
     $response = postJson(action([RenderController::class, 'components']), [
-        'components' => $sections->map(fn (Section $section) => [
+        'components' => $sections->map(fn (Section $section): array => [
             'type' => SectionData::class,
             'id' => $section->id,
             'instances' => $orderedInstances,
@@ -434,7 +434,7 @@ test('refetching elements leaves messages and broadcasts queued for the next pag
 
         return back();
     });
-    Route::middleware('web')->get('/test-next-page', fn () => ['messages' => Flash::all(), 'broadcasts' => session()->getBroadcasts()]);
+    Route::middleware('web')->get('/test-next-page', fn (): array => ['messages' => Flash::all(), 'broadcasts' => session()->getBroadcasts()]);
 
     // Pages refetch an element's chips as soon as they hear it was saved, which can be before the save's redirect lands
     post('/test-save')->assertRedirect();
@@ -445,10 +445,10 @@ test('refetching elements leaves messages and broadcasts queued for the next pag
         ->assertJsonPath('messages.0.message', 'Entry saved.')
         ->assertJsonPath('broadcasts', [['event' => 'saveElement', 'id' => 1]]);
 })->with([
-    'chips rendered by the server' => [[RenderController::class, 'elements'], fn (int $id) => [
+    'chips rendered by the server' => [[RenderController::class, 'elements'], fn (int $id): array => [
         'elements' => [['type' => Entry::class, 'id' => $id, 'siteId' => Sites::getPrimarySite()->id, 'instances' => [[]]]],
     ]],
-    'chips drawn by relation fields' => [[RelationalFieldsController::class, 'structuredElements'], fn (int $id) => [
+    'chips drawn by relation fields' => [[RelationalFieldsController::class, 'structuredElements'], fn (int $id): array => [
         'elementType' => Entry::class,
         'elementIds' => [$id],
     ]],

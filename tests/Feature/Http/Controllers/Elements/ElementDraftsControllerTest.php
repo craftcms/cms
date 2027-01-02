@@ -47,6 +47,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Workbench\App\Workflow\AutomaticApprovalStage;
 
@@ -263,7 +264,7 @@ describe('store', function () {
         );
 
         $response->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('message', t('{type} saved.', ['type' => t('Draft')]))
                 ->where('canonicalId', $entry->id)
                 ->where('draftName', 'Ported Draft')
@@ -311,7 +312,7 @@ describe('store', function () {
             'draftName' => 'Renamed Draft',
             'notes' => 'Updated draft notes',
         ])->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('elementId', $draft->id)
                 ->where('draftId', $draft->draftId)
                 ->where('draftName', 'Renamed Draft')
@@ -503,7 +504,7 @@ describe('store', function () {
             ]),
         )->assertOk()
             ->assertJsonPath('title', 'CP Draft Title')
-            ->assertJsonPath('docTitle', fn (string $docTitle) => str_contains($docTitle, '(CP Draft)'))
+            ->assertJsonPath('docTitle', fn (string $docTitle): bool => str_contains($docTitle, '(CP Draft)'))
             ->assertJsonStructure([
                 'previewTargets',
                 'deltaNames',
@@ -732,7 +733,7 @@ describe('store', function () {
             'draftId' => $draft->draftId,
             'siteId' => $draft->siteId,
         ]);
-        $request->setUserResolver(fn () => currentUser());
+        $request->setUserResolver(fn (): ?CraftUser => currentUser());
         app()->instance('request', $request);
 
         $controller = new class($request, app(Drafts::class), app(Elements::class), app(ElementActivity::class), app(Workflows::class), app(Releases::class)) extends ElementDraftsController
@@ -747,7 +748,7 @@ describe('store', function () {
             }
         };
 
-        expect(fn () => $controller->store())
+        expect(fn (): Response => $controller->store())
             ->toThrow(HttpException::class, 'User not authorized to save this element.');
     });
 });
@@ -1043,7 +1044,7 @@ describe('apply', function () {
             'draftId' => $entry->draftId,
             'siteId' => $entry->siteId,
         ])->assertOk()
-            ->assertJson(fn (AssertableJson $json) => $json
+            ->assertJson(fn (AssertableJson $json): AssertableJson => $json
                 ->where('element.id', $entry->id)
                 ->where('element.isDraft', false)
                 ->where('element.isProvisionalDraft', false)

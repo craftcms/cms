@@ -22,7 +22,7 @@ beforeEach(function () {
 });
 
 it('does nothing if there is no token or token header', function () {
-    expect($this->middleware->handle(Request::create('foo'), fn () => 'bar'))->toBe('bar');
+    expect($this->middleware->handle(Request::create('foo'), fn (): string => 'bar'))->toBe('bar');
 });
 
 it('throws if an invalid token is passed', function () {
@@ -30,7 +30,7 @@ it('throws if an invalid token is passed', function () {
 
     $this->middleware->handle(Request::create('foo', parameters: [
         Cms::config()->routing->tokenParam => 'invalid token',
-    ]), fn () => 'bar');
+    ]), fn (): string => 'bar');
 });
 
 it('throws if an array token is passed', function () {
@@ -38,7 +38,7 @@ it('throws if an array token is passed', function () {
 
     $this->middleware->handle(Request::create('foo', parameters: [
         Cms::config()->routing->tokenParam => ['foobar'],
-    ]), fn () => 'bar');
+    ]), fn (): string => 'bar');
 });
 
 it('ignores a token field in the request body', function () {
@@ -60,7 +60,7 @@ it('adds the token to the context', function () {
 
     $this->middleware->handle(Request::create('foo', parameters: [
         Cms::config()->routing->tokenParam => $token,
-    ]), fn () => 'bar');
+    ]), fn (): string => 'bar');
 
     expect(Context::getHidden(HandleTokenRequest::TOKEN_KEY))
         ->not()
@@ -76,7 +76,7 @@ it('throws if the token is unknown or expired', function (Closure $token, bool $
         : Request::create('foo', parameters: [Cms::config()->routing->tokenParam => $token]);
 
     try {
-        $this->middleware->handle($request, fn () => 'bar');
+        $this->middleware->handle($request, fn (): string => 'bar');
         $this->fail('Expected an exception');
     } catch (HttpException $e) {
         expect($e->getStatusCode())->toBe(400)
@@ -85,7 +85,7 @@ it('throws if the token is unknown or expired', function (Closure $token, bool $
 
     expect(Context::getHidden(HandleTokenRequest::TOKEN_KEY))->toBeNull();
 })->with([
-    'unknown' => fn () => Str::random(32),
+    'unknown' => fn (): string => Str::random(32),
     'expired' => function () {
         $token = app(RouteTokens::class)->createToken('token/route');
         RouteToken::where('token', $token)->update(['expiryDate' => now()->subSecond()]);
@@ -115,7 +115,7 @@ it('rebinds the request after resolving a token route', function () {
 
     $rebound = $this->middleware->handle(Request::create('foo', parameters: [
         Cms::config()->routing->tokenParam => $token,
-    ]), fn (Request $request) => request() === $request);
+    ]), fn (Request $request): bool => request() === $request);
 
     expect($rebound)->toBeTrue();
 });

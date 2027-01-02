@@ -172,7 +172,7 @@ it('stores bounded batches in order with one timestamp', function (int $total) {
 
     expect($this->indexer->storeIndexList($listings, $session->id, $volume))->toBe($total);
     $entries = AssetIndexData::orderBy('id')->get();
-    expect($entries->pluck('uri')->all())->toBe(array_map(fn ($i) => ($i % 1000).'.txt', $total ? range(0, $total - 1) : []));
+    expect($entries->pluck('uri')->all())->toBe(array_map(fn ($i): string => ($i % 1000).'.txt', $total ? range(0, $total - 1) : []));
     expect($entries->pluck('dateCreated')->map->getTimestamp()->unique()->all())->toBe($total ? [$started->getTimestamp()] : []);
 })->with([0, 1003]);
 
@@ -466,7 +466,7 @@ it('ignores other open indexing sessions when finding missing entries', function
 
         $missing = $this->indexer->getMissingEntriesForSession(indexWholeIndexerTestVolume($volumeData, $listEmptyFolders));
 
-        expect(array_values($missing['folders']))->toEqualCanonicalizing(array_map(fn (string $path) => "$volumeData->name/$path", $expectedFolders))
+        expect(array_values($missing['folders']))->toEqualCanonicalizing(array_map(fn (string $path): string => "$volumeData->name/$path", $expectedFolders))
             ->and(array_values($missing['files']))->toEqualCanonicalizing(["$volumeData->name/gone.txt", "$volumeData->name/full-gone/inside.txt"]);
     } finally {
         File::deleteDirectory(storage_path('framework/testing/asset-indexer-test/test-disk'));
@@ -615,7 +615,7 @@ it('can get index list on volume', function () {
 
     expect($listings)->not()->toBeEmpty();
 
-    $uris = array_map(fn (FsListing $l) => $l->uri, $listings);
+    $uris = array_map(fn (FsListing $l): string => $l->uri, $listings);
     expect($uris)->toContain('sample.txt');
 
     File::delete("$diskRoot/sample.txt");
@@ -631,7 +631,7 @@ it('skips directories starting with underscore in index list', function () {
     file_put_contents("$diskRoot/visible.txt", 'shown');
 
     $listings = iterator_to_array($this->indexer->getIndexListOnVolume($volumeData));
-    $uris = array_map(fn (FsListing $l) => $l->uri, $listings);
+    $uris = array_map(fn (FsListing $l): string => $l->uri, $listings);
 
     expect($uris)->toContain('visible.txt');
     expect($uris)->not()->toContain('_private/secret.txt');
@@ -996,7 +996,7 @@ describe('remote images', function () {
     });
 
     it('downloads one missing its colors, then cleans up after itself', function () {
-        $tempFiles = fn () => glob(Path::temp('assets*')) ?: [];
+        $tempFiles = fn (): array => glob(Path::temp('assets*')) ?: [];
         $before = $tempFiles();
 
         $asset = ($this->index)();
@@ -1007,7 +1007,7 @@ describe('remote images', function () {
     });
 
     it('doesn’t download one whose colors came up inconclusive', function () {
-        $tempFiles = fn () => glob(Path::temp('assets*')) ?: [];
+        $tempFiles = fn (): array => glob(Path::temp('assets*')) ?: [];
         $asset = ($this->index)();
         Asset::whereKey($asset->id)->update(['analysis' => json_encode(['colors' => ['dominant' => null, 'grid' => []]])]);
         $before = $tempFiles();
