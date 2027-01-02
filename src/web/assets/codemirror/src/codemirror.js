@@ -165,6 +165,9 @@ function jsonSchemaExtensions(schema) {
     const options = list.items.map((item) => {
       const edit = item.textEdit;
       const raw = edit ? edit.newText : (item.insertText ?? item.label);
+      const range = edit && ('range' in edit ? edit.range : edit.replace);
+      // Where the edit ends, such as after the rest of a property name
+      const editEnd = range ? doc.offsetAt(range.end) : null;
       const snippet = item.insertTextFormat === 2;
       const info = docsText(item.documentation);
       return {
@@ -175,8 +178,14 @@ function jsonSchemaExtensions(schema) {
         apply: (view, completion, matchFrom, matchTo) => {
           const replaceFrom = matchFrom - (from - start);
           let replaceTo = matchTo;
-          // Replace the string’s closing quote too, such as one added by closeBrackets()
-          if (quoted && view.state.sliceDoc(replaceTo, replaceTo + 1) === '"') {
+          if (editEnd !== null) {
+            // Shift the edit’s end by what’s been typed since the completions were listed
+            replaceTo = Math.max(matchTo, editEnd + (matchTo - context.pos));
+          } else if (
+            quoted &&
+            view.state.sliceDoc(replaceTo, replaceTo + 1) === '"'
+          ) {
+            // Replace the string’s closing quote too, such as one added by closeBrackets()
             replaceTo++;
           }
           const {insert, cursor} = prepareInsert(
@@ -291,6 +300,8 @@ Craft.CodeEditor = Garnish.Base.extend(
       if (container.nodeName === 'TEXTAREA') {
         this.$textarea = $(container);
         doc = this.settings.value ?? container.value;
+        // Submit what the editor shows, even if it’s never edited
+        container.value = doc;
         parent = document.createElement('div');
         container.after(parent);
         // Classes such as .fullwidth can override the hidden attribute
@@ -299,6 +310,15 @@ Craft.CodeEditor = Garnish.Base.extend(
       }
 
       const labelledBy = this._labelledBy(container);
+      // The label’s `for` points at the hidden textarea, so focus the editor instead
+      this._label = container.id
+        ? document.querySelector(`label[for="${CSS.escape(container.id)}"]`)
+        : null;
+      this._focusFromLabel = (event) => {
+        event.preventDefault();
+        this.focus();
+      };
+      this._label?.addEventListener('click', this._focusFromLabel);
       const contentAttributes = {};
       if (this.settings.label) {
         contentAttributes['aria-label'] = this.settings.label;
@@ -446,6 +466,7 @@ Craft.CodeEditor = Garnish.Base.extend(
 
     destroy: function () {
       const parent = this.view.dom.parentNode;
+      this._label?.removeEventListener('click', this._focusFromLabel);
       this.view.destroy();
       if (this.$textarea) {
         this.$textarea.removeData('codeEditor');
