@@ -59,27 +59,43 @@ export function useElementActivity(options: Options) {
   // someone else's change — they're dropped instead.
   let baseline = 0;
 
+  /** The adopting poll under way, which other polls wait on instead. */
+  let adopting: Promise<void> | null = null;
+
   /**
-   * With `adopt`, takes the stamps the server reports as the baseline without
-   * reporting them as a change, as after a failed save: it may have written
-   * the draft, and the screen stays as it is rather than loading what the
-   * save left behind.
+   * With `adopt`, takes the element's stamp as the server reports it without
+   * reporting it as a change, as after a failed save: it may have written the
+   * draft, and the screen stays as it is rather than loading what the save
+   * left behind. It never writes the canonical, so a change to that is still
+   * reported.
    */
   async function poll({adopt = false}: {adopt?: boolean} = {}): Promise<void> {
     if (!options.url) {
       return;
     }
 
-    // An adopting poll supersedes any in flight, which describe the state
-    // before what it's adopting.
-    if (adopt) {
-      baseline++;
+    // A poll that started before the save was settled would report its
+    // write as someone else's change.
+    if (adopting) {
+      return adopting;
     }
 
+    if (!adopt) {
+      return request(options.url, false);
+    }
+
+    // It supersedes any poll in flight, which describe the state before it.
+    baseline++;
+    adopting = request(options.url, true).finally(() => (adopting = null));
+
+    return adopting;
+  }
+
+  async function request(url: string, adopt: boolean): Promise<void> {
     const polled = baseline;
 
     try {
-      const {data} = await actionClient.post(options.url, {
+      const {data} = await actionClient.post(url, {
         elementType: options.elementType,
         elementId: options.elementId,
         draftId: options.draftId(),
@@ -104,9 +120,9 @@ export function useElementActivity(options: Options) {
         data.canonicalUpdatedTimestamp !== canonicalStamp &&
         !data.canonicalUpdatedBySelf;
 
-      if (!adopt && (elementChanged || canonicalChanged)) {
+      if ((elementChanged && !adopt) || canonicalChanged) {
         isStale.value = true;
-        staleType.value = elementChanged ? 'element' : 'canonical';
+        staleType.value = elementChanged && !adopt ? 'element' : 'canonical';
       }
 
       elementStamp = data.updatedTimestamp ?? elementStamp;

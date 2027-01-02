@@ -246,6 +246,52 @@ describe('useElementActivity', () => {
     expect(activity.staleType.value).toBe('canonical');
   });
 
+  it('reports a change to the canonical first seen while adopting', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({draftId: () => 99, isProvisionalDraft: () => true});
+    activity.rebase({element: draftStamp, canonical: canonicalStamp});
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 10,
+        canonicalUpdatedTimestamp: canonicalStamp + 120,
+      },
+    });
+    await activity.poll({adopt: true});
+
+    expect(activity.staleType.value).toBe('canonical');
+  });
+
+  it('has polls made while adopting wait for it', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({draftId: () => 99, isProvisionalDraft: () => true});
+    activity.rebase({element: draftStamp, canonical: canonicalStamp});
+
+    let release!: () => void;
+    postSpy.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = () =>
+          resolve({
+            data: {
+              activity: [],
+              updatedTimestamp: draftStamp + 10,
+              canonicalUpdatedTimestamp: canonicalStamp,
+            },
+          });
+      })
+    );
+
+    const calls = postSpy.mock.calls.length;
+    const adopting = activity.poll({adopt: true});
+    const interval = activity.poll();
+    release();
+    await Promise.all([adopting, interval]);
+
+    expect(postSpy).toHaveBeenCalledTimes(calls + 1);
+    expect(activity.isStale.value).toBe(false);
+  });
+
   /**
    * A poll that was already in flight when the screen saved describes the
    * state before that save, so its stamps would read as someone else's change.
