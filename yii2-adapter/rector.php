@@ -9,6 +9,7 @@ use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
+use Rector\Php74\Rector\If_\IfToNullCoalescingAssignRector;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
 use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
@@ -80,6 +81,7 @@ return RectorConfig::configure()
         ClosureReturnTypeRector::class,
         CompactToVariablesRector::class,
         ExplicitNullableParamTypeRector::class,
+        IfToNullCoalescingAssignRector::class,
         PreferPHPUnitThisCallRector::class,
         RemoveUselessParamTagRector::class,
         RemoveUselessReturnTagRector::class,
