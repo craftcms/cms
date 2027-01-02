@@ -147,15 +147,19 @@ class SearchTest extends TestCase
         // indexed since, so they show up only once the check has run
         $indexedElsewhere = false;
         AfterQueryCommand::$callback = function (string $sql) use ($user, &$indexedElsewhere): void {
-            if (!$indexedElsewhere && preg_match('/^\s*SELECT EXISTS\(SELECT \*\s+FROM\s+[`"]?searchindex[`"]?\s/i', $sql)) {
+            if (!$indexedElsewhere && preg_match('/^\s*SELECT EXISTS\(SELECT \*\s+FROM\s+\S*searchindex\S*\s/i', $sql)) {
                 $indexedElsewhere = true;
-                Db::insert(Table::SEARCHINDEX, [
+                $row = [
                     'elementId' => $user->id,
                     'attribute' => 'firstname',
                     'fieldId' => 0,
                     'siteId' => $user->siteId,
                     'keywords' => ' stale ',
-                ]);
+                ];
+                if (Craft::$app->getDb()->getIsPgsql()) {
+                    $row['keywords_vector'] = ' stale ';
+                }
+                Db::insert(Table::SEARCHINDEX, $row);
             }
         };
 
