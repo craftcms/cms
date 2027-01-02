@@ -32,12 +32,10 @@ abstract class BaseRevisionBehavior extends Behavior
      */
     public ?int $creatorId {
         get => match($this::class) {
-            /** @phpstan-ignore-next-line */
             DraftBehavior::class => $this->owner->draftCreatorId,
             default => $this->owner->revisionCreatorId,
         };
         set(?int $value) => match($this::class) {
-            /** @phpstan-ignore-next-line */
             DraftBehavior::class => $this->owner->draftCreatorId = $value,
             default => $this->owner->revisionCreatorId = $value,
         };
@@ -49,7 +47,6 @@ abstract class BaseRevisionBehavior extends Behavior
     public function getCreator(): ?User
     {
         return match($this::class) {
-            /** @phpstan-ignore-next-line */
             DraftBehavior::class => $this->owner->getDraftCreator(),
             default => $this->owner->getRevisionCreator(),
         };
@@ -63,7 +60,6 @@ abstract class BaseRevisionBehavior extends Behavior
     public function setCreator(?User $creator = null): void
     {
         match($this::class) {
-            /** @phpstan-ignore-next-line */
             DraftBehavior::class => $this->owner->setDraftCreator($creator),
             default => $this->owner->setRevisionCreator($creator),
         };

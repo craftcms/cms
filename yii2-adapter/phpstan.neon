@@ -1,5 +1,6 @@
 includes:
     - vendor/larastan/larastan/extension.neon
+    - vendor/mspirkov/yii2-phpstan/extension.neon
     - vendor/nesbot/carbon/extension.neon
 
 parameters:
@@ -20,8 +21,6 @@ parameters:
         - legacy/views/debug/*
     scanFiles:
         - vendor/twig/twig/src/Extension/CoreExtension.php
-    bootstrapFiles:
-        - tests/_bootstrap.php
     stubFiles:
         - stubs/laravel-ruleset-validation.stub
         - stubs/_generated.stub
@@ -50,12 +49,68 @@ parameters:
         - '#PHPDoc tag @mixin contains invalid type craft\\base\\+[a-zA-Z0-9]#'
         - '#^Dead catch#'
         - '#^PHPDoc tag @mixin contains invalid type CraftTrait\.$#'
-        - '#does not accept CraftCms\\Cms\\Support\\MemoizableArray#'
         -
             identifier: propertyGetHook.noRead
+        # TODO: Fix this. The event needs a legacy image transform, but gets a core one, which throws a TypeError when a plugin listens to these events.
+        -
+            identifier: mspirkovYii2.baseObjectInstantiationValidation
+            message: '#^Object option "imageTransform" for craft\\events\\ImageTransformEvent must be craft\\models\\ImageTransform, CraftCms\\Cms\\Image\\Data\\ImageTransform given\.$#'
+            path: legacy/services/ImageTransforms.php
+            count: 5
     treatPhpDocTypesAsCertain: false
     databaseMigrationsPath:
         - vendor/craftcms/cms/src/Database/Migrations
     configDirectories:
         - tests
     tmpDir: /tmp/yii2-adapter
+    mspirkovYii2:
+        enableAllRules: false
+        enableValidationRules: true
+        # The legacy assets are built separately, so their files don't exist when PHPStan runs on CI.
+        assetFileExistenceValidation:
+            enabled: false
+        aliases:
+            '@app': legacy
+        yiiAppTypes:
+            -
+                paths:
+                    - legacy
+                    - src
+                type: craft\console\Application|craft\web\Application
+            -
+                paths:
+                    - legacy/console
+                type: craft\console\Application
+                nullable: false
+            -
+                paths:
+                    - legacy/controllers
+                type: craft\web\Application
+                nullable: false
+        applicationConfigs:
+            -
+                paths:
+                    - legacy
+                    - src
+                files:
+                    - legacy/config/app.php
+            -
+                paths:
+                    - legacy/console
+                files:
+                    - legacy/config/app.php
+                    - legacy/config/app.console.php
+            -
+                paths:
+                    - legacy/controllers
+                files:
+                    - legacy/config/app.php
+                    - legacy/config/app.web.php
+        skippedConfigClasses:
+            -
+                class: craft\models\FsListing
+            -
+                class: craft\web\UrlRule
+                attributes:
+                    - template
+                    - variables
