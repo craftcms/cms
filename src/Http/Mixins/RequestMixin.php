@@ -177,6 +177,29 @@ class RequestMixin
         return fn (): bool => Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true;
     }
 
+    /**
+     * Returns whether a failed request should answer with its errors in a JSON body, as it does for a request that
+     * expects JSON, rather than redirecting back with them flashed to the session.
+     *
+     * Control panel save forms ask for this with the `X-Craft-Json-Failure` header. Flashed data goes to whichever
+     * request the session makes next, which can be another tab's.
+     *
+     * @internal
+     */
+    public function wantsJsonFailure(): Closure
+    {
+        return function (): bool {
+            /**
+             * @var Request $request
+             *
+             * @phpstan-ignore-next-line
+             */
+            $request = $this;
+
+            return $request->expectsJson() || $request->hasHeader('X-Craft-Json-Failure');
+        };
+    }
+
     public function siteToken(): Closure
     {
         return function (): ?string {

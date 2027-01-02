@@ -196,3 +196,38 @@ it('flashes control panel messages to the message list', function () {
         ->assertSessionMissing('success')
         ->assertCpMessage('success', 'Success message');
 });
+
+it('answers a failure in the body without flashing it when the client asks for that', function () {
+    Route::middleware('web')->post('/test-flash/cp-failure', function () {
+        request()->attributes->set('isCpRequest', true);
+
+        return (new TestFlashController)->failureWithErrors();
+    });
+
+    // Flashed, the failure would go to the session's next request, which can
+    // be another tab's, and the tab that failed would see no errors.
+    $response = post('/test-flash/cp-failure', ['title' => 'Posted title'], [
+        'X-Inertia' => 'true',
+        'X-Craft-Json-Failure' => '1',
+    ])
+        ->assertBadRequest()
+        ->assertJson(['message' => 'Failure message', 'errors' => ['name' => ['Name is required']]])
+        ->assertSessionMissing('errors')
+        ->assertSessionMissing('_old_input');
+
+    expect($response->json('messages.0.message'))->toBe('Failure message')
+        ->and(session()->get(Flash::SESSION_KEY))->toBeNull();
+});
+
+it('answers a failed validation in the body when the client asks for that', function () {
+    Route::middleware('web')->post('/test-flash/validate', fn () => request()->validate(['name' => 'required']));
+
+    post('/test-flash/validate', [], ['X-Inertia' => 'true', 'X-Craft-Json-Failure' => '1'])
+        ->assertUnprocessable()
+        ->assertExactJson(['errors' => ['name' => ['The name field is required.']]])
+        ->assertSessionMissing('errors');
+
+    post('/test-flash/validate', [], ['X-Inertia' => 'true'])
+        ->assertRedirect()
+        ->assertSessionHasErrors('name');
+});

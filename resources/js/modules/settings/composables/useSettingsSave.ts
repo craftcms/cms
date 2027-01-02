@@ -13,6 +13,7 @@ import type {
 } from '@/common/slideouts';
 import {topStackedPanel} from '@/common/slideouts/panel-stack';
 import {showMessagesFromResponse} from '@/modules/messages';
+import {broadcast, type BroadcastMessage} from '@/common/craft/broadcast';
 import {useShortcut} from '@/common/shortcuts';
 import {useUnsavedChangesGuard} from '@/common/composables/useUnsavedChangesGuard';
 
@@ -37,9 +38,9 @@ export interface UseSettingsSaveOptions<T extends object> {
   /** Receives the response data when saving from a slideout. */
   onSuccess?: (data?: any) => void;
   /**
-   * Called when a save fails validation: from a slideout with the response
-   * data, before the errors are applied, and from a page with `{errors}`, once
-   * the page the server sent back is in place.
+   * Called when a save fails: from a slideout with the response data, before
+   * the errors are applied, and from a page with the response data less its
+   * messages, which the page shows itself, after the errors are applied.
    */
   onError?: (data: any) => void;
   /** Runs before any submission, including the cmd/ctrl + s shortcut below. */
@@ -329,6 +330,62 @@ export function useSettingsSave<T extends object>(
       }
     }
 
+    /**
+     * Applies a failed page save that the server answered in the response
+     * body: a 400 from `asJsonFailure()`, or a 422 from a failed validation.
+     * The page stays as it is, keeping the input, and shows the failure's
+     * message as a flashed one would be.
+     */
+    function applyPageFailure(response: {
+      status: number;
+      data: unknown;
+      headers?: Record<string, string>;
+    }): boolean {
+      const {status, data, headers} = response;
+
+      if (
+        (status !== 400 && status !== 422) ||
+        !data ||
+        typeof data !== 'object'
+      ) {
+        return false;
+      }
+
+      // The page shows the messages, as it would have shown them flashed, so
+      // `onError` gets what a failure that arrived with the next page would.
+      // A bare `message` would show as a success.
+      const {
+        message: _message,
+        messages,
+        notificationSettings: _notificationSettings,
+        ...failure
+      } = data as Record<string, any>;
+
+      showMessagesFromResponse({messages});
+
+      // What a failed save still wrote, such as a draft, would have reached
+      // the other tabs with the page; Inertia doesn't relay this header.
+      const broadcasts = headers?.['x-craft-broadcast'];
+      if (broadcasts) {
+        try {
+          (JSON.parse(broadcasts) as BroadcastMessage[]).forEach((message) =>
+            broadcast(message)
+          );
+        } catch {
+          // Nothing to relay.
+        }
+      }
+
+      if (failure.errors) {
+        Object.assign(form.errors, firstMessages(failure.errors));
+        form.setError(form.errors);
+      }
+
+      options.onError?.(failure);
+
+      return true;
+    }
+
     function submit(retried = false) {
       if (slideout) {
         void submitInSlideout(retried);
@@ -356,7 +413,15 @@ export function useSettingsSave<T extends object>(
         })
         .submit(actionOverride ?? action(), {
           ...submitOptions,
+          // A failure flashed to the session would go to whichever request
+          // comes next, which can be another tab's, so it comes back in the
+          // response instead, as `applyPageFailure()` handles.
+          headers: {'X-Craft-Json-Failure': '1'},
           onHttpException: (response) => {
+            if (applyPageFailure(response)) {
+              return false;
+            }
+
             if (!passwordConfirmation || response.status !== 423 || retried) {
               return;
             }

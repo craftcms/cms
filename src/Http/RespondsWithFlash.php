@@ -26,7 +26,7 @@ trait RespondsWithFlash
     /** @param array<string, mixed> $data */
     public function asFailure(?string $message = null, array $data = []): Response
     {
-        if (request()->expectsJson()) {
+        if (request()->wantsJsonFailure()) {
             return $this->asJsonFailure($message, $data);
         }
 

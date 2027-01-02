@@ -1139,9 +1139,8 @@ export function useElementEditor({
           showError(data.message);
         }
 
-        const ids = page
-          ? page.flash?.invalidNestedElementIds
-          : data?.invalidNestedElementIds;
+        const ids =
+          data?.invalidNestedElementIds ?? page?.flash?.invalidNestedElementIds;
         if (Array.isArray(ids)) {
           invalidElementIds.value = new Set(ids);
           root?.()?.dispatchEvent(
@@ -1156,7 +1155,14 @@ export function useElementEditor({
           // A failed save still writes the draft, so the user's changes aren't
           // lost, which moves its `dateUpdated`; without this the next poll
           // would report our own write as someone else's change.
-          activity.rebase(props.updatedTimestamps);
+          activity.rebase(
+            data && 'updatedTimestamp' in data
+              ? {
+                  element: data.updatedTimestamp ?? null,
+                  canonical: data.canonicalUpdatedTimestamp ?? null,
+                }
+              : props.updatedTimestamps
+          );
         }
       },
       // A submission supersedes any in-flight draft write, and what the last

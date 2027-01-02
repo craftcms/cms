@@ -12,6 +12,8 @@ const layers = vi.hoisted(() => ({top: null as null | {element: HTMLElement}}));
 vi.mock('@/common/slideouts/panel-stack', () => ({
   topStackedPanel: () => layers.top,
 }));
+const broadcast = vi.hoisted(() => vi.fn());
+vi.mock('@/common/craft/broadcast', () => ({broadcast}));
 
 const httpRequest = vi.fn();
 const routerReload = vi.fn();
@@ -364,6 +366,58 @@ describe('useSettingsSave on a full page', () => {
 
     expect(form.submit).toHaveBeenCalled();
     expect(httpRequest).not.toHaveBeenCalled();
+  });
+
+  /**
+   * A failure flashed to the session goes to whichever request the session
+   * makes next, so when several tabs fail at once, some get none and take the
+   * page that follows for a successful save, losing the input. The failure
+   * comes back in the save's own response instead.
+   */
+  it('keeps the input and shows the errors from the failed save’s own response', () => {
+    const form = makeForm({name: 'Unsaved'});
+    const onError = vi.fn();
+    const {save} = run(() => useTestSettingsSave(form, {onError}));
+
+    save();
+
+    const options = vi.mocked(form.submit).mock.calls[0]![1] as any;
+    expect(options.headers).toEqual({'X-Craft-Json-Failure': '1'});
+
+    const handled = options.onHttpException({
+      status: 400,
+      // The draft a failed save still writes, for the other tabs.
+      headers: {'x-craft-broadcast': '[{"event":"saveElement","id":5}]'},
+      data: {
+        message: 'Couldn’t save.',
+        messages: [{type: 'error', message: 'Couldn’t save.'}],
+        errors: {name: ['Name is taken.', 'Name is too long.']},
+        invalidNestedElementIds: [4],
+      },
+    });
+
+    expect(handled).toBe(false);
+    expect(broadcast).toHaveBeenCalledWith({event: 'saveElement', id: 5});
+    expect(form.errors).toEqual({name: 'Name is taken.'});
+    expect(form.name).toBe('Unsaved');
+    expect(onError).toHaveBeenCalledWith({
+      errors: {name: ['Name is taken.', 'Name is too long.']},
+      invalidNestedElementIds: [4],
+    });
+
+    // A failed `validate()` answers 422, and anything else, such as an HTML
+    // error page, still goes to Inertia's own handling.
+    expect(
+      options.onHttpException({
+        status: 422,
+        headers: {},
+        data: {errors: {name: ['Name is required.']}},
+      })
+    ).toBe(false);
+    expect(form.errors).toEqual({name: 'Name is required.'});
+    expect(
+      options.onHttpException({status: 500, headers: {}, data: '<html>'})
+    ).toBeUndefined();
   });
 
   it('preserves validation errors when redirecting and page state when continuing', () => {

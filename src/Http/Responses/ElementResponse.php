@@ -109,6 +109,10 @@ class ElementResponse
             'errors' => $element->errors()->getMessages(),
             'errorSummary' => $this->errorSummary($element),
             'invalidNestedElementIds' => $element->getInvalidNestedElementIds(),
+            // A failed save of a draft still writes it, so an editor that
+            // stays put needs the new stamps to tell its own write apart.
+            'updatedTimestamp' => $element->dateUpdated?->getTimestamp(),
+            'canonicalUpdatedTimestamp' => $element->getCanonical()->dateUpdated?->getTimestamp(),
         ];
 
         // The Inertia editor matches errors to UI Controls by path, which is
@@ -116,7 +120,7 @@ class ElementResponse
         if (! request()->expectsJson()) {
             $data['errors'] = $element->uiErrors();
 
-            if (request()->inertia()) {
+            if (request()->inertia() && ! request()->wantsJsonFailure()) {
                 Inertia::flash('invalidNestedElementIds', $data['invalidNestedElementIds']);
             }
         }
