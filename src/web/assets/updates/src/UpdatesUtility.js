@@ -15,7 +15,9 @@ import './updates.scss';
       this.$body = $('#content');
 
       var $graphic = $('#graphic'),
-        $status = $('#status');
+        $status = $('#status'),
+        // Composer is only needed to install updates, so only mention it when there are some
+        $composerWarning = $('#composer-warning');
 
       this.installableUpdates = [];
       this.availableUpdatesCount = 0;
@@ -46,6 +48,7 @@ import './updates.scss';
           if (this.showUpdates) {
             $graphic.remove();
             $status.remove();
+            $composerWarning.removeClass('hidden');
 
             if (this.availableUpdatesCount > 0) {
               // Add the page title
@@ -67,11 +70,13 @@ import './updates.scss';
               ).appendTo(Craft.cp.$header);
             }
           } else {
+            $composerWarning.remove();
             $graphic.removeClass('spinner').addClass('success');
             $status.text(Craft.t('app', 'You’re all up to date!'));
           }
         },
         () => {
+          $composerWarning.remove();
           $graphic.removeClass('spinner').addClass('error');
           $status.text(Craft.t('app', 'Unable to fetch updates at this time.'));
         }
