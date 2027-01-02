@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Field\Data\ColorData;
 use CraftCms\Cms\Validation\Rules\ColorRule;
 
-test('rgb', function (int $r, int $g, int $b, string $hex) {
+test('rgb', function (int $r, int $g, int $b, string $hex): void {
     $color = new ColorData($hex);
     expect($color->getRed())->toBe($r);
     expect($color->getGreen())->toBe($g);
@@ -24,7 +24,7 @@ test('rgb', function (int $r, int $g, int $b, string $hex) {
     [229, 66, 43, '#E5422B'],
 ]);
 
-test('hsl', function (int $h, int $s, int $l, string $hex) {
+test('hsl', function (int $h, int $s, int $l, string $hex): void {
     $color = new ColorData($hex);
     expect($color->getHue())->toBe($h);
     expect($color->getSaturation())->toBe($s);
@@ -45,7 +45,7 @@ test('hsl', function (int $h, int $s, int $l, string $hex) {
     [34, 94, 75, '#fbc884'],
 ]);
 
-test('alpha', function (float $alpha, string $hex, string $opaqueHex) {
+test('alpha', function (float $alpha, string $hex, string $opaqueHex): void {
     $color = new ColorData($hex);
     expect($color->getAlpha())->toBe($alpha);
     expect($color->getHex())->toBe($hex);
@@ -63,7 +63,7 @@ test('alpha', function (float $alpha, string $hex, string $opaqueHex) {
     [0.506, '#ff800081', '#ff8000'],
 ]);
 
-test('oklch', function (string $oklch, string $hex) {
+test('oklch', function (string $oklch, string $hex): void {
     expect(new ColorData($hex)->getOklch())->toBe($oklch);
 })->with([
     ['oklch(62.8% 0.2577 29.23)', '#ff0000'],
@@ -74,11 +74,11 @@ test('oklch', function (string $oklch, string $hex) {
     ['oklch(62.8% 0.2577 29.23 / 0.5)', '#ff000080'],
 ]);
 
-test('rgb channels', function () {
+test('rgb channels', function (): void {
     expect(new ColorData('#e5422b80')->getRgbChannels())->toBe('229 66 43');
 });
 
-test('contrast', function (float $ratio, string $contrastColor, string $hex, string $other) {
+test('contrast', function (float $ratio, string $contrastColor, string $hex, string $other): void {
     $color = new ColorData($hex);
     expect($color->getContrastRatio($other))->toEqualWithDelta($ratio, 0.005);
     expect(new ColorData(ColorRule::normalizeColor($other))->getContrastRatio($color))->toEqualWithDelta($ratio, 0.005);

@@ -14,7 +14,7 @@ use CraftCms\Cms\Ui\Nodes\Scope;
 use CraftCms\Cms\Ui\SettingsSchema;
 use CraftCms\Cms\Ui\Ui;
 
-it('describes settings UIs as JSON Schema', function () {
+it('describes settings UIs as JSON Schema', function (): void {
     $ui = Ui::make([
         Field::make('Mode', Choice::make('mode')->options([
             ['label' => 'Fast', 'value' => 'fast'],

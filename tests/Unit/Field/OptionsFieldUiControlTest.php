@@ -23,7 +23,7 @@ it('selects the default option in place of an existing element’s empty or inva
     bool $customOptions,
     ?string $shownValue,
     bool $modified,
-) {
+): void {
     $options = [
         ['label' => 'Scarlet', 'value' => 'red'],
         ['label' => 'Teal', 'value' => 'teal'],
@@ -62,7 +62,7 @@ it('selects the default option in place of an existing element’s empty or inva
     'dropdown, removed option, with default' => [Dropdown::class, 'gone', 'teal', false, 'base64:'.base64_encode('teal'), true],
 ]);
 
-it('shows what’s stored in previews and read-only views', function (UiContext $ui, ControlMode $mode) {
+it('shows what’s stored in previews and read-only views', function (UiContext $ui, ControlMode $mode): void {
     $field = new RadioButtons([
         'handle' => 'ink',
         'options' => [
@@ -83,7 +83,7 @@ it('shows what’s stored in previews and read-only views', function (UiContext 
     'read-only UI' => fn () => [new UiContext(mode: ControlMode::ReadOnly), ControlMode::Editable],
 ]);
 
-it('keeps explicitly configured groups when the field settings don’t offer groups', function () {
+it('keeps explicitly configured groups when the field settings don’t offer groups', function (): void {
     $field = new Checkboxes([
         'options' => [
             ['optgroup' => 'Paper'],
@@ -98,7 +98,7 @@ it('keeps explicitly configured groups when the field settings don’t offer gro
     expect(array_column($options, 'group'))->toBe(['Paper', 'Ink']);
 });
 
-it('passes option icons and colors to its control', function (string $fieldType) {
+it('passes option icons and colors to its control', function (string $fieldType): void {
     $field = new $fieldType([
         'options' => [
             ['label' => 'Icon', 'value' => 'icon', 'icon' => 'star', 'color' => 'ff0000', 'default' => false],
@@ -118,7 +118,7 @@ it('passes option icons and colors to its control', function (string $fieldType)
     'checkboxes' => Checkboxes::class,
 ]);
 
-it('offers custom options when they’re allowed, with saved custom values among them', function (string $fieldType, mixed $value) {
+it('offers custom options when they’re allowed, with saved custom values among them', function (string $fieldType, mixed $value): void {
     $field = new $fieldType([
         'customOptions' => true,
         'options' => [
@@ -134,7 +134,7 @@ it('offers custom options when they’re allowed, with saved custom values among
     'checkboxes' => [Checkboxes::class, ['mine']],
 ]);
 
-it('doesn’t select an empty custom option when no value is stored', function (?string $default, ?string $checkedValue) {
+it('doesn’t select an empty custom option when no value is stored', function (?string $default, ?string $checkedValue): void {
     $field = new RadioButtons([
         'handle' => 'ink',
         'customOptions' => true,

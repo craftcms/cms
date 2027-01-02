@@ -5,17 +5,17 @@ declare(strict_types=1);
 use CraftCms\Cms\Support\File;
 use Illuminate\Filesystem\Filesystem;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->sandboxPath = storage_path('framework/testing/file-test/'.uniqid('', true));
     File::ensureDirectoryExists($this->sandboxPath);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->sandboxPath);
 });
 
-describe('normalizePath', function () {
-    test('normalizes directory separators', function (string $expected, string $path) {
+describe('normalizePath', function (): void {
+    test('normalizes directory separators', function (string $expected, string $path): void {
         expect(File::normalizePath($path, '/'))->toBe($expected);
     })->with([
         'forward slashes' => ['/foo/bar', '/foo/bar'],
@@ -25,7 +25,7 @@ describe('normalizePath', function () {
         'trailing backslash removed' => ['/foo/bar', '/foo/bar\\'],
     ]);
 
-    test('resolves dot segments', function (string $expected, string $path) {
+    test('resolves dot segments', function (string $expected, string $path): void {
         expect(File::normalizePath($path, '/'))->toBe($expected);
     })->with([
         'single dot removed' => ['/foo/bar', '/foo/./bar'],
@@ -36,7 +36,7 @@ describe('normalizePath', function () {
         'double dot beyond root' => ['..', 'foo/../..'],
     ]);
 
-    test('strips file protocol wrapper', function (string $expected, string $path) {
+    test('strips file protocol wrapper', function (string $expected, string $path): void {
         expect(File::normalizePath($path, '/'))->toBe($expected);
     })->with([
         'single file://' => ['/foo/bar', 'file:///foo/bar'],
@@ -44,7 +44,7 @@ describe('normalizePath', function () {
         'mixed case FILE://' => ['foo/bar', 'file://FILE://foo/bar'],
     ]);
 
-    test('preserves UNC paths', function () {
+    test('preserves UNC paths', function (): void {
         expect(File::normalizePath('//server/share/file', '/'))
             ->toBe('//server/share/file');
 
@@ -52,22 +52,22 @@ describe('normalizePath', function () {
             ->toBe('//server/share/file');
     });
 
-    test('collapses double separators', function () {
+    test('collapses double separators', function (): void {
         expect(File::normalizePath('/foo//bar///baz', '/'))
             ->toBe('/foo/bar/baz');
     });
 
-    test('returns dot for empty result', function () {
+    test('returns dot for empty result', function (): void {
         expect(File::normalizePath('.', '/'))
             ->toBe('.');
     });
 
-    test('passes through plain strings without separators', function () {
+    test('passes through plain strings without separators', function (): void {
         expect(File::normalizePath('Im a string', DIRECTORY_SEPARATOR))
             ->toBe('Im a string');
     });
 
-    test('uses custom directory separators', function (string $expected, string $path, string $ds) {
+    test('uses custom directory separators', function (string $expected, string $path, string $ds): void {
         expect(File::normalizePath($path, $ds))->toBe($expected);
     })->with([
         'pipe separator' => ['|foo|bar', '/foo/bar', '|'],
@@ -77,99 +77,99 @@ describe('normalizePath', function () {
         'equals with UNC prefix' => ['==stuff', '\\\\stuff', '='],
     ]);
 
-    test('handles Windows drive letter paths', function () {
+    test('handles Windows drive letter paths', function (): void {
         expect(File::normalizePath('c:/vagrant/box', '\\'))
             ->toBe('c:\\vagrant\\box');
     });
 
-    test('preserves stream wrappers', function () {
+    test('preserves stream wrappers', function (): void {
         $path = 'phar:///path/to/file.phar/internal/path';
         expect(File::normalizePath($path, '/'))->toBe($path);
     });
 });
 
-describe('relativePath', function () {
-    test('returns relative path when target is within source', function () {
+describe('relativePath', function (): void {
+    test('returns relative path when target is within source', function (): void {
         expect(File::relativePath('/home/user/project/src/file.php', '/home/user/project', '/'))
             ->toBe('src/file.php');
     });
 
-    test('returns dot when target equals source', function () {
+    test('returns dot when target equals source', function (): void {
         expect(File::relativePath('/home/user', '/home/user', '/'))
             ->toBe('.');
     });
 
-    test('returns absolute path when target is not within source', function () {
+    test('returns absolute path when target is not within source', function (): void {
         expect(File::relativePath('/other/path', '/home/user', '/'))
             ->toBe('/other/path');
     });
 
-    test('handles path prefix edge case', function () {
+    test('handles path prefix edge case', function (): void {
         expect(File::relativePath('/home/username', '/home/user', '/'))
             ->toBe('/home/username');
     });
 
-    test('uses backslash separator in output', function () {
+    test('uses backslash separator in output', function (): void {
         expect(File::relativePath('/foo/bar/baz', '/foo', '\\'))
             ->toBe('bar\\baz');
     });
 
-    test('returns absolute path when from does not match', function () {
+    test('returns absolute path when from does not match', function (): void {
         expect(File::relativePath('/foo/bar/baz', '/test', '/'))
             ->toBe('/foo/bar/baz');
     });
 });
 
-describe('absolutePath', function () {
-    test('returns already absolute paths unchanged', function () {
+describe('absolutePath', function (): void {
+    test('returns already absolute paths unchanged', function (): void {
         expect(File::absolutePath('/foo/bar', '/home/user', '/'))->toBe('/foo/bar');
     });
 
-    test('resolves relative paths from source', function () {
+    test('resolves relative paths from source', function (): void {
         expect(File::absolutePath('src/file.php', '/home/user', '/'))
             ->toBe('/home/user/src/file.php');
     });
 
-    test('resolves dot segments in relative paths', function () {
+    test('resolves dot segments in relative paths', function (): void {
         expect(File::absolutePath('../other/file.php', '/home/user/project', '/'))
             ->toBe('/home/user/other/file.php');
     });
 
-    test('detects Windows drive letters as absolute', function () {
+    test('detects Windows drive letters as absolute', function (): void {
         expect(File::absolutePath('C:\\foo\\bar', null, '\\'))
             ->toBe('C:\\foo\\bar');
     });
 
-    test('produces backslash output with backslash separator', function () {
+    test('produces backslash output with backslash separator', function (): void {
         expect(File::absolutePath('bar', '/foo', '\\'))
             ->toBe('\\foo\\bar');
     });
 
-    test('uses cwd when from is null', function () {
+    test('uses cwd when from is null', function (): void {
         $cwd = File::normalizePath(getcwd(), '/');
         expect(File::absolutePath('foo/bar', null, '/'))
             ->toBe($cwd.'/foo/bar');
     });
 
-    test('resolves relative from path against cwd', function () {
+    test('resolves relative from path against cwd', function (): void {
         $cwd = File::normalizePath(getcwd(), '/');
         expect(File::absolutePath('foo/bar', 'baz', '/'))
             ->toBe($cwd.'/baz/foo/bar');
     });
 
-    test('handles uppercase Windows drive letter as absolute', function () {
+    test('handles uppercase Windows drive letter as absolute', function (): void {
         expect(File::absolutePath('C:\Documents\Newsletters\Summer2018.pdf', null, '/'))
             ->toBe('C:/Documents/Newsletters/Summer2018.pdf');
     });
 
-    test('treats lowercase Windows drive letter as absolute with backslash separator', function () {
+    test('treats lowercase Windows drive letter as absolute with backslash separator', function (): void {
         expect(File::absolutePath('c:\Documents\Newsletters\Summer2018.pdf', 'C:\Documents\Newsletters', '\\'))
             ->toBe('c:\Documents\Newsletters\Summer2018.pdf');
     });
 });
 
-describe('sanitizeFilename', function () {
-    test('strips disallowed characters', function (string $expected, string $filename) {
+describe('sanitizeFilename', function (): void {
+    test('strips disallowed characters', function (string $expected, string $filename): void {
         expect(File::sanitizeFilename($filename, ['stripEmoji' => true]))->toBe($expected);
     })->with([
         'slashes' => ['foobar', 'foo/bar'],
@@ -189,69 +189,69 @@ describe('sanitizeFilename', function () {
         'preserves underscores' => ['foo_bar', 'foo_bar'],
     ]);
 
-    test('trims leading and trailing special chars', function () {
+    test('trims leading and trailing special chars', function (): void {
         expect(File::sanitizeFilename('.foo.', ['stripEmoji' => true]))->toBe('foo');
         expect(File::sanitizeFilename('-foo-', ['stripEmoji' => true]))->toBe('foo');
         expect(File::sanitizeFilename('_foo_', ['stripEmoji' => true]))->toBe('foo');
         expect(File::sanitizeFilename('.-_foo_-.', ['stripEmoji' => true]))->toBe('foo');
     });
 
-    test('replaces whitespace with separator', function () {
+    test('replaces whitespace with separator', function (): void {
         expect(File::sanitizeFilename('foo bar baz', ['stripEmoji' => true]))
             ->toBe('foo-bar-baz');
     });
 
-    test('uses custom separator', function () {
+    test('uses custom separator', function (): void {
         expect(File::sanitizeFilename('foo bar', ['separator' => '_', 'stripEmoji' => true]))
             ->toBe('foo_bar');
     });
 
-    test('preserves whitespace when separator is null', function () {
+    test('preserves whitespace when separator is null', function (): void {
         expect(File::sanitizeFilename('foo bar', ['separator' => null, 'stripEmoji' => true]))
             ->toBe('foo bar');
     });
 
-    test('strips emoji when requested', function () {
+    test('strips emoji when requested', function (): void {
         expect(File::sanitizeFilename('foo🔥bar', ['stripEmoji' => true]))
             ->toBe('foobar');
     });
 
-    test('preserves emoji when stripEmoji is false', function () {
+    test('preserves emoji when stripEmoji is false', function (): void {
         expect(File::sanitizeFilename('foo🔥bar', ['stripEmoji' => false]))
             ->toBe('foo🔥bar');
     });
 
-    test('collapses multiple separators', function () {
+    test('collapses multiple separators', function (): void {
         expect(File::sanitizeFilename('foo   bar', ['stripEmoji' => true]))
             ->toBe('foo-bar');
     });
 
-    test('strips HTML tags', function () {
+    test('strips HTML tags', function (): void {
         expect(File::sanitizeFilename('foo<b>bar</b>baz', ['stripEmoji' => true]))
             ->toBe('foobarbaz');
     });
 
-    test('preserves at sign and strips other special chars with extension', function () {
+    test('preserves at sign and strips other special chars with extension', function (): void {
         expect(File::sanitizeFilename('im-a-file!@#$%^&*(.svg'))
             ->toBe('im-a-file@.svg');
     });
 
-    test('converts non-ascii to ascii when asciiOnly is true', function () {
+    test('converts non-ascii to ascii when asciiOnly is true', function (): void {
         expect(File::sanitizeFilename('i£©m-a-file⚽🐧🎺.svg', ['asciiOnly' => true]))
             ->toBe('iPS(c)m-a-file.svg');
     });
 
-    test('uses multi-character separator', function () {
+    test('uses multi-character separator', function (): void {
         expect(File::sanitizeFilename('not a file', ['separator' => '||']))
             ->toBe('not||a||file');
     });
 
-    test('uses emoji separator with asciiOnly', function () {
+    test('uses emoji separator with asciiOnly', function (): void {
         expect(File::sanitizeFilename('not a file', ['separator' => '🐧', 'asciiOnly' => true]))
             ->toBe('not🐧a🐧file');
     });
 
-    test('strips straight and curly quotation marks', function (string $filename) {
+    test('strips straight and curly quotation marks', function (string $filename): void {
         expect(File::sanitizeFilename($filename))->toBe('testing');
     })->with([
         'straight double' => ['"testing"'],
@@ -261,8 +261,8 @@ describe('sanitizeFilename', function () {
     ]);
 });
 
-describe('canTrustMimeType', function () {
-    test('returns false for untrusted types', function (string $mimeType) {
+describe('canTrustMimeType', function (): void {
+    test('returns false for untrusted types', function (string $mimeType): void {
         expect(File::canTrustMimeType($mimeType))->toBeFalse();
     })->with([
         'application/octet-stream',
@@ -272,7 +272,7 @@ describe('canTrustMimeType', function () {
         'text/xml',
     ]);
 
-    test('returns true for trusted types', function (string $mimeType) {
+    test('returns true for trusted types', function (string $mimeType): void {
         expect(File::canTrustMimeType($mimeType))->toBeTrue();
     })->with([
         'image/jpeg',
@@ -286,8 +286,8 @@ describe('canTrustMimeType', function () {
     ]);
 });
 
-describe('getMimeTypeByExtension', function () {
-    test('returns correct types', function (string $expectedMime, string $file) {
+describe('getMimeTypeByExtension', function (): void {
+    test('returns correct types', function (string $expectedMime, string $file): void {
         expect(File::getMimeTypeByExtension($file))->toBe($expectedMime);
     })->with([
         'jpg' => ['image/jpeg', 'photo.jpg'],
@@ -302,13 +302,13 @@ describe('getMimeTypeByExtension', function () {
         'js' => ['text/javascript', 'app.js'],
     ]);
 
-    test('returns null for no extension', function () {
+    test('returns null for no extension', function (): void {
         expect(File::getMimeTypeByExtension('noextension'))->toBeNull();
     });
 });
 
-describe('getExtensionByMimeType', function () {
-    test('returns known extensions', function (string $expectedExt, string $mimeType) {
+describe('getExtensionByMimeType', function (): void {
+    test('returns known extensions', function (string $expectedExt, string $mimeType): void {
         expect(File::getExtensionByMimeType($mimeType))->toBe($expectedExt);
     })->with([
         'doc' => ['doc', 'application/msword'],
@@ -333,18 +333,18 @@ describe('getExtensionByMimeType', function () {
         'pdf' => ['pdf', 'application/pdf'],
     ]);
 
-    test('throws for unknown mime type', function () {
+    test('throws for unknown mime type', function (): void {
         File::getExtensionByMimeType('application/x-totally-unknown-made-up');
     })->throws(InvalidArgumentException::class);
 
-    test('is case insensitive', function () {
+    test('is case insensitive', function (): void {
         expect(File::getExtensionByMimeType('IMAGE/JPEG'))->toBe('jpg');
         expect(File::getExtensionByMimeType('Text/HTML'))->toBe('html');
     });
 });
 
-describe('uniqueName', function () {
-    test('generates a name with uniqid prefix and correct extension', function () {
+describe('uniqueName', function (): void {
+    test('generates a name with uniqid prefix and correct extension', function (): void {
         $result = File::uniqueName('photo.jpg');
 
         expect($result)->toEndWith('.jpg');
@@ -352,19 +352,19 @@ describe('uniqueName', function () {
         expect(strlen($result))->toBeGreaterThan(strlen('photo.jpg'));
     });
 
-    test('handles files without extension', function () {
+    test('handles files without extension', function (): void {
         $result = File::uniqueName('README');
 
         expect($result)->toContain('README');
     });
 
-    test('handles dotfile-like input', function () {
+    test('handles dotfile-like input', function (): void {
         $result = File::uniqueName('.gitignore');
 
         expect($result)->toEndWith('.gitignore');
     });
 
-    test('truncates long filenames', function () {
+    test('truncates long filenames', function (): void {
         $longName = str_repeat('a', 300).'.txt';
         $result = File::uniqueName($longName);
 
@@ -372,27 +372,27 @@ describe('uniqueName', function () {
         expect($result)->toEndWith('.txt');
     });
 
-    test('generates unique values on each call', function () {
+    test('generates unique values on each call', function (): void {
         $result1 = File::uniqueName('test.txt');
         $result2 = File::uniqueName('test.txt');
 
         expect($result1)->not->toBe($result2);
     });
 
-    test('handles empty string input', function () {
+    test('handles empty string input', function (): void {
         $result = File::uniqueName('');
 
         expect($result)->not->toBeEmpty();
         expect($result)->toMatch('/[\w.]{23}/');
     });
 
-    test('handles extension-only input', function () {
+    test('handles extension-only input', function (): void {
         $result = File::uniqueName('.ext');
 
         expect($result)->toEndWith('.ext');
     });
 
-    test('matches expected pattern with uniqid format', function (string $expectedPattern, string $baseName) {
+    test('matches expected pattern with uniqid format', function (string $expectedPattern, string $baseName): void {
         $regex = str_replace('{id}', '[\w\.]{23}', $expectedPattern);
         expect(File::uniqueName($baseName))->toMatch("/^$regex$/");
     })->with([
@@ -403,8 +403,8 @@ describe('uniqueName', function () {
     ]);
 });
 
-describe('makeDirectory', function () {
-    test('creates a new directory', function () {
+describe('makeDirectory', function (): void {
+    test('creates a new directory', function (): void {
         $dir = $this->sandboxPath.'/new-dir';
 
         expect(is_dir($dir))->toBeFalse();
@@ -415,11 +415,11 @@ describe('makeDirectory', function () {
         expect(is_dir($dir))->toBeTrue();
     });
 
-    test('returns true for existing directory', function () {
+    test('returns true for existing directory', function (): void {
         expect(File::makeDirectory($this->sandboxPath))->toBeTrue();
     });
 
-    test('creates nested directories recursively', function () {
+    test('creates nested directories recursively', function (): void {
         $dir = $this->sandboxPath.'/a/b/c/d';
 
         $result = File::makeDirectory($dir);
@@ -429,8 +429,8 @@ describe('makeDirectory', function () {
     });
 });
 
-describe('cleanDirectory', function () {
-    test('reports failed deletions when cleaning with exclusions', function (bool $directory) {
+describe('cleanDirectory', function (): void {
+    test('reports failed deletions when cleaning with exclusions', function (bool $directory): void {
         $path = $this->sandboxPath.DIRECTORY_SEPARATOR.'blocked';
 
         if ($directory) {
@@ -449,7 +449,7 @@ describe('cleanDirectory', function () {
         expect(file_exists($path))->toBeTrue();
     })->with(['file' => false, 'directory' => true]);
 
-    test('removes all contents', function () {
+    test('removes all contents', function (): void {
         $dir = $this->sandboxPath.'/clean-test';
         File::makeDirectory($dir);
 
@@ -465,11 +465,11 @@ describe('cleanDirectory', function () {
         expect(glob($dir.'/*'))->toHaveCount(0);
     });
 
-    test('returns false for non-existent directory', function () {
+    test('returns false for non-existent directory', function (): void {
         expect(File::cleanDirectory($this->sandboxPath.'/does-not-exist'))->toBeFalse();
     });
 
-    test('clears an already empty directory without error', function () {
+    test('clears an already empty directory without error', function (): void {
         $dir = $this->sandboxPath.'/already-empty';
         File::makeDirectory($dir);
 
@@ -480,7 +480,7 @@ describe('cleanDirectory', function () {
         expect(glob($dir.'/*'))->toHaveCount(0);
     });
 
-    test('respects except patterns for files', function () {
+    test('respects except patterns for files', function (): void {
         $dir = $this->sandboxPath.'/except-test';
         File::makeDirectory($dir);
 
@@ -495,7 +495,7 @@ describe('cleanDirectory', function () {
         expect(is_file($dir.'/remove.log'))->toBeFalse();
     });
 
-    test('respects except patterns for directories', function () {
+    test('respects except patterns for directories', function (): void {
         $dir = $this->sandboxPath.'/except-dir-test';
         File::makeDirectory($dir);
 
@@ -512,8 +512,8 @@ describe('cleanDirectory', function () {
     });
 });
 
-describe('writeToFile', function () {
-    test('creates file with contents', function () {
+describe('writeToFile', function (): void {
+    test('creates file with contents', function (): void {
         $file = $this->sandboxPath.'/test-write.txt';
 
         File::writeToFile($file, 'hello world');
@@ -522,7 +522,7 @@ describe('writeToFile', function () {
         expect(file_get_contents($file))->toBe('hello world');
     });
 
-    test('overwrites existing contents', function () {
+    test('overwrites existing contents', function (): void {
         $file = $this->sandboxPath.'/overwrite.txt';
 
         File::writeToFile($file, 'first');
@@ -531,7 +531,7 @@ describe('writeToFile', function () {
         expect(file_get_contents($file))->toBe('second');
     });
 
-    test('appends when requested', function () {
+    test('appends when requested', function (): void {
         $file = $this->sandboxPath.'/append.txt';
 
         File::writeToFile($file, 'hello', append: false);
@@ -540,7 +540,7 @@ describe('writeToFile', function () {
         expect(file_get_contents($file))->toBe('hello world');
     });
 
-    test('creates parent directories automatically', function () {
+    test('creates parent directories automatically', function (): void {
         $file = $this->sandboxPath.'/nested/deep/dir/file.txt';
 
         File::writeToFile($file, 'content');
@@ -550,8 +550,8 @@ describe('writeToFile', function () {
     });
 });
 
-describe('writeGitignoreFile', function () {
-    test('creates gitignore in directory', function () {
+describe('writeGitignoreFile', function (): void {
+    test('creates gitignore in directory', function (): void {
         $dir = $this->sandboxPath.'/gitignore-test';
         File::makeDirectory($dir);
 
@@ -562,7 +562,7 @@ describe('writeGitignoreFile', function () {
         expect(file_get_contents($gitignorePath))->toBe("*\n!.gitignore\n");
     });
 
-    test('does not overwrite existing gitignore', function () {
+    test('does not overwrite existing gitignore', function (): void {
         $dir = $this->sandboxPath.'/gitignore-existing';
         File::makeDirectory($dir);
 
@@ -575,8 +575,8 @@ describe('writeGitignoreFile', function () {
     });
 });
 
-describe('cycle', function () {
-    test('rotates files forward', function () {
+describe('cycle', function (): void {
+    test('rotates files forward', function (): void {
         $base = $this->sandboxPath.'/logfile.log';
 
         file_put_contents($base, 'current');
@@ -588,7 +588,7 @@ describe('cycle', function () {
         expect(file_get_contents($base.'.1'))->toBe('current');
     });
 
-    test('handles multiple existing files', function () {
+    test('handles multiple existing files', function (): void {
         $base = $this->sandboxPath.'/logfile.log';
 
         file_put_contents($base, 'current');
@@ -603,7 +603,7 @@ describe('cycle', function () {
         expect(file_get_contents($base.'.3'))->toBe('oldest');
     });
 
-    test('deletes file at max position', function () {
+    test('deletes file at max position', function (): void {
         $base = $this->sandboxPath.'/logfile.log';
 
         file_put_contents($base, 'current');
@@ -618,7 +618,7 @@ describe('cycle', function () {
         expect(is_file($base.'.3'))->toBeFalse();
     });
 
-    test('handles no existing files gracefully', function () {
+    test('handles no existing files gracefully', function (): void {
         $base = $this->sandboxPath.'/nonexistent.log';
 
         File::cycle($base);
@@ -628,26 +628,26 @@ describe('cycle', function () {
     });
 });
 
-describe('getMimeType', function () {
-    test('detects mime type from file content', function () {
+describe('getMimeType', function (): void {
+    test('detects mime type from file content', function (): void {
         $file = $this->sandboxPath.'/test.txt';
         file_put_contents($file, 'Hello, world!');
 
         expect(File::getMimeType($file))->toBe('text/plain');
     });
 
-    test('returns directory for directories', function () {
+    test('returns directory for directories', function (): void {
         expect(File::getMimeType($this->sandboxPath))->toBe('directory');
     });
 
-    test('falls back to extension when checkExtension is true', function () {
+    test('falls back to extension when checkExtension is true', function (): void {
         $file = $this->sandboxPath.'/test.svg';
         file_put_contents($file, 'not really an svg');
 
         expect(File::getMimeType($file, checkExtension: true))->toBe('image/svg+xml');
     });
 
-    test('detects image types', function () {
+    test('detects image types', function (): void {
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
         $file = $this->sandboxPath.'/pixel.png';
         file_put_contents($file, $png);
@@ -655,7 +655,7 @@ describe('getMimeType', function () {
         expect(File::getMimeType($file))->toBe('image/png');
     });
 
-    test('detects mime types from real fixture files', function (string $expectedMime, string $filename) {
+    test('detects mime types from real fixture files', function (string $expectedMime, string $filename): void {
         $fixtures = dirname(__DIR__, 2).'/../../yii2-adapter/tests/_data/assets/files';
         $file = $fixtures.'/'.$filename;
 
@@ -672,7 +672,7 @@ describe('getMimeType', function () {
         'xml' => ['application/xml', 'random.xml'],
     ]);
 
-    test('returns text/plain for html when checkExtension is false', function () {
+    test('returns text/plain for html when checkExtension is false', function (): void {
         $fixtures = dirname(__DIR__, 2).'/../../yii2-adapter/tests/_data/assets/files';
         $file = $fixtures.'/test.html';
 
@@ -683,7 +683,7 @@ describe('getMimeType', function () {
         expect(File::getMimeType($file, checkExtension: false))->toBe('text/plain');
     });
 
-    test('detects empty file', function () {
+    test('detects empty file', function (): void {
         $file = $this->sandboxPath.'/empty.txt';
         file_put_contents($file, '');
 
@@ -693,15 +693,15 @@ describe('getMimeType', function () {
     });
 });
 
-describe('isSvg', function () {
-    test('returns true for svg files', function () {
+describe('isSvg', function (): void {
+    test('returns true for svg files', function (): void {
         $file = $this->sandboxPath.'/icon.svg';
         file_put_contents($file, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
 
         expect(File::isSvg($file))->toBeTrue();
     });
 
-    test('returns false for non-svg files', function () {
+    test('returns false for non-svg files', function (): void {
         $file = $this->sandboxPath.'/photo.txt';
         file_put_contents($file, 'not an svg');
 
@@ -709,8 +709,8 @@ describe('isSvg', function () {
     });
 });
 
-describe('isGif', function () {
-    test('returns true for gif files', function () {
+describe('isGif', function (): void {
+    test('returns true for gif files', function (): void {
         $gif = "GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00!\xf9\x04\x00\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;";
         $file = $this->sandboxPath.'/animation.gif';
         file_put_contents($file, $gif);
@@ -718,7 +718,7 @@ describe('isGif', function () {
         expect(File::isGif($file))->toBeTrue();
     });
 
-    test('returns false for non-gif files', function () {
+    test('returns false for non-gif files', function (): void {
         $file = $this->sandboxPath.'/photo.jpg';
         file_put_contents($file, 'not a gif');
 
@@ -726,8 +726,8 @@ describe('isGif', function () {
     });
 });
 
-describe('zip', function () {
-    test('creates a zip from a file', function () {
+describe('zip', function (): void {
+    test('creates a zip from a file', function (): void {
         $file = $this->sandboxPath.'/to-zip.txt';
         file_put_contents($file, 'zip me');
 
@@ -743,7 +743,7 @@ describe('zip', function () {
         $zip->close();
     });
 
-    test('creates a zip from a directory', function () {
+    test('creates a zip from a directory', function (): void {
         $dir = $this->sandboxPath.'/zip-dir';
         File::makeDirectory($dir);
         file_put_contents($dir.'/file1.txt', 'content1');
@@ -759,7 +759,7 @@ describe('zip', function () {
         $zip->close();
     });
 
-    test('uses custom target path', function () {
+    test('uses custom target path', function (): void {
         $file = $this->sandboxPath.'/source.txt';
         file_put_contents($file, 'content');
 
@@ -770,13 +770,13 @@ describe('zip', function () {
         expect(is_file($target))->toBeTrue();
     });
 
-    test('throws for non-existent path', function () {
+    test('throws for non-existent path', function (): void {
         File::zip($this->sandboxPath.'/does-not-exist');
     })->throws(InvalidArgumentException::class);
 });
 
-describe('addFilesToZip', function () {
-    test('adds files with prefix', function () {
+describe('addFilesToZip', function (): void {
+    test('adds files with prefix', function (): void {
         $dir = $this->sandboxPath.'/add-to-zip';
         File::makeDirectory($dir);
         file_put_contents($dir.'/file.txt', 'content');
@@ -795,7 +795,7 @@ describe('addFilesToZip', function () {
         $zip->close();
     });
 
-    test('filters with only patterns', function () {
+    test('filters with only patterns', function (): void {
         $dir = $this->sandboxPath.'/only-filter';
         File::makeDirectory($dir);
         file_put_contents($dir.'/include.php', '<?php');
@@ -816,7 +816,7 @@ describe('addFilesToZip', function () {
         $zip->close();
     });
 
-    test('filters with except patterns', function () {
+    test('filters with except patterns', function (): void {
         $dir = $this->sandboxPath.'/except-filter';
         File::makeDirectory($dir);
         file_put_contents($dir.'/keep.txt', 'keep');
@@ -837,7 +837,7 @@ describe('addFilesToZip', function () {
         $zip->close();
     });
 
-    test('respects recursive flag', function () {
+    test('respects recursive flag', function (): void {
         $dir = $this->sandboxPath.'/recursive-test';
         File::makeDirectory($dir.'/sub');
         file_put_contents($dir.'/root.txt', 'root');
@@ -858,7 +858,7 @@ describe('addFilesToZip', function () {
         $zip->close();
     });
 
-    test('handles non-existent directory gracefully', function () {
+    test('handles non-existent directory gracefully', function (): void {
         $zipPath = $this->sandboxPath.'/empty.zip';
         $zip = new ZipArchive;
         $zip->open($zipPath, ZipArchive::CREATE);
@@ -870,8 +870,8 @@ describe('addFilesToZip', function () {
     });
 });
 
-describe('invalidate', function () {
-    test('clears stat cache for file', function () {
+describe('invalidate', function (): void {
+    test('clears stat cache for file', function (): void {
         $file = $this->sandboxPath.'/cached.txt';
         file_put_contents($file, 'original');
 

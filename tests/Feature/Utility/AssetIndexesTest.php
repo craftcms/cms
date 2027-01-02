@@ -15,7 +15,7 @@ function assetIndexesUi(): array
     return app(UiResolver::class)->resolve(AssetIndexes::ui(), new UiContext)->jsonSerialize();
 }
 
-it('lists the indexing sessions above the form that starts one', function () {
+it('lists the indexing sessions above the form that starts one', function (): void {
     $volume = Volume::factory()->create();
     $session = AssetIndexer::createIndexingSession([Volumes::getVolumeById($volume->id)]);
 
@@ -27,7 +27,7 @@ it('lists the indexing sessions above the form that starts one', function () {
         ->and($form['props']['action'])->toBe(action([AssetIndexesController::class, 'startIndexing']));
 });
 
-it('indexes every volume by default', function () {
+it('indexes every volume by default', function (): void {
     $volume = Volume::factory()->create();
     $values = assetIndexesUi()['values'];
 

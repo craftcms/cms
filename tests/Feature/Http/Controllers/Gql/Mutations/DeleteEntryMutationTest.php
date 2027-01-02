@@ -9,7 +9,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     gqlDisablePublicToken();
 
@@ -23,7 +23,7 @@ beforeEach(function () {
     gqlActivateFullAccessSchema();
 });
 
-it('deletes an entry with the delete entry mutation', function () {
+it('deletes an entry with the delete entry mutation', function (): void {
     $entry = createGraphqlMutationEntry(
         section: $this->fixture['section'],
         entryType: $this->fixture['entryType'],

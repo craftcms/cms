@@ -13,12 +13,12 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     app(Gql::class)->flushCaches();
 });
 
-it('returns an AssetQuery for top-level resolution with full access schema', function () {
+it('returns an AssetQuery for top-level resolution with full access schema', function (): void {
     $volume = Volume::factory()->create();
     gqlActivateFullAccessSchema();
 
@@ -27,7 +27,7 @@ it('returns an AssetQuery for top-level resolution with full access schema', fun
     expect($query)->toBeInstanceOf(AssetQuery::class);
 });
 
-it('returns empty collection when schema has no volume access', function () {
+it('returns empty collection when schema has no volume access', function (): void {
     app(Gql::class)->setActiveSchema(new GqlSchema([
         'scope' => [],
     ]));
@@ -38,7 +38,7 @@ it('returns empty collection when schema has no volume access', function () {
         ->and($result)->toBeEmpty();
 });
 
-it('restricts query to allowed volumes based on schema', function () {
+it('restricts query to allowed volumes based on schema', function (): void {
     $allowedVolume = Volume::factory()->create();
     $otherVolume = Volume::factory()->create();
 
@@ -51,7 +51,7 @@ it('restricts query to allowed volumes based on schema', function () {
     expect($query)->toBeInstanceOf(AssetQuery::class);
 });
 
-it('returns preloaded data when source field is not a query', function () {
+it('returns preloaded data when source field is not a query', function (): void {
     gqlActivateFullAccessSchema();
 
     $preloaded = collect([
@@ -66,14 +66,14 @@ it('returns preloaded data when source field is not a query', function () {
     expect($result)->toBe($preloaded);
 });
 
-it('only lets arguments set query params', function (string $key) {
+it('only lets arguments set query params', function (string $key): void {
     Volume::factory()->create();
     gqlActivateFullAccessSchema();
 
     Asset::prepareQuery(null, [$key => 'not valid SQL (']);
 })->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck', 'with', 'notAParam'])->throws(GqlException::class);
 
-it('applies arguments as method calls on the query', function () {
+it('applies arguments as method calls on the query', function (): void {
     $volume = Volume::factory()->create();
     gqlActivateFullAccessSchema();
 
@@ -84,7 +84,7 @@ it('applies arguments as method calls on the query', function () {
     expect($query)->toBeInstanceOf(AssetQuery::class);
 });
 
-it('ignores null argument values without throwing', function () {
+it('ignores null argument values without throwing', function (): void {
     $volume = Volume::factory()->create();
     gqlActivateFullAccessSchema();
 

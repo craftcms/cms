@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Date;
 
 afterEach(fn () => Date::setTestNow());
 
-it('leaves activity intact when retention is unlimited', function () {
+it('leaves activity intact when retention is unlimited', function (): void {
     Date::setTestNow('2025-08-26 12:00:00');
     $event = app(Activities::class)->record(new ElementCreated(
         subject: new ActivitySubject('document', 'one', 'Document one'),
@@ -30,7 +30,7 @@ it('leaves activity intact when retention is unlimited', function () {
     expect(ActivityEvent::query()->whereKey($event->id)->exists())->toBeTrue();
 });
 
-it('retains expired comment trees while purging ordinary expired activity', function () {
+it('retains expired comment trees while purging ordinary expired activity', function (): void {
     Cms::config()->garbageCollection->activityRetentionDuration(3600);
     $activities = app(Activities::class);
     $comments = app(ActivityComments::class);
@@ -62,7 +62,7 @@ it('retains expired comment trees while purging ordinary expired activity', func
         ->and(ActivityEvent::query()->whereKey($expired->id)->exists())->toBeFalse();
 });
 
-it('retains events until they cross the cutoff', function () {
+it('retains events until they cross the cutoff', function (): void {
     Cms::config()->garbageCollection->activityRetentionDuration(3600);
     Date::setTestNow('2026-08-26 11:00:00');
     $event = app(Activities::class)->record(new ElementCreated(

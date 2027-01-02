@@ -40,7 +40,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     config()->set('filesystems.disks.upload-parts', ['driver' => 'local', 'root' => storage_path('framework/testing/upload-parts')]);
     config()->set('filesystems.disks.temp-assets', ['driver' => 'local', 'root' => storage_path('framework/testing/temp-assets')]);
@@ -56,7 +56,7 @@ beforeEach(function () {
     $this->folder = VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'path' => '']);
 });
 
-it('requires authentication before creating an upload', function () {
+it('requires authentication before creating an upload', function (): void {
     auth()->logout();
 
     postJson(action([UploadSessionController::class, 'store']), [
@@ -67,7 +67,7 @@ it('requires authentication before creating an upload', function () {
     Storage::disk('upload-parts')->assertDirectoryEmpty('/');
 });
 
-it('authorizes the destination before accepting bytes', function () {
+it('authorizes the destination before accepting bytes', function (): void {
     Event::fake([UploadSessionStarting::class]);
     Gate::partialMock()->shouldReceive('authorize')->andThrow(new AuthorizationException);
 
@@ -79,12 +79,12 @@ it('authorizes the destination before accepting bytes', function () {
     Event::assertNotDispatched(UploadSessionStarting::class);
 });
 
-it('allows per-upload storage and uploader selection without changing config', function (?string $uploader) {
+it('allows per-upload storage and uploader selection without changing config', function (?string $uploader): void {
     app(Uploaders::class)->extend('custom', fn () => app(TusUploader::class));
     Cms::config()->assets->uploader = $uploader === null ? null : 'invalid-configured-uploader';
     $calls = 0;
 
-    Event::listen(UploadSessionStarting::class, function (UploadSessionStarting $event) use ($uploader, &$calls) {
+    Event::listen(UploadSessionStarting::class, function (UploadSessionStarting $event) use ($uploader, &$calls): void {
         $calls++;
         expect($event->request->user())->not->toBeNull()
             ->and($event->handler)->toBe(AssetUploads::class)
@@ -116,7 +116,7 @@ it('allows per-upload storage and uploader selection without changing config', f
     expect($calls)->toBe(1);
 })->with(['automatic uploader' => [null], 'custom uploader' => ['custom']]);
 
-it('preserves configured upload defaults when the event does not override them', function () {
+it('preserves configured upload defaults when the event does not override them', function (): void {
     Event::fake([UploadSessionStarting::class]);
     app(Uploaders::class)->extend('custom', fn () => app(TusUploader::class));
     Cms::config()->assets->uploader = 'custom';
@@ -131,7 +131,7 @@ it('preserves configured upload defaults when the event does not override them',
     Event::assertDispatchedTimes(UploadSessionStarting::class, 1);
 });
 
-it('does not keep a session or the uploaders resources when starting fails', function () {
+it('does not keep a session or the uploaders resources when starting fails', function (): void {
     $uploader = Mockery::mock(Uploader::class);
     $uploader->shouldReceive('start')->once()->andThrow(new RuntimeException('CreateMultipartUpload failed.'));
     $uploader->shouldReceive('start')->once()->andReturn(new UploadSetup(
@@ -153,7 +153,7 @@ it('does not keep a session or the uploaders resources when starting fails', fun
         ->and(UploadSession::count())->toBe(0);
 });
 
-it('negotiates tus, resumes short requests, and completes idempotently', function () {
+it('negotiates tus, resumes short requests, and completes idempotently', function (): void {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id,
     ])->assertCreated()->assertJsonPath('chunkSize', 3)->assertJsonPath('transport.type', 'tus')->json();
@@ -194,7 +194,7 @@ it('negotiates tus, resumes short requests, and completes idempotently', functio
     expect(Asset::find()->folderId($this->folder->id)->count())->toBe(1);
 });
 
-it('rejects oversized tus requests and incomplete files', function () {
+it('rejects oversized tus requests and incomplete files', function (): void {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
@@ -208,7 +208,7 @@ it('rejects oversized tus requests and incomplete files', function () {
     Storage::disk('upload-parts')->assertMissing("upload-sessions/{$session['id']}/parts/0");
 });
 
-it('does not accept another users upload session', function () {
+it('does not accept another users upload session', function (): void {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
@@ -223,7 +223,7 @@ it('does not accept another users upload session', function () {
     expect(UploadSession::count())->toBe(1);
 });
 
-it('rechecks permissions before resuming an upload', function () {
+it('rechecks permissions before resuming an upload', function (): void {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
@@ -235,7 +235,7 @@ it('rechecks permissions before resuming an upload', function () {
     $this->deleteJson($session['urls']['cancel'])->assertNoContent();
 });
 
-it('allows a five gib asset when configured regardless of PHP request limits', function () {
+it('allows a five gib asset when configured regardless of PHP request limits', function (): void {
     Cms::config()->assets->maxUploadFileSize = 5368709120;
     Cms::config()->assets->uploadChunkSize = 2097152;
 
@@ -248,7 +248,7 @@ it('allows a five gib asset when configured regardless of PHP request limits', f
     ])->assertUnprocessable();
 });
 
-it('expires abandoned sessions but preserves active uploads', function () {
+it('expires abandoned sessions but preserves active uploads', function (): void {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
@@ -265,7 +265,7 @@ it('expires abandoned sessions but preserves active uploads', function () {
     expect(UploadSession::count())->toBe(0);
 });
 
-it('binds guest uploads to application-defined destinations and limits', function () {
+it('binds guest uploads to application-defined destinations and limits', function (): void {
     auth()->logout();
     $authorize = fn (Request $request, array $file): bool => $file['folderId'] === $this->folder->id
         && $file['size'] <= 3
@@ -308,7 +308,7 @@ it('binds guest uploads to application-defined destinations and limits', functio
         ->and(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('abc');
 });
 
-it('preserves image dimensions through chunk assembly and asset processing', function () {
+it('preserves image dimensions through chunk assembly and asset processing', function (): void {
     $image = UploadedFile::fake()->image('photo.png', 13, 17);
     $bytes = file_get_contents($image->getRealPath());
     Cms::config()->assets->uploadChunkSize = 1048576;
@@ -323,8 +323,8 @@ it('preserves image dimensions through chunk assembly and asset processing', fun
         ->and($asset->getMimeType())->toBe('image/png');
 });
 
-describe('what the uploader read from the file', function () {
-    beforeEach(function () {
+describe('what the uploader read from the file', function (): void {
+    beforeEach(function (): void {
         Cms::config()->assets->uploadChunkSize = 1048576;
 
         $this->uploadImage = function (array $parameters, array $completion = []): array {
@@ -339,7 +339,7 @@ describe('what the uploader read from the file', function () {
         };
     });
 
-    it('stores the colors the uploader sampled instead of sampling the image', function () {
+    it('stores the colors the uploader sampled instead of sampling the image', function (): void {
         $colors = ['dominant' => '#3a6ea5', 'grid' => [['#3a6ea5', '#123456', '#abcdef']], 'palette' => ['#3a6ea5', '#123456'], 'luminance' => [[[0.1, 0.2], null, [0.0, 1.0]]], 'weights' => [0.6, 0.4]];
         $images = Mockery::mock(ImagesFacade::getFacadeRoot())->makePartial();
         $images->shouldNotReceive('sample');
@@ -352,20 +352,20 @@ describe('what the uploader read from the file', function () {
         expect(AssetModel::findOrFail($original['assetId'])->analysis['colors'])->toEqual($replacementColors);
     });
 
-    it('stores the hash the uploader found along with its colors', function () {
+    it('stores the hash the uploader found along with its colors', function (): void {
         $colors = ['dominant' => null, 'grid' => [['#654321']], 'palette' => ['#654321'], 'luminance' => [[[0.2, 0.3]]], 'weights' => [1.0]];
         $completed = ($this->uploadImage)(['folderId' => $this->folder->id], ['analysis' => ['colors' => $colors, 'hash' => 'fcfbf8e7ecdad4a3']]);
 
         expect(Asset::findOne($completed['assetId'])->analysis->hash)->toBe('fcfbf8e7ecdad4a3');
     });
 
-    it('finds the hash itself when the uploader sends one without colors', function () {
+    it('finds the hash itself when the uploader sends one without colors', function (): void {
         $completed = ($this->uploadImage)(['folderId' => $this->folder->id], ['analysis' => ['hash' => 'fcfbf8e7ecdad4a3']]);
 
         expect(Asset::findOne($completed['assetId'])->analysis->hash)->toMatch('/^[0-9a-f]{16}$/')->not->toBe('fcfbf8e7ecdad4a3');
     });
 
-    it('finds the hash itself when the uploader sends one that isn’t a hash', function () {
+    it('finds the hash itself when the uploader sends one that isn’t a hash', function (): void {
         $colors = ['dominant' => null, 'grid' => [['#654321']], 'palette' => ['#654321'], 'luminance' => [[[0.2, 0.3]]], 'weights' => [1.0]];
         $completed = ($this->uploadImage)(['folderId' => $this->folder->id], ['analysis' => ['colors' => $colors, 'hash' => 'x']]);
         $analysis = Asset::findOne($completed['assetId'])->analysis;
@@ -375,7 +375,7 @@ describe('what the uploader read from the file', function () {
             ->and($analysis->colors->grid)->toBe([['#654321']]);
     });
 
-    it('lists images the upload looks like a copy of', function () {
+    it('lists images the upload looks like a copy of', function (): void {
         $original = ($this->uploadImage)(['folderId' => $this->folder->id]);
         $copy = ($this->uploadImage)(['folderId' => $this->folder->id]);
 
@@ -387,7 +387,7 @@ describe('what the uploader read from the file', function () {
             ->and($copy['duplicates'][0]['chipHtml'])->toContain('<craft-chip', 'data-id="'.$original['assetId'].'"', 'href="'.$copy['duplicates'][0]['url'].'"');
     });
 
-    it('lists copies in the volume a temporary upload will be moved to', function () {
+    it('lists copies in the volume a temporary upload will be moved to', function (): void {
         $field = Entry::factory()
             ->withField('attachment', Assets::class, [
                 'defaultUploadLocationSource' => "volume:{$this->volume->uid}",
@@ -406,7 +406,7 @@ describe('what the uploader read from the file', function () {
             ->and(array_column($copy['duplicates'], 'id'))->toBe([$original['assetId']]);
     });
 
-    it('gives the details to compare copies by', function () {
+    it('gives the details to compare copies by', function (): void {
         $subfolder = VolumeFolder::factory()->create([
             'volumeId' => $this->volume->id,
             'parentId' => $this->folder->id,
@@ -440,14 +440,14 @@ describe('what the uploader read from the file', function () {
             ->and($copy['luminance'])->not->toBeEmpty()->toEqual($luminance($copy['assetId']));
     });
 
-    it('only lists copies the uploader can view', function () {
+    it('only lists copies the uploader can view', function (): void {
         ($this->uploadImage)(['folderId' => $this->folder->id]);
         Gate::before(fn ($user, string $ability, array $arguments) => $ability === 'view' && ($arguments[0] ?? null) instanceof Asset ? false : null);
 
         expect(($this->uploadImage)(['folderId' => $this->folder->id])['duplicates'])->toBe([]);
     });
 
-    it('stores the metadata the uploader read, dropping anything that isn’t valid', function () {
+    it('stores the metadata the uploader read, dropping anything that isn’t valid', function (): void {
         $completed = ($this->uploadImage)(['folderId' => $this->folder->id], ['analysis' => ['metadata' => [
             'title' => '  Harbor at dusk ',
             'description' => 'Boats at dusk',
@@ -471,7 +471,7 @@ describe('what the uploader read from the file', function () {
             ->and($asset->alt)->toBe('Boats at dusk');
     });
 
-    it('ignores what AI tasks find, which can’t be set from a request', function () {
+    it('ignores what AI tasks find, which can’t be set from a request', function (): void {
         $completed = ($this->uploadImage)(['folderId' => $this->folder->id], ['analysis' => [
             'metadata' => ['title' => 'Harbor'],
             'type' => 'logo',
@@ -486,7 +486,7 @@ describe('what the uploader read from the file', function () {
             ->and($analysis->text)->toBeNull();
     });
 
-    it('samples the image itself without usable colors from the uploader', function (?array $colors) {
+    it('samples the image itself without usable colors from the uploader', function (?array $colors): void {
         $completed = ($this->uploadImage)(['folderId' => $this->folder->id], $colors === null ? [] : ['analysis' => ['colors' => $colors]]);
 
         expect(Asset::findOne($completed['assetId'])->analysis->colors->grid)->toHaveCount(4)->each->toHaveCount(3);
@@ -503,7 +503,7 @@ describe('what the uploader read from the file', function () {
     ]);
 });
 
-it('resolves a fields dynamic upload folder from its element context', function () {
+it('resolves a fields dynamic upload folder from its element context', function (): void {
     $result = Entry::factory()
         ->withField('attachment', Assets::class, [
             'defaultUploadLocationSource' => "volume:{$this->volume->uid}",
@@ -521,7 +521,7 @@ it('resolves a fields dynamic upload folder from its element context', function 
     expect(Asset::findOne($completed['assetId'])->getPath())->toBe("{$result->element->uid}/example.txt");
 });
 
-it('stages an upload until an unsaved element dynamic folder can be resolved', function () {
+it('stages an upload until an unsaved element dynamic folder can be resolved', function (): void {
     $result = Entry::factory()
         ->withField('attachment', Assets::class, [
             'defaultUploadLocationSource' => "volume:{$this->volume->uid}",
@@ -558,12 +558,12 @@ it('stages an upload until an unsaved element dynamic folder can be resolved', f
     Storage::disk('temp-assets')->assertMissing($temporaryPath);
 });
 
-it('keeps the staged bytes when required processing fails and retries completion', function (RuntimeException $failure) {
+it('keeps the staged bytes when required processing fails and retries completion', function (RuntimeException $failure): void {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
     $this->call('PATCH', $session['transport']['options']['url'], server: ['CONTENT_TYPE' => 'application/offset+octet-stream', 'HTTP_TUS_RESUMABLE' => '1.0.0', 'HTTP_UPLOAD_OFFSET' => 0], content: 'abc')->assertNoContent();
-    Event::listen(AssetFileHandling::class, function () use ($failure) {
+    Event::listen(AssetFileHandling::class, function () use ($failure): never {
         throw $failure;
     });
     postJson($session['urls']['complete'])->assertServerError();
@@ -577,7 +577,7 @@ it('keeps the staged bytes when required processing fails and retries completion
     'image processing error' => fn () => new ImageException('Not enough memory available to perform this image operation.'),
 ]);
 
-it('replaces the existing asset without creating a second asset', function (string $subpath) {
+it('replaces the existing asset without creating a second asset', function (string $subpath): void {
     config()->set('filesystems.disks.upload-destination.root', Storage::disk('upload-destination')->path(''));
     $this->volume = Volume::factory()->create(['disk' => 'upload-destination', 'subpath' => $subpath]);
     $this->folder = VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'path' => '']);
@@ -606,7 +606,7 @@ it('replaces the existing asset without creating a second asset', function (stri
     'volume subpath' => ['uploads/'],
 ]);
 
-it('rejects a malformed svg without changing the existing asset or keeping the upload', function (string $operation) {
+it('rejects a malformed svg without changing the existing asset or keeping the upload', function (string $operation): void {
     $upload = function (string $filename, string $bytes, array $parameters): array {
         $session = postJson(action([UploadSessionController::class, 'store']), [
             'filename' => $filename, 'size' => strlen($bytes), ...$parameters,
@@ -640,7 +640,7 @@ it('rejects a malformed svg without changing the existing asset or keeping the u
     Storage::disk('upload-parts')->assertDirectoryEmpty('upload-sessions');
 })->with(['upload', 'replace']);
 
-it('keeps an asset’s filename when the replacement’s name cleans to it', function () {
+it('keeps an asset’s filename when the replacement’s name cleans to it', function (): void {
     $upload = function (string $filename, string $bytes, array $parameters): array {
         $session = postJson(action([UploadSessionController::class, 'store']), [
             'filename' => $filename, 'size' => strlen($bytes), ...$parameters,
@@ -660,7 +660,7 @@ it('keeps an asset’s filename when the replacement’s name cleans to it', fun
         ->and(Storage::disk('upload-destination')->get('public-pending.txt'))->toBe('defg');
 });
 
-it('rejects an upload when the fields upload location cannot be resolved for the element', function () {
+it('rejects an upload when the fields upload location cannot be resolved for the element', function (): void {
     $user = User::findOne();
     expect($user->enabled)->toBeTrue()->and($user->slug)->toBeNull();
     $fieldId = Entry::factory()
@@ -680,7 +680,7 @@ it('rejects an upload when the fields upload location cannot be resolved for the
     ])->assertCreated();
 });
 
-it('rejects uploaded files that do not match the fields selection condition', function () {
+it('rejects uploaded files that do not match the fields selection condition', function (): void {
     $result = Entry::factory()
         ->withField('attachment', Assets::class, [
             'defaultUploadLocationSource' => "volume:{$this->volume->uid}",
@@ -705,7 +705,7 @@ it('rejects uploaded files that do not match the fields selection condition', fu
     expect(Asset::find()->count())->toBe(0);
 });
 
-it('rejects malformed tus patches without advancing the offset', function (array $headers, int $status) {
+it('rejects malformed tus patches without advancing the offset', function (array $headers, int $status): void {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
@@ -725,7 +725,7 @@ it('rejects malformed tus patches without advancing the offset', function (array
     'media type' => [['HTTP_UPLOAD_OFFSET' => '0', 'CONTENT_TYPE' => 'application/octet-stream'], 415],
 ]);
 
-it('terminates tus uploads and tolerates repeated cleanup', function () {
+it('terminates tus uploads and tolerates repeated cleanup', function (): void {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
@@ -741,7 +741,7 @@ it('terminates tus uploads and tolerates repeated cleanup', function () {
     Storage::disk('upload-parts')->assertDirectoryEmpty('upload-sessions');
 });
 
-it('binds custom S3 signatures to the authorized sessions key and multipart id', function () {
+it('binds custom S3 signatures to the authorized sessions key and multipart id', function (): void {
     $uploader = Mockery::mock(S3Uploader::class)->makePartial();
     $uploader->shouldReceive('start')->andReturnUsing(fn (UploadSession $session) => new UploadSetup(
         chunkSize: 5242880,
@@ -774,7 +774,7 @@ it('binds custom S3 signatures to the authorized sessions key and multipart id',
         ->assertOk()->assertJsonPath('url', 'https://storage.example/abort');
 });
 
-it('delegates custom protocol requests to the uploader and persists its state', function () {
+it('delegates custom protocol requests to the uploader and persists its state', function (): void {
     $uploader = Mockery::mock(Uploader::class);
     $uploader->shouldReceive('start')->andReturn(new UploadSetup(
         chunkSize: 3,
@@ -782,7 +782,7 @@ it('delegates custom protocol requests to the uploader and persists its state', 
         transportType: 'custom',
         transportOptions: [],
     ));
-    $uploader->shouldReceive('handleRequest')->andReturnUsing(function (Request $request, UploadSession $session) {
+    $uploader->shouldReceive('handleRequest')->andReturnUsing(function (Request $request, UploadSession $session): JsonResponse {
         if ($request->isMethod('POST')) {
             $session->state = ['received' => strlen($request->input('bytes'))];
         }

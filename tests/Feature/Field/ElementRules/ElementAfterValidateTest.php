@@ -11,7 +11,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\TestClasses\TestEntryWithAfterValidate;
 
-test('afterValidate merges field errors onto the element', function () {
+test('afterValidate merges field errors onto the element', function (): void {
     $field = Field::factory()->create([
         'name' => 'Text Field',
         'handle' => 'textField',

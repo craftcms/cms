@@ -43,7 +43,7 @@ use Mcp\Server\Exception\ToolCallException;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('passport.public_key', openssl_pkey_get_details(passportKey())['key']);
 
     $user = User::query()->firstOrFail();
@@ -159,7 +159,7 @@ it('describes entries without their internal state', function (): void {
         ->and($detail)->not->toHaveKeys(['forceSave', 'siteSettingsId', 'trackDraftChanges', 'ruleset']);
 });
 
-it('manages entries through MCP', function () {
+it('manages entries through MCP', function (): void {
     $elements = app(ElementCapabilities::class);
     $fieldSchema = $elements->fieldSchema('entries', context: ['sectionId' => $this->section->id])['schema'];
     $createResult = $elements->create('entries', [

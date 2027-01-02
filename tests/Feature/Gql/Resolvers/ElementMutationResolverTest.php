@@ -65,13 +65,13 @@ function createElementMutationResolverEntryFixture(): array
     return ['section' => $section, 'entryType' => $entryType];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     app(Gql::class)->flushCaches();
     gqlActivateFullAccessSchema();
 });
 
-it('populates element properties from arguments', function () {
+it('populates element properties from arguments', function (): void {
     $fixture = createElementMutationResolverEntryFixture();
 
     $entry = EntryModel::factory()
@@ -87,7 +87,7 @@ it('populates element properties from arguments', function () {
     expect($populated->title)->toBe('Updated Title');
 });
 
-it('strips immutable attributes during population', function () {
+it('strips immutable attributes during population', function (): void {
     $fixture = createElementMutationResolverEntryFixture();
 
     $entry = EntryModel::factory()
@@ -108,7 +108,7 @@ it('strips immutable attributes during population', function () {
         ->and($populated->title)->toBe('Modified');
 });
 
-it('dispatches ElementPopulating and ElementPopulated events', function () {
+it('dispatches ElementPopulating and ElementPopulated events', function (): void {
     Event::fake([ElementPopulating::class, ElementPopulated::class]);
 
     $fixture = createElementMutationResolverEntryFixture();
@@ -126,8 +126,8 @@ it('dispatches ElementPopulating and ElementPopulated events', function () {
     Event::assertDispatched(ElementPopulated::class);
 });
 
-it('allows ElementPopulating to modify arguments', function () {
-    Event::listen(ElementPopulating::class, function (ElementPopulating $event) {
+it('allows ElementPopulating to modify arguments', function (): void {
+    Event::listen(ElementPopulating::class, function (ElementPopulating $event): void {
         $event->arguments['title'] = 'Modified By Event';
     });
 
@@ -144,7 +144,7 @@ it('allows ElementPopulating to modify arguments', function () {
     expect($populated->title)->toBe('Modified By Event');
 });
 
-it('saves an element successfully', function () {
+it('saves an element successfully', function (): void {
     $fixture = createElementMutationResolverEntryFixture();
 
     $entry = EntryModel::factory()
@@ -164,7 +164,7 @@ it('saves an element successfully', function () {
     expect($fresh->title)->toBe('Updated Title');
 });
 
-it('validates required fields only when saving an enabled element', function (bool $enabled) {
+it('validates required fields only when saving an enabled element', function (bool $enabled): void {
     $field = Field::factory()->create([
         'name' => 'Summary',
         'handle' => 'summary',
@@ -198,7 +198,7 @@ it('validates required fields only when saving an enabled element', function (bo
     'disabled' => false,
 ]);
 
-it('keeps nested argument types local regardless of input order', function () {
+it('keeps nested argument types local regardless of input order', function (): void {
     $input = new InputObjectType([
         'name' => 'ContentInput',
         'fields' => ['value' => Type::string()],

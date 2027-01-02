@@ -7,9 +7,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-test('migration table track column upgrade preserves existing rows', function () {
+test('migration table track column upgrade preserves existing rows', function (): void {
     Schema::dropIfExists('migrations');
-    Schema::create('migrations', function (Blueprint $table) {
+    Schema::create('migrations', function (Blueprint $table): void {
         $table->id();
         $table->string('migration');
         $table->integer('batch');
@@ -26,9 +26,9 @@ test('migration table track column upgrade preserves existing rows', function ()
         ->and(DB::table('migrations')->where('migration', '2026_01_25_114732_create_jobs_table')->exists())->toBeTrue();
 });
 
-test('migration table format upgrade converts yii era rows', function () {
+test('migration table format upgrade converts yii era rows', function (): void {
     Schema::dropIfExists('migrations');
-    Schema::create('migrations', function (Blueprint $table) {
+    Schema::create('migrations', function (Blueprint $table): void {
         $table->id();
         $table->string('track');
         $table->string('name');
@@ -50,9 +50,9 @@ test('migration table format upgrade converts yii era rows', function () {
         ->and(DB::table('migrations')->whereNull('track')->value('migration'))->toBe('m250101_000000_some_content_migration');
 });
 
-test('migration table format upgrade leaves a laravel table alone', function () {
+test('migration table format upgrade leaves a laravel table alone', function (): void {
     Schema::dropIfExists('migrations');
-    Schema::create('migrations', function (Blueprint $table) {
+    Schema::create('migrations', function (Blueprint $table): void {
         $table->id();
         $table->string('track')->nullable();
         $table->string('migration');

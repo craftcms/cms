@@ -12,7 +12,7 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->field = FieldModel::factory()->create([
         'name' => 'Body',
         'handle' => 'body',
@@ -21,14 +21,14 @@ beforeEach(function () {
     Fields::refreshFields();
 });
 
-it('resolves custom fields by handle', function () {
+it('resolves custom fields by handle', function (): void {
     $element = CustomField::make('body');
 
     expect($element->getFieldUid())->toBe($this->field->uid)
         ->and($element->attribute())->toBe('body');
 });
 
-it('adds custom fields by handle', function () {
+it('adds custom fields by handle', function (): void {
     $layout = new FieldLayout;
     $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab
         ->field('body', fn (CustomField $field) => $field->required()));
@@ -40,12 +40,12 @@ it('adds custom fields by handle', function () {
         ->and($element->required)->toBeTrue();
 });
 
-it('rejects unknown field handles', function () {
+it('rejects unknown field handles', function (): void {
     expect(fn () => CustomField::make('missing'))
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('removes fields by handle and rejects unknown handles', function () {
+it('removes fields by handle and rejects unknown handles', function (): void {
     $layout = new FieldLayout;
     $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(CustomField::make('body')));
 
@@ -55,7 +55,7 @@ it('removes fields by handle and rejects unknown handles', function () {
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('modifies and persists a factory-created field layout', function () {
+it('modifies and persists a factory-created field layout', function (): void {
     $layoutModel = FieldLayoutModel::factory()->withContentTab()->create();
     $entryTypeModel = EntryType::factory()->withFieldLayout($layoutModel)->create();
     EntryTypes::refreshEntryTypes();

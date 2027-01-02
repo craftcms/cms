@@ -8,6 +8,9 @@ use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Inertia\Inertia;
@@ -20,10 +23,10 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\withHeaders;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
-    Route::middleware('web')->post('/test-messages/{response}', function (string $response) {
+    Route::middleware('web')->post('/test-messages/{response}', function (string $response): RedirectResponse|ResponseFactory|Response {
         request()->attributes->set('isCpRequest', true);
         Flash::success('Entry saved.', target: 'save');
 
@@ -31,7 +34,7 @@ beforeEach(function () {
     });
 });
 
-it('finds messages flashed for the page a redirect leads to', function () {
+it('finds messages flashed for the page a redirect leads to', function (): void {
     post('/test-messages/redirect')
         ->assertRedirect()
         ->assertCpMessage('success', 'Entry saved.')
@@ -39,7 +42,7 @@ it('finds messages flashed for the page a redirect leads to', function () {
         ->assertNoCpMessages('error');
 });
 
-it('finds messages flashed for the page an Inertia hard visit leads to', function () {
+it('finds messages flashed for the page an Inertia hard visit leads to', function (): void {
     Route::middleware('web')->post('/test-messages-hard-visit', function () {
         request()->attributes->set('isCpRequest', true);
         Flash::success('Entry saved.');
@@ -52,7 +55,7 @@ it('finds messages flashed for the page an Inertia hard visit leads to', functio
         ->assertCpMessage('success', 'Entry saved.');
 });
 
-it('finds messages a Twig page queues for its legacy message display', function (Closure $render) {
+it('finds messages a Twig page queues for its legacy message display', function (Closure $render): void {
     app(TemplateRoots::class)->register(TemplateMode::Cp, 'test-plugin', dirname(__DIR__, 2).'/Support/templates');
 
     Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
@@ -81,7 +84,7 @@ it('finds messages a Twig page queues for its legacy message display', function 
     },
 ]);
 
-it('ignores messages a response leaves in the session for a later page', function () {
+it('ignores messages a response leaves in the session for a later page', function (): void {
     post('/test-messages/page')
         ->assertOk()
         ->assertNoCpMessages();
@@ -93,7 +96,7 @@ it('ignores messages a response leaves in the session for a later page', functio
         ->assertNoCpMessages();
 });
 
-it('finds messages in Inertia pages', function (bool $inertiaVisit) {
+it('finds messages in Inertia pages', function (bool $inertiaVisit): void {
     $url = action([DashboardController::class, 'index']);
     $version = get($url)->assertNoCpMessages()->inertiaPage()['version'];
 
@@ -109,7 +112,7 @@ it('finds messages in Inertia pages', function (bool $inertiaVisit) {
     'Inertia visit' => true,
 ]);
 
-it('lists the delivered messages when an assertion fails', function () {
+it('lists the delivered messages when an assertion fails', function (): void {
     $response = post('/test-messages/redirect');
 
     expect(fn () => $response->assertCpMessage('error'))

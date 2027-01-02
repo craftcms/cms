@@ -13,7 +13,7 @@ use CraftCms\Cms\User\Elements\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->postIndexSourceAction = fn (string $path, array $payload = []) => postJson(
@@ -37,7 +37,7 @@ beforeEach(function () {
     );
 });
 
-it('returns source attribute info for the selected source', function () {
+it('returns source attribute info for the selected source', function (): void {
     $response = ($this->postIndexSourceAction)('source-attribute-info');
 
     $response->assertOk()
@@ -51,7 +51,7 @@ it('returns source attribute info for the selected source', function () {
         ->and($response->json('defaultTableColumns'))->toContain('status');
 });
 
-it('returns source path info for asset folder steps', function () {
+it('returns source path info for asset folder steps', function (): void {
     config()->set('filesystems.disks.test-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/element-index-controller-test/test-disk'),
@@ -76,7 +76,7 @@ it('returns source path info for asset folder steps', function () {
         ->assertJsonPath('sourcePath.0.folderId', $folder->id);
 });
 
-it('returns source tree html', function () {
+it('returns source tree html', function (): void {
     ($this->postIndexSourceAction)('get-source-tree-html')->assertOk()
         ->assertJsonPath('html', fn (string $html) => str_contains($html, 'sources-list'));
 });

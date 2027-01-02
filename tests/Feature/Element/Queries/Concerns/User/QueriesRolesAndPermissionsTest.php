@@ -6,12 +6,12 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Models\UserPermission;
 
-it('can query for admins', function () {
+it('can query for admins', function (): void {
     expect(userQuery()->admin()->count())->toBe(1);
     expect(userQuery()->admin(false)->count())->toBe(0);
 });
 
-it('can query for permissions', function (string $directName, string $groupName, string $directQuery, string $groupQuery) {
+it('can query for permissions', function (string $directName, string $groupName, string $directQuery, string $groupQuery): void {
     CraftCms\Cms\User\Models\User::factory()->create([
         'admin' => false,
     ]);

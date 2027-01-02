@@ -6,7 +6,7 @@ use CraftCms\Cms\View\TemplateMode;
 
 use function CraftCms\Cms\renderString;
 
-it('renders the web component from the legacy button variables', function () {
+it('renders the web component from the legacy button variables', function (): void {
     $html = renderString(
         "{{ craft.cp.button({type: 'submit', label: 'Save', spinner: true, busyMessage: 'Saving…'})|raw }}",
         templateMode: TemplateMode::Cp,
@@ -20,7 +20,7 @@ it('renders the web component from the legacy button variables', function () {
         ->and($html)->toContain('Save');
 });
 
-it('maps readOnly to a disabled button with the read-only class', function () {
+it('maps readOnly to a disabled button with the read-only class', function (): void {
     $html = renderString(
         "{{ craft.cp.button({label: 'Locked', readOnly: true})|raw }}",
         templateMode: TemplateMode::Cp,
@@ -31,7 +31,7 @@ it('maps readOnly to a disabled button with the read-only class', function () {
         ->and($html)->toContain('read-only');
 });
 
-it('renders the web component from the legacy buttonGroup variables', function () {
+it('renders the web component from the legacy buttonGroup variables', function (): void {
     $html = renderString(
         "{{ craft.cp.buttonGroup({id: 'bg', name: 'align', value: 'left', options: [{label: 'Left', value: 'left'}, {label: 'Right', value: 'right'}]})|raw }}",
         templateMode: TemplateMode::Cp,

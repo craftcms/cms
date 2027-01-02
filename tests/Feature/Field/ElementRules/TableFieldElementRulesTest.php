@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Table;
 
-test('table field validates column values', function () {
+test('table field validates column values', function (): void {
     $settings = [
         'columns' => [
             'col1' => [

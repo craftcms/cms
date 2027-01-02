@@ -31,7 +31,7 @@ function runReplaceUpdatesWidgetMigration(): void
 
 beforeEach(fn () => Widget::query()->delete());
 
-it('replaces Updates widgets with About Craft CMS widgets in their place, for any user', function () {
+it('replaces Updates widgets with About Craft CMS widgets in their place, for any user', function (): void {
     $user = User::factory()->create(['hasDashboard' => true]);
     addWidgetForUser($user->id, Feed::class, 1);
     $updates = addWidgetForUser($user->id, UPDATES_WIDGET, 2, ['colspan' => 2, 'color' => 'blue']);
@@ -48,7 +48,7 @@ it('replaces Updates widgets with About Craft CMS widgets in their place, for an
         ->and(Widget::query()->where('userId', $user->id)->count())->toBe(3);
 });
 
-it('leaves dashboards without an Updates widget as they are', function () {
+it('leaves dashboards without an Updates widget as they are', function (): void {
     $admin = User::factory()->admin()->create(['hasDashboard' => true]);
     addWidgetForUser($admin->id, Feed::class, 1);
     $user = User::factory()->create(['hasDashboard' => true]);
@@ -60,7 +60,7 @@ it('leaves dashboards without an Updates widget as they are', function () {
         ->and(Widget::query()->whereIn('userId', [$admin->id, $user->id])->count())->toBe(2);
 });
 
-it('drops an Updates widget beside an existing About Craft CMS widget', function () {
+it('drops an Updates widget beside an existing About Craft CMS widget', function (): void {
     $admin = User::factory()->admin()->create(['hasDashboard' => true]);
     addWidgetForUser($admin->id, AboutCraft::class, 1);
     addWidgetForUser($admin->id, UPDATES_WIDGET, 2);

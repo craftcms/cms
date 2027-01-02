@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $field = Field::factory()->create([
@@ -59,30 +59,30 @@ function relatedTitles(int $sourceId, callable $modifyQuery): array
     return array_map(fn ($entry) => $entry->title, $modifyQuery($query)->all());
 }
 
-it('returns related elements in the order they were related', function () {
+it('returns related elements in the order they were related', function (): void {
     expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query))->toBe(['Banana', 'Apple', 'Cherry']);
 });
 
-it('returns related elements in the order they were related when only the relations table has them', function () {
+it('returns related elements in the order they were related when only the relations table has them', function (): void {
     // Elements last saved before Craft 5.3 don’t store their relations in their content.
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->sourceId)->update(['content' => null]);
 
     expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query))->toBe(['Banana', 'Apple', 'Cherry']);
 });
 
-it('replaces the related order with a custom order', function () {
+it('replaces the related order with a custom order', function (): void {
     expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query->orderBy('title')))
         ->toBe(['Apple', 'Banana', 'Cherry'])
         ->and(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query->orderBy('title', 'desc')))
         ->toBe(['Cherry', 'Banana', 'Apple']);
 });
 
-it('reverses the related order', function () {
+it('reverses the related order', function (): void {
     expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query->inReverse()))
         ->toBe(['Cherry', 'Apple', 'Banana']);
 });
 
-it('reverses a custom order', function () {
+it('reverses a custom order', function (): void {
     expect(relatedTitles($this->sourceId, fn (EntryQuery $query) => $query->orderBy('title')->inReverse()))
         ->toBe(['Cherry', 'Banana', 'Apple']);
 });

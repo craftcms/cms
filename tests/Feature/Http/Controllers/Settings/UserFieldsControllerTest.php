@@ -16,18 +16,18 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([UserFieldsController::class, 'index']))->assertRedirect();
     post(action([UserFieldsController::class, 'store']))->assertRedirect();
 });
 
-it('requires admin changes to save the field layout', function () {
+it('requires admin changes to save the field layout', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([UserFieldsController::class, 'index']))
@@ -38,7 +38,7 @@ it('requires admin changes to save the field layout', function () {
     post(action([UserFieldsController::class, 'store']))->assertForbidden();
 });
 
-it('renders the inertia user profile fields screen', function () {
+it('renders the inertia user profile fields screen', function (): void {
     get(action([UserFieldsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/users/Fields')
@@ -49,7 +49,7 @@ it('renders the inertia user profile fields screen', function () {
         ->assertOk();
 });
 
-it('can save the user field layout', function () {
+it('can save the user field layout', function (): void {
     $layoutUid = Str::uuid()->toString();
 
     post(action([UserFieldsController::class, 'store']), [
@@ -75,7 +75,7 @@ it('can save the user field layout', function () {
         ->not->toBeNull();
 });
 
-it('rejects reserved field handles', function () {
+it('rejects reserved field handles', function (): void {
     $fieldUid = Str::uuid()->toString();
 
     post(action([UserFieldsController::class, 'store']), [

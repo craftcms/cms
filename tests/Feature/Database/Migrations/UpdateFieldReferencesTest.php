@@ -27,7 +27,7 @@ function trackedFieldReferenceRows(): array
         ->all();
 }
 
-it('fills field references for upgraded link field values', function () {
+it('fills field references for upgraded link field values', function (): void {
     $target = EntryModel::factory()->createElement();
     $result = EntryModel::factory()
         ->withField('link', Link::class, ['types' => ['entry']], value: ['type' => 'entry', 'value' => "{entry:$target->id@$target->siteId:url}"])
@@ -61,7 +61,7 @@ it('fills field references for upgraded link field values', function () {
         ->and(trackedFieldReferenceRows())->toBe($expected);
 });
 
-it('restores link references inside content blocks', function () {
+it('restores link references inside content blocks', function (): void {
     $target = EntryModel::factory()->createElement();
     $link = Field::factory()->create(['handle' => 'link', 'type' => Link::class, 'settings' => ['types' => ['entry']]]);
     Fields::refreshFields();

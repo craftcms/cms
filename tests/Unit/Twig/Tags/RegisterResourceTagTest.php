@@ -6,14 +6,14 @@ use CraftCms\Cms\View\Enums\Position;
 use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\TemplateManager;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetScopedInstances();
     $this->manager = app(TemplateManager::class);
     $this->assets = app(HtmlStack::class);
 });
 
-describe('css tag', function () {
-    it('registers inline CSS', function () {
+describe('css tag', function (): void {
+    it('registers inline CSS', function (): void {
         $this->assets->startCssBuffer();
 
         $this->manager->renderString('{% css %}body { color: red; }{% endcss %}');
@@ -24,7 +24,7 @@ describe('css tag', function () {
         expect($html)->toContain('body { color: red; }');
     });
 
-    it('registers CSS from a string expression', function () {
+    it('registers CSS from a string expression', function (): void {
         $this->assets->startCssBuffer();
 
         $this->manager->renderString('{% css "body { margin: 0; }" %}');
@@ -36,8 +36,8 @@ describe('css tag', function () {
     });
 });
 
-describe('js tag', function () {
-    it('registers inline JS', function () {
+describe('js tag', function (): void {
+    it('registers inline JS', function (): void {
         $this->assets->startJsBuffer();
 
         $this->manager->renderString('{% js %}console.log("hello");{% endjs %}');
@@ -48,7 +48,7 @@ describe('js tag', function () {
             ->and($registered[Position::BodyEnd->value])->toContain('console.log("hello");');
     });
 
-    it('registers JS from a string expression', function () {
+    it('registers JS from a string expression', function (): void {
         $this->assets->startJsBuffer();
 
         $this->manager->renderString('{% js "alert(1);" %}');
@@ -58,7 +58,7 @@ describe('js tag', function () {
         expect($registered)->toContain('alert(1);');
     });
 
-    it('registers ready JS separately from body end JS', function () {
+    it('registers ready JS separately from body end JS', function (): void {
         $this->assets->startJsBuffer();
 
         $this->manager->renderString('{% js on ready %}console.log("ready");{% endjs %}');

@@ -61,7 +61,7 @@ function typedChildrenPlanCriteria(string $query, array $variables = []): array
     return $builder->extractQueryConditions()['with'][0]->criteria;
 }
 
-it('decodes standard GraphQL values in eager-loading conditions', function () {
+it('decodes standard GraphQL values in eager-loading conditions', function (): void {
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
 
     $document = Parser::parse(<<<'GRAPHQL'
@@ -116,7 +116,7 @@ GRAPHQL);
     ]);
 });
 
-it('keeps arguments in the order they were written, and a single value for a list argument as it was written, in eager-loading conditions', function () {
+it('keeps arguments in the order they were written, and a single value for a list argument as it was written, in eager-loading conditions', function (): void {
     expect(typedChildrenPlanCriteria('{ entries { children(limit: 2, sectionId: 5, id: 7) { id } } }'))->toBe([
         'limit' => 2,
         'sectionId' => 5,
@@ -124,18 +124,18 @@ it('keeps arguments in the order they were written, and a single value for a lis
     ]);
 });
 
-it('resolves variables within a list in eager-loading conditions, alongside values of the list’s type', function () {
+it('resolves variables within a list in eager-loading conditions, alongside values of the list’s type', function (): void {
     $criteria = typedChildrenPlanCriteria('query Entries($id: ID) { entries { children(id: [$id, 7]) { id } } }', ['id' => '5']);
 
     expect($criteria)->toBe(['id' => ['5', '7']]);
 });
 
-it('doesn’t build eager-loading conditions from an argument value that doesn’t fit its type', function () {
+it('doesn’t build eager-loading conditions from an argument value that doesn’t fit its type', function (): void {
     expect(fn () => typedChildrenPlanCriteria('{ entries { children(limit: "2") { id } } }'))
         ->toThrow(GraphQLError::class, 'Argument "limit" has invalid value "2"');
 });
 
-it('doesn’t build eager-loading plans for Link fields', function () {
+it('doesn’t build eager-loading plans for Link fields', function (): void {
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([
         new Link(['handle' => 'linkField', 'context' => 'global']),
         new Entries(['handle' => 'entry', 'context' => 'global']),

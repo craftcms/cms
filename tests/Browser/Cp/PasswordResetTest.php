@@ -8,7 +8,7 @@ use CraftCms\Cms\User\Notifications\ResetPasswordNotification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
-it('resets a forgotten password', function () {
+it('resets a forgotten password', function (): void {
     Notification::fake();
     $user = User::factory()->withPermissions(['accessCp'])->create(['username' => 'forgetful', 'email' => 'forgetful@example.com']);
 
@@ -22,7 +22,7 @@ it('resets a forgotten password', function () {
         ->assertSee('Check your email for instructions to reset your password.');
 
     $link = null;
-    Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user, &$link) {
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use ($user, &$link): true {
         $link = (string) $notification->toMail($user)->variables['link'];
 
         return true;

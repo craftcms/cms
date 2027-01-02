@@ -11,7 +11,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders a card’s label and actions across its top, and the rest as its body', function () {
+it('renders a card’s label and actions across its top, and the rest as its body', function (): void {
     $ui = Ui::make([
         Card::make('message', [TemplateContent::make('body', '<p>Hello</p>')])
             ->label('Subject')
@@ -37,7 +37,7 @@ it('renders a card’s label and actions across its top, and the rest as its bod
         ->and($body->filter('p')->text())->toBe('Hello');
 });
 
-it('renders a URL button as a native link that downloads its file without JavaScript', function () {
+it('renders a URL button as a native link that downloads its file without JavaScript', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Button::make('download', 'Download')->icon('download')->url('/download')->variant('accent')->download(),
     ]), new UiContext);

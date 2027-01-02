@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 
-test('rejects passwords that do not satisfy the password policy', function () {
+test('rejects passwords that do not satisfy the password policy', function (): void {
     $user = User::factory()->create();
     $originalPassword = $user->password;
 
@@ -23,11 +23,11 @@ test('rejects passwords that do not satisfy the password policy', function () {
     expect($user->fresh()->password)->toBe($originalPassword);
 });
 
-test('fails when the user cannot be saved', function () {
+test('fails when the user cannot be saved', function (): void {
     $user = User::factory()->create();
     $originalPassword = $user->password;
 
-    Event::listen(function (ElementSaving $event) use ($user) {
+    Event::listen(function (ElementSaving $event) use ($user): void {
         if ($event->element->id === $user->id) {
             $event->isValid = false;
         }
@@ -41,7 +41,7 @@ test('fails when the user cannot be saved', function () {
     expect($user->fresh()->password)->toBe($originalPassword);
 });
 
-test('revokes existing sessions after changing the password', function () {
+test('revokes existing sessions after changing the password', function (): void {
     $user = User::factory()->create([
         'rememberToken' => 'old-remember-token',
     ]);

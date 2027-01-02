@@ -12,7 +12,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     gqlDisablePublicToken();
 
@@ -31,7 +31,7 @@ beforeEach(function () {
     gqlActivateFullAccessSchema();
 });
 
-it('deletes an asset with the delete asset mutation', function () {
+it('deletes an asset with the delete asset mutation', function (): void {
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,
         'folderId' => $this->rootFolder->id,

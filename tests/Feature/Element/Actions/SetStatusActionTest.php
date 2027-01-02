@@ -11,11 +11,11 @@ use CraftCms\Cms\User\Elements\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('updates entry status via the Laravel perform-action route', function () {
+it('updates entry status via the Laravel perform-action route', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     postJson(action(PerformElementActionController::class), [
@@ -35,7 +35,7 @@ it('updates entry status via the Laravel perform-action route', function () {
         ->not()->toBeNull();
 });
 
-it('returns 400 when action params fail validation', function () {
+it('returns 400 when action params fail validation', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     postJson(action(PerformElementActionController::class), [

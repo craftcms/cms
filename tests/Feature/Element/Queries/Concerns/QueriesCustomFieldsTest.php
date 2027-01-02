@@ -47,17 +47,17 @@ class TestActiveQueryField extends PlainText
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     TestActiveQueryField::reset();
     ElementQuery::$activeQuery = null;
 });
 
-afterEach(function () {
+afterEach(function (): void {
     TestActiveQueryField::reset();
     ElementQuery::$activeQuery = null;
 });
 
-it('can query custom fields', function () {
+it('can query custom fields', function (): void {
     actingAs(User::findOne());
 
     $field = Field::factory()->create([
@@ -109,7 +109,7 @@ it('can query custom fields', function () {
         ->and($query->clone()->withCustomFields(false)->toRawSql())->toBe(entryQuery()->withCustomFields(false)->textField('Foo')->toRawSql());
 });
 
-it('only stores explicitly supplied custom field criteria', function () {
+it('only stores explicitly supplied custom field criteria', function (): void {
     $queriedField = Field::factory()->create([
         'handle' => 'queriedField',
         'type' => PlainText::class,
@@ -154,7 +154,7 @@ it('only stores explicitly supplied custom field criteria', function () {
         ->toEqual($queryWithExplicitNull->getBindings());
 });
 
-it('returns custom field criteria for handles that match query properties', function (string $handle) {
+it('returns custom field criteria for handles that match query properties', function (string $handle): void {
     $field = Field::factory()->create([
         'handle' => $handle,
         'type' => PlainText::class,
@@ -173,7 +173,7 @@ it('returns custom field criteria for handles that match query properties', func
         ->not->toHaveKey($handle);
 })->with(['where', 'table', 'columns']);
 
-it('includes entries whose multi-option field is still empty in not one of queries', function () {
+it('includes entries whose multi-option field is still empty in not one of queries', function (): void {
     actingAs(User::findOne());
 
     $field = Field::factory()->create([
@@ -220,7 +220,7 @@ it('includes entries whose multi-option field is still empty in not one of queri
         ->not->toContain($excludedEntry->id);
 });
 
-it('matches option values that are also logical operators', function (string $fieldType) {
+it('matches option values that are also logical operators', function (string $fieldType): void {
     actingAs(User::findOne());
 
     $options = ['x', 'or', 'and', 'not'];
@@ -256,7 +256,7 @@ it('matches option values that are also logical operators', function (string $fi
     'multi-select' => [MultiSelect::class],
 ]);
 
-it('matches multi-option values across field layouts when some entries store a single value', function (string $fieldType) {
+it('matches multi-option values across field layouts when some entries store a single value', function (string $fieldType): void {
     actingAs(User::findOne());
 
     $field = Field::factory()->create([
@@ -311,7 +311,7 @@ it('matches multi-option values across field layouts when some entries store a s
     'multi-select' => [MultiSelect::class],
 ]);
 
-it('exposes the active query while applying custom field query params', function () {
+it('exposes the active query while applying custom field query params', function (): void {
     $field = Field::factory()->create([
         'handle' => 'activeQueryField',
         'type' => TestActiveQueryField::class,
@@ -332,7 +332,7 @@ it('exposes the active query while applying custom field query params', function
         ->and(ElementQuery::$activeQuery)->toBeNull();
 });
 
-it('clears the active query when custom field query modification fails', function () {
+it('clears the active query when custom field query modification fails', function (): void {
     $field = Field::factory()->create([
         'handle' => 'activeQueryField',
         'type' => TestActiveQueryField::class,

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 
 use function CraftCms\Cms\renderString;
 
-it('installs Craft and the plugin with its install migration', function () {
+it('installs Craft and the plugin with its install migration', function (): void {
     expect(Cms::isInstalled())->toBeTrue()
         ->and(app(Plugins::class)->getPlugin('bootstrap-plugin'))->toBeInstanceOf(Plugin::class)
         ->and(Schema::hasTable('bootstrap_plugin_records'))->toBeTrue()
@@ -30,13 +30,13 @@ it('installs Craft and the plugin with its install migration', function () {
         ->assertOk()->assertJson(['plugin' => 'bootstrap-plugin']);
 });
 
-it('renders control panel pages', function () {
+it('renders control panel pages', function (): void {
     $this->actingAs(User::find()->admin()->one())
         ->get(route('craft.cp.dashboard'))
         ->assertOk();
 });
 
-it('saves and queries elements', function () {
+it('saves and queries elements', function (): void {
     $user = User::find()->one();
     $user->email = 'plugin-tester@example.com';
     $user->fullName = 'Plugin Tester';
@@ -45,6 +45,6 @@ it('saves and queries elements', function () {
         ->and(User::find()->id($user->id)->one()?->email)->toBe('plugin-tester@example.com');
 });
 
-it('exposes Craft facades as Twig globals', function () {
+it('exposes Craft facades as Twig globals', function (): void {
     expect(renderString('{{ Sites.getPrimarySite().handle }}'))->toBe(app(Sites::class)->getPrimarySite()->handle);
 });

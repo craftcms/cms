@@ -14,17 +14,17 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('headers returns JSON response with API headers', function () {
+test('headers returns JSON response with API headers', function (): void {
     get(action([ApiController::class, 'headers']))
         ->assertOk()
         ->assertHeader('content-type', 'application/json');
 });
 
-test('processResponseHeaders validates the headers field', function (array $payload) {
+test('processResponseHeaders validates the headers field', function (array $payload): void {
     postJson(action([ApiController::class, 'processResponseHeaders']), $payload)
         ->assertJsonValidationErrors(['headers']);
 })->with([
@@ -33,7 +33,7 @@ test('processResponseHeaders validates the headers field', function (array $payl
     'empty array' => [['headers' => []]],
 ]);
 
-test('processResponseHeaders applies the Craft response headers', function () {
+test('processResponseHeaders applies the Craft response headers', function (): void {
     expect(Cache::has('licensedDomain'))->toBeFalse();
 
     postJson(action([ApiController::class, 'processResponseHeaders']), [
@@ -47,7 +47,7 @@ test('processResponseHeaders applies the Craft response headers', function () {
     expect(Cache::get('licensedDomain'))->toBe('foo.cloud');
 });
 
-test('processResponseHeaders only applies licensing headers for admins', function (bool $admin, bool $expectAllowTrials) {
+test('processResponseHeaders only applies licensing headers for admins', function (bool $admin, bool $expectAllowTrials): void {
     $user = $admin ? UserModel::factory()->admin()->createElement() : UserModel::factory()->createElement();
     UserPermissions::saveUserPermissions($user->id, ['accessCp']);
     actingAs($user);
@@ -68,7 +68,7 @@ test('processResponseHeaders only applies licensing headers for admins', functio
     'non-admin' => [false, false],
 ]);
 
-test('requires a user who can access the control panel', function (string $action) {
+test('requires a user who can access the control panel', function (string $action): void {
     auth()->logout();
 
     postJson(action([ApiController::class, $action]), [
@@ -84,7 +84,7 @@ test('requires a user who can access the control panel', function (string $actio
     expect(Cache::has('licensedDomain'))->toBeFalse();
 })->with(['headers', 'processResponseHeaders']);
 
-test('processResponseHeaders does not apply headers on a GET request', function () {
+test('processResponseHeaders does not apply headers on a GET request', function (): void {
     $user = UserModel::factory()->admin()->createElement();
     UserPermissions::saveUserPermissions($user->id, ['accessCp']);
     actingAs($user);

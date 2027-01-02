@@ -24,13 +24,13 @@ use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use GraphQL\Type\Definition\ResolveInfo;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(Gql::class)->flushCaches();
     Cms::config()->gql->enableCaching = false;
     Edition::set(Edition::Pro);
 });
 
-it('registers query-only schema components for settings', function () {
+it('registers query-only schema components for settings', function (): void {
     $entryType = EntryType::factory()->create();
     Section::factory()->withEntryTypes($entryType)->create();
     Asset::factory()->createElement();
@@ -51,7 +51,7 @@ it('registers query-only schema components for settings', function () {
         ->and(collect(array_keys($mutations))->filter(fn (string $key) => str_starts_with($key, 'settings.')))->toBeEmpty();
 });
 
-it('only adds settings fields when their component is in the schema', function (Closure $getFields, string $fieldName, string $component) {
+it('only adds settings fields when their component is in the schema', function (Closure $getFields, string $fieldName, string $component): void {
     $gql = app(Gql::class);
 
     $gql->setActiveSchema(new GqlSchema(['scope' => ['usergroups.everyone:read']]));
@@ -69,7 +69,7 @@ it('only adds settings fields when their component is in the schema', function (
     'section entry types' => [SectionGqlType::getFieldDefinitions(...), 'entryTypes', 'settings.entrytypes'],
 ]);
 
-it('only adds top-level settings queries when their component is in the schema', function () {
+it('only adds top-level settings queries when their component is in the schema', function (): void {
     $gql = app(Gql::class);
 
     $gql->setActiveSchema(new GqlSchema(['scope' => ['usergroups.everyone:read']]));
@@ -87,7 +87,7 @@ it('only adds top-level settings queries when their component is in the schema',
     }
 });
 
-it('only returns disabled sites when the schema can query their elements', function () {
+it('only returns disabled sites when the schema can query their elements', function (): void {
     $enabledSite = new SiteData(['uid' => 'enabled-site-uid', 'handle' => 'enabledSite', 'enabled' => true]);
     $disabledSite = new SiteData(['uid' => 'disabled-site-uid', 'handle' => 'disabledSite', 'enabled' => false]);
     Sites::partialMock()
@@ -102,7 +102,7 @@ it('only returns disabled sites when the schema can query their elements', funct
     expect(Settings::getQueries()['sites']['resolve'](null, []))->toBe([$enabledSite, $disabledSite]);
 });
 
-it('limits a user’s groups to the groups the schema can query users in', function () {
+it('limits a user’s groups to the groups the schema can query users in', function (): void {
     $group1 = new UserGroup(['uid' => 'group-1-uid', 'handle' => 'group1']);
     $group2 = new UserGroup(['uid' => 'group-2-uid', 'handle' => 'group2']);
     $user = Mockery::mock(User::class)->makePartial();
@@ -119,7 +119,7 @@ it('limits a user’s groups to the groups the schema can query users in', funct
     expect($type->resolveWithDirectives($user, [], null, $resolveInfo))->toBe([$group1]);
 });
 
-it('queries settings fields on elements', function () {
+it('queries settings fields on elements', function (): void {
     $entryType = EntryType::factory()->create(['handle' => 'article', 'color' => Color::Red->value]);
     $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'news', 'type' => 'channel']);
     EntryTypes::refreshEntryTypes();
@@ -150,7 +150,7 @@ it('queries settings fields on elements', function () {
         ->assertJsonPath('data.asset.volume.handle', $asset->volume->handle);
 });
 
-it('queries settings at the top level', function () {
+it('queries settings at the top level', function (): void {
     $entryType = EntryType::factory()->create(['handle' => 'article']);
     Section::factory()->withEntryTypes($entryType)->create(['handle' => 'news']);
     CraftCms\Cms\User\Models\UserGroup::factory()->create(['handle' => 'editors']);

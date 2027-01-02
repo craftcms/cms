@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
-it('skips the refresh while another request is sending one', function () {
+it('skips the refresh while another request is sending one', function (): void {
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
     $lock = Cache::lock('license-info-refresh', 30);
     $lock->get();
@@ -31,7 +31,7 @@ it('skips the refresh while another request is sending one', function () {
     Http::assertSentCount(1);
 });
 
-it('sends nothing when no refresh is pending', function () {
+it('sends nothing when no refresh is pending', function (): void {
     Http::fake();
 
     app(LicenseInfoRefresh::class)->refreshIfPending();
@@ -39,7 +39,7 @@ it('sends nothing when no refresh is pending', function () {
     Http::assertNothingSent();
 });
 
-it('logs a failed refresh as a warning', function () {
+it('logs a failed refresh as a warning', function (): void {
     Http::fake(fn () => throw new ConnectionException('Connection refused'));
     Log::spy();
 
@@ -48,11 +48,11 @@ it('logs a failed refresh as a warning', function () {
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_starts_with($message, "Couldn't get updates"))->once();
 });
 
-it('saves plugin license keys the refresh receives after a request', function () {
+it('saves plugin license keys the refresh receives after a request', function (): void {
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []], 200, [
         'X-Craft-Plugin-Licenses' => 'refresh-probe:ABCDEFGHIJKLMNOPQRSTUVWX',
     ])]);
-    Route::get('queue-license-refresh', function () {
+    Route::get('queue-license-refresh', function (): string {
         app(LicenseInfoRefresh::class)->queue();
 
         return 'ok';

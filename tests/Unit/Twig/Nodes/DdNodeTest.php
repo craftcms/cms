@@ -8,7 +8,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\Variable\ContextVariable;
 
-it('compiles with a variable', function () {
+it('compiles with a variable', function (): void {
     $node = new DdNode(
         ['var' => new ContextVariable('entry', 1)],
         [],
@@ -19,7 +19,7 @@ it('compiles with a variable', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles without a variable', function () {
+it('compiles without a variable', function (): void {
     $node = new DdNode([], [], 1);
     $compiler = new Compiler(new Environment(new ArrayLoader));
 

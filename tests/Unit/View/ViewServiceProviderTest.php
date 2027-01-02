@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\Artisan;
 
 use function CraftCms\Cms\craftAsset;
 
-it('keeps the console in cp template mode after a queue worker resets its scope', function () {
+it('keeps the console in cp template mode after a queue worker resets its scope', function (): void {
     Artisan::call('queue:work', ['--queue' => 'empty', '--stop-when-empty' => true]);
 
     expect(TemplateMode::get())->toBe(TemplateMode::Cp);
 });
 
-it('does not override the host application Vite hot file when registering views', function () {
+it('does not override the host application Vite hot file when registering views', function (): void {
     $hotFile = public_path('hot');
 
     app(Vite::class)->useHotFile($hotFile);
@@ -25,7 +25,7 @@ it('does not override the host application Vite hot file when registering views'
     expect(app(Vite::class)->hotFile())->toBe($hotFile);
 });
 
-it('does not leak Craft asset Vite settings to the host application', function () {
+it('does not leak Craft asset Vite settings to the host application', function (): void {
     $hotFile = public_path('hot');
 
     app(Vite::class)->useHotFile($hotFile);

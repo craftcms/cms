@@ -19,11 +19,11 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::setIsInstalled(false);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (! User::query()->exists()) {
         Cms::setIsInstalled(true);
         RefreshDatabaseState::$migrated = false;
@@ -33,13 +33,13 @@ afterEach(function () {
     putenv('INSTALL_BASE_URL');
 });
 
-it('503s if debug is disabled', function () {
+it('503s if debug is disabled', function (): void {
     config()->set('app.debug', false);
 
     get(action([InstallController::class, 'index']))->assertServiceUnavailable();
 });
 
-it('503s if the configured database can’t be reached', function () {
+it('503s if the configured database can’t be reached', function (): void {
     $default = config('database.default');
     config()->set('database.connections.unreachable', [
         'driver' => 'pgsql',
@@ -59,7 +59,7 @@ it('503s if the configured database can’t be reached', function () {
     }
 });
 
-it('only saves posted db settings once Craft is installed with them', function () {
+it('only saves posted db settings once Craft is installed with them', function (): void {
     $default = config('database.default');
     $connections = config('database.connections');
     $envPath = app()->environmentPath();
@@ -109,16 +109,16 @@ it('only saves posted db settings once Craft is installed with them', function (
     }
 });
 
-it('shows the install page', function () {
+it('shows the install page', function (): void {
     Cms::setIsInstalled(false);
 
     get(action([InstallController::class, 'index']))
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             $page->component('install/Install')
                 ->missing('licenseHtml')
                 ->missing('localeOptions')
                 ->missing('timezoneOptions')
-                ->loadDeferredProps(function (AssertableInertia $reload) {
+                ->loadDeferredProps(function (AssertableInertia $reload): void {
                     $reload->has('licenseHtml')
                         ->where('licenseHtml', fn ($html) => str_contains($html, 'Copyright © Pixel &amp; Tonic, Inc.'))
                         ->has('localeOptions')
@@ -131,14 +131,14 @@ it('shows the install page', function () {
         ->assertOk();
 });
 
-it('shows the install page during Laravel maintenance', function () {
+it('shows the install page during Laravel maintenance', function (): void {
     app()->maintenanceMode()->activate([]);
 
     get(action([InstallController::class, 'index']))
         ->assertOk();
 });
 
-it('provides driver-specific db defaults to the install page', function () {
+it('provides driver-specific db defaults to the install page', function (): void {
     get(action([InstallController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('dbDefaults.sqlite.database', 'database.sqlite')
@@ -148,7 +148,7 @@ it('provides driver-specific db defaults to the install page', function () {
         ->assertOk();
 });
 
-it('rejects submitted database config when environment edits are unavailable', function (string $environment) {
+it('rejects submitted database config when environment edits are unavailable', function (string $environment): void {
     $directory = storage_path('runtime/install-env-'.uniqid());
     File::ensureDirectoryExists($directory);
     app()->useEnvironmentPath($directory)->loadEnvironmentFrom('.env');
@@ -181,7 +181,7 @@ it('rejects submitted database config when environment edits are unavailable', f
     }
 })->with(['missing', 'cached', 'read-only']);
 
-it('can validate the db', function () {
+it('can validate the db', function (): void {
     $connection = config('database.default');
     $driver = Config::get("database.connections.{$connection}.driver");
 
@@ -220,7 +220,7 @@ it('can validate the db', function () {
     }
 });
 
-it('can validate and create a sqlite database file', function () {
+it('can validate and create a sqlite database file', function (): void {
     $databasePath = storage_path('runtime/install-sqlite-'.uniqid().'.sqlite');
 
     File::delete($databasePath);
@@ -240,7 +240,7 @@ it('can validate and create a sqlite database file', function () {
     File::delete($databasePath);
 });
 
-it('defaults a blank sqlite database to the sqlite install database path', function () {
+it('defaults a blank sqlite database to the sqlite install database path', function (): void {
     $data = app(InstallController::class)->validateDbData([
         'driver' => 'sqlite',
     ]);
@@ -252,7 +252,7 @@ it('defaults a blank sqlite database to the sqlite install database path', funct
         ]);
 });
 
-it('defaults missing database ports to integers for server-backed drivers', function (string $driver, int $port) {
+it('defaults missing database ports to integers for server-backed drivers', function (string $driver, int $port): void {
     $data = app(InstallController::class)->validateDbData([
         'driver' => $driver,
     ]);
@@ -264,7 +264,7 @@ it('defaults missing database ports to integers for server-backed drivers', func
     'pgsql' => ['pgsql', 5432],
 ]);
 
-it('suffixes the table prefix with an underscore', function (?string $prefix, string $expected) {
+it('suffixes the table prefix with an underscore', function (?string $prefix, string $expected): void {
     $data = app(InstallController::class)->validateDbData([
         'driver' => 'mysql',
         'prefix' => $prefix,
@@ -277,7 +277,7 @@ it('suffixes the table prefix with an underscore', function (?string $prefix, st
     'empty' => [null, ''],
 ]);
 
-it('normalizes sqlite install db config without server credentials', function () {
+it('normalizes sqlite install db config without server credentials', function (): void {
     $data = app(InstallController::class)->validateDbData([
         'driver' => 'sqlite',
         'database' => 'database/install.sqlite',
@@ -309,7 +309,7 @@ it('normalizes sqlite install db config without server credentials', function ()
         ->and(array_key_exists('schema', $data))->toBeFalse();
 });
 
-it('can validate account', function (array $data, array $errors) {
+it('can validate account', function (array $data, array $errors): void {
     postJson(action([InstallController::class, 'validateAccount']), $data)
         ->assertJsonValidationErrors($errors);
 })->with([
@@ -343,7 +343,7 @@ it('can validate account', function (array $data, array $errors) {
     ],
 ]);
 
-test('username is not required when useEmailAsUsername is enabled', function () {
+test('username is not required when useEmailAsUsername is enabled', function (): void {
     Cms::config()->users->useEmailAsUsername();
 
     postJson(action([InstallController::class, 'validateAccount']), [])
@@ -353,7 +353,7 @@ test('username is not required when useEmailAsUsername is enabled', function () 
         ]);
 });
 
-it('can validate site', function (array $data, array $errors) {
+it('can validate site', function (array $data, array $errors): void {
     postJson(action([InstallController::class, 'validateSite']), $data)
         ->when(
             $errors === [],
@@ -417,7 +417,7 @@ it('can validate site', function (array $data, array $errors) {
     ],
 ]);
 
-it('accepts environment variables for the timezone and baseUrl when validating site', function () {
+it('accepts environment variables for the timezone and baseUrl when validating site', function (): void {
     putenv('INSTALL_TIMEZONE=America/New_York');
     putenv('INSTALL_BASE_URL=https://example.test');
 
@@ -429,7 +429,7 @@ it('accepts environment variables for the timezone and baseUrl when validating s
     ])->assertOk();
 });
 
-it('validates resolved environment variable timezone values when validating site', function () {
+it('validates resolved environment variable timezone values when validating site', function (): void {
     putenv('INSTALL_TIMEZONE=super-secret-not-a-timezone');
 
     $response = postJson(action([InstallController::class, 'validateSite']), [
@@ -442,7 +442,7 @@ it('validates resolved environment variable timezone values when validating site
     $response->assertDontSee('super-secret-not-a-timezone');
 });
 
-it('validates resolved environment variable baseUrl values when validating site', function () {
+it('validates resolved environment variable baseUrl values when validating site', function (): void {
     putenv('INSTALL_BASE_URL=not-an-url');
 
     postJson(action([InstallController::class, 'validateSite']), [
@@ -452,7 +452,7 @@ it('validates resolved environment variable baseUrl values when validating site'
     ])->assertJsonValidationErrors('baseUrl');
 });
 
-test('Laravel migration installer can recreate the sessions table', function () {
+test('Laravel migration installer can recreate the sessions table', function (): void {
     expect(Schema::hasTable('sessions'))->toBeTrue();
 
     Schema::drop('sessions');

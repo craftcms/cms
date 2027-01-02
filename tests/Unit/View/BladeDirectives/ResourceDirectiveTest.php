@@ -6,14 +6,14 @@ use CraftCms\Cms\Blade\BladeRenderer;
 use CraftCms\Cms\View\HtmlStack;
 use CraftCms\Cms\View\TemplateMode;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TemplateMode::set(TemplateMode::Site);
     app()->forgetScopedInstances();
 
     $this->renderer = app(BladeRenderer::class);
 });
 
-it('registers Blade resource directives', function () {
+it('registers Blade resource directives', function (): void {
     $assets = app(HtmlStack::class);
 
     $this->renderer->renderString(<<<'BLADE'

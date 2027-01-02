@@ -38,16 +38,16 @@ use Illuminate\Support\Facades\Event;
 use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->entryTypes = app(EntryTypes::class);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect(EntryTypesFacade::getFacadeRoot())->toBe(app(EntryTypes::class));
     expect($this->entryTypes)->toBe(app(EntryTypes::class));
 });
 
-it('can get entry types by section id', function () {
+it('can get entry types by section id', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
 
@@ -55,7 +55,7 @@ it('can get entry types by section id', function () {
     expect($this->entryTypes->getEntryTypesBySectionId($section->id)->first()->id)->toBe($entryType->id);
 });
 
-it('lists its usages as plain, hyperlinked chips', function () {
+it('lists its usages as plain, hyperlinked chips', function (): void {
     actingAs(User::factory()->admin()->create());
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
@@ -70,7 +70,7 @@ it('lists its usages as plain, hyperlinked chips', function () {
         ->toContain(sprintf('href="%s"', Sections::getSectionById($section->id)->getCpEditUrl()));
 });
 
-it('can get all entry types', function () {
+it('can get all entry types', function (): void {
     expect($this->entryTypes->getAllEntryTypes())->toBeEmpty();
 
     EntryType::factory()->create();
@@ -79,7 +79,7 @@ it('can get all entry types', function () {
     expect($this->entryTypes->getAllEntryTypes())->toHaveCount(1);
 });
 
-it('can get an entry type by id', function () {
+it('can get an entry type by id', function (): void {
     $entryType = EntryType::factory()->create();
     $this->entryTypes->refreshEntryTypes();
 
@@ -87,7 +87,7 @@ it('can get an entry type by id', function () {
     expect($this->entryTypes->getEntryTypeById($entryType->id + 1))->toBeNull();
 });
 
-it('can get an entry type by uid', function () {
+it('can get an entry type by uid', function (): void {
     $entryType = EntryType::factory()->create();
     $this->entryTypes->refreshEntryTypes();
 
@@ -95,7 +95,7 @@ it('can get an entry type by uid', function () {
     expect($this->entryTypes->getEntryTypeByUid('non-existing'))->toBeNull();
 });
 
-it('can get an entry type by handle', function () {
+it('can get an entry type by handle', function (): void {
     $entryType = EntryType::factory()->create();
     $this->entryTypes->refreshEntryTypes();
 
@@ -103,7 +103,7 @@ it('can get an entry type by handle', function () {
     expect($this->entryTypes->getEntryTypeByHandle('non-existing'))->toBeNull();
 });
 
-it('can get an entry type mixed', function () {
+it('can get an entry type mixed', function (): void {
     $entryType = EntryType::factory()->create();
 
     expect($this->entryTypes->getEntryType($entryType->id))->toBeInstanceOf(EntryTypeData::class);
@@ -120,7 +120,7 @@ it('can get an entry type mixed', function () {
     expect($found->handle)->toBe('A different handle');
 });
 
-it('normalizes empty ui label formats from project config to the title placeholder', function () {
+it('normalizes empty ui label formats from project config to the title placeholder', function (): void {
     $uid = fake()->uuid();
 
     $this->entryTypes->handleChangedEntryType(new ItemUpdated(
@@ -142,7 +142,7 @@ it('normalizes empty ui label formats from project config to the title placehold
         ->and($found->uiLabelFormat)->toBe('{title}');
 });
 
-it('loads entry types with empty translation methods as translated for each site', function () {
+it('loads entry types with empty translation methods as translated for each site', function (): void {
     $entryType = EntryType::factory()->create([
         'hasTitleField' => false,
         'titleTranslationMethod' => '',
@@ -161,7 +161,7 @@ it('loads entry types with empty translation methods as translated for each site
         ->and($found->slugTranslationMethod)->toBe(TranslationMethod::Site);
 });
 
-it('loads entry types with empty translation methods and a key format as custom', function () {
+it('loads entry types with empty translation methods and a key format as custom', function (): void {
     $entryType = EntryType::factory()->create([
         'titleTranslationMethod' => '',
         'titleTranslationKeyFormat' => '{site.handle}',
@@ -178,7 +178,7 @@ it('loads entry types with empty translation methods and a key format as custom'
         ->and($found->slugTranslationKeyFormat)->toBe('{site.language}');
 });
 
-it('stores empty translation methods from project config as translated for each site', function () {
+it('stores empty translation methods from project config as translated for each site', function (): void {
     $uid = fake()->uuid();
 
     $this->entryTypes->handleChangedEntryType(new ItemUpdated(
@@ -199,7 +199,7 @@ it('stores empty translation methods from project config as translated for each 
         ->slugTranslationMethod->toBe(TranslationMethod::Site->value);
 });
 
-it('can save an entry type', function () {
+it('can save an entry type', function (): void {
     Event::fake([
         EntryTypeSaving::class,
         EntryTypeSaved::class,
@@ -218,7 +218,7 @@ it('can save an entry type', function () {
     $this->entryTypes->saveEntryType($entryType);
 
     expect(EntryType::count())->toBe(1);
-    tap(EntryType::query()->firstOrFail(), function (EntryType $entryType) {
+    tap(EntryType::query()->firstOrFail(), function (EntryType $entryType): void {
         expect($entryType->name)->toBe('Pages');
         expect($entryType->handle)->toBe('pages');
     });
@@ -227,7 +227,7 @@ it('can save an entry type', function () {
     Event::assertDispatchedOnce(EntryTypeSaved::class);
 });
 
-it('does not save an invalid entry type', function () {
+it('does not save an invalid entry type', function (): void {
     $entryType = new EntryTypeData([
         'handle' => 'pages',
     ]);
@@ -237,7 +237,7 @@ it('does not save an invalid entry type', function () {
         ->and(EntryType::count())->toBe(0);
 });
 
-it('does not save an entry type with an invalid attached field layout', function () {
+it('does not save an entry type with an invalid attached field layout', function (): void {
     $entryType = new EntryTypeData([
         'name' => 'Pages',
         'handle' => 'pages',
@@ -260,7 +260,7 @@ it('does not save an entry type with an invalid attached field layout', function
         ->and(EntryType::count())->toBe(0);
 });
 
-it('gives sections the fields added to their entry types', function () {
+it('gives sections the fields added to their entry types', function (): void {
     $this->entryTypes->saveEntryType($entryType = new EntryTypeData([
         'name' => 'Pages',
         'handle' => 'pages',
@@ -295,7 +295,7 @@ it('gives sections the fields added to their entry types', function () {
         ->and($saved->getFieldValue('secondAdded'))->toBe('Second');
 });
 
-it('can delete an entry type by id', function () {
+it('can delete an entry type by id', function (): void {
     Event::fake([
         EntryTypeDeleting::class,
         EntryTypeDeletionApplying::class,
@@ -321,7 +321,7 @@ it('can delete an entry type by id', function () {
     Event::assertDispatchedOnce(EntryTypeDeleted::class);
 });
 
-it('restores only entries deleted with their entry type', function () {
+it('restores only entries deleted with their entry type', function (): void {
     $this->entryTypes->saveEntryType($entryType = new EntryTypeData([
         'name' => 'Pages',
         'handle' => 'pages',
@@ -348,7 +348,7 @@ it('restores only entries deleted with their entry type', function () {
     expect(Entry::findOrFail($entry->id)->deletedWithEntryType)->toBeFalsy();
 });
 
-it('rolls back entry deletion and provenance when layout deletion fails', function () {
+it('rolls back entry deletion and provenance when layout deletion fails', function (): void {
     $layout = FieldLayout::factory()->create();
     $type = EntryType::factory()->create(['fieldLayoutId' => $layout->id]);
     $entry = Entry::factory()->forEntryType($type)->createElement();
@@ -366,11 +366,11 @@ it('rolls back entry deletion and provenance when layout deletion fails', functi
     expect(FieldLayout::find($layout->id))->not->toBeNull();
 });
 
-it('can get table data', function () {
+it('can get table data', function (): void {
     expect($this->entryTypes->getTableData(1, 100))->not()->toBeEmpty();
 });
 
-it('returns laravel-style pagination metadata for table data', function () {
+it('returns laravel-style pagination metadata for table data', function (): void {
     EntryType::factory()->count(3)->create();
     $this->entryTypes->refreshEntryTypes();
 

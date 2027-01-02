@@ -13,7 +13,7 @@ use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Template;
 
-it('compiles method call', function () {
+it('compiles method call', function (): void {
     $node = new GetAttrNode([
         'node' => new ContextVariable('entry', 1),
         'attribute' => new ConstantExpression('title', 1),
@@ -31,7 +31,7 @@ it('compiles method call', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles array access with optimization', function () {
+it('compiles array access with optimization', function (): void {
     $node = new GetAttrNode([
         'node' => new ContextVariable('data', 1),
         'attribute' => new ConstantExpression('key', 1),
@@ -50,7 +50,7 @@ it('compiles array access with optimization', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with defined test', function () {
+it('compiles with defined test', function (): void {
     $node = new GetAttrNode([
         'node' => new ContextVariable('entry', 1),
         'attribute' => new ConstantExpression('title', 1),
@@ -68,7 +68,7 @@ it('compiles with defined test', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles a null-safe attribute access', function () {
+it('compiles a null-safe attribute access', function (): void {
     $node = new GetAttrNode([
         'node' => new ContextVariable('entry', 1),
         'attribute' => new ConstantExpression('title', 1),
@@ -88,7 +88,7 @@ it('compiles a null-safe attribute access', function () {
 
 // Array keys are normalized the same way as CoreExtension::getAttribute() within the optimized
 // array call path, which is only used when strict variables are disabled.
-it('normalizes array keys in the optimized array call path', function (string $expected, string $template, array $variables = []) {
+it('normalizes array keys in the optimized array call path', function (string $expected, string $template, array $variables = []): void {
     $twig = new Environment(new ArrayLoader(['template' => $template]), [
         'cache' => false,
         'strict_variables' => false,

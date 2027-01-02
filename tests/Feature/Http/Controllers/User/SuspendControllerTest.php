@@ -7,18 +7,18 @@ use Illuminate\Support\Facades\Gate;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     postJson(action([SuspendController::class, 'suspend']))->assertUnauthorized();
     postJson(action([SuspendController::class, 'unsuspend']))->assertUnauthorized();
 });
 
-test('suspend & unsuspend', function () {
+test('suspend & unsuspend', function (): void {
     expect(User::find()->status(null)->first()->suspended)->toBeFalse();
 
     postJson(action([SuspendController::class, 'suspend']), [
@@ -34,8 +34,8 @@ test('suspend & unsuspend', function () {
     expect(User::find()->status(null)->first()->suspended)->toBeFalse();
 });
 
-it('requires moderateUsers permission', function () {
-    Gate::before(function ($user, $ability) {
+it('requires moderateUsers permission', function (): void {
+    Gate::before(function ($user, $ability): ?false {
         if ($ability === 'moderateUsers') {
             return false;
         }

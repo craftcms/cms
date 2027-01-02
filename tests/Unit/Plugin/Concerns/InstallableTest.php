@@ -7,11 +7,11 @@ use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\Tests\FakeMigrator;
 use Illuminate\Support\Facades\File;
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory(storage_path('framework/testing/plugins'));
 });
 
-it('runs the install migration and logs pending migrations', function () {
+it('runs the install migration and logs pending migrations', function (): void {
     $migrator = new FakeMigrator;
     $migrator->pendingMigrations = [
         '/tmp/m2026_01_01_000001_create_table.php',
@@ -38,7 +38,7 @@ it('runs the install migration and logs pending migrations', function () {
         ]);
 });
 
-it('runs the install migration down on uninstall when an install migration exists', function () {
+it('runs the install migration down on uninstall when an install migration exists', function (): void {
     $migrator = new FakeMigrator;
 
     $plugin = TestPlugin::create([
@@ -58,7 +58,7 @@ it('runs the install migration down on uninstall when an install migration exist
         ->and($migrator->deletedMigrations)->toBe(['Install']);
 });
 
-it('prefers the Laravel migrations path when both paths exist', function () {
+it('prefers the Laravel migrations path when both paths exist', function (): void {
     $migrator = new FakeMigrator;
     $pluginRoot = storage_path('framework/testing/plugins/prioritized-plugin');
     $legacyPath = $pluginRoot.'/src/migrations';

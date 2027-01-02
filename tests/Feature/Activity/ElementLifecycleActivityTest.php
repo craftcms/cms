@@ -31,13 +31,13 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->activities = app(Activities::class);
 });
 
-it('records trash restore and permanent deletion with durable snapshots', function () {
+it('records trash restore and permanent deletion with durable snapshots', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Release notes']);
     $subject = ActivitySubject::fromElement($entry);
     DB::table(Table::ACTIVITYEVENTS)->delete();
@@ -60,12 +60,12 @@ it('records trash restore and permanent deletion with durable snapshots', functi
         ->and(Entry::find()->id($entry->id)->status(null)->trashed(null)->exists())->toBeFalse();
 });
 
-it('does not record cancelled no-op or rolled-back lifecycle actions', function () {
+it('does not record cancelled no-op or rolled-back lifecycle actions', function (): void {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ACTIVITYEVENTS)->delete();
     $cancelNextDelete = true;
 
-    Event::listen(function (ElementDeleting $event) use ($entry, &$cancelNextDelete) {
+    Event::listen(function (ElementDeleting $event) use ($entry, &$cancelNextDelete): void {
         if (! $cancelNextDelete || $event->element !== $entry) {
             return;
         }
@@ -101,11 +101,11 @@ it('does not record cancelled no-op or rolled-back lifecycle actions', function 
         ->and($this->activities->query()->get())->toBeEmpty();
 });
 
-it('dispatches the post-delete event within a surrounding transaction', function () {
+it('dispatches the post-delete event within a surrounding transaction', function (): void {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
-    Event::listen(function (ElementDeleted $event) use ($entry) {
+    Event::listen(function (ElementDeleted $event) use ($entry): void {
         if ($event->element === $entry) {
             throw new RuntimeException('Deletion failed.');
         }
@@ -118,7 +118,7 @@ it('dispatches the post-delete event within a surrounding transaction', function
         ->and(Entry::find()->id($entry->id)->siteId($entry->siteId)->status(null)->exists())->toBeTrue();
 });
 
-it('records one event per restored element', function () {
+it('records one event per restored element', function (): void {
     $entries = [
         EntryModel::factory()->createElement(),
         EntryModel::factory()->createElement(),
@@ -144,7 +144,7 @@ it('records one event per restored element', function () {
         ->and($events->pluck('subjectId')->unique())->toHaveCount(2);
 });
 
-it('records site removal and addition without generic propagation events', function () {
+it('records site removal and addition without generic propagation events', function (): void {
     [$entry, $secondarySite] = createLifecycleMultiSiteEntry();
     $secondaryEntry = Entry::find()
         ->id($entry->id)
@@ -169,7 +169,7 @@ it('records site removal and addition without generic propagation events', funct
         ->and($this->activities->format($events[1]))->toBe('Added this entry to Secondary Site');
 });
 
-it('keeps actor labels after the actor is permanently deleted', function () {
+it('keeps actor labels after the actor is permanently deleted', function (): void {
     $admin = User::findOne();
     $actor = UserModel::factory()->createElement(['fullName' => 'Ada Lovelace']);
     $entry = EntryModel::factory()->createElement();
@@ -188,7 +188,7 @@ it('keeps actor labels after the actor is permanently deleted', function () {
     expect($event->snapshots['actor']['label'])->toBe('Ada Lovelace');
 });
 
-it('rolls back site removal when its post-delete event fails', function () {
+it('rolls back site removal when its post-delete event fails', function (): void {
     [$entry, $secondarySite] = createLifecycleMultiSiteEntry();
     $secondaryEntry = Entry::find()
         ->id($entry->id)
@@ -197,7 +197,7 @@ it('rolls back site removal when its post-delete event fails', function () {
         ->one();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
-    Event::listen(function (ElementDeletedForSite $event) use ($secondaryEntry) {
+    Event::listen(function (ElementDeletedForSite $event) use ($secondaryEntry): void {
         if ($event->element === $secondaryEntry) {
             throw new RuntimeException('Site deletion failed.');
         }
@@ -210,11 +210,11 @@ it('rolls back site removal when its post-delete event fails', function () {
         ->and($this->activities->query()->eventTypes(ElementSiteRemoved::class)->count())->toBe(0);
 });
 
-it('rolls back single-site deletion when its post-delete event fails', function () {
+it('rolls back single-site deletion when its post-delete event fails', function (): void {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
-    Event::listen(function (ElementDeleted $event) use ($entry) {
+    Event::listen(function (ElementDeleted $event) use ($entry): void {
         if ($event->element === $entry) {
             throw new RuntimeException('Site deletion failed.');
         }
@@ -227,7 +227,7 @@ it('rolls back single-site deletion when its post-delete event fails', function 
         ->and($this->activities->query()->eventTypes(ElementDeletedActivity::class)->count())->toBe(0);
 });
 
-it('dispatches the post-save event within a surrounding transaction', function () {
+it('dispatches the post-save event within a surrounding transaction', function (): void {
     [$entry, $secondarySite] = createLifecycleMultiSiteEntry();
     $secondaryEntry = Entry::find()
         ->id($entry->id)
@@ -237,7 +237,7 @@ it('dispatches the post-save event within a surrounding transaction', function (
     Elements::deleteElementForSite($secondaryEntry);
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
-    Event::listen(function (ElementSaved $event) use ($entry) {
+    Event::listen(function (ElementSaved $event) use ($entry): void {
         if ($event->element === $entry) {
             throw new RuntimeException('Save failed.');
         }

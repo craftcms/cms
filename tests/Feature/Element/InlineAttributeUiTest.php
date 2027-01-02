@@ -21,7 +21,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -34,7 +34,7 @@ function inlineAttributePayload(string $html): array
     return json_decode($crawler->filter('craft-inline-attribute-ui')->attr('data-payload'), true, flags: JSON_THROW_ON_ERROR);
 }
 
-it('renders entry dates and slug as namespaced UI controls', function (string $attribute, string $component) {
+it('renders entry dates and slug as namespaced UI controls', function (string $attribute, string $component): void {
     $entry = EntryModel::factory()->createElement();
     $entry->postDate = new DateTimeImmutable('2026-05-03 09:17:00', new DateTimeZone(Cms::timezone()));
     $entry->expiryDate = null;
@@ -58,7 +58,7 @@ it('renders entry dates and slug as namespaced UI controls', function (string $a
     ['slug', 'craft:slug'],
 ]);
 
-it('retains the system timezone when displaying entry dates', function () {
+it('retains the system timezone when displaying entry dates', function (): void {
     $entry = EntryModel::factory()->createElement();
     $entry->postDate = new DateTimeImmutable('2026-05-03 09:17:00', new DateTimeZone('+05:00'));
     $expected = $entry->postDate->setTimezone(new DateTimeZone(Cms::timezone()));
@@ -72,7 +72,7 @@ it('retains the system timezone when displaying entry dates', function () {
     ])->and($entry->postDate->getTimezone()->getName())->toBe('+05:00');
 });
 
-it('uses the author selector criteria limit and IDs', function () {
+it('uses the author selector criteria limit and IDs', function (): void {
     $entry = EntryModel::factory()->createElement();
     $payload = inlineAttributePayload($entry->getInlineAttributeInputHtml('authors'));
 
@@ -83,7 +83,7 @@ it('uses the author selector criteria limit and IDs', function () {
         ->and($payload['values']['authorIds'])->toBe($entry->getAuthorIds());
 });
 
-it('disables author controls when the author cannot be changed', function () {
+it('disables author controls when the author cannot be changed', function (): void {
     $entry = EntryModel::factory()->createElement();
     Gate::before(fn ($user, $ability) => $ability === 'changeAuthor' ? false : null);
 
@@ -92,7 +92,7 @@ it('disables author controls when the author cannot be changed', function () {
     expect($payload['nodes'][0]['control']['mode'])->toBe('disabled');
 });
 
-it('renders asset alt text and keeps folders without inline inputs', function () {
+it('renders asset alt text and keeps folders without inline inputs', function (): void {
     $asset = Asset::factory()->createElement();
     $asset->alt = "First line\nSecond & <line>";
     $payload = inlineAttributePayload($asset->getInlineAttributeInputHtml('alt'));
@@ -105,7 +105,7 @@ it('renders asset alt text and keeps folders without inline inputs', function ()
     expect($asset->getInlineAttributeInputHtml('alt'))->toBe('');
 });
 
-it('reuses field configuration and the field instance handle', function () {
+it('reuses field configuration and the field instance handle', function (): void {
     $field = Field::factory()->create([
         'type' => PlainText::class,
         'handle' => 'body',
@@ -131,10 +131,10 @@ it('reuses field configuration and the field instance handle', function () {
         ->and($payload['values']['index']['element-42']['fields']['summary'])->toBe('Existing text');
 });
 
-it('keeps HTML event overrides authoritative for native controls', function () {
+it('keeps HTML event overrides authoritative for native controls', function (): void {
     $entry = EntryModel::factory()->createElement();
     $calls = 0;
-    Event::listen(ElementInlineAttributeInputHtmlResolving::class, function ($event) use (&$calls) {
+    Event::listen(ElementInlineAttributeInputHtmlResolving::class, function ($event) use (&$calls): void {
         $calls++;
         $event->html = '<input name="slug" value="Plugin">';
     });
@@ -143,18 +143,18 @@ it('keeps HTML event overrides authoritative for native controls', function () {
         ->and($calls)->toBe(1);
 });
 
-it('does not create controls for fields hidden by their layout', function () {
+it('does not create controls for fields hidden by their layout', function (): void {
     $field = Field::factory()->create(['type' => PlainText::class, 'handle' => 'body']);
     $entry = EntryModel::factory()->withFieldLayout(FieldLayout::factory()->forField($field))->createElement();
     $entry->setFieldValue('body', 'Visible preview');
-    Event::listen(FieldLayoutComponentShowInFormResolving::class, function ($event) {
+    Event::listen(FieldLayoutComponentShowInFormResolving::class, function ($event): void {
         $event->showInForm = false;
     });
 
     expect($entry->getInlineAttributeInputHtml("field:$field->uid"))->toBe($entry->getAttributeHtml("field:$field->uid"));
 });
 
-it('allows inherited protected HTML overrides to call the native parent', function () {
+it('allows inherited protected HTML overrides to call the native parent', function (): void {
     $entry = EntryModel::factory()->createElement();
     $plugin = new class(['slug' => $entry->slug]) extends Entry
     {
@@ -170,7 +170,7 @@ it('allows inherited protected HTML overrides to call the native parent', functi
         ->and(inlineAttributePayload($html)['values']['slug'])->toBe($entry->slug);
 });
 
-it('shows the element’s own HTML for attributes it renders itself without an inline input', function () {
+it('shows the element’s own HTML for attributes it renders itself without an inline input', function (): void {
     $plugin = new class extends Entry
     {
         protected function attributeHtml(string $attribute): string

@@ -44,7 +44,7 @@ function matrixSettingsVisibility(Matrix $field): array
 
 beforeEach(fn () => actingAs(User::findOne()));
 
-it('illustrates each view mode, the way a relation field does', function () {
+it('illustrates each view mode, the way a relation field does', function (): void {
     $payload = app(UiResolver::class)->resolve((new Matrix)->settingsUi(), new UiContext);
     $options = [];
 
@@ -69,7 +69,7 @@ it('illustrates each view mode, the way a relation field does', function () {
         ->and(array_unique($illustrations))->toHaveCount(4);
 });
 
-it('hides the index-only settings for other view modes', function () {
+it('hides the index-only settings for other view modes', function (): void {
     $field = new Matrix;
     $field->viewMode = Matrix::VIEW_MODE_BLOCKS;
     $field->includeTableView = true;
@@ -82,7 +82,7 @@ it('hides the index-only settings for other view modes', function () {
         ->and($visible['Default Table Columns'])->toBeFalse();
 });
 
-it('shows them for the index view mode', function () {
+it('shows them for the index view mode', function (): void {
     $field = new Matrix;
     $field->viewMode = Matrix::VIEW_MODE_INDEX;
     $field->includeTableView = true;
@@ -94,7 +94,7 @@ it('shows them for the index view mode', function () {
         ->and($visible['Default Table Columns'])->toBeTrue();
 });
 
-it('keeps the column picker hidden until the table view is switched on', function () {
+it('keeps the column picker hidden until the table view is switched on', function (): void {
     $field = new Matrix;
     $field->viewMode = Matrix::VIEW_MODE_INDEX;
     $field->includeTableView = false;

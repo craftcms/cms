@@ -9,17 +9,17 @@ use Illuminate\Support\Facades\Auth;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
-beforeAll(function () {
+beforeAll(function (): void {
     CachedState::$cachedRoutes = null;
     putenv('CRAFT_LOGIN_PATH=sign-in');
 });
 
-afterAll(function () {
+afterAll(function (): void {
     putenv('CRAFT_LOGIN_PATH');
     CachedState::$cachedRoutes = null;
 });
 
-test('localized frontend login is accessible during maintenance mode', function () {
+test('localized frontend login is accessible during maintenance mode', function (): void {
     $user = User::factory()
         ->withPermissions(['accessSiteWhenSystemIsOff'])
         ->createElement();

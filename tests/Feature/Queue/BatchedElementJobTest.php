@@ -10,7 +10,7 @@ use CraftCms\Cms\Tests\Feature\Queue\TestClasses\TestBatchedElementJob;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
-it('can be dispatched to the queue', function () {
+it('can be dispatched to the queue', function (): void {
     Queue::fake();
 
     $job = new TestBatchedElementJob(EntryElement::class);
@@ -20,13 +20,13 @@ it('can be dispatched to the queue', function () {
     Queue::assertPushed(TestBatchedElementJob::class);
 });
 
-it('provides a description', function () {
+it('provides a description', function (): void {
     $job = new TestBatchedElementJob(EntryElement::class);
 
     expect($job->getDescription())->toBe('Test Element Job');
 });
 
-it('begins bulk operation on first batch', function () {
+it('begins bulk operation on first batch', function (): void {
     Entry::factory()->create();
 
     $job = new TestBatchedElementJob(EntryElement::class);
@@ -37,7 +37,7 @@ it('begins bulk operation on first batch', function () {
     expect($job->bulkOpKey)->not->toBeEmpty();
 });
 
-it('processes elements when executed', function () {
+it('processes elements when executed', function (): void {
     Entry::factory()->count(3)->create();
 
     $elementIds = EntryElement::find()
@@ -53,7 +53,7 @@ it('processes elements when executed', function () {
     expect($job->processedElementIds)->toContain(...$elementIds);
 });
 
-it('respects criteria when loading elements', function () {
+it('respects criteria when loading elements', function (): void {
     Entry::factory()->count(3)->create();
 
     $entries = EntryElement::find()->collect();
@@ -71,7 +71,7 @@ it('respects criteria when loading elements', function () {
         ->and($job->processedElementIds)->toContain($targetEntry->id);
 });
 
-it('respects offset and limit criteria across batches', function () {
+it('respects offset and limit criteria across batches', function (): void {
     $entryIds = Entry::factory()
         ->count(5)
         ->create()
@@ -96,7 +96,7 @@ it('respects offset and limit criteria across batches', function () {
 
     expect($job->processedElementIds)->toBe(array_slice($entryIds, 1, 2));
 
-    Queue::assertPushed(TestBatchedElementJob::class, function (TestBatchedElementJob $nextJob) use ($entryIds) {
+    Queue::assertPushed(TestBatchedElementJob::class, function (TestBatchedElementJob $nextJob) use ($entryIds): true {
         $nextJob->handle();
 
         expect($nextJob->processedElementIds)->toBe(array_slice($entryIds, 1, 3));
@@ -105,7 +105,7 @@ it('respects offset and limit criteria across batches', function () {
     });
 });
 
-it('spawns next batch for multi-batch element jobs', function () {
+it('spawns next batch for multi-batch element jobs', function (): void {
     // This test verifies that BatchedElementJob correctly inherits
     // the batch spawning behavior from BatchedJob.
     // The detailed batch spawning logic is tested in BatchedJobTest.
@@ -134,7 +134,7 @@ it('spawns next batch for multi-batch element jobs', function () {
     }
 });
 
-it('orders elements by id ascending', function () {
+it('orders elements by id ascending', function (): void {
     Entry::factory()->count(3)->create();
 
     $expectedOrder = EntryElement::find()
@@ -151,7 +151,7 @@ it('orders elements by id ascending', function () {
     expect($job->processedElementIds)->toBe($expectedOrder);
 });
 
-it('resumes bulk operation for subsequent batches', function () {
+it('resumes bulk operation for subsequent batches', function (): void {
     Entry::factory()->count(5)->create();
 
     $job = new TestBatchedElementJob(EntryElement::class);
@@ -164,7 +164,7 @@ it('resumes bulk operation for subsequent batches', function () {
     expect($job->bulkOpKey)->toBe('existing-key');
 });
 
-it('processes with empty result set without error', function () {
+it('processes with empty result set without error', function (): void {
     $job = new TestBatchedElementJob(
         EntryElement::class,
         ['id' => 99999],
@@ -176,7 +176,7 @@ it('processes with empty result set without error', function () {
     expect($job->processedElementIds)->toBeEmpty();
 });
 
-it('stores the bulk operation’s watched events before queuing the next batch', function () {
+it('stores the bulk operation’s watched events before queuing the next batch', function (): void {
     Entry::factory()->count(2)->create();
 
     app(BulkOpDeferrals::class)->defer('test.batched-element-job', fn () => null);
@@ -187,7 +187,7 @@ it('stores the bulk operation’s watched events before queuing the next batch',
 
     // Read what's stored when the next batch is queued, as another worker could take it right away
     $storedEvents = null;
-    Queue::fake()->beforePushing(function () use ($job, &$storedEvents) {
+    Queue::fake()->beforePushing(function () use ($job, &$storedEvents): void {
         $storedEvents = DB::connection('db2')->table(Table::BULKOPEVENTS)->where('key', $job->bulkOpKey)->pluck('eventName')->all();
     });
 

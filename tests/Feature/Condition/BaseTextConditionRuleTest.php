@@ -42,8 +42,8 @@ function createEntryWithTitle(?string $title): Entry
     return Entry::find()->id($model->id)->one();
 }
 
-describe('matchElement', function () {
-    it('evaluates the condition rule against the element', function (string $operator, string $ruleValue, ?string $title, bool $expected) {
+describe('matchElement', function (): void {
+    it('evaluates the condition rule against the element', function (string $operator, string $ruleValue, ?string $title, bool $expected): void {
         $rule = createTitleRule($operator, $ruleValue);
         $element = createEntryWithTitle($title);
 
@@ -89,9 +89,9 @@ describe('matchElement', function () {
     ]);
 });
 
-describe('modifyQuery', function () {
-    describe('OPERATOR_EQ (=)', function () {
-        it('returns only entries with matching title', function () {
+describe('modifyQuery', function (): void {
+    describe('OPERATOR_EQ (=)', function (): void {
+        it('returns only entries with matching title', function (): void {
             createEntryWithTitle('Hello');
             createEntryWithTitle('Goodbye');
 
@@ -103,7 +103,7 @@ describe('modifyQuery', function () {
             expect($query->one()->title)->toBe('Hello');
         });
 
-        it('returns no entries when none match', function () {
+        it('returns no entries when none match', function (): void {
             createEntryWithTitle('Hello');
 
             $condition = createTitleConditionWithRule('=', 'Nonexistent');
@@ -114,8 +114,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('OPERATOR_BEGINS_WITH (bw)', function () {
-        it('returns entries whose title begins with value', function () {
+    describe('OPERATOR_BEGINS_WITH (bw)', function (): void {
+        it('returns entries whose title begins with value', function (): void {
             createEntryWithTitle('Hello World');
             createEntryWithTitle('Hey There');
             createEntryWithTitle('Goodbye');
@@ -128,8 +128,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('OPERATOR_ENDS_WITH (ew)', function () {
-        it('returns entries whose title ends with value', function () {
+    describe('OPERATOR_ENDS_WITH (ew)', function (): void {
+        it('returns entries whose title ends with value', function (): void {
             createEntryWithTitle('Hello World');
             createEntryWithTitle('Brave New World');
             createEntryWithTitle('Goodbye');
@@ -142,8 +142,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('OPERATOR_CONTAINS (**)', function () {
-        it('returns entries whose title contains value', function () {
+    describe('OPERATOR_CONTAINS (**)', function (): void {
+        it('returns entries whose title contains value', function (): void {
             createEntryWithTitle('Hello World');
             createEntryWithTitle('World Hello');
             createEntryWithTitle('Goodbye');
@@ -155,7 +155,7 @@ describe('modifyQuery', function () {
             expect($query->count())->toBe(2);
         });
 
-        it('returns no entries when none contain value', function () {
+        it('returns no entries when none contain value', function (): void {
             createEntryWithTitle('Hello');
 
             $condition = createTitleConditionWithRule('**', 'xyz');
@@ -166,8 +166,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('OPERATOR_NOT_CONTAINS (!**)', function () {
-        it('returns entries whose title does not contain value', function () {
+    describe('OPERATOR_NOT_CONTAINS (!**)', function (): void {
+        it('returns entries whose title does not contain value', function (): void {
             createEntryWithTitle('Hello, World');
             createEntryWithTitle('hello, there');
             createEntryWithTitle('Hello there');
@@ -182,8 +182,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('OPERATOR_NOT_BEGINS_WITH (!bw)', function () {
-        it('returns entries whose title does not begin with value', function () {
+    describe('OPERATOR_NOT_BEGINS_WITH (!bw)', function (): void {
+        it('returns entries whose title does not begin with value', function (): void {
             createEntryWithTitle('Hello, World');
             createEntryWithTitle('hello, there');
             createEntryWithTitle('Say hello, there');
@@ -199,8 +199,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('OPERATOR_NOT_ENDS_WITH (!ew)', function () {
-        it('returns entries whose title does not end with value', function () {
+    describe('OPERATOR_NOT_ENDS_WITH (!ew)', function (): void {
+        it('returns entries whose title does not end with value', function (): void {
             createEntryWithTitle('Hello, World');
             createEntryWithTitle('Goodbye, world');
             createEntryWithTitle('Goodbye, world!');
@@ -216,8 +216,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('OPERATOR_EMPTY (empty)', function () {
-        it('returns entries with null title', function () {
+    describe('OPERATOR_EMPTY (empty)', function (): void {
+        it('returns entries with null title', function (): void {
             createEntryWithTitle(null);
             createEntryWithTitle('Hello');
 
@@ -230,8 +230,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('OPERATOR_NOT_EMPTY (notempty)', function () {
-        it('returns entries with non-null title', function () {
+    describe('OPERATOR_NOT_EMPTY (notempty)', function (): void {
+        it('returns entries with non-null title', function (): void {
             createEntryWithTitle('Hello');
             createEntryWithTitle(null);
 
@@ -244,8 +244,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('empty value passthrough', function () {
-        it('does not filter when rule value is empty string', function () {
+    describe('empty value passthrough', function (): void {
+        it('does not filter when rule value is empty string', function (): void {
             createEntryWithTitle('Hello');
             createEntryWithTitle('World');
 
@@ -257,8 +257,8 @@ describe('modifyQuery', function () {
         });
     });
 
-    describe('unknown operator', function () {
-        it('ignores the rule', function () {
+    describe('unknown operator', function (): void {
+        it('ignores the rule', function (): void {
             createEntryWithTitle('Hello');
             createEntryWithTitle('Goodbye');
 

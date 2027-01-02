@@ -27,7 +27,7 @@ use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\LazyCollection;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::fake([
         ElementsResaving::class,
         ElementResaving::class,
@@ -49,7 +49,7 @@ beforeEach(function () {
     $this->saveElementAction = $this->action;
 });
 
-it('resaves matching elements and dispatches lifecycle events', function () {
+it('resaves matching elements and dispatches lifecycle events', function (): void {
     $firstElement = new TestResaveElement(['id' => 1]);
     $secondElement = new TestResaveElement(['id' => 2]);
     $query = mockResaveQuery([$firstElement, $secondElement]);
@@ -81,7 +81,7 @@ it('resaves matching elements and dispatches lifecycle events', function () {
     Event::assertDispatched(fn (ElementsResaved $event) => $event->query === $query);
 });
 
-it('reports save errors and continues when continueOnError is enabled', function () {
+it('reports save errors and continues when continueOnError is enabled', function (): void {
     $firstElement = new TestResaveElement(['id' => 1]);
     $secondElement = new TestResaveElement(['id' => 2]);
     $query = mockResaveQuery([$firstElement, $secondElement]);
@@ -104,7 +104,7 @@ it('reports save errors and continues when continueOnError is enabled', function
     Event::assertDispatchedTimes(ElementsResaved::class, 1);
 });
 
-it('rethrows save errors when continueOnError is disabled', function () {
+it('rethrows save errors when continueOnError is disabled', function (): void {
     $firstElement = new TestResaveElement(['id' => 1]);
     $secondElement = new TestResaveElement(['id' => 2]);
     $query = mockResaveQuery([$firstElement, $secondElement]);
@@ -122,7 +122,7 @@ it('rethrows save errors when continueOnError is disabled', function () {
     Event::assertNotDispatched(ElementsResaved::class);
 });
 
-it('skips revisions with a fallback label when no UI label exists', function () {
+it('skips revisions with a fallback label when no UI label exists', function (): void {
     $element = new TestResaveElement(['id' => 42]);
     $element->revision = true;
     $query = mockResaveQuery([$element]);
@@ -140,7 +140,7 @@ it('skips revisions with a fallback label when no UI label exists', function () 
         $event->exception->getMessage() === "Skipped resaving test element 42 because it's a revision.");
 });
 
-it('wraps root lookup errors with the element UI label', function () {
+it('wraps root lookup errors with the element UI label', function (): void {
     $element = new TestNestedResaveElement(['id' => 13]);
     $element->label = 'Block A';
     $element->throwOnOwnerLookup = true;
@@ -159,7 +159,7 @@ it('wraps root lookup errors with the element UI label', function () {
         $event->exception->getMessage() === 'Skipped resaving Block A (13) due to an error obtaining its root element: Owner lookup failed');
 });
 
-it('resaves revisions when skipRevisions is disabled', function () {
+it('resaves revisions when skipRevisions is disabled', function (): void {
     $element = new TestResaveElement(['id' => 7]);
     $element->revision = true;
     $query = mockResaveQuery([$element]);
@@ -175,7 +175,7 @@ it('resaves revisions when skipRevisions is disabled', function () {
     Event::assertDispatched(fn (ElementResaved $event) => $event->element === $element && $event->exception === null);
 });
 
-it('fails silently when the query aborts', function () {
+it('fails silently when the query aborts', function (): void {
     $query = mockAbortedResaveQuery();
 
     $this->action->resaveElements(query: $query);

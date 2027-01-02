@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 
-it('requires an existing Craft installation', function () {
+it('requires an existing Craft installation', function (): void {
     Context::addHidden('craft.isInstalled', false);
 
     $this->artisan('craft:project-config:check')
@@ -19,19 +19,19 @@ it('requires an existing Craft installation', function () {
         ->assertFailed();
 });
 
-it('fails when project.yaml is missing', function () {
+it('fails when project.yaml is missing', function (): void {
     $this->artisan('craft:project-config:check')
         ->expectsOutputToContain('Project config file `project.yaml` was not found. Compatibility could not be checked.')
         ->assertFailed();
 });
 
-it('skips the check when project.yaml is missing and YAML is not required', function () {
+it('skips the check when project.yaml is missing and YAML is not required', function (): void {
     $this->artisan('craft:project-config:check', ['--require-yaml' => '0'])
         ->expectsOutputToContain('Project config file `project.yaml` was not found. Schema compatibility check skipped.')
         ->assertSuccessful();
 });
 
-it('fails when there were file write issues', function () {
+it('fails when there were file write issues', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->regenerateExternalConfig();
     $projectConfig->writeYamlAutomatically = true;
@@ -42,7 +42,7 @@ it('fails when there were file write issues', function () {
         ->assertFailed();
 });
 
-it('fails when an enabled plugin cannot be loaded', function () {
+it('fails when an enabled plugin cannot be loaded', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
     DB::table(Table::PLUGINS)->insert([
@@ -70,7 +70,7 @@ it('fails when an enabled plugin cannot be loaded', function () {
         ->assertFailed();
 });
 
-it('fails when the project config was saved with different migrations', function () {
+it('fails when the project config was saved with different migrations', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->regenerateExternalConfig();
 
@@ -84,7 +84,7 @@ it('fails when the project config was saved with different migrations', function
         ->assertFailed();
 });
 
-it('passes when the project config is compatible', function () {
+it('passes when the project config is compatible', function (): void {
     app(ProjectConfig::class)->regenerateExternalConfig();
 
     $exitCode = Artisan::call('craft:project-config:check');

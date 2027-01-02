@@ -130,17 +130,17 @@ class TestRootOwnerExceptionElementCachesElement extends TestElementCachesElemen
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->elementCaches = app(ElementCaches::class);
 });
 
-it('is a singleton and is available via the facade', function () {
+it('is a singleton and is available via the facade', function (): void {
     expect(app(ElementCaches::class))->toBe(app(ElementCaches::class));
 
     expect($this->elementCaches)->toBe(ElementCachesFacade::getFacadeRoot());
 });
 
-it('still fires the deprecated ElementCachesInvalidated for element invalidations, but not for custom tags', function () {
+it('still fires the deprecated ElementCachesInvalidated for element invalidations, but not for custom tags', function (): void {
     Event::fake([ElementCachesInvalidated::class]);
 
     app(CacheInvalidator::class)->invalidateTags('nav');
@@ -151,7 +151,7 @@ it('still fires the deprecated ElementCachesInvalidated for element invalidation
     Event::assertDispatched(fn (ElementCachesInvalidated $event) => $event->element === $element && in_array('element::123', $event->tags, true));
 });
 
-it('keeps the deprecated collection methods working and logs their deprecation', function () {
+it('keeps the deprecated collection methods working and logs their deprecation', function (): void {
     $this->freezeSecond();
     $this->elementCaches->startCollectingCacheInfo();
     $this->elementCaches->collectCacheTags(['foo']);
@@ -170,7 +170,7 @@ it('keeps the deprecated collection methods working and logs their deprecation',
         )->not->toContain(DependencyCollector::class);
 });
 
-it('keeps the response’s collection out of the deprecated collection methods, as in beta.3', function () {
+it('keeps the response’s collection out of the deprecated collection methods, as in beta.3', function (): void {
     app(ResponseCacheability::class)->start();
     app(CacheDependencyCollector::class)->addTags('page');
 
@@ -192,7 +192,7 @@ it('keeps the response’s collection out of the deprecated collection methods, 
     }
 });
 
-it('collects an element into a nested collection when the outer one already has it', function () {
+it('collects an element into a nested collection when the outer one already has it', function (): void {
     $element = elementCachesTestElement(123);
 
     startCacheCollection();
@@ -205,13 +205,13 @@ it('collects an element into a nested collection when the outer one already has 
     expect($inner?->tags)->toContain('element::123');
 });
 
-it('returns null cache info when nothing was collected', function () {
+it('returns null cache info when nothing was collected', function (): void {
     startCacheCollection();
 
     expect(stopCacheCollection())->toBe([null, null]);
 });
 
-it('keeps the earlier expiry when the same element is collected twice', function () {
+it('keeps the earlier expiry when the same element is collected twice', function (): void {
     $this->travelTo(now()->startOfMinute());
     startCacheCollection();
 
@@ -234,7 +234,7 @@ it('keeps the earlier expiry when the same element is collected twice', function
     expect($duration)->toBe(300);
 });
 
-it('expires caches at the start of the minute an element expires', function (string $expiryDate, ?int $expected) {
+it('expires caches at the start of the minute an element expires', function (string $expiryDate, ?int $expected): void {
     $this->travelTo(new DateTime('2026-01-01 09:30:30'));
     startCacheCollection();
 
@@ -251,11 +251,11 @@ it('expires caches at the start of the minute an element expires', function (str
     'already expired' => ['2026-01-01 09:30:15', null],
 ]);
 
-it('throws when stopping cache collection without starting it', function () {
+it('throws when stopping cache collection without starting it', function (): void {
     $this->elementCaches->stopCollectingCacheInfo();
 })->throws(RuntimeException::class, 'Element cache invalidation tags are not currently being collected.');
 
-it('dispatches an event when invalidating all caches', function () {
+it('dispatches an event when invalidating all caches', function (): void {
     Event::fake([CacheTagsInvalidated::class]);
 
     $tags = $this->elementCaches->invalidateAll();
@@ -266,7 +266,7 @@ it('dispatches an event when invalidating all caches', function () {
         && $event->element === null);
 });
 
-it('dispatches an event when invalidating an element type', function () {
+it('dispatches an event when invalidating an element type', function (): void {
     Event::fake([CacheTagsInvalidated::class]);
 
     $tags = $this->elementCaches->invalidateForElementType(Entry::class);
@@ -277,7 +277,7 @@ it('dispatches an event when invalidating an element type', function () {
         && $event->element === null);
 });
 
-it('invalidates cached queries for an element type', function () {
+it('invalidates cached queries for an element type', function (): void {
     EntryModel::factory()->create();
 
     expect(entryQuery()->cache()->count())->toBe(1);
@@ -291,7 +291,7 @@ it('invalidates cached queries for an element type', function () {
     expect(entryQuery()->cache()->count())->toBe(2);
 });
 
-it('normalizes custom cache tags for an element', function () {
+it('normalizes custom cache tags for an element', function (): void {
     Event::fake([CacheTagsInvalidated::class]);
 
     $element = new TestElementCachesElement;
@@ -311,7 +311,7 @@ it('normalizes custom cache tags for an element', function () {
         && $event->element === $element);
 });
 
-it('includes owner tags for nested elements', function () {
+it('includes owner tags for nested elements', function (): void {
     $owner = new TestElementCachesElement;
     $owner->id = 456;
 
@@ -330,7 +330,7 @@ it('includes owner tags for nested elements', function () {
     ]);
 });
 
-it('handles nested elements without an owner', function () {
+it('handles nested elements without an owner', function (): void {
     $element = new TestNestedElementCachesElement;
     $element->id = 123;
     $element->setCustomCacheTags(['custom']);
@@ -344,7 +344,7 @@ it('handles nested elements without an owner', function () {
     ]);
 });
 
-it('falls back to the owner when resolving the root owner fails', function () {
+it('falls back to the owner when resolving the root owner fails', function (): void {
     $owner = new TestRootOwnerExceptionElementCachesElement;
     $owner->id = 456;
     $owner->draftId = 1;
@@ -364,7 +364,7 @@ it('falls back to the owner when resolving the root owner fails', function () {
     ]);
 });
 
-it('uses draft and revision invalidation tags instead of custom tags', function (callable $configureOwner, string $expectedTag) {
+it('uses draft and revision invalidation tags instead of custom tags', function (callable $configureOwner, string $expectedTag): void {
     $owner = new TestElementCachesElement;
     $owner->id = 456;
     $configureOwner($owner);
@@ -416,7 +416,7 @@ function recordElementCachesTagInvalidations(): ArrayObject
     return $invalidations;
 }
 
-it('invalidates tags right away outside a transaction, and once the transaction commits inside one', function () {
+it('invalidates tags right away outside a transaction, and once the transaction commits inside one', function (): void {
     $invalidations = recordElementCachesTagInvalidations();
 
     $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
@@ -425,7 +425,7 @@ it('invalidates tags right away outside a transaction, and once the transaction 
         ->and($invalidations[0])->toContain('element::123')
         ->and(app(CacheInvalidator::class)->hasPending(['element::123']))->toBeFalse();
 
-    DB::transaction(function () use ($invalidations) {
+    DB::transaction(function () use ($invalidations): void {
         $this->elementCaches->invalidateForElement(elementCachesTestElement(456));
 
         expect($invalidations)->toHaveCount(1)
@@ -437,17 +437,17 @@ it('invalidates tags right away outside a transaction, and once the transaction 
         ->and(app(CacheInvalidator::class)->hasPending(['element::456']))->toBeFalse();
 });
 
-it('invalidates deferred tags once the outermost transaction commits, even when a nested one rolls back', function () {
+it('invalidates deferred tags once the outermost transaction commits, even when a nested one rolls back', function (): void {
     $invalidations = recordElementCachesTagInvalidations();
 
-    DB::transaction(function () use ($invalidations) {
-        app(CacheInvalidator::class)->deferInvalidations(function () {
+    DB::transaction(function () use ($invalidations): void {
+        app(CacheInvalidator::class)->deferInvalidations(function (): void {
             app(CacheInvalidator::class)->deferInvalidations(fn () => $this->elementCaches->invalidateForElement(elementCachesTestElement(1)));
             $this->elementCaches->invalidateForElement(elementCachesTestElement(2));
         });
 
         try {
-            DB::transaction(function () {
+            DB::transaction(function (): never {
                 app(CacheInvalidator::class)->deferInvalidations(fn () => $this->elementCaches->invalidateForElement(elementCachesTestElement(3)));
 
                 throw new RuntimeException('Rolled back');
@@ -467,11 +467,11 @@ it('invalidates deferred tags once the outermost transaction commits, even when 
         ]);
 });
 
-it('keeps tags from a rolled-back transaction pending until the next flush', function () {
+it('keeps tags from a rolled-back transaction pending until the next flush', function (): void {
     $invalidations = recordElementCachesTagInvalidations();
 
     try {
-        DB::transaction(function () {
+        DB::transaction(function (): never {
             $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
 
             throw new RuntimeException('Rolled back');
@@ -489,7 +489,7 @@ it('keeps tags from a rolled-back transaction pending until the next flush', fun
         ->and(app(CacheInvalidator::class)->hasPending(['element::123']))->toBeFalse();
 });
 
-it('invalidates pending tags when the request terminates if an earlier after-commit callback throws', function () {
+it('invalidates pending tags when the request terminates if an earlier after-commit callback throws', function (): void {
     $invalidations = recordElementCachesTagInvalidations();
 
     DB::beginTransaction();
@@ -507,7 +507,7 @@ it('invalidates pending tags when the request terminates if an earlier after-com
         ->and(app(CacheInvalidator::class)->hasPending(['element::123']))->toBeFalse();
 });
 
-it('invalidates leftover tags when a queued job finishes, but not a sync one', function () {
+it('invalidates leftover tags when a queued job finishes, but not a sync one', function (): void {
     $invalidations = recordElementCachesTagInvalidations();
 
     DB::beginTransaction();
@@ -528,11 +528,11 @@ it('invalidates leftover tags when a queued job finishes, but not a sync one', f
         ->and(app(CacheInvalidator::class)->hasPending(['element::123']))->toBeFalse();
 });
 
-it('reports a failed invalidation and keeps its tags pending for the next flush', function () {
+it('reports a failed invalidation and keeps its tags pending for the next flush', function (): void {
     Exceptions::fake();
     $invalidations = recordElementCachesTagInvalidations();
     $store = new ArrayObject(['fails' => true]);
-    Event::listen(TagsInvalidated::class, function () use ($store) {
+    Event::listen(TagsInvalidated::class, function () use ($store): void {
         if ($store['fails']) {
             throw new RuntimeException('Cache store failed');
         }
@@ -552,11 +552,11 @@ it('reports a failed invalidation and keeps its tags pending for the next flush'
         ->and(app(CacheInvalidator::class)->hasPending(['element::123']))->toBeFalse();
 });
 
-it('drops a failed invalidation’s tags instead of retrying them when there are more than 1,000', function () {
+it('drops a failed invalidation’s tags instead of retrying them when there are more than 1,000', function (): void {
     Exceptions::fake();
     Event::listen(TagsInvalidated::class, fn () => throw new RuntimeException('Cache store failed'));
 
-    app(CacheInvalidator::class)->deferInvalidations(function () {
+    app(CacheInvalidator::class)->deferInvalidations(function (): void {
         foreach (range(1, 1000) as $id) {
             $this->elementCaches->invalidateForElement(elementCachesTestElement($id));
         }
@@ -566,11 +566,11 @@ it('drops a failed invalidation’s tags instead of retrying them when there are
     expect(app(CacheInvalidator::class)->hasPending(['element::1']))->toBeFalse();
 });
 
-it('invalidates leftover tags before a long-running process handles its next operation', function () {
+it('invalidates leftover tags before a long-running process handles its next operation', function (): void {
     $invalidations = recordElementCachesTagInvalidations();
 
     try {
-        DB::transaction(function () {
+        DB::transaction(function (): never {
             $this->elementCaches->invalidateForElement(elementCachesTestElement(123));
 
             throw new RuntimeException('Rolled back');

@@ -7,7 +7,7 @@ use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->muteEvents = true;
     $projectConfig->remove(ProjectConfig::PATH_GRAPHQL.'.enabled');
@@ -41,7 +41,7 @@ function runAddGraphqlStatusAndEndpointMigration(array $schemas = [], bool $publ
     ];
 }
 
-it('enables GraphQL only for sites that use it, unless the config setting disabled it', function (bool $configEnabled, array $schemas, bool $publicEnabled, bool $expected) {
+it('enables GraphQL only for sites that use it, unless the config setting disabled it', function (bool $configEnabled, array $schemas, bool $publicEnabled, bool $expected): void {
     Cms::config()->gql->enabled = $configEnabled;
 
     expect(runAddGraphqlStatusAndEndpointMigration($schemas, $publicEnabled)[0])->toBe($expected);
@@ -53,7 +53,7 @@ it('enables GraphQL only for sites that use it, unless the config setting disabl
     'a private schema with gql.enabled false' => [false, ['b' => ['name' => 'Front end', 'isPublic' => false]], true, false],
 ]);
 
-it('enables authenticated access with the API if a user group has the GraphQL permission', function (array $permissions, bool $apiEnabled, bool $expected) {
+it('enables authenticated access with the API if a user group has the GraphQL permission', function (array $permissions, bool $apiEnabled, bool $expected): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->muteEvents = true;
     $projectConfig->set(ProjectConfig::PATH_USER_GROUPS, [
@@ -74,24 +74,24 @@ it('enables authenticated access with the API if a user group has the GraphQL pe
     'the API disabled' => [['accessGraphql'], false, false],
 ]);
 
-it('takes the endpoint from a custom route to the GraphQL API', function () {
+it('takes the endpoint from a custom route to the GraphQL API', function (): void {
     Route::any('api', ApiController::class);
     Route::any('api/{version}', ApiController::class);
 
     expect(runAddGraphqlStatusAndEndpointMigration()[1])->toBe('/api');
 });
 
-it('takes the endpoint from a Craft 5 route, without its HTTP methods', function (string $pattern) {
+it('takes the endpoint from a Craft 5 route, without its HTTP methods', function (string $pattern): void {
     $migration = require dirname(__DIR__, 4).'/src/Database/Migrations/2026_12_14_000000_add_graphql_status_and_endpoint.php';
 
     expect((fn () => $this->findCraft5Route([$pattern => ['route' => 'graphql/api']]))->call($migration))->toBe('api');
 })->with(['api', 'POST api', 'GET,POST api']);
 
-it('defaults the endpoint to /graphql without a custom route', function () {
+it('defaults the endpoint to /graphql without a custom route', function (): void {
     expect(runAddGraphqlStatusAndEndpointMigration()[1])->toBe('/graphql');
 });
 
-it('keeps settings that another environment already migrated', function () {
+it('keeps settings that another environment already migrated', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', false);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', '/custom');

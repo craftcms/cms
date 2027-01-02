@@ -6,14 +6,14 @@ use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 use CraftCms\Cms\User\Data\Permission;
 use CraftCms\Cms\User\PermissionGroupCatalog;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetInstance(TestPlugin::class);
     app(PermissionGroupCatalog::class)->remove('mcp');
 });
 
 afterEach(fn () => app()->forgetInstance(TestPlugin::class));
 
-it('registers a permission group for the plugin permissions', function () {
+it('registers a permission group for the plugin permissions', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -33,7 +33,7 @@ it('registers a permission group for the plugin permissions', function () {
         ->and($groups->first()->permissions->pluck('key')->all())->toBe(['managePlugin']);
 });
 
-it('resolves the current plugin permissions on each catalog rebuild', function () {
+it('resolves the current plugin permissions on each catalog rebuild', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -52,7 +52,7 @@ it('resolves the current plugin permissions on each catalog rebuild', function (
         ->toBe(['managePlugin']);
 });
 
-it('rejects invalid permission definitions', function () {
+it('rejects invalid permission definitions', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

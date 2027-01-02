@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 
-it('moves an element within a structure through MCP', function () {
+it('moves an element within a structure through MCP', function (): void {
     $user = User::query()->firstOrFail();
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);

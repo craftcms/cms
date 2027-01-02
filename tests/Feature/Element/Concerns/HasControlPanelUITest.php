@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Event;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // Create a test entry for each test
     $this->entry = EntryModel::factory()->create();
 
@@ -51,30 +51,30 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
-describe('getCpEditUrl', function () {
-    test('returns null when element has no id', function () {
+describe('getCpEditUrl', function (): void {
+    test('returns null when element has no id', function (): void {
         $entry = new Entry;
 
         expect($entry->getCpEditUrl())->toBeNull();
     });
 
-    test('returns url when element has id and cpEditUrl is available', function () {
+    test('returns url when element has id and cpEditUrl is available', function (): void {
         $url = $this->entry->getCpEditUrl();
 
         expect($url)->toBeString()->toContain(Cms::config()->routing->cpTrigger);
     });
 });
 
-describe('getPostEditUrl', function () {
-    test('returns url for entry elements', function () {
+describe('getPostEditUrl', function (): void {
+    test('returns url for entry elements', function (): void {
         $url = $this->entry->getPostEditUrl();
 
         expect($url)->toBeString()->toContain(Cms::config()->routing->cpTrigger);
     });
 });
 
-describe('getAltActions', function () {
-    test('returns default alt actions for canonical element', function () {
+describe('getAltActions', function (): void {
+    test('returns default alt actions for canonical element', function (): void {
         $altActions = $this->entry->getAltActions();
 
         expect($altActions)->toBeArray()->not->toBeEmpty();
@@ -83,7 +83,7 @@ describe('getAltActions', function () {
         expect($labels)->toContain('Save and continue editing');
     });
 
-    test('includes shortcut and retainScroll for continue editing action', function () {
+    test('includes shortcut and retainScroll for continue editing action', function (): void {
         $altActions = $this->entry->getAltActions();
 
         $continueEditingAction = collect($altActions)
@@ -94,14 +94,14 @@ describe('getAltActions', function () {
         expect($continueEditingAction)->toHaveKey('redirect');
     });
 
-    test('triggers ElementAltActionsResolving event', function () {
+    test('triggers ElementAltActionsResolving event', function (): void {
         $eventTriggered = false;
         $customAction = [
             'label' => 'Custom Action',
             'action' => 'custom/action',
         ];
 
-        Event::listen(function (ElementAltActionsResolving $event) use (&$eventTriggered, $customAction) {
+        Event::listen(function (ElementAltActionsResolving $event) use (&$eventTriggered, $customAction): void {
             $eventTriggered = true;
             $event->altActions[] = $customAction;
         });
@@ -112,8 +112,8 @@ describe('getAltActions', function () {
         expect($altActions)->toContain($customAction);
     });
 
-    test('event can modify alt actions', function () {
-        Event::listen(function (ElementAltActionsResolving $event) {
+    test('event can modify alt actions', function (): void {
+        Event::listen(function (ElementAltActionsResolving $event): void {
             $event->altActions = [
                 [
                     'label' => 'Only Action',
@@ -129,8 +129,8 @@ describe('getAltActions', function () {
     });
 });
 
-describe('getActionMenuItems', function () {
-    test('pending users with a password can be activated without offering an activation URL', function () {
+describe('getActionMenuItems', function (): void {
+    test('pending users with a password can be activated without offering an activation URL', function (): void {
         $account = UserModel::factory()->pending()->create(['active' => false]);
         $user = User::find()->id($account->id)->status(User::STATUS_PENDING)->one();
 
@@ -139,7 +139,7 @@ describe('getActionMenuItems', function () {
         }
     });
 
-    test('includes destructive items with destructive flag', function () {
+    test('includes destructive items with destructive flag', function (): void {
         $items = $this->entry->getActionMenuItems();
 
         $hasDestructiveItems = collect($items)
@@ -149,7 +149,7 @@ describe('getActionMenuItems', function () {
         expect($hasDestructiveItems)->toBeTrue();
     });
 
-    test('triggers ElementActionMenuItemsResolving event', function () {
+    test('triggers ElementActionMenuItemsResolving event', function (): void {
         $eventTriggered = false;
         $customItem = [
             'id' => 'custom-action',
@@ -157,7 +157,7 @@ describe('getActionMenuItems', function () {
             'icon' => 'wand',
         ];
 
-        Event::listen(function (ElementActionMenuItemsResolving $event) use (&$eventTriggered, $customItem) {
+        Event::listen(function (ElementActionMenuItemsResolving $event) use (&$eventTriggered, $customItem): void {
             $eventTriggered = true;
             $event->items[] = $customItem;
         });
@@ -168,8 +168,8 @@ describe('getActionMenuItems', function () {
         expect($items)->toContain($customItem);
     });
 
-    test('event can modify menu items', function () {
-        Event::listen(function (ElementActionMenuItemsResolving $event) {
+    test('event can modify menu items', function (): void {
+        Event::listen(function (ElementActionMenuItemsResolving $event): void {
             $event->items = [
                 [
                     'id' => 'only-item',
@@ -184,7 +184,7 @@ describe('getActionMenuItems', function () {
         expect($items[0]['label'])->toBe('Only Item');
     });
 
-    test('deletes the entry from a provisional draft’s “Delete entry” item', function (string $menu) {
+    test('deletes the entry from a provisional draft’s “Delete entry” item', function (string $menu): void {
         $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), provisional: true);
         $behavior = match ($menu) {
             'editor' => collect($draft->actionMenuDescriptors())->firstWhere('label', 'Delete entry')['behavior'],
@@ -204,7 +204,7 @@ describe('getActionMenuItems', function () {
         expect(Entry::find()->id($this->entry->id)->status(null)->exists())->toBeFalse();
     })->with(['editor', 'legacy']);
 
-    test('only offers deleting a provisional draft for a site when the canonical entry exists in another site', function () {
+    test('only offers deleting a provisional draft for a site when the canonical entry exists in another site', function (): void {
         $primarySiteId = Sites::getPrimarySite()->id;
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
@@ -240,24 +240,24 @@ describe('getActionMenuItems', function () {
     });
 });
 
-describe('getHtmlAttributes', function () {
-    test('returns array with data attributes', function () {
+describe('getHtmlAttributes', function (): void {
+    test('returns array with data attributes', function (): void {
         $attributes = $this->entry->getHtmlAttributes('index');
 
         expect($attributes)->toBeArray()->toHaveKey('data');
     });
 
-    test('includes disallow-status data attribute', function () {
+    test('includes disallow-status data attribute', function (): void {
         $attributes = $this->entry->getHtmlAttributes('index');
 
         expect($attributes['data'])->toHaveKey('disallow-status');
     });
 
-    test('triggers ElementHtmlAttributesResolving event', function () {
+    test('triggers ElementHtmlAttributesResolving event', function (): void {
         $eventTriggered = false;
         $customAttribute = 'custom-value';
 
-        Event::listen(function (ElementHtmlAttributesResolving $event) use (&$eventTriggered, $customAttribute) {
+        Event::listen(function (ElementHtmlAttributesResolving $event) use (&$eventTriggered, $customAttribute): void {
             $eventTriggered = true;
             $event->htmlAttributes['data']['custom'] = $customAttribute;
         });
@@ -268,8 +268,8 @@ describe('getHtmlAttributes', function () {
         expect($attributes['data']['custom'])->toBe($customAttribute);
     });
 
-    test('event can modify html attributes', function () {
-        Event::listen(function (ElementHtmlAttributesResolving $event) {
+    test('event can modify html attributes', function (): void {
+        Event::listen(function (ElementHtmlAttributesResolving $event): void {
             $event->htmlAttributes = [
                 'class' => 'custom-class',
                 'data' => [
@@ -285,18 +285,18 @@ describe('getHtmlAttributes', function () {
     });
 });
 
-describe('getAttributeHtml', function () {
-    test('returns string for valid attribute', function () {
+describe('getAttributeHtml', function (): void {
+    test('returns string for valid attribute', function (): void {
         $html = $this->entry->getAttributeHtml('title');
 
         expect($html)->toBeString();
     });
 
-    test('triggers ElementAttributeHtmlResolving event', function () {
+    test('triggers ElementAttributeHtmlResolving event', function (): void {
         $eventTriggered = false;
         $customHtml = '<span class="custom">Custom HTML</span>';
 
-        Event::listen(function (ElementAttributeHtmlResolving $event) use (&$eventTriggered, $customHtml) {
+        Event::listen(function (ElementAttributeHtmlResolving $event) use (&$eventTriggered, $customHtml): void {
             $eventTriggered = true;
             if ($event->attribute === 'title') {
                 $event->html = $customHtml;
@@ -309,10 +309,10 @@ describe('getAttributeHtml', function () {
         expect((string) $html)->toBe($customHtml);
     });
 
-    test('event receives correct attribute name', function () {
+    test('event receives correct attribute name', function (): void {
         $capturedAttribute = null;
 
-        Event::listen(function (ElementAttributeHtmlResolving $event) use (&$capturedAttribute) {
+        Event::listen(function (ElementAttributeHtmlResolving $event) use (&$capturedAttribute): void {
             $capturedAttribute = $event->attribute;
         });
 
@@ -322,18 +322,18 @@ describe('getAttributeHtml', function () {
     });
 });
 
-describe('getInlineAttributeInputHtml', function () {
-    test('returns string for valid attribute', function () {
+describe('getInlineAttributeInputHtml', function (): void {
+    test('returns string for valid attribute', function (): void {
         $html = $this->entry->getInlineAttributeInputHtml('title');
 
         expect($html)->toBeString();
     });
 
-    test('triggers ElementInlineAttributeInputHtmlResolving event', function () {
+    test('triggers ElementInlineAttributeInputHtmlResolving event', function (): void {
         $eventTriggered = false;
         $customHtml = '<input type="text" value="Custom">';
 
-        Event::listen(function (ElementInlineAttributeInputHtmlResolving $event) use (&$eventTriggered, $customHtml) {
+        Event::listen(function (ElementInlineAttributeInputHtmlResolving $event) use (&$eventTriggered, $customHtml): void {
             $eventTriggered = true;
             if ($event->attribute === 'title') {
                 $event->html = $customHtml;
@@ -346,10 +346,10 @@ describe('getInlineAttributeInputHtml', function () {
         expect((string) $html)->toBe($customHtml);
     });
 
-    test('event receives correct attribute name', function () {
+    test('event receives correct attribute name', function (): void {
         $capturedAttribute = null;
 
-        Event::listen(function (ElementInlineAttributeInputHtmlResolving $event) use (&$capturedAttribute) {
+        Event::listen(function (ElementInlineAttributeInputHtmlResolving $event) use (&$capturedAttribute): void {
             $capturedAttribute = $event->attribute;
         });
 
@@ -359,24 +359,24 @@ describe('getInlineAttributeInputHtml', function () {
     });
 });
 
-describe('getSidebarHtml', function () {
-    test('returns string for static mode', function () {
+describe('getSidebarHtml', function (): void {
+    test('returns string for static mode', function (): void {
         $html = $this->entry->getSidebarHtml(true);
 
         expect($html)->toBeString();
     });
 
-    test('returns string for non-static mode', function () {
+    test('returns string for non-static mode', function (): void {
         $html = $this->entry->getSidebarHtml(false);
 
         expect($html)->toBeString();
     });
 
-    test('triggers ElementSidebarHtmlResolving event', function () {
+    test('triggers ElementSidebarHtmlResolving event', function (): void {
         $eventTriggered = false;
         $customHtml = '<div class="custom-sidebar">Custom</div>';
 
-        Event::listen(function (ElementSidebarHtmlResolving $event) use (&$eventTriggered, $customHtml) {
+        Event::listen(function (ElementSidebarHtmlResolving $event) use (&$eventTriggered, $customHtml): void {
             $eventTriggered = true;
             $event->html = $customHtml;
         });
@@ -387,14 +387,14 @@ describe('getSidebarHtml', function () {
         expect((string) $html)->toBe($customHtml);
     });
 
-    test('shows a Status pane on single-site installs', function () {
+    test('shows a Status pane on single-site installs', function (): void {
         $html = (string) $this->entry->getSidebarHtml(false);
 
         expect($html)->not->toContain('element-sites-pane')
             ->toContain('name="enabled"');
     });
 
-    test('shows a Sites pane with per-site statuses for multi-site entries', function () {
+    test('shows a Sites pane with per-site statuses for multi-site entries', function (): void {
         $section = $this->entry->getSection();
         $sites = Site::factory()->count(2)->create();
         Sites::refreshSites();
@@ -422,7 +422,7 @@ describe('getSidebarHtml', function () {
             ->not->toContain('element-sites-toggle');
     });
 
-    test('offers enabling or disabling a multi-site entry for all of its sites', function (array $statuses, bool $enableDisabled, bool $disableDisabled) {
+    test('offers enabling or disabling a multi-site entry for all of its sites', function (array $statuses, bool $enableDisabled, bool $disableDisabled): void {
         $primarySiteId = Sites::getPrimarySite()->id;
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
@@ -459,7 +459,7 @@ describe('getSidebarHtml', function () {
         'all disabled' => [[false, false], false, true],
     ]);
 
-    test('hides the enable/disable for all sites actions until an entry has multiple sites', function () {
+    test('hides the enable/disable for all sites actions until an entry has multiple sites', function (): void {
         $secondarySite = Site::factory()->create();
         $section = Section::factory()
             ->withSites($secondarySite)
@@ -482,8 +482,8 @@ describe('getSidebarHtml', function () {
             ]);
     });
 
-    test('event can append to existing html', function () {
-        Event::listen(function (ElementSidebarHtmlResolving $event) {
+    test('event can append to existing html', function (): void {
+        Event::listen(function (ElementSidebarHtmlResolving $event): void {
             $event->html .= '<div class="appended">Appended</div>';
         });
 
@@ -492,8 +492,8 @@ describe('getSidebarHtml', function () {
         expect((string) $html)->toContain('Appended');
     });
 
-    test('renders the meta fields that EntryMetaFieldsResolving listeners leave', function () {
-        Event::listen(function (EntryMetaFieldsResolving $event) {
+    test('renders the meta fields that EntryMetaFieldsResolving listeners leave', function (): void {
+        Event::listen(function (EntryMetaFieldsResolving $event): void {
             unset($event->fields['postDate']);
             $event->fields['subtitle'] = UiField::make('Subtitle')->control(Text::make('subtitle'));
         });
@@ -505,7 +505,7 @@ describe('getSidebarHtml', function () {
             ->not->toContain('name="postDate[date]"');
     });
 
-    test('shows Post Date and Expiry Date per the entry type', function (string $context, bool $showPostDate, bool $showExpiryDate) {
+    test('shows Post Date and Expiry Date per the entry type', function (string $context, bool $showPostDate, bool $showExpiryDate): void {
         $entryType = EntryType::factory()->create([
             'handle' => 'block',
             'showPostDateField' => $showPostDate,
@@ -547,41 +547,41 @@ describe('getSidebarHtml', function () {
     ]);
 });
 
-describe('getMetadata', function () {
-    test('returns array of metadata', function () {
+describe('getMetadata', function (): void {
+    test('returns array of metadata', function (): void {
         $metadata = $this->entry->getMetadata();
 
         expect($metadata)->toBeArray()->not->toBeEmpty();
     });
 
-    test('includes ID in metadata', function () {
+    test('includes ID in metadata', function (): void {
         $metadata = $this->entry->getMetadata();
 
         expect($metadata)->toHaveKey('ID');
     });
 
-    test('includes Status in metadata when element has statuses', function () {
+    test('includes Status in metadata when element has statuses', function (): void {
         $metadata = $this->entry->getMetadata();
 
         expect($metadata)->toHaveKey('Status');
     });
 
-    test('includes Created at timestamp', function () {
+    test('includes Created at timestamp', function (): void {
         $metadata = $this->entry->getMetadata();
 
         expect($metadata)->toHaveKey('Created at');
     });
 
-    test('includes Updated at timestamp', function () {
+    test('includes Updated at timestamp', function (): void {
         $metadata = $this->entry->getMetadata();
 
         expect($metadata)->toHaveKey('Updated at');
     });
 
-    test('triggers ElementMetadataResolving event', function () {
+    test('triggers ElementMetadataResolving event', function (): void {
         $eventTriggered = false;
 
-        Event::listen(function (ElementMetadataResolving $event) use (&$eventTriggered) {
+        Event::listen(function (ElementMetadataResolving $event) use (&$eventTriggered): void {
             $eventTriggered = true;
             $event->metadata['Custom'] = 'Custom Value';
         });
@@ -593,8 +593,8 @@ describe('getMetadata', function () {
         expect($metadata['Custom'])->toBe('Custom Value');
     });
 
-    test('event can modify existing metadata', function () {
-        Event::listen(function (ElementMetadataResolving $event) {
+    test('event can modify existing metadata', function (): void {
+        Event::listen(function (ElementMetadataResolving $event): void {
             $event->metadata = [
                 'Only Key' => 'Only Value',
             ];
@@ -607,7 +607,7 @@ describe('getMetadata', function () {
         expect($metadata)->toHaveKey('Status');
     });
 
-    test('metadata values can be callables', function () {
+    test('metadata values can be callables', function (): void {
         $metadata = $this->entry->getMetadata();
 
         // Status is defined as a callable
@@ -618,8 +618,8 @@ describe('getMetadata', function () {
         expect($statusValue)->not->toBeNull();
     });
 
-    test('callable metadata can return false to omit', function () {
-        Event::listen(function (ElementMetadataResolving $event) {
+    test('callable metadata can return false to omit', function (): void {
+        Event::listen(function (ElementMetadataResolving $event): void {
             $event->metadata['Hidden'] = fn () => false;
         });
 
@@ -633,8 +633,8 @@ describe('getMetadata', function () {
     });
 });
 
-describe('getCrumbs', function () {
-    test('leads from the entries index to the entry’s section', function () {
+describe('getCrumbs', function (): void {
+    test('leads from the entries index to the entry’s section', function (): void {
         $section = $this->entry->getSection();
 
         $crumbs = array_map(
@@ -649,19 +649,19 @@ describe('getCrumbs', function () {
     });
 });
 
-describe('getUiLabel and setUiLabel', function () {
-    test('returns string representation by default', function () {
+describe('getUiLabel and setUiLabel', function (): void {
+    test('returns string representation by default', function (): void {
         expect($this->entry->getUiLabel())->toBeString();
     });
 
-    test('returns custom label when set', function () {
+    test('returns custom label when set', function (): void {
         $customLabel = 'Custom UI Label';
         $this->entry->setUiLabel($customLabel);
 
         expect($this->entry->getUiLabel())->toBe($customLabel);
     });
 
-    test('setting null reverts to default', function () {
+    test('setting null reverts to default', function (): void {
         $this->entry->setUiLabel('Custom');
         $this->entry->setUiLabel(null);
 
@@ -669,12 +669,12 @@ describe('getUiLabel and setUiLabel', function () {
     });
 });
 
-describe('getUiLabelPath and setUiLabelPath', function () {
-    test('returns empty array by default', function () {
+describe('getUiLabelPath and setUiLabelPath', function (): void {
+    test('returns empty array by default', function (): void {
         expect($this->entry->getUiLabelPath())->toBe([]);
     });
 
-    test('returns custom path when set', function () {
+    test('returns custom path when set', function (): void {
         $path = ['Section', 'Category'];
         $this->entry->setUiLabelPath($path);
 
@@ -682,14 +682,14 @@ describe('getUiLabelPath and setUiLabelPath', function () {
     });
 });
 
-describe('getChipLabelHtml', function () {
-    test('returns encoded UI label', function () {
+describe('getChipLabelHtml', function (): void {
+    test('returns encoded UI label', function (): void {
         $html = $this->entry->getChipLabelHtml();
 
         expect((string) $html)->toBeString()->not->toBeEmpty();
     });
 
-    test('encodes HTML entities', function () {
+    test('encodes HTML entities', function (): void {
         $this->entry->setUiLabel('<script>alert("xss")</script>');
 
         $html = $this->entry->getChipLabelHtml();
@@ -699,32 +699,32 @@ describe('getChipLabelHtml', function () {
     });
 });
 
-describe('showStatusIndicator', function () {
-    test('returns true for elements with statuses', function () {
+describe('showStatusIndicator', function (): void {
+    test('returns true for elements with statuses', function (): void {
         expect($this->entry->showStatusIndicator())->toBeTrue();
     });
 });
 
-describe('getCardTitle', function () {
-    test('returns string for entries', function () {
+describe('getCardTitle', function (): void {
+    test('returns string for entries', function (): void {
         expect($this->entry->getCardTitle())->toBeString();
     });
 });
 
-describe('getCardBodyHtml', function () {
-    test('returns string', function () {
+describe('getCardBodyHtml', function (): void {
+    test('returns string', function (): void {
         expect($this->entry->getCardBodyHtml())->toBeString();
     });
 });
 
-describe('getRef', function () {
-    test('returns reference string', function () {
+describe('getRef', function (): void {
+    test('returns reference string', function (): void {
         expect($this->entry->getRef())->toBeString();
     });
 });
 
-describe('createAnother', function () {
-    test('returns new element instance for entries', function () {
+describe('createAnother', function (): void {
+    test('returns new element instance for entries', function (): void {
         $newElement = $this->entry->createAnother();
 
         expect($newElement)->toBeInstanceOf(Entry::class);

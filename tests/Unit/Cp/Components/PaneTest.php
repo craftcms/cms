@@ -10,7 +10,7 @@ use Illuminate\Support\HtmlString;
 
 use function CraftCms\Cms\ui;
 
-it('renders attributes', function () {
+it('renders attributes', function (): void {
     $html = Pane::make()
         ->appearance('sunken')
         ->variant('code')
@@ -25,7 +25,7 @@ it('renders attributes', function () {
         ->and($html)->toContain('label="Details"');
 });
 
-it('omits unset attributes so the web component defaults apply', function () {
+it('omits unset attributes so the web component defaults apply', function (): void {
     $html = Pane::make()->content('Hi')->toHtml();
 
     expect($html)->not->toContain('appearance=')
@@ -34,7 +34,7 @@ it('omits unset attributes so the web component defaults apply', function () {
         ->and($html)->not->toContain('label=');
 });
 
-it('accepts enum appearances and variants', function () {
+it('accepts enum appearances and variants', function (): void {
     $html = Pane::make()
         ->appearance(PaneAppearance::Outline)
         ->variant(PaneVariant::Error)
@@ -44,7 +44,7 @@ it('accepts enum appearances and variants', function () {
         ->and($html)->toContain('variant="error"');
 });
 
-it('rejects invalid appearance and variant strings', function () {
+it('rejects invalid appearance and variant strings', function (): void {
     expect(fn () => Pane::make()->appearance('sparkly')->toHtml())
         ->toThrow(ValueError::class);
 
@@ -52,12 +52,12 @@ it('rejects invalid appearance and variant strings', function () {
         ->toThrow(ValueError::class);
 });
 
-it('rejects the shared appearances that a pane has no surface for', function () {
+it('rejects the shared appearances that a pane has no surface for', function (): void {
     expect(fn () => Pane::make()->appearance('solid')->toHtml())
         ->toThrow(ValueError::class);
 });
 
-it('passes padding values through without validating them', function (string|int $padding, string $expected) {
+it('passes padding values through without validating them', function (string|int $padding, string $expected): void {
     expect(Pane::make()->padding($padding)->toHtml())->toContain($expected);
 })->with([
     'scale keyword' => ['sm', 'padding="sm"'],
@@ -68,7 +68,7 @@ it('passes padding values through without validating them', function (string|int
     'css function' => ['var(--c-spacing-xl)', 'padding="var(--c-spacing-xl)"'],
 ]);
 
-it('encodes plain string content and trusts Htmlable content', function () {
+it('encodes plain string content and trusts Htmlable content', function (): void {
     expect(Pane::make()->content('a <b> c')->toHtml())
         ->toContain('a &lt;b&gt; c');
 
@@ -76,7 +76,7 @@ it('encodes plain string content and trusts Htmlable content', function () {
         ->toContain('<em>raw</em>');
 });
 
-it('renders a nested component in the default slot', function () {
+it('renders a nested component in the default slot', function (): void {
     $html = Pane::make()
         ->content(Button::make()->label('Save'))
         ->toHtml();
@@ -85,7 +85,7 @@ it('renders a nested component in the default slot', function () {
         ->and($html)->not->toContain('slot=');
 });
 
-it('assigns named slots', function (string $method, string $slot) {
+it('assigns named slots', function (string $method, string $slot): void {
     $html = Pane::make()->{$method}(new HtmlString('<div>Slotted</div>'))->toHtml();
 
     expect($html)->toContain(sprintf('<div slot="%s">Slotted</div>', $slot));
@@ -102,12 +102,12 @@ it('assigns named slots', function (string $method, string $slot) {
     'secondary action' => ['secondaryAction', 'secondary-action'],
 ]);
 
-it('wraps plain string slot content in a span', function () {
+it('wraps plain string slot content in a span', function (): void {
     expect(Pane::make()->title('Details')->toHtml())
         ->toContain('<span slot="title">Details</span>');
 });
 
-it('places a nested component directly in a named slot', function () {
+it('places a nested component directly in a named slot', function (): void {
     $html = Pane::make()
         ->primaryAction(Button::make()->label('Save'))
         ->secondaryAction(Button::make()->label('Cancel'))
@@ -117,7 +117,7 @@ it('places a nested component directly in a named slot', function () {
         ->and($html)->toContain('slot="secondary-action"');
 });
 
-it('keeps the label attribute and the title slot separate', function () {
+it('keeps the label attribute and the title slot separate', function (): void {
     $html = Pane::make()
         ->label('Attribute')
         ->title(new HtmlString('<h2>Slot</h2>'))
@@ -127,7 +127,7 @@ it('keeps the label attribute and the title slot separate', function () {
         ->and($html)->toContain('<h2 slot="title">Slot</h2>');
 });
 
-it('is configurable from a config array', function () {
+it('is configurable from a config array', function (): void {
     $html = ui('pane', [
         'appearance' => 'outline',
         'padding' => 'sm',
@@ -141,7 +141,7 @@ it('is configurable from a config array', function () {
         ->and($html)->toContain('label="From config"');
 });
 
-it('renders the heading level', function () {
+it('renders the heading level', function (): void {
     expect(Pane::make()->label('Details')->headingLevel(1)->toHtml())
         ->toContain('heading-level="1"')
         ->and(Pane::make()->label('Details')->toHtml())

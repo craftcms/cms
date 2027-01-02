@@ -9,7 +9,7 @@ use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->basePath = storage_path('runtime/setup-db-creds-'.uniqid());
     $this->envPath = "$this->basePath/.env";
     $this->originalEnvironmentPath = app()->environmentPath();
@@ -20,7 +20,7 @@ beforeEach(function () {
     app()->useEnvironmentPath($this->basePath);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     DB::setDefaultConnection($this->originalDefaultConnection);
     config()->set('database.default', $this->originalDefaultConnection);
     config()->set('database.connections', $this->originalConnections);
@@ -33,7 +33,7 @@ afterEach(function () {
     File::deleteDirectory($this->basePath);
 });
 
-it('stores sqlite credentials without server environment variables', function () {
+it('stores sqlite credentials without server environment variables', function (): void {
     $databasePath = "$this->basePath/craft.sqlite";
     $normalizedDatabasePath = ConnectionConfig::normalizeSqliteDatabasePath($databasePath);
     $envDatabasePath = addslashes($normalizedDatabasePath);
@@ -67,7 +67,7 @@ it('stores sqlite credentials without server environment variables', function ()
         ->not->toContain('DB_SCHEMA=');
 });
 
-it('stores a DB_URL that parses back to the given credentials, with the prefix and schema beside it', function (array $options, array $expectedUrlConfig, array $expectedEnv) {
+it('stores a DB_URL that parses back to the given credentials, with the prefix and schema beside it', function (array $options, array $expectedUrlConfig, array $expectedEnv): void {
     $_SERVER['DB_URL'] = 'mysql://root:secret@127.0.0.1:3306/old_database';
     File::put($this->envPath, "DB_URL={$_SERVER['DB_URL']}".PHP_EOL.'DB_PREFIX=old_'.PHP_EOL);
 

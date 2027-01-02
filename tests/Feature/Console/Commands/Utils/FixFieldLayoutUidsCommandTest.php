@@ -7,13 +7,13 @@ use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 
-it('reports when no duplicate field layout uids exist', function () {
+it('reports when no duplicate field layout uids exist', function (): void {
     $this->artisan('craft:utils:fix-field-layout-uids')
         ->expectsOutputToContain('No duplicate UUIDs were found.')
         ->assertSuccessful();
 });
 
-it('fixes duplicate and missing field layout uids', function (bool $external, bool $packed) {
+it('fixes duplicate and missing field layout uids', function (bool $external, bool $packed): void {
     $fieldLayoutUid = (string) Str::uuid();
     $sharedTabUid = (string) Str::uuid();
     $sharedElementUid = (string) Str::uuid();

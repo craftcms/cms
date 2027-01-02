@@ -12,7 +12,7 @@ use CraftCms\Cms\User\Users;
 
 use function Pest\Laravel\actingAs;
 
-it('throws for an invalid site id in multi-site mode', function () {
+it('throws for an invalid site id in multi-site mode', function (): void {
     Site::factory()->create();
     Sites::refreshSites();
 
@@ -20,7 +20,7 @@ it('throws for an invalid site id in multi-site mode', function () {
         ->toThrow(InvalidArgumentException::class, 'Invalid site ID: -1');
 });
 
-it('renders a field select listing every field with handles', function () {
+it('renders a field select listing every field with handles', function (): void {
     $model = Field::factory()->create();
     Fields::refreshFields();
 
@@ -31,7 +31,7 @@ it('renders a field select listing every field with handles', function () {
         ->toContainTag('craft-action-item', ['data-id' => (string) $model->id]);
 });
 
-it('renders the attribute copy button for admins who show field handles', function () {
+it('renders the attribute copy button for admins who show field handles', function (): void {
     $user = User::findOne();
     app(Users::class)->saveUserPreferences($user, ['showFieldHandles' => true]);
     actingAs($user);

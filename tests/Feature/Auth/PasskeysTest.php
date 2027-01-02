@@ -21,23 +21,23 @@ use Webauthn\TrustPath\EmptyTrustPath;
 
 use function Pest\Laravel\freezeSecond;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->passkeys = app(Passkeys::class);
     $this->user = UserModel::factory()->active()->createElement();
     $this->user->uid = Str::uuid()->toString();
 });
 
-test('hasPasskeys returns false for user with no id', function () {
+test('hasPasskeys returns false for user with no id', function (): void {
     $user = UserModel::factory()->make(['id' => null])->asElement();
 
     expect($this->passkeys->hasPasskeys($user))->toBeFalse();
 });
 
-test('hasPasskeys returns false for user with no passkeys', function () {
+test('hasPasskeys returns false for user with no passkeys', function (): void {
     expect($this->passkeys->hasPasskeys($this->user))->toBeFalse();
 });
 
-test('hasPasskeys returns true for user with passkeys', function () {
+test('hasPasskeys returns true for user with passkeys', function (): void {
     WebAuthn::factory()->create([
         'userId' => $this->user->id,
         'credentialId' => 'test-credential-id',
@@ -46,17 +46,17 @@ test('hasPasskeys returns true for user with passkeys', function () {
     expect($this->passkeys->hasPasskeys($this->user))->toBeTrue();
 });
 
-test('getPasskeys returns empty collection for user with no id', function () {
+test('getPasskeys returns empty collection for user with no id', function (): void {
     $user = UserModel::factory()->make(['id' => null])->asElement();
 
     expect($this->passkeys->getPasskeys($user))->toBeEmpty();
 });
 
-test('getPasskeys returns empty collection for user with no passkeys', function () {
+test('getPasskeys returns empty collection for user with no passkeys', function (): void {
     expect($this->passkeys->getPasskeys($this->user))->toBeEmpty();
 });
 
-test('getPasskeys returns collection with passkey data', function () {
+test('getPasskeys returns collection with passkey data', function (): void {
     freezeSecond();
 
     WebAuthn::factory()->create([
@@ -75,7 +75,7 @@ test('getPasskeys returns collection with passkey data', function () {
     ]);
 });
 
-test('getPasskeys returns multiple passkeys', function () {
+test('getPasskeys returns multiple passkeys', function (): void {
     WebAuthn::factory(2)->create([
         'userId' => $this->user->id,
     ]);
@@ -85,7 +85,7 @@ test('getPasskeys returns multiple passkeys', function () {
     expect($passkeys)->toHaveCount(2);
 });
 
-test('getPasskeyCreationOptions returns PublicKeyCredentialOptions', function () {
+test('getPasskeyCreationOptions returns PublicKeyCredentialOptions', function (): void {
     $options = $this->passkeys->getPasskeyCreationOptions($this->user);
 
     expect($options)->toBeInstanceOf(PublicKeyCredentialCreationOptions::class);
@@ -94,13 +94,13 @@ test('getPasskeyCreationOptions returns PublicKeyCredentialOptions', function ()
     expect($options->rp)->not()->toBeNull();
 });
 
-test('getPasskeyCreationOptions stores options in session', function () {
+test('getPasskeyCreationOptions stores options in session', function (): void {
     $this->passkeys->getPasskeyCreationOptions($this->user);
 
     expect(Session::has($this->passkeys->passkeyCreationOptionsParam))->toBeTrue();
 });
 
-test('getPasskeyRequestOptions returns PublicKeyCredentialRequestOptions', function () {
+test('getPasskeyRequestOptions returns PublicKeyCredentialRequestOptions', function (): void {
     $options = $this->passkeys->getPasskeyRequestOptions();
 
     expect($options)->toBeInstanceOf(PublicKeyCredentialRequestOptions::class);
@@ -108,7 +108,7 @@ test('getPasskeyRequestOptions returns PublicKeyCredentialRequestOptions', funct
     expect($options->userVerification)->toBe(PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_REQUIRED);
 });
 
-test('verifyPasskey returns the validated credential source', function () {
+test('verifyPasskey returns the validated credential source', function (): void {
     $requestOptionsJson = '{"challenge":"test-challenge"}';
     $responseJson = '{"id":"test-credential-id"}';
     $requestOptions = PublicKeyCredentialRequestOptions::create(challenge: 'test-challenge');
@@ -173,7 +173,7 @@ test('verifyPasskey returns the validated credential source', function () {
     expect($this->passkeys->verifyPasskey($this->user, $requestOptionsJson, $responseJson))->toBe($updatedCredentialRecord);
 });
 
-test('deletePasskey removes passkey from database', function () {
+test('deletePasskey removes passkey from database', function (): void {
     WebAuthn::factory()->create([
         'userId' => $this->user->id,
         'credentialId' => 'test-credential-id',
@@ -187,13 +187,13 @@ test('deletePasskey removes passkey from database', function () {
     expect(WebAuthn::where('uid', 'test-uid-to-delete')->exists())->toBeFalse();
 });
 
-test('deletePasskey handles non-existent passkey gracefully', function () {
+test('deletePasskey handles non-existent passkey gracefully', function (): void {
     $this->passkeys->deletePasskey($this->user, 'non-existent-uid');
 
     expect(WebAuthn::count())->toBe(0);
 });
 
-test('deletePasskey only deletes specified passkey', function () {
+test('deletePasskey only deletes specified passkey', function (): void {
     WebAuthn::factory()->create([
         'userId' => $this->user->id,
         'credentialId' => 'test-credential-id',

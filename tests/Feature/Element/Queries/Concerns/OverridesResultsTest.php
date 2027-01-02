@@ -3,7 +3,7 @@
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Support\Facades\Elements;
 
-test('overrides', function () {
+test('overrides', function (): void {
     $entry = Entry::factory()->create();
 
     $element = Elements::getElementById($entry->id);

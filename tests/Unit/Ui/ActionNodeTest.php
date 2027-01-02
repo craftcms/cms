@@ -20,7 +20,7 @@ function actionsUi(): Ui
     ]);
 }
 
-it('resolves action children with their own control paths', function () {
+it('resolves action children with their own control paths', function (): void {
     $payload = app(UiResolver::class)->resolve(actionsUi(), new UiContext);
     $field = $payload->nodes[0];
 
@@ -33,7 +33,7 @@ it('resolves action children with their own control paths', function () {
         ->and($field->children[0]->control->props['label'])->toBe('Hide');
 });
 
-it('omits hasActions when a field has no actions', function () {
+it('omits hasActions when a field has no actions', function (): void {
     $ui = Ui::make([Field::make('Label', Text::make('label'))]);
     $payload = app(UiResolver::class)->resolve($ui, new UiContext);
 
@@ -41,7 +41,7 @@ it('omits hasActions when a field has no actions', function () {
         ->and($payload->nodes[0]->children)->toBeNull();
 });
 
-it('binds values and errors to the action control, not the field control', function () {
+it('binds values and errors to the action control, not the field control', function (): void {
     $payload = app(UiResolver::class)->resolve(actionsUi(), new UiContext(
         values: ['label' => 'Heading', 'labelHidden' => true],
         errors: ['labelHidden' => 'Nope.'],
@@ -55,7 +55,7 @@ it('binds values and errors to the action control, not the field control', funct
         ->and($field->children[0]->control->path)->toBe(['labelHidden']);
 });
 
-it('renders actions into the field’s end-actions slot', function () {
+it('renders actions into the field’s end-actions slot', function (): void {
     $payload = app(UiResolver::class)->resolve(actionsUi(), new UiContext(
         values: ['labelHidden' => true],
     ));

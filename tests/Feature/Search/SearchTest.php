@@ -94,8 +94,8 @@ function indexedFieldKeywords(Entry $entry): array
         ->all();
 }
 
-describe('indexElementAttributes', function () {
-    test('retries only standalone deadlocks when indexing keywords', function (string $title, bool $inTransaction, string $message, bool $retry) {
+describe('indexElementAttributes', function (): void {
+    test('retries only standalone deadlocks when indexing keywords', function (string $title, bool $inTransaction, string $message, bool $retry): void {
         $entry = EntryModel::factory()->title($title)->createElement();
         if (! $inTransaction) {
             DB::rollBack();
@@ -129,7 +129,7 @@ describe('indexElementAttributes', function () {
         'deadlock in keywords only' => ['Breaking the deadlock', false, 'Duplicate entry', false],
     ]);
 
-    test('indexes element title in the search index', function () {
+    test('indexes element title in the search index', function (): void {
         $entry = createIndexedEntry('Hello World');
 
         expect(DB::table(Table::SEARCHINDEX)
@@ -139,7 +139,7 @@ describe('indexElementAttributes', function () {
         )->toBeTrue();
     });
 
-    test('indexes element slug in the search index', function () {
+    test('indexes element slug in the search index', function (): void {
         $entry = createIndexedEntry('Hello World', 'hello-world');
 
         expect(DB::table(Table::SEARCHINDEX)
@@ -149,7 +149,7 @@ describe('indexElementAttributes', function () {
         )->toBeTrue();
     });
 
-    test('indexes each instance of a multi-instance field separately', function () {
+    test('indexes each instance of a multi-instance field separately', function (): void {
         [$entry] = createEntriesWithMultiInstanceField();
         $layoutElements = collect($entry->getFieldLayout()->getCustomFields())
             ->mapWithKeys(fn (FieldInterface $field) => [$field->handle => $field->layoutElement->uid]);
@@ -166,7 +166,7 @@ describe('indexElementAttributes', function () {
         ]);
     });
 
-    test('reindexes every instance of a field when one instance is reindexed', function () {
+    test('reindexes every instance of a field when one instance is reindexed', function (): void {
         [$entry] = createEntriesWithMultiInstanceField();
         $entry->setFieldValues(['summary' => 'plum', 'teaser' => 'fig']);
 
@@ -175,7 +175,7 @@ describe('indexElementAttributes', function () {
         expect(array_values(indexedFieldKeywords($entry)))->toEqualCanonicalizing(['plum', 'fig']);
     });
 
-    test('keeps legacy keywords for fields that aren’t being reindexed', function () {
+    test('keeps legacy keywords for fields that aren’t being reindexed', function (): void {
         [$entry] = createEntriesWithMultiInstanceField();
         replaceWithLegacySearchIndexRow($entry, 'apple pear');
 
@@ -184,7 +184,7 @@ describe('indexElementAttributes', function () {
         expect(indexedFieldKeywords($entry))->toBe(['0' => 'apple pear']);
     });
 
-    test('replaces legacy keywords when their field is reindexed', function () {
+    test('replaces legacy keywords when their field is reindexed', function (): void {
         [$entry] = createEntriesWithMultiInstanceField();
         replaceWithLegacySearchIndexRow($entry, 'apple pear');
 
@@ -194,7 +194,7 @@ describe('indexElementAttributes', function () {
             ->and(array_values(indexedFieldKeywords($entry)))->toEqualCanonicalizing(['apple', 'pear']);
     });
 
-    test('replaces existing index data on re-index', function () {
+    test('replaces existing index data on re-index', function (): void {
         $entry = createIndexedEntry('Original Title');
 
         $entry->element->siteSettings->first()->update(['title' => 'Updated Title']);
@@ -210,12 +210,12 @@ describe('indexElementAttributes', function () {
         expect($keywords)->not->toContain('original title');
     });
 
-    test('doesn’t delete keywords when indexing an element that has none yet', function () {
+    test('doesn’t delete keywords when indexing an element that has none yet', function (): void {
         $entry = createIndexedEntry('Hello World');
         DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->delete();
 
         $deletes = [];
-        DB::listen(function ($query) use (&$deletes) {
+        DB::listen(function ($query) use (&$deletes): void {
             if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
                 $deletes[] = $query->sql;
             }
@@ -232,14 +232,14 @@ describe('indexElementAttributes', function () {
                 ->value('keywords'))->toContain('hello world');
     });
 
-    test('replaces keywords another process indexed after checking for existing ones', function () {
+    test('replaces keywords another process indexed after checking for existing ones', function (): void {
         $entry = createIndexedEntry('Hello World');
         DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->delete();
 
         // Within a MySQL transaction, the check reads a snapshot that can miss keywords another process
         // indexed since, so they show up only once the check has run
         $indexedElsewhere = false;
-        DB::listen(function ($query) use ($entry, &$indexedElsewhere) {
+        DB::listen(function ($query) use ($entry, &$indexedElsewhere): void {
             if (! $indexedElsewhere && preg_match('/^\s*select exists\(select \* from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::SEARCHINDEX.'[`"]?\s/i', $query->sql)) {
                 $indexedElsewhere = true;
                 DB::table(Table::SEARCHINDEX)->insert([
@@ -263,7 +263,7 @@ describe('indexElementAttributes', function () {
                 ->all())->toBe([' hello world ']);
     })->skip(fn () => DB::isPgsql(), 'PostgreSQL aborts the transaction on a failed statement, and reads committed rows anyway.');
 
-    test('fires KeywordsIndexing event', function () {
+    test('fires KeywordsIndexing event', function (): void {
         Event::fake([KeywordsIndexing::class]);
 
         createIndexedEntry('Test Entry');
@@ -271,8 +271,8 @@ describe('indexElementAttributes', function () {
         Event::assertDispatched(KeywordsIndexing::class);
     });
 
-    test('KeywordsIndexing event can cancel indexing', function () {
-        Event::listen(function (KeywordsIndexing $event) {
+    test('KeywordsIndexing event can cancel indexing', function (): void {
+        Event::listen(function (KeywordsIndexing $event): void {
             if ($event->attribute === 'title') {
                 $event->isValid = false;
             }
@@ -287,8 +287,8 @@ describe('indexElementAttributes', function () {
         )->toBeFalse();
     });
 
-    test('KeywordsIndexing event can modify keywords', function () {
-        Event::listen(function (KeywordsIndexing $event) {
+    test('KeywordsIndexing event can modify keywords', function (): void {
+        Event::listen(function (KeywordsIndexing $event): void {
             if ($event->attribute === 'title') {
                 $event->keywords = 'custom keywords';
             }
@@ -304,9 +304,9 @@ describe('indexElementAttributes', function () {
         expect($keywords)->toContain('custom keywords');
     });
 
-    test('truncates multibyte keywords at a word boundary', function () {
+    test('truncates multibyte keywords at a word boundary', function (): void {
         $word = str_repeat('語', 7);
-        Event::listen(function (KeywordsIndexing $event) use ($word) {
+        Event::listen(function (KeywordsIndexing $event) use ($word): void {
             if ($event->attribute === 'title') {
                 $event->keywords = trim(str_repeat("$word ", 3000));
             }
@@ -324,7 +324,7 @@ describe('indexElementAttributes', function () {
             ->and(array_unique(array_filter(explode(' ', $keywords))))->toBe([1 => $word]);
     });
 
-    test('indexes the element again after a failed index', function () {
+    test('indexes the element again after a failed index', function (): void {
         $entry = createIndexedEntry('Original Title');
         $entry->element->siteSettings->first()->update(['title' => 'Updated Title']);
         $element = Elements::getElementById($entry->id);
@@ -343,7 +343,7 @@ describe('indexElementAttributes', function () {
         )->toContain('updated title');
     });
 
-    test('indexes with specific field handles', function () {
+    test('indexes with specific field handles', function (): void {
         $entry = createIndexedEntry('Test Entry');
 
         $element = Elements::getElementById($entry->id);
@@ -353,8 +353,8 @@ describe('indexElementAttributes', function () {
     });
 });
 
-describe('searchElements', function () {
-    test('finds elements by title', function () {
+describe('searchElements', function (): void {
+    test('finds elements by title', function (): void {
         $entry1 = createIndexedEntry('Unique Searchable Title');
         $entry2 = createIndexedEntry('Something Else Entirely');
 
@@ -364,7 +364,7 @@ describe('searchElements', function () {
         expect($query->one()->id)->toBe($entry1->id);
     });
 
-    test('deleting a field removes its keywords from search results', function () {
+    test('deleting a field removes its keywords from search results', function (): void {
         $field = new PlainText(['name' => 'Summary', 'handle' => 'summary', 'searchable' => true]);
         expect(Fields::saveField($field))->toBeTrue();
 
@@ -381,7 +381,7 @@ describe('searchElements', function () {
             ->and(entryQuery()->search('orchard')->ids())->toBe([$entry->id]);
     });
 
-    test('deleting a nested field removes its keywords from the owner’s search results', function (bool $archived, bool $disableSearch) {
+    test('deleting a nested field removes its keywords from the owner’s search results', function (bool $archived, bool $disableSearch): void {
         $field = new PlainText(['name' => 'Summary', 'handle' => 'summary', 'searchable' => true]);
         expect(Fields::saveField($field))->toBeTrue();
         $block = EntryType::factory()->withFieldLayout(FieldLayout::factory()->forField($field))
@@ -413,32 +413,32 @@ describe('searchElements', function () {
         'search disabled before deletion' => [false, true],
     ]);
 
-    test('finds elements by a multi-instance field instance’s handle', function () {
+    test('finds elements by a multi-instance field instance’s handle', function (): void {
         [, $entry2] = createEntriesWithMultiInstanceField();
 
         expect(entryQuery()->search('teaser:apple')->ids())->toBe([$entry2->id]);
     });
 
-    test('matches keywords indexed before instances were indexed separately', function () {
+    test('matches keywords indexed before instances were indexed separately', function (): void {
         [, $entry2] = createEntriesWithMultiInstanceField();
         replaceWithLegacySearchIndexRow($entry2, 'pear apple');
 
         expect(entryQuery()->search('teaser:apple')->ids())->toBe([$entry2->id]);
     });
 
-    test('scores a phrase of zeros matching keywords made only of zeros as 0', function () {
+    test('scores a phrase of zeros matching keywords made only of zeros as 0', function (): void {
         $entry = createIndexedEntry('0 0');
 
         expect(Search::searchElements(entryQuery()->search('"0 0"')))->toBe(["$entry->id-".Sites::getPrimarySite()->id => 0]);
     });
 
-    test('returns empty results for non-matching query', function () {
+    test('returns empty results for non-matching query', function (): void {
         createIndexedEntry('Hello World');
 
         expect(entryQuery()->search('zzzznonexistent')->count())->toBe(0);
     });
 
-    test('ignores terms that are empty after normalization when subLeft is enabled', function (string $query, array $expected) {
+    test('ignores terms that are empty after normalization when subLeft is enabled', function (string $query, array $expected): void {
         $entries = [
             'hello' => createIndexedEntry('Hello World'),
             'other' => createIndexedEntry('Something Else'),
@@ -454,7 +454,7 @@ describe('searchElements', function () {
         'explicit attribute wildcard' => ['title:*', ['hello', 'other']],
     ]);
 
-    test('matches quoted wildcards in exact attribute terms', function (string $query, array $expected) {
+    test('matches quoted wildcards in exact attribute terms', function (string $query, array $expected): void {
         $entries = [
             'helloWorld' => createIndexedEntry('Hello World'),
             'helloThere' => createIndexedEntry('Hello There'),
@@ -472,13 +472,13 @@ describe('searchElements', function () {
         'quoted suffix wildcard' => ['title::"*world"', ['helloWorld', 'otherWorld']],
     ]);
 
-    test('finds elements by slug', function () {
+    test('finds elements by slug', function (): void {
         $entry = createIndexedEntry('My Title', 'my-custom-slug');
 
         expect(entryQuery()->search('custom slug')->count())->toBe(1);
     });
 
-    test('scores title matches higher than slug matches', function () {
+    test('scores title matches higher than slug matches', function (): void {
         $entry1 = createIndexedEntry('Alpha', 'searchterm');
         $entry2 = createIndexedEntry('Searchterm', 'something-else');
 
@@ -488,7 +488,7 @@ describe('searchElements', function () {
         expect($results[0]->id)->toBe($entry2->id);
     });
 
-    test('fires SearchStarting event', function () {
+    test('fires SearchStarting event', function (): void {
         createIndexedEntry('Test');
 
         Event::fake([SearchStarting::class]);
@@ -499,7 +499,7 @@ describe('searchElements', function () {
         Event::assertDispatched(SearchStarting::class);
     });
 
-    test('fires SearchResultsResolving event', function () {
+    test('fires SearchResultsResolving event', function (): void {
         createIndexedEntry('Test');
 
         Event::fake([SearchResultsResolving::class]);
@@ -510,7 +510,7 @@ describe('searchElements', function () {
         Event::assertDispatched(SearchResultsResolving::class);
     });
 
-    test('fires SearchScoresResolving event', function () {
+    test('fires SearchScoresResolving event', function (): void {
         createIndexedEntry('Test');
 
         Event::fake([SearchScoresResolving::class]);
@@ -521,7 +521,7 @@ describe('searchElements', function () {
         Event::assertDispatched(SearchScoresResolving::class);
     });
 
-    test('fires SearchPerformed event', function () {
+    test('fires SearchPerformed event', function (): void {
         createIndexedEntry('Test');
 
         Event::fake([SearchPerformed::class]);
@@ -532,20 +532,20 @@ describe('searchElements', function () {
         Event::assertDispatched(SearchPerformed::class);
     });
 
-    test('SearchScoresResolving event can override scores', function () {
+    test('SearchScoresResolving event can override scores', function (): void {
         $entry1 = createIndexedEntry('Apple');
         $entry2 = createIndexedEntry('Banana');
 
         $siteId = Sites::getCurrentSite()->id;
         $performedScores = null;
 
-        Event::listen(function (SearchScoresResolving $event) use ($entry1, $entry2, $siteId) {
+        Event::listen(function (SearchScoresResolving $event) use ($entry1, $entry2, $siteId): void {
             $event->scores = [
                 "{$entry1->id}-{$siteId}" => 1,
                 "{$entry2->id}-{$siteId}" => 100,
             ];
         });
-        Event::listen(function (SearchPerformed $event) use (&$performedScores) {
+        Event::listen(function (SearchPerformed $event) use (&$performedScores): void {
             $performedScores = $event->scores;
         });
 
@@ -559,20 +559,20 @@ describe('searchElements', function () {
             ]);
     });
 
-    test('SearchResultsResolving changes are scored and observed', function () {
+    test('SearchResultsResolving changes are scored and observed', function (): void {
         $entry1 = createIndexedEntry('Cherry');
         $entry2 = createIndexedEntry('Cherry Date');
 
         $siteId = Sites::getCurrentSite()->id;
         $performed = null;
 
-        Event::listen(function (SearchResultsResolving $event) use ($entry2) {
+        Event::listen(function (SearchResultsResolving $event) use ($entry2): void {
             $event->results = array_values(array_filter(
                 $event->results,
                 fn (array $result) => (int) $result['elementId'] === $entry2->id,
             ));
         });
-        Event::listen(function (SearchPerformed $event) use (&$performed) {
+        Event::listen(function (SearchPerformed $event) use (&$performed): void {
             $performed = $event;
         });
 
@@ -585,7 +585,7 @@ describe('searchElements', function () {
             ->and($performed->scores)->toBe($scores);
     });
 
-    test('nested searches retain their own scoring terms', function () {
+    test('nested searches retain their own scoring terms', function (): void {
         createIndexedEntry('Alpha');
         createIndexedEntry('Alpha Beta');
 
@@ -593,7 +593,7 @@ describe('searchElements', function () {
         $expectedNestedScores = Search::searchElements(entryQuery()->search('Beta'));
         $nestedScores = null;
 
-        Event::listen(function (SearchResultsResolving $event) use (&$nestedScores) {
+        Event::listen(function (SearchResultsResolving $event) use (&$nestedScores): void {
             if ($event->query->getQuery() === 'Alpha') {
                 $nestedScores = Search::searchElements(entryQuery()->search('Beta'));
             }
@@ -605,7 +605,7 @@ describe('searchElements', function () {
             ->and($nestedScores)->toBe($expectedNestedScores);
     });
 
-    test('sequential searches retain their own scoring terms', function () {
+    test('sequential searches retain their own scoring terms', function (): void {
         createIndexedEntry('Alpha');
         createIndexedEntry('Alpha Beta');
 
@@ -616,7 +616,7 @@ describe('searchElements', function () {
             ->and(Search::searchElements(entryQuery()->search('Beta')))->toBe($betaScores);
     });
 
-    test('search normalization follows the effective language', function (bool $reverse) {
+    test('search normalization follows the effective language', function (bool $reverse): void {
         $entries = [
             'de' => createIndexedEntry('maedchen', 'neutral'),
             'en' => createIndexedEntry('madchen', 'neutral'),
@@ -639,14 +639,14 @@ describe('searchElements', function () {
         }
     })->with([false, true]);
 
-    test('failed nested searches do not clear outer scoring terms', function () {
+    test('failed nested searches do not clear outer scoring terms', function (): void {
         createIndexedEntry('Alpha');
         createIndexedEntry('Alpha Beta');
 
         $expectedScores = Search::searchElements(entryQuery()->search('Alpha'));
         $failedQuery = null;
 
-        Event::listen(function (SearchResultsResolving $event) use (&$failedQuery) {
+        Event::listen(function (SearchResultsResolving $event) use (&$failedQuery): void {
             if ($event->query->getQuery() === 'Alpha') {
                 $failedQuery = Search::createDbQuery('', entryQuery());
             }
@@ -658,14 +658,14 @@ describe('searchElements', function () {
             ->and($scores)->toBe($expectedScores);
     });
 
-    test('concurrent searches retain their own scoring terms', function () {
+    test('concurrent searches retain their own scoring terms', function (): void {
         createIndexedEntry('Alpha');
         createIndexedEntry('Alpha Beta');
 
         $expectedScores = Search::searchElements(entryQuery()->search('Alpha'));
         $searchFiber = null;
 
-        Event::listen(function (SearchResultsResolving $event) use (&$searchFiber) {
+        Event::listen(function (SearchResultsResolving $event) use (&$searchFiber): void {
             if ($event->query->getQuery() === 'Alpha' && Fiber::getCurrent() === $searchFiber) {
                 Fiber::suspend();
             }
@@ -681,22 +681,22 @@ describe('searchElements', function () {
     });
 });
 
-describe('normalizeSearchQuery', function () {
-    test('returns SearchQuery as-is', function () {
+describe('normalizeSearchQuery', function (): void {
+    test('returns SearchQuery as-is', function (): void {
         $searchQuery = new SearchQuery('foo');
         $result = Search::normalizeSearchQuery($searchQuery);
 
         expect($result)->toBe($searchQuery);
     });
 
-    test('converts string to SearchQuery', function () {
+    test('converts string to SearchQuery', function (): void {
         $result = Search::normalizeSearchQuery('foo bar');
 
         expect($result)->toBeInstanceOf(SearchQuery::class);
         expect($result->getQuery())->toBe('foo bar');
     });
 
-    test('converts array with query key to SearchQuery', function () {
+    test('converts array with query key to SearchQuery', function (): void {
         $result = Search::normalizeSearchQuery([
             'query' => 'foo bar',
             'subLeft' => true,
@@ -710,8 +710,8 @@ describe('normalizeSearchQuery', function () {
     });
 });
 
-describe('createDbQuery', function () {
-    test('returns a query builder for valid search', function () {
+describe('createDbQuery', function (): void {
+    test('returns a query builder for valid search', function (): void {
         createIndexedEntry('Findable Entry');
 
         $query = Search::createDbQuery('Findable', entryQuery());
@@ -719,21 +719,21 @@ describe('createDbQuery', function () {
         expect($query)->not->toBeFalse();
     });
 
-    test('returns false for empty search tokens', function () {
+    test('returns false for empty search tokens', function (): void {
         $query = Search::createDbQuery('', entryQuery());
 
         expect($query)->toBeFalse();
     });
 
-    test('supports terms with quotes via bound parameters', function () {
+    test('supports terms with quotes via bound parameters', function (): void {
         createIndexedEntry("John's Favorite Entry");
 
         expect(entryQuery()->search("John's")->count())->toBe(1);
     });
 });
 
-describe('queueIndexElement', function () {
-    test('dispatches UpdateSearchIndex job to queue', function () {
+describe('queueIndexElement', function (): void {
+    test('dispatches UpdateSearchIndex job to queue', function (): void {
         Queue::fake();
 
         $entry = EntryModel::factory()->create();
@@ -744,7 +744,7 @@ describe('queueIndexElement', function () {
         Queue::assertPushed(UpdateSearchIndex::class);
     });
 
-    test('creates a search index queue record', function () {
+    test('creates a search index queue record', function (): void {
         Queue::fake();
 
         $entry = EntryModel::factory()->create();
@@ -764,8 +764,8 @@ describe('queueIndexElement', function () {
     });
 });
 
-describe('indexElementIfQueued', function () {
-    test('updates the indexed title of an archived entry', function () {
+describe('indexElementIfQueued', function (): void {
+    test('updates the indexed title of an archived entry', function (): void {
         $entry = entryQuery()->id(createIndexedEntry('Sunflower')->id)->firstOrFail();
         $entry->archived = true;
         expect(Elements::saveElement($entry))->toBeTrue();
@@ -782,7 +782,7 @@ describe('indexElementIfQueued', function () {
             ->and(entryQuery()->archived()->search('title:Sunflower')->ids())->toBeEmpty();
     });
 
-    test('indexes element when queued', function () {
+    test('indexes element when queued', function (): void {
         $entry = EntryModel::factory()->create();
         $entry->element->siteSettings->first()->update(['title' => 'Queued Entry']);
 
@@ -812,7 +812,7 @@ describe('indexElementIfQueued', function () {
         )->toBeFalse();
     });
 
-    test('does nothing when element is not queued', function () {
+    test('does nothing when element is not queued', function (): void {
         Search::indexElementIfQueued(99999, 1);
 
         expect(DB::table(Table::SEARCHINDEX)
@@ -821,7 +821,7 @@ describe('indexElementIfQueued', function () {
         )->toBeFalse();
     });
 
-    test('processes reserved jobs only once their worker abandoned them', function (?int $reservedSecondsAgo, bool $indexed) {
+    test('processes reserved jobs only once their worker abandoned them', function (?int $reservedSecondsAgo, bool $indexed): void {
         $entry = EntryModel::factory()->create();
         $siteId = Sites::getCurrentSite()->id;
 
@@ -845,8 +845,8 @@ describe('indexElementIfQueued', function () {
     ]);
 });
 
-describe('deleteOrphanedIndexes', function () {
-    test('removes search index rows for non-existent elements', function () {
+describe('deleteOrphanedIndexes', function (): void {
+    test('removes search index rows for non-existent elements', function (): void {
         $entry = createIndexedEntry('Valid Entry');
 
         $orphanedRow = [
@@ -879,8 +879,8 @@ describe('deleteOrphanedIndexes', function () {
     });
 });
 
-describe('deleteOrphanedIndexJobs', function () {
-    test('removes search index queue rows for non-existent elements', function () {
+describe('deleteOrphanedIndexJobs', function (): void {
+    test('removes search index queue rows for non-existent elements', function (): void {
         $entry = EntryModel::factory()->create();
 
         DB::table(Table::SEARCHINDEXQUEUE)->insert([
@@ -908,8 +908,8 @@ describe('deleteOrphanedIndexJobs', function () {
     });
 });
 
-describe('shouldCallSearchElements', function () {
-    test('returns false by default', function () {
+describe('shouldCallSearchElements', function (): void {
+    test('returns false by default', function (): void {
         expect(Search::shouldCallSearchElements(entryQuery()))->toBeFalse();
     });
 });

@@ -8,12 +8,12 @@ use CraftCms\Cms\Debug\Deprecation\DeprecationCollectorProvider;
 use CraftCms\Cms\Deprecator\Deprecator;
 use Fruitcake\LaravelDebugbar\LaravelDebugbar;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Deprecator::$logTarget = 'db';
     Deprecator::$throwExceptions = false;
 });
 
-it('does not register duplicate collectors', function () {
+it('does not register duplicate collectors', function (): void {
     $debugbar = new LaravelDebugbar(app(), request());
     $debugbar->addCollector(new DeprecationCollector(app(Deprecator::class)));
 
@@ -24,7 +24,7 @@ it('does not register duplicate collectors', function () {
     expect($debugbar->getCollectors())->toHaveCount(1);
 });
 
-it('registers the collector when debugbar resolves later', function () {
+it('registers the collector when debugbar resolves later', function (): void {
     $debugbar = new LaravelDebugbar(app(), request());
 
     app()->forgetInstance('debugbar');
@@ -41,7 +41,7 @@ it('registers the collector when debugbar resolves later', function () {
     expect($debugbar->hasCollector(DeprecationCollector::NAME))->toBeTrue();
 });
 
-it('collects current request deprecations with trace details', function () {
+it('collects current request deprecations with trace details', function (): void {
     $deprecator = app(Deprecator::class);
 
     $deprecator->log('legacy-api', 'Calling `legacyApi()` is deprecated.', __FILE__, 123);
@@ -61,7 +61,7 @@ it('collects current request deprecations with trace details', function () {
         ->and(count($data['deprecations'][0]['traces']))->toBeGreaterThan(0);
 });
 
-it('provides an expandable debugbar widget', function () {
+it('provides an expandable debugbar widget', function (): void {
     $collector = new DeprecationCollector(app(Deprecator::class));
 
     $widgets = $collector->getWidgets();

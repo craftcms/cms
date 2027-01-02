@@ -13,7 +13,7 @@ use Webauthn\CredentialRecord;
 use Webauthn\PublicKeyCredentialRequestOptions;
 use Webauthn\TrustPath\EmptyTrustPath;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->passkeys = app(Passkeys::class);
     $this->user = UserModel::factory()->active()->createElement();
     $this->counter = 0;
@@ -95,7 +95,7 @@ function verifyPasskeyAssertion(User $user, string $credentialId, ?string $respo
     );
 }
 
-it('verifies passkeys whose credential and authenticator hold either form of the user handle', function (bool $rawCredentialUserHandle, ?bool $rawResponseUserHandle) {
+it('verifies passkeys whose credential and authenticator hold either form of the user handle', function (bool $rawCredentialUserHandle, ?bool $rawResponseUserHandle): void {
     $credentialId = random_bytes(16);
     savePasskeyCredential($this->user, $credentialId, passkeyUserHandle($this->user, $rawCredentialUserHandle));
     $responseUserHandle = $rawResponseUserHandle !== null ? passkeyUserHandle($this->user, $rawResponseUserHandle) : null;
@@ -117,14 +117,14 @@ it('verifies passkeys whose credential and authenticator hold either form of the
     'webauthn-lib v5 credential, no authenticator handle' => [false, null],
 ]);
 
-it('fails verification rather than throwing when the authenticator’s user handle doesn’t match', function () {
+it('fails verification rather than throwing when the authenticator’s user handle doesn’t match', function (): void {
     $credentialId = random_bytes(16);
     savePasskeyCredential($this->user, $credentialId, passkeyUserHandle($this->user, false));
 
     expect(verifyPasskeyAssertion($this->user, $credentialId, Str::uuid()->toString()))->toBeFalse();
 });
 
-it('fails verification when the passkey’s user handle belongs to a different user', function (bool $rawUserHandle) {
+it('fails verification when the passkey’s user handle belongs to a different user', function (bool $rawUserHandle): void {
     $otherUser = UserModel::factory()->active()->createElement();
 
     $credentialId = random_bytes(16);

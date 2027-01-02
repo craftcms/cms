@@ -19,7 +19,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->routes = app(Routes::class);
@@ -28,7 +28,7 @@ beforeEach(function () {
     Site::first();
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([RoutesController::class, 'index']))->assertRedirect();
@@ -40,7 +40,7 @@ it('requires authentication', function () {
     post(action([RoutesController::class, 'reorder']))->assertRedirect();
 });
 
-it('requires admin changes for mutations', function () {
+it('requires admin changes for mutations', function (): void {
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['news'],
         template: 'news/_index',
@@ -68,7 +68,7 @@ it('requires admin changes for mutations', function () {
     post(action([RoutesController::class, 'reorder']))->assertForbidden();
 });
 
-it('can show the routes screen', function () {
+it('can show the routes screen', function (): void {
     $siteUid = Site::first()->uid;
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['news/', ['slug', '[^\/]+']],
@@ -88,7 +88,7 @@ it('can show the routes screen', function () {
             ->where('readOnly', false));
 });
 
-it('can show the create route screen', function () {
+it('can show the create route screen', function (): void {
     get(action([RoutesController::class, 'create']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -103,7 +103,7 @@ it('can show the create route screen', function () {
             ->where('readOnly', false));
 });
 
-it('can show the edit route screen', function () {
+it('can show the edit route screen', function (): void {
     $siteUid = Site::first()->uid;
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['news/', ['slug', '[^\/]+']],
@@ -126,7 +126,7 @@ it('can show the edit route screen', function () {
             ->where('readOnly', false));
 });
 
-it('can create a route', function (array $uriParts, ?array $expectedUriParts) {
+it('can create a route', function (array $uriParts, ?array $expectedUriParts): void {
     $response = post(action([RoutesController::class, 'store']), [
         'uriParts' => $uriParts,
         'destination' => '_route',
@@ -155,7 +155,7 @@ it('can create a route', function (array $uriParts, ?array $expectedUriParts) {
     ],
 ]);
 
-it('can create a site-specific route', function () {
+it('can create a site-specific route', function (): void {
     $siteUid = Site::first()->uid;
 
     post(action([RoutesController::class, 'store']), [
@@ -170,7 +170,7 @@ it('can create a site-specific route', function () {
     expect($this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$uid.'.siteUid'))->toBe($siteUid);
 });
 
-it('can update a route', function () {
+it('can update a route', function (): void {
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['old'],
         template: 'old',
@@ -187,7 +187,7 @@ it('can update a route', function () {
         ->and($this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$uid.'.template'))->toBe('new');
 });
 
-it('saves a controller action destination as the route’s route', function () {
+it('saves a controller action destination as the route’s route', function (): void {
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['old'],
         template: 'old',
@@ -210,7 +210,7 @@ it('saves a controller action destination as the route’s route', function () {
             ->where('route.route', ProjectConfigRouteController::class.'@archive'));
 });
 
-it('returns destination errors for a missing controller action', function () {
+it('returns destination errors for a missing controller action', function (): void {
     post(action([RoutesController::class, 'store']), [
         'uriParts' => ['news'],
         'destination' => ProjectConfigRouteController::class.'@missing',
@@ -219,7 +219,7 @@ it('returns destination errors for a missing controller action', function () {
     expect($this->routes->getProjectConfigRoutes())->toBeEmpty();
 });
 
-it('can delete a route', function () {
+it('can delete a route', function (): void {
     $uid = $this->routes->saveRoute(new Route(
         uriParts: ['old'],
         template: 'old',
@@ -232,7 +232,7 @@ it('can delete a route', function () {
     expect($this->projectConfig->get(ProjectConfig::PATH_ROUTES.'.'.$uid))->toBeNull();
 });
 
-it('reorders existing routes and ignores unknown UIDs', function () {
+it('reorders existing routes and ignores unknown UIDs', function (): void {
     $unknownUid = '11111111-1111-4111-8111-111111111111';
     $firstUid = $this->routes->saveRoute(new Route(
         uriParts: ['first'],
@@ -254,14 +254,14 @@ it('reorders existing routes and ignores unknown UIDs', function () {
         ->and($routes[$firstUid]['sortOrder'])->toBe(2);
 });
 
-it('validates route uri parts', function () {
+it('validates route uri parts', function (): void {
     post(action([RoutesController::class, 'store']), [
         'uriParts' => [['slug']],
         'destination' => '_route',
     ])->assertSessionHasErrors('uriParts');
 });
 
-it('returns domain validation errors for an unknown site', function () {
+it('returns domain validation errors for an unknown site', function (): void {
     post(action([RoutesController::class, 'store']), [
         'uriParts' => ['news'],
         'destination' => '_route',
@@ -271,7 +271,7 @@ it('returns domain validation errors for an unknown site', function () {
     expect($this->routes->getProjectConfigRoutes())->toBeEmpty();
 });
 
-it('validates route uris do not start with reserved triggers', function (array $uriParts) {
+it('validates route uris do not start with reserved triggers', function (array $uriParts): void {
     post(action([RoutesController::class, 'store']), [
         'uriParts' => $uriParts,
         'destination' => '_route',

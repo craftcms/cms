@@ -26,13 +26,13 @@ function addressOwnedBy(User $owner): Address
     return $address;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(GeneralConfig::class)->users->showFirstAndLastNameFields = false;
     $this->admin = User::findOne();
     actingAs($this->admin);
 });
 
-it('gives the current user’s own address its autocomplete tokens, and turns them off on another user’s', function (bool $own, array $expected) {
+it('gives the current user’s own address its autocomplete tokens, and turns them off on another user’s', function (bool $own, array $expected): void {
     $owner = $own ? $this->admin : UserModel::factory()->createElement();
     $autocompletes = renderedAutocompletes(new AddressField, addressOwnedBy($owner));
 
@@ -42,7 +42,7 @@ it('gives the current user’s own address its autocomplete tokens, and turns th
     'someone else’s' => [false, ['address[addressLine1]' => 'off', 'address[postalCode]' => 'off']],
 ]);
 
-it('keeps the current user’s autocomplete tokens when the address fields are refreshed', function (bool $own, string $expected) {
+it('keeps the current user’s autocomplete tokens when the address fields are refreshed', function (bool $own, string $expected): void {
     $response = postJson(action([AddressesController::class, 'fields']), [
         'namespace' => 'address',
         'countryCode' => 'US',
@@ -57,7 +57,7 @@ it('keeps the current user’s autocomplete tokens when the address fields are r
     'someone else’s' => [false, 'off'],
 ]);
 
-it('gives the current user’s own address its country, name, and organization tokens, and turns them off on another user’s', function (bool $splitName, BaseField $field, bool $own, array $expected) {
+it('gives the current user’s own address its country, name, and organization tokens, and turns them off on another user’s', function (bool $splitName, BaseField $field, bool $own, array $expected): void {
     app(GeneralConfig::class)->users->showFirstAndLastNameFields = $splitName;
     $owner = $own ? $this->admin : UserModel::factory()->createElement();
 

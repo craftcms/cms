@@ -12,16 +12,16 @@ use Illuminate\Support\Facades\Cookie;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('set license shun cookie validates required hash', function () {
+test('set license shun cookie validates required hash', function (): void {
     postJson(action([LicensesController::class, 'setShunCookie']))
         ->assertJsonValidationErrors(['hash']);
 });
 
-test('set license shun cookie queues count and hash', function () {
+test('set license shun cookie queues count and hash', function (): void {
     $cookieName = app(License::class)->shunCookieName();
 
     $request = Request::create('/', 'POST', [
@@ -54,7 +54,7 @@ test('set license shun cookie queues count and hash', function () {
         ->and($data['timestamp'])->toBeString();
 });
 
-test('set license shun cookie starts the count over when the old cookie is malformed', function (string $oldCookie) {
+test('set license shun cookie starts the count over when the old cookie is malformed', function (string $oldCookie): void {
     $cookieName = app(License::class)->shunCookieName();
 
     $response = $this->withCredentials()

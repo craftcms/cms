@@ -26,12 +26,12 @@ foreach (glob(dirname(__DIR__, 4).'/src/Gql/Resolvers/Elements/*.php') as $path)
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     app(Gql::class)->flushCaches();
 });
 
-it('only lets arguments set query params, whichever resolver applies them', function (string $resolverClass) {
+it('only lets arguments set query params, whichever resolver applies them', function (string $resolverClass): void {
     $section = Section::factory()->create();
     $group = UserGroup::factory()->create();
 

@@ -9,7 +9,7 @@ use CraftCms\Cms\Field\Elements\ContentBlock;
 use CraftCms\Cms\Field\Models\Field;
 use Illuminate\Support\Facades\DB;
 
-it('queries content blocks', function () {
+it('queries content blocks', function (): void {
     $field = Field::factory()->create([
         'type' => ContentBlockField::class,
     ]);

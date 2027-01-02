@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 
-it('manages user and address field layouts through their owners', function () {
+it('manages user and address field layouts through their owners', function (): void {
     $userLayout = app(Users::class)->updateFieldLayout([
         'tabs' => [['name' => 'User content', 'elements' => []]],
     ])['fieldLayout'];
@@ -107,7 +107,7 @@ it('keeps custom field content when a layout update omits layout element UIDs', 
     'reordered, with an explicit UID' => [true],
 ]);
 
-it('sets field layout tabs’ icons', function () {
+it('sets field layout tabs’ icons', function (): void {
     $layout = app(Users::class)->updateFieldLayout([
         'tabs' => [
             ['name' => 'Profile', 'icon' => 'user', 'elements' => []],

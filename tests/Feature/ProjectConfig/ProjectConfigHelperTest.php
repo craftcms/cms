@@ -11,7 +11,7 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\File;
 
-test('associative array config transforms', function (array $unpackedData, array $packedData) {
+test('associative array config transforms', function (array $unpackedData, array $packedData): void {
     expect(ProjectConfigHelper::packAssociativeArrays($unpackedData))->toBe($packedData);
     expect(ProjectConfigHelper::unpackAssociativeArrays($packedData))->toBe($unpackedData);
 })->with([
@@ -71,7 +71,7 @@ test('associative array config transforms', function (array $unpackedData, array
     ],
 ]);
 
-test('cleanup config', function (array $inputData, array $expectedResult) {
+test('cleanup config', function (array $inputData, array $expectedResult): void {
     expect(ProjectConfigHelper::cleanupConfig($inputData))->toBe($expectedResult);
 })->with([
     [
@@ -159,7 +159,7 @@ test('cleanup config', function (array $inputData, array $expectedResult) {
     ],
 ]);
 
-test('split into components', function (array $inputData, array $expectedResult) {
+test('split into components', function (array $inputData, array $expectedResult): void {
     expect(ProjectConfigHelper::splitConfigIntoComponents($inputData))->toBe($expectedResult);
 })->with([
     [
@@ -310,7 +310,7 @@ test('split into components', function (array $inputData, array $expectedResult)
     ],
 ]);
 
-test('touch', function (string $input, string $expected) {
+test('touch', function (string $input, string $expected): void {
     // Normalize line endings (heredocs may have CRLF on Windows)
     $input = str_replace(["\r\n", "\r"], "\n", $input);
     $expected = str_replace(["\r\n", "\r"], "\n", $expected);
@@ -341,7 +341,7 @@ test('touch', function (string $input, string $expected) {
     if ($exists) {
         rename($backup, $path);
     }
-})->with(function () {
+})->with(function (): array {
     $input1 = <<<'EOL'
 dateModified: 1603054241
 system:
@@ -446,7 +446,7 @@ EOL;
     ];
 });
 
-test('encode', function (mixed $incomingData, string $expectedResult) {
+test('encode', function (mixed $incomingData, string $expectedResult): void {
     expect(ProjectConfigHelper::encodeValueAsString($incomingData))->toBe($expectedResult);
 })->with([
     [
@@ -483,7 +483,7 @@ test('encode', function (mixed $incomingData, string $expectedResult) {
     ],
 ]);
 
-test('path segments', function (array|false $expected, string $path) {
+test('path segments', function (array|false $expected, string $path): void {
     if ($expected === false) {
         $this->expectException(InvalidArgumentException::class);
         ProjectConfigHelper::pathSegments($path);
@@ -502,7 +502,7 @@ test('path segments', function (array|false $expected, string $path) {
     [false, ''],
 ]);
 
-test('last path segment', function (string|false $expected, string $path) {
+test('last path segment', function (string|false $expected, string $path): void {
     if ($expected === false) {
         $this->expectException(InvalidArgumentException::class);
         ProjectConfigHelper::lastPathSegment($path);
@@ -519,7 +519,7 @@ test('last path segment', function (string|false $expected, string $path) {
     [false, ''],
 ]);
 
-test('path without last segment', function (string|null|false $expected, string $path) {
+test('path without last segment', function (string|null|false $expected, string $path): void {
     if ($expected === false) {
         $this->expectException(InvalidArgumentException::class);
         ProjectConfigHelper::pathWithoutLastSegment($path);
@@ -538,7 +538,7 @@ test('path without last segment', function (string|null|false $expected, string 
     [false, ''],
 ]);
 
-test('flatten config array escapes periods in keys', function () {
+test('flatten config array escapes periods in keys', function (): void {
     $result = [];
 
     ProjectConfigHelper::flattenConfigArray([
@@ -552,7 +552,7 @@ test('flatten config array escapes periods in keys', function () {
     ]);
 });
 
-test('traverse data array supports escaped periods in paths', function () {
+test('traverse data array supports escaped periods in paths', function (): void {
     $data = [
         'foo.bar' => [
             'baz.qux' => 'quux',
@@ -570,7 +570,7 @@ test('traverse data array supports escaped periods in paths', function () {
     expect($data['foo.bar'])->toBe([]);
 });
 
-test('diff reflects YAML changes made after it was cached', function () {
+test('diff reflects YAML changes made after it was cached', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set('diffTest.value', 'loaded');
     $projectConfig->regenerateExternalConfig();
@@ -587,13 +587,13 @@ test('diff reflects YAML changes made after it was cached', function () {
         ->toMatch('/^\+\s+pending$/m');
 });
 
-test('path claims prevent recursive processing and reset every category', function (string $method, array $paths) {
+test('path claims prevent recursive processing and reset every category', function (string $method, array $paths): void {
     $projectConfig = Mockery::mock(ProjectConfig::class, [Cms::config()])->makePartial();
     $this->instance(ProjectConfig::class, $projectConfig);
     new ReflectionProperty(ProjectConfig::class, 'isApplyingExternalChanges')->setValue($projectConfig, true);
     $projectConfig->shouldReceive('get')->andReturn(['item' => []]);
     $processed = [];
-    $projectConfig->shouldReceive('processConfigChanges')->andReturnUsing(function (string $path) use (&$processed, $method) {
+    $projectConfig->shouldReceive('processConfigChanges')->andReturnUsing(function (string $path) use (&$processed, $method): void {
         $processed[] = $path;
         ProjectConfigHelper::$method();
     });
@@ -616,7 +616,7 @@ test('path claims prevent recursive processing and reset every category', functi
     ['ensureAllGqlSchemasProcessed', [ProjectConfig::PATH_GRAPHQL_SCHEMAS.'.item']],
 ]);
 
-test('forced site processing bypasses only the active application guard', function () {
+test('forced site processing bypasses only the active application guard', function (): void {
     $projectConfig = Mockery::mock(ProjectConfig::class, [Cms::config()])->makePartial();
     $this->instance(ProjectConfig::class, $projectConfig);
     $projectConfig->shouldReceive('get')->andReturn(['item' => []]);

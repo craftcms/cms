@@ -26,11 +26,11 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->utilities = app(Utilities::class);
 });
 
-it('contains system messages when craft is pro', function () {
+it('contains system messages when craft is pro', function (): void {
     Edition::set(Edition::Solo);
 
     expect($this->utilities->getAllUtilityTypes())->not()->toContain(SystemMessages::class);
@@ -40,11 +40,11 @@ it('contains system messages when craft is pro', function () {
     expect($this->utilities->getAllUtilityTypes())->toContain(SystemMessages::class);
 });
 
-it('does not contain the asset indexes utility when there are no volumes', function () {
+it('does not contain the asset indexes utility when there are no volumes', function (): void {
     expect($this->utilities->getAllUtilityTypes())->not()->toContain(AssetIndexes::class);
 });
 
-it('filters unavailable registered utilities', function () {
+it('filters unavailable registered utilities', function (): void {
     app(UtilityTypes::class)->register(DummyUtility::class, UnselectableUtility::class);
 
     Cms::config()->backups->command = false;
@@ -56,7 +56,7 @@ it('filters unavailable registered utilities', function () {
         ->not()->toContain(UnselectableUtility::class);
 });
 
-it('can get authorized utility types', function () {
+it('can get authorized utility types', function (): void {
     expect($this->utilities->getAuthorizedUtilityTypes())->toBeEmpty();
 
     actingAs(User::find()->one());
@@ -64,7 +64,7 @@ it('can get authorized utility types', function () {
     expect($this->utilities->getAuthorizedUtilityTypes())->not()->toBeEmpty();
 });
 
-it('lists pending content migrations under the names they are recorded with', function () {
+it('lists pending content migrations under the names they are recorded with', function (): void {
     $name = '2026_01_01_000000_utility_content_migration';
     $databasePath = app()->databasePath();
     $temporaryPath = storage_path('runtime/utility-migrations-'.uniqid());
@@ -88,7 +88,7 @@ it('lists pending content migrations under the names they are recorded with', fu
     }
 });
 
-it('refuses to render a UI with both a form and a Form node as nested HTML forms', function () {
+it('refuses to render a UI with both a form and a Form node as nested HTML forms', function (): void {
     FormInFormUtility::contentHtml();
 })->throws(LogicException::class);
 

@@ -38,7 +38,7 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-it('restores a trashed entry and updates restore side effects', function () {
+it('restores a trashed entry and updates restore side effects', function (): void {
     Event::fake([ElementRestoring::class, ElementRestored::class]);
 
     $entry = Entry::factory()->createElement();
@@ -67,14 +67,14 @@ it('restores a trashed entry and updates restore side effects', function () {
     Event::assertDispatched(fn (ElementRestored $event) => $event->element->id === $entry->id);
 });
 
-it('reads fresh cached queries from ElementRestored listeners', function () {
+it('reads fresh cached queries from ElementRestored listeners', function (): void {
     $entry = Entry::factory()->createElement();
     app(Elements::class)->deleteElement($entry);
 
     expect(EntryElement::find()->id($entry->id)->cache()->exists())->toBeFalse();
 
     $existsInListener = [];
-    Event::listen(function (ElementRestored $event) use ($entry, &$existsInListener) {
+    Event::listen(function (ElementRestored $event) use ($entry, &$existsInListener): void {
         if ($event->element->id === $entry->id) {
             $existsInListener[] = EntryElement::find()->id($entry->id)->cache()->exists();
         }
@@ -87,7 +87,7 @@ it('reads fresh cached queries from ElementRestored listeners', function () {
         ->and(EntryElement::find()->id($entry->id)->cache()->exists())->toBeTrue();
 });
 
-it('bypasses a restored element’s caches until an enclosing transaction rolls back, without caching the restore', function () {
+it('bypasses a restored element’s caches until an enclosing transaction rolls back, without caching the restore', function (): void {
     $entry = Entry::factory()->createElement();
     app(Elements::class)->deleteElement($entry);
     $cachedExists = fn (): bool => EntryElement::find()->id($entry->id)->cache()->exists();
@@ -105,7 +105,7 @@ it('bypasses a restored element’s caches until an enclosing transaction rolls 
     expect($cachedExists())->toBeFalse();
 });
 
-it('indexes the nested entries an owner restores with it, including ones restored in the same batch', function () {
+it('indexes the nested entries an owner restores with it, including ones restored in the same batch', function (): void {
     $leafType = EntryType::factory()->create(['hasTitleField' => true]);
     $innerField = Field::factory()->create([
         'handle' => 'inner',
@@ -155,7 +155,7 @@ it('indexes the nested entries an owner restores with it, including ones restore
             ->value('keywords'))->toBe(' alpha bravo ');
 });
 
-it('keeps an owner in the trash when its nested entries can’t be restored with it', function () {
+it('keeps an owner in the trash when its nested entries can’t be restored with it', function (): void {
     $blockType = EntryType::factory()->create(['hasTitleField' => true]);
     $field = Field::factory()->create([
         'handle' => 'blocks',
@@ -186,7 +186,7 @@ it('keeps an owner in the trash when its nested entries can’t be restored with
         ->and(ElementModel::withTrashed()->findOrFail($blockId)->dateDeleted)->not->toBeNull();
 });
 
-it('indexes the content blocks owners restore with them', function (int $ownerCount) {
+it('indexes the content blocks owners restore with them', function (int $ownerCount): void {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
     $ownerIds = [$owner->id];
 
@@ -210,7 +210,7 @@ it('indexes the content blocks owners restore with them', function (int $ownerCo
     'owners restored from one query' => 2,
 ]);
 
-it('indexes the content block an owner restores alongside live owners', function () {
+it('indexes the content block an owner restores alongside live owners', function (): void {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
     $liveOwner = app(Elements::class)->duplicateElement($owner);
 
@@ -226,7 +226,7 @@ it('indexes the content block an owner restores alongside live owners', function
         ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' alpha ']);
 });
 
-it('doesn’t index a content block that was trashed before its owner', function () {
+it('doesn’t index a content block that was trashed before its owner', function (): void {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
 
     expect(app(Elements::class)->deleteElement($owner->getFieldValue('block')))->toBeTrue();
@@ -243,7 +243,7 @@ it('doesn’t index a content block that was trashed before its owner', function
         ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' bravo ']);
 });
 
-it('indexes the content block each site restores', function (bool $archived) {
+it('indexes the content block each site restores', function (bool $archived): void {
     $innerField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true, 'translationMethod' => 'site']);
     Fields::refreshFields();
     $entryType = EntryType::factory()->create();
@@ -294,7 +294,7 @@ it('indexes the content block each site restores', function (bool $archived) {
     'archived owner' => true,
 ]);
 
-it('restores each site’s nested entries when a Matrix field keeps them per site', function (bool $archived) {
+it('restores each site’s nested entries when a Matrix field keeps them per site', function (bool $archived): void {
     $blockType = EntryType::factory()->create(['hasTitleField' => true]);
     $field = Field::factory()->create([
         'handle' => 'blocks',
@@ -338,7 +338,7 @@ it('restores each site’s nested entries when a Matrix field keeps them per sit
     'archived owner' => true,
 ]);
 
-it('indexes a restored element rather than its placeholder', function () {
+it('indexes a restored element rather than its placeholder', function (): void {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
     $draft = app(Drafts::class)->createDraft($owner, 1);
 
@@ -352,7 +352,7 @@ it('indexes a restored element rather than its placeholder', function () {
         ->and(contentBlockKeywords([$owner->id], $blockField->id))->toBe([' alpha ']);
 });
 
-it('returns false when an element vetoes restore in beforeRestore', function () {
+it('returns false when an element vetoes restore in beforeRestore', function (): void {
     $action = restoreElementsService();
     $element = new TestRestoreElement(beforeRestoreResult: false);
 
@@ -360,7 +360,7 @@ it('returns false when an element vetoes restore in beforeRestore', function () 
         ->and($element->afterRestoreCalls)->toBe(0);
 });
 
-it('returns false and rolls back when essential validation fails on the primary element', function () {
+it('returns false and rolls back when essential validation fails on the primary element', function (): void {
     $elementRecord = ElementModel::factory()->create([
         'type' => TestRestoreElement::class,
         'dateDeleted' => now(),
@@ -377,14 +377,14 @@ it('returns false and rolls back when essential validation fails on the primary 
     expect(ElementModel::withTrashed()->findOrFail($elementRecord->id)->dateDeleted)->not->toBeNull();
 });
 
-it('throws when an element has no supported sites', function () {
+it('throws when an element has no supported sites', function (): void {
     $action = restoreElementsService();
     $element = new TestRestoreElement(supportedSites: []);
 
     $action->restoreElements([$element]);
 })->throws(UnsupportedSiteException::class, 'has no supported sites');
 
-it('throws when an element is restored in an unsupported site', function () {
+it('throws when an element is restored in an unsupported site', function (): void {
     $action = restoreElementsService();
     $site = Site::factory()->create(['handle' => 'unsupported-site']);
     $element = new TestRestoreElement(supportedSites: [['siteId' => $site->id]]);
@@ -392,7 +392,7 @@ it('throws when an element is restored in an unsupported site', function () {
     $action->restoreElements([$element]);
 })->throws(UnsupportedSiteException::class, 'unsupported site');
 
-it('throws and rolls back when another supported site fails essential validation', function () {
+it('throws and rolls back when another supported site fails essential validation', function (): void {
     $otherSite = Site::factory()->create(['handle' => 'rollback-site']);
 
     $elementRecord = ElementModel::factory()->create([
@@ -425,7 +425,7 @@ it('throws and rolls back when another supported site fails essential validation
     expect(ElementModel::withTrashed()->findOrFail($elementRecord->id)->dateDeleted)->not->toBeNull();
 });
 
-it('stores the unique URIs an element gets in each site when it’s restored', function () {
+it('stores the unique URIs an element gets in each site when it’s restored', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -445,7 +445,7 @@ it('stores the unique URIs an element gets in each site when it’s restored', f
         ->and(elementUri($replacement->id, $otherSiteId))->toBe('b/page');
 });
 
-it('builds a restored structure entry’s URIs from the parent it’s restored under', function () {
+it('builds a restored structure entry’s URIs from the parent it’s restored under', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -466,7 +466,7 @@ it('builds a restored structure entry’s URIs from the parent it’s restored u
         ->and(elementUri($child->id, $otherSiteId))->toBe('pages/parent/child');
 });
 
-it('keeps the slugs of structure entries restored with their structure nodes', function () {
+it('keeps the slugs of structure entries restored with their structure nodes', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{slug}"]);
@@ -481,7 +481,7 @@ it('keeps the slugs of structure entries restored with their structure nodes', f
         ->and(elementUri($root->id, $siteId))->toBe('pages/contact');
 });
 
-it('updates descendants restored before their parent', function () {
+it('updates descendants restored before their parent', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{slug}"]);
@@ -497,7 +497,7 @@ it('updates descendants restored before their parent', function () {
         ->and(elementUri($child->id, $siteId))->toBe('docs/parent/child');
 });
 
-it('keeps an element in the trash when it can’t get a unique URI where it’s restored', function () {
+it('keeps an element in the trash when it can’t get a unique URI where it’s restored', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{title|lower}"]);
@@ -512,7 +512,7 @@ it('keeps an element in the trash when it can’t get a unique URI where it’s 
         ->and(elementUri($sibling->id, $siteId))->toBe('pages/parent/child');
 });
 
-it('builds a restored entry’s URI from where it’s placed when its parent is disabled', function () {
+it('builds a restored entry’s URI from where it’s placed when its parent is disabled', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => "{parent.uri ?? 'pages'}/{slug}"]);
@@ -528,7 +528,7 @@ it('builds a restored entry’s URI from where it’s placed when its parent is 
         ->and(elementUri($child->id, $siteId))->toBe('pages/child');
 });
 
-it('restores drafts and revisions, reindexes supported sites, and invalidates caches for each element', function () {
+it('restores drafts and revisions, reindexes supported sites, and invalidates caches for each element', function (): void {
     Event::fake([ElementRestoring::class, ElementRestored::class]);
 
     $otherSite = Site::factory()->create(['handle' => 'localized-site']);

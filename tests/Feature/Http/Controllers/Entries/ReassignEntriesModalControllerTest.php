@@ -13,11 +13,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires authentication for the modal and store actions', function (string $action) {
+it('requires authentication for the modal and store actions', function (string $action): void {
     Auth::logout();
 
     postJson(action([ReassignEntriesModalController::class, $action]), [
@@ -29,8 +29,8 @@ it('requires authentication for the modal and store actions', function (string $
     'store' => ['store'],
 ]);
 
-it('requires delete users permission for the modal and store actions', function (string $action) {
-    Gate::before(function ($user, string $ability) {
+it('requires delete users permission for the modal and store actions', function (string $action): void {
+    Gate::before(function ($user, string $ability): ?false {
         if ($ability === 'deleteUsers') {
             return false;
         }
@@ -47,7 +47,7 @@ it('requires delete users permission for the modal and store actions', function 
     'store' => ['store'],
 ]);
 
-it('validates the modal payload', function (array $payload, array $errors) {
+it('validates the modal payload', function (array $payload, array $errors): void {
     postJson(action([ReassignEntriesModalController::class, 'show']), $payload)
         ->assertUnprocessable()
         ->assertJsonValidationErrors($errors);
@@ -57,7 +57,7 @@ it('validates the modal payload', function (array $payload, array $errors) {
     'old user IDs must be integers' => [['oldUserIds' => ['invalid']], ['oldUserIds.0']],
 ]);
 
-it('renders the reassign entries modal', function () {
+it('renders the reassign entries modal', function (): void {
     $response = postJson(action([ReassignEntriesModalController::class, 'show']), [
         'oldUserIds' => [12, 34],
     ])
@@ -74,7 +74,7 @@ it('renders the reassign entries modal', function () {
         ->toContain('entries/reassign');
 });
 
-it('validates the store payload', function (array $payload, array $errors) {
+it('validates the store payload', function (array $payload, array $errors): void {
     postJson(action([ReassignEntriesModalController::class, 'store']), $payload)
         ->assertUnprocessable()
         ->assertJsonValidationErrors($errors);
@@ -86,7 +86,7 @@ it('validates the store payload', function (array $payload, array $errors) {
     'new user must be an integer' => [['oldUserIds' => [1], 'newUserId' => 'invalid'], ['newUserId']],
 ]);
 
-it('fails when no new author is selected', function () {
+it('fails when no new author is selected', function (): void {
     postJson(action([ReassignEntriesModalController::class, 'store']), [
         'oldUserIds' => [1],
         'newUserId' => 0,
@@ -94,7 +94,7 @@ it('fails when no new author is selected', function () {
         ->assertJsonPath('message', 'No new author selected.');
 });
 
-it('reassigns entries to the selected author', function (int $count, string $message) {
+it('reassigns entries to the selected author', function (int $count, string $message): void {
     $entries = Mockery::mock(Entries::class);
     $entries->shouldReceive('reassignEntries')
         ->once()
@@ -114,7 +114,7 @@ it('reassigns entries to the selected author', function (int $count, string $mes
     'multiple entries' => [2, 'Entries reassigned.'],
 ]);
 
-it('does not reassign entries on a GET request', function () {
+it('does not reassign entries on a GET request', function (): void {
     $entries = Mockery::mock(Entries::class);
     $entries->shouldNotReceive('reassignEntries');
     app()->instance(Entries::class, $entries);
@@ -125,7 +125,7 @@ it('does not reassign entries on a GET request', function () {
     ]))->assertClientError();
 });
 
-it('submits the rendered reassignment UI through its namespace', function () {
+it('submits the rendered reassignment UI through its namespace', function (): void {
     $response = postJson(action([ReassignEntriesModalController::class, 'show']), [
         'oldUserIds' => [12, 34],
     ])->assertOk();

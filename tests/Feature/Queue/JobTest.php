@@ -10,7 +10,7 @@ use Illuminate\Contracts\Queue\Job as QueueJob;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Queue;
 
-it('sets queue name from config', function () {
+it('sets queue name from config', function (): void {
     Cms::config()->queue->name = 'foo';
 
     $job = new class extends Job
@@ -21,7 +21,7 @@ it('sets queue name from config', function () {
     expect($job->queue)->toBe(Cms::config()->queue->name);
 });
 
-it('can set a custom timeout', function () {
+it('can set a custom timeout', function (): void {
     $job = new class extends Job
     {
         public int $timeout = 600;
@@ -32,7 +32,7 @@ it('can set a custom timeout', function () {
     expect($job->timeout)->toBe(600);
 });
 
-it('returns class name as default description', function () {
+it('returns class name as default description', function (): void {
     $job = new class extends Job
     {
         public function handle(): void {}
@@ -41,7 +41,7 @@ it('returns class name as default description', function () {
     expect($job->getDescription())->toContain('Queue\\Job@anonymous');
 });
 
-it('returns custom description when set', function () {
+it('returns custom description when set', function (): void {
     $job = new class extends Job
     {
         protected ?string $description = 'My Custom Job';
@@ -52,7 +52,7 @@ it('returns custom description when set', function () {
     expect($job->getDescription())->toBe('My Custom Job');
 });
 
-it('can override defaultDescription method', function () {
+it('can override defaultDescription method', function (): void {
     $job = new class extends Job
     {
         public function handle(): void {}
@@ -66,7 +66,7 @@ it('can override defaultDescription method', function () {
     expect($job->getDescription())->toBe('Custom Default Description');
 });
 
-it('custom description takes precedence over defaultDescription', function () {
+it('custom description takes precedence over defaultDescription', function (): void {
     $job = new class extends Job
     {
         protected ?string $description = 'Explicit Description';
@@ -82,7 +82,7 @@ it('custom description takes precedence over defaultDescription', function () {
     expect($job->getDescription())->toBe('Explicit Description');
 });
 
-it('can be dispatched to the queue', function () {
+it('can be dispatched to the queue', function (): void {
     Queue::fake();
 
     $job = new class extends Job
@@ -95,7 +95,7 @@ it('can be dispatched to the queue', function () {
     Queue::assertPushed($job::class);
 });
 
-it('can be dispatched with delay', function () {
+it('can be dispatched with delay', function (): void {
     Queue::fake();
 
     $job = new class extends Job
@@ -108,7 +108,7 @@ it('can be dispatched with delay', function () {
     Queue::assertPushed($job::class, fn ($pushedJob, $queue, $delay) => $delay !== null);
 });
 
-it('returns middleware array with CheckShouldRun', function () {
+it('returns middleware array with CheckShouldRun', function (): void {
     $job = new class extends Job
     {
         public function handle(): void {}
@@ -121,7 +121,7 @@ it('returns middleware array with CheckShouldRun', function () {
         ->and($middleware[0])->toBeInstanceOf(ShouldRun::class);
 });
 
-it('requires a progress entry to continue a tracked worker job', function () {
+it('requires a progress entry to continue a tracked worker job', function (): void {
     $job = new class extends Job
     {
         public function handle(): void {}
@@ -137,7 +137,7 @@ it('requires a progress entry to continue a tracked worker job', function () {
     expect($job->shouldStillRun())->toBeTrue();
 });
 
-it('returns true from shouldStillRun when no uuid available', function () {
+it('returns true from shouldStillRun when no uuid available', function (): void {
     $job = new class extends Job
     {
         public function handle(): void {}
@@ -147,7 +147,7 @@ it('returns true from shouldStillRun when no uuid available', function () {
     expect($job->shouldStillRun())->toBeTrue();
 });
 
-it('returns true from shouldStillRun for sync jobs without progress', function () {
+it('returns true from shouldStillRun for sync jobs without progress', function (): void {
     $job = new class extends Job
     {
         public function handle(): void {}

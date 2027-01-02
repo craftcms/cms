@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 
-it('can instantiate with settings', function () {
+it('can instantiate with settings', function (): void {
     class TestWidget extends Widget
     {
         public string $foo;

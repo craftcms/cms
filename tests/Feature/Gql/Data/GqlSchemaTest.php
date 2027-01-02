@@ -7,7 +7,7 @@ use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 
-it('validates required and unique names', function () {
+it('validates required and unique names', function (): void {
     insertGqlSchemaValidationRow([
         'name' => 'Existing Schema',
     ]);
@@ -25,7 +25,7 @@ it('validates required and unique names', function () {
         ->and($required->errors()->has('name'))->toBeTrue();
 });
 
-it('ignores the current id when validating unique names', function () {
+it('ignores the current id when validating unique names', function (): void {
     $schemaId = insertGqlSchemaValidationRow([
         'name' => 'Existing Schema',
     ]);
@@ -39,7 +39,7 @@ it('ignores the current id when validating unique names', function () {
         ->and($schema->errors()->has('name'))->toBeFalse();
 });
 
-it('reports scope membership and extracted scope pairs', function () {
+it('reports scope membership and extracted scope pairs', function (): void {
     $schema = new GqlSchema([
         'scope' => [
             'sections.news:read',
@@ -70,7 +70,7 @@ it('reports scope membership and extracted scope pairs', function () {
         ]);
 });
 
-it('serializes schema config with optional scope', function () {
+it('serializes schema config with optional scope', function (): void {
     $schema = new GqlSchema([
         'name' => 'Public Schema',
         'isPublic' => true,

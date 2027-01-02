@@ -10,7 +10,7 @@ use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-it('moves the given nested elements to the offset', function () {
+it('moves the given nested elements to the offset', function (): void {
     $owner = User::findOne();
     $first = AddressModel::factory()->withOwnedElement($owner, 1)->createElement();
     $second = AddressModel::factory()->withOwnedElement($owner, 2)->createElement();
@@ -32,7 +32,7 @@ it('moves the given nested elements to the offset', function () {
     ]);
 });
 
-it('invalidates the owner’s caches once, after the new order is committed', function () {
+it('invalidates the owner’s caches once, after the new order is committed', function (): void {
     $owner = User::findOne();
     $first = AddressModel::factory()->withOwnedElement($owner, 1)->createElement();
     AddressModel::factory()->withOwnedElement($owner, 2)->createElement();
@@ -40,7 +40,7 @@ it('invalidates the owner’s caches once, after the new order is committed', fu
     $outerLevel = DB::transactionLevel();
 
     $invalidations = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations): void {
         $invalidations[] = ['level' => DB::transactionLevel(), 'tags' => (array) $event->tags];
     });
 

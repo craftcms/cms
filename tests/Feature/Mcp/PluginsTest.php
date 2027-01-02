@@ -11,11 +11,11 @@ use Mcp\Server\Exception\ToolCallException;
 
 use function Pest\Laravel\mock;
 
-beforeEach(function () {
+beforeEach(function (): void {
     loadTestPlugin();
 });
 
-it('manages plugins through MCP', function () {
+it('manages plugins through MCP', function (): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
     $plugins = app(Plugins::class);
     $listed = $plugins->list();
@@ -44,7 +44,7 @@ it('manages plugins through MCP', function () {
         ->and($installed['isEnabled'])->toBeTrue();
 });
 
-it('adds missing plugin packages through Composer before installation', function () {
+it('adds missing plugin packages through Composer before installation', function (): void {
     $composer = mock(Composer::class);
     $composer->shouldReceive('getUnavailableReason')->andReturnNull();
     $composer->shouldReceive('install')
@@ -85,7 +85,7 @@ it('adds missing plugin packages through Composer before installation', function
     ]);
 });
 
-it('explains why missing plugin packages cannot be installed without Composer', function () {
+it('explains why missing plugin packages cannot be installed without Composer', function (): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
 
     expect(fn () => app(Plugins::class)->install('missing-plugin', packageName: 'vendor/plugin', version: '^2.0'))

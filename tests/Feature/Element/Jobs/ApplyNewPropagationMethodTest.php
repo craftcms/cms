@@ -18,7 +18,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\DB;
 
-it('initializes duplicatedElementIds as empty array', function () {
+it('initializes duplicatedElementIds as empty array', function (): void {
     $job = new ApplyNewPropagationMethod(
         elementType: EntryElement::class,
     );
@@ -26,7 +26,7 @@ it('initializes duplicatedElementIds as empty array', function () {
     expect($job->duplicatedElementIds)->toBe([]);
 });
 
-it('provides a description', function () {
+it('provides a description', function (): void {
     $job = new ApplyNewPropagationMethod(
         elementType: EntryElement::class,
     );
@@ -36,7 +36,7 @@ it('provides a description', function () {
     expect($description)->toContain('propagation method');
 });
 
-it('keeps parent URIs when splitting structure entries across sites', function () {
+it('keeps parent URIs when splitting structure entries across sites', function (): void {
     $siteA = Sites::getPrimarySite()->id;
     $siteB = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -63,7 +63,7 @@ it('keeps parent URIs when splitting structure entries across sites', function (
         ->and($copy->uri)->toBe('parent/child');
 });
 
-it('duplicates entries into sites they no longer propagate to', function () {
+it('duplicates entries into sites they no longer propagate to', function (): void {
     $primarySite = Sites::getPrimarySite();
     $secondarySite = Site::factory()->create();
     $thirdSite = Site::factory()->create();

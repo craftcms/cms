@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Queue;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     config()->set('filesystems.disks.test-disk', [
@@ -25,7 +25,7 @@ beforeEach(function () {
     $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
 
     postJson(action([PreviewController::class, 'previewThumb']), [
@@ -35,12 +35,12 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('validates preview thumb input', function () {
+it('validates preview thumb input', function (): void {
     postJson(action([PreviewController::class, 'previewThumb']))
         ->assertJsonValidationErrors(['assetId', 'width', 'height']);
 });
 
-it('can preview a thumb', function () {
+it('can preview a thumb', function (): void {
     Queue::fake();
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,
@@ -60,7 +60,7 @@ it('can preview a thumb', function () {
     expect($response->json('img'))->toContain('<craft-thumbnail');
 });
 
-it('flags an animated preview thumb', function () {
+it('flags an animated preview thumb', function (): void {
     Queue::fake();
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,
@@ -78,12 +78,12 @@ it('flags an animated preview thumb', function () {
     expect($response->json('img'))->toContain('animated');
 });
 
-it('validates preview file input', function () {
+it('validates preview file input', function (): void {
     postJson(action([PreviewController::class, 'previewFile']))
         ->assertJsonValidationErrors(['assetId', 'requestId']);
 });
 
-it('can preview a file', function () {
+it('can preview a file', function (): void {
     // Create the file on disk so the preview handler can open it
     $diskRoot = storage_path('framework/testing/preview-controller-test/test-disk');
     if (! is_dir($diskRoot)) {
@@ -107,8 +107,8 @@ it('can preview a file', function () {
         ->assertJsonPath('requestId', 'req-123');
 });
 
-describe('image previews', function () {
-    beforeEach(function () {
+describe('image previews', function (): void {
+    beforeEach(function (): void {
         $this->volume->update(['hasUrls' => true]);
         $this->image = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
@@ -119,7 +119,7 @@ describe('image previews', function () {
         ]);
     });
 
-    it('respects focal point permissions', function (array $permissions, string|false $mode) {
+    it('respects focal point permissions', function (array $permissions, string|false $mode): void {
         $uid = $this->volume->uid;
         actingAs(UserModel::factory()->withPermissions([
             'accessCp', "viewAssets:$uid", "viewPeerAssets:$uid",
@@ -139,7 +139,7 @@ describe('image previews', function () {
         'edit peer images' => [['saveAssets', 'savePeerAssets', 'editImages', 'editPeerImages'], 'edit'],
     ]);
 
-    it('forbids previewing another user’s image without permission to view it', function () {
+    it('forbids previewing another user’s image without permission to view it', function (): void {
         actingAs(UserModel::factory()->withPermissions(['accessCp', "viewAssets:{$this->volume->uid}"])->createElement());
 
         postJson(action([PreviewController::class, 'previewFile']), [

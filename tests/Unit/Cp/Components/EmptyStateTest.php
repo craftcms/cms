@@ -10,7 +10,7 @@ use Illuminate\Support\HtmlString;
 
 use function CraftCms\Cms\ui;
 
-it('renders attributes', function () {
+it('renders attributes', function (): void {
     $html = EmptyState::make()
         ->label('No results')
         ->icon('empty-set')
@@ -23,16 +23,16 @@ it('renders attributes', function () {
         ->and($html)->toContain('appearance="outline"');
 });
 
-it('omits unset attributes so the web component defaults apply', function () {
+it('omits unset attributes so the web component defaults apply', function (): void {
     expect(EmptyState::make()->toHtml())->toBe('<craft-empty></craft-empty>');
 });
 
-it('accepts an appearance enum', function () {
+it('accepts an appearance enum', function (): void {
     expect(EmptyState::make()->appearance(Appearance::Plain)->toHtml())
         ->toContain('appearance="plain"');
 });
 
-it('rejects appearances the web component does not support', function () {
+it('rejects appearances the web component does not support', function (): void {
     expect(fn () => EmptyState::make()->appearance('solid'))
         ->toThrow(InvalidArgumentException::class);
 
@@ -40,7 +40,7 @@ it('rejects appearances the web component does not support', function () {
         ->toThrow(ValueError::class);
 });
 
-it('renders actions into the default slot', function () {
+it('renders actions into the default slot', function (): void {
     $html = EmptyState::make()
         ->label('No entries yet')
         ->actions(Button::make()->label('New entry'))
@@ -50,7 +50,7 @@ it('renders actions into the default slot', function () {
         ->and($html)->not->toContain('slot=');
 });
 
-it('renders the graphic and message slots', function () {
+it('renders the graphic and message slots', function (): void {
     $html = EmptyState::make()
         ->graphic(Icon::make()->name('folder'))
         ->message(new HtmlString('<p>Nothing <em>here</em></p>'))
@@ -60,12 +60,12 @@ it('renders the graphic and message slots', function () {
         ->and($html)->toContain('<p slot="content">Nothing <em>here</em></p>');
 });
 
-it('encodes plain string content', function () {
+it('encodes plain string content', function (): void {
     expect(EmptyState::make()->message('a <b> c')->toHtml())
         ->toContain('a &lt;b&gt; c');
 });
 
-it('is available through the ui() helper', function () {
+it('is available through the ui() helper', function (): void {
     expect((string) ui('empty', ['label' => 'No results', 'appearance' => 'outline']))
         ->toContain('<craft-empty')
         ->toContain('appearance="outline"');

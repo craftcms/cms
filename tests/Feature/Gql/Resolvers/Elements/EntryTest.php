@@ -85,12 +85,12 @@ function createMutuallyRelatedResolverEntries(): array
     return [$source, $target];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     app(Gql::class)->flushCaches();
 });
 
-it('returns an EntryQuery for top-level resolution with full access schema', function () {
+it('returns an EntryQuery for top-level resolution with full access schema', function (): void {
     createResolverEntryFixture();
     gqlActivateFullAccessSchema();
 
@@ -99,7 +99,7 @@ it('returns an EntryQuery for top-level resolution with full access schema', fun
     expect($query)->toBeInstanceOf(EntryQuery::class);
 });
 
-it('returns empty collection when schema has no section or nested entry field access', function () {
+it('returns empty collection when schema has no section or nested entry field access', function (): void {
     app(Gql::class)->setActiveSchema(new GqlSchema([
         'scope' => [],
     ]));
@@ -110,7 +110,7 @@ it('returns empty collection when schema has no section or nested entry field ac
         ->and($result)->toBeEmpty();
 });
 
-it('exposes releaseId only to schemas with draft read access', function () {
+it('exposes releaseId only to schemas with draft read access', function (): void {
     $fixture = createResolverEntryFixture('news');
     $gql = app(Gql::class);
 
@@ -130,7 +130,7 @@ it('exposes releaseId only to schemas with draft read access', function () {
     expect(EntryArguments::getArguments())->toHaveKey('releaseId');
 });
 
-it('keeps release queries within the schema section scope', function () {
+it('keeps release queries within the schema section scope', function (): void {
     $allowed = createResolverEntryFixture('allowed');
     $restricted = createResolverEntryFixture('restricted');
     $drafts = app(Drafts::class);
@@ -159,7 +159,7 @@ it('keeps release queries within the schema section scope', function () {
     expect($query->ids())->toBe([$allowedDraft->id]);
 });
 
-it('returns preloaded data when source field is not a query', function () {
+it('returns preloaded data when source field is not a query', function (): void {
     gqlActivateFullAccessSchema();
 
     $preloaded = collect([
@@ -174,7 +174,7 @@ it('returns preloaded data when source field is not a query', function () {
     expect($result)->toBe($preloaded);
 });
 
-it('applies arguments as method calls on the query', function () {
+it('applies arguments as method calls on the query', function (): void {
     createResolverEntryFixture();
     gqlActivateFullAccessSchema();
 
@@ -185,7 +185,7 @@ it('applies arguments as method calls on the query', function () {
     expect($query)->toBeInstanceOf(EntryQuery::class);
 });
 
-it('ignores null argument values without throwing', function () {
+it('ignores null argument values without throwing', function (): void {
     createResolverEntryFixture();
     gqlActivateFullAccessSchema();
 
@@ -196,7 +196,7 @@ it('ignores null argument values without throwing', function () {
     expect($query)->toBeInstanceOf(EntryQuery::class);
 });
 
-it('reads from source field for relational resolution', function () {
+it('reads from source field for relational resolution', function (): void {
     createResolverEntryFixture();
     gqlActivateFullAccessSchema();
 
@@ -210,7 +210,7 @@ it('reads from source field for relational resolution', function () {
     expect($result)->toBeInstanceOf(EntryQuery::class);
 });
 
-it('returns no entries from a field when the schema has no section access', function () {
+it('returns no entries from a field when the schema has no section access', function (): void {
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => []]));
 
     $source = new stdClass;
@@ -222,7 +222,7 @@ it('returns no entries from a field when the schema has no section access', func
         ->and($result)->toBeEmpty();
 });
 
-it('limits a relation field that isn’t eager-loaded to the sections the schema can read', function (bool $canReadTarget) {
+it('limits a relation field that isn’t eager-loaded to the sections the schema can read', function (bool $canReadTarget): void {
     $field = Field::factory()->create(['handle' => 'entriesField', 'type' => Entries::class]);
     $articles = createResolverEntryFixture('articles');
     $secret = createResolverEntryFixture('secret');
@@ -248,7 +248,7 @@ it('limits a relation field that isn’t eager-loaded to the sections the schema
     'target section outside the schema' => [false],
 ]);
 
-it('limits a field’s entries to the schema’s sections, whatever the arguments are', function () {
+it('limits a field’s entries to the schema’s sections, whatever the arguments are', function (): void {
     $fixture = createResolverEntryFixture();
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$fixture['section']->uid}:read"]]));
 
@@ -270,7 +270,7 @@ it('limits a field’s entries to the schema’s sections, whatever the argument
         ->and($sectionWhere['values'])->toBe([$fixture['section']->id]);
 });
 
-it('doesn’t limit a field’s nested entries to the schema’s sections, whatever the arguments are', function () {
+it('doesn’t limit a field’s nested entries to the schema’s sections, whatever the arguments are', function (): void {
     $fixture = createResolverEntryFixture();
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$fixture['section']->uid}:read"]]));
 
@@ -285,7 +285,7 @@ it('doesn’t limit a field’s nested entries to the schema’s sections, whate
         ->and($query->getQuery()->wheres)->toBe([]);
 });
 
-it('narrows entries to those related to all relatedToAll ids', function () {
+it('narrows entries to those related to all relatedToAll ids', function (): void {
     $field = Field::factory()->create([
         'handle' => 'entriesField',
         'type' => Entries::class,
@@ -317,7 +317,7 @@ it('narrows entries to those related to all relatedToAll ids', function () {
         ->and(array_column($result['data']['entries'], 'id'))->toBe([(string) $a->id]);
 });
 
-it('resolves concrete entry type fields without an inline fragment', function (bool $debugMode) {
+it('resolves concrete entry type fields without an inline fragment', function (bool $debugMode): void {
     $field = Field::factory()->create([
         'handle' => 'related',
         'type' => Entries::class,
@@ -353,7 +353,7 @@ it('resolves concrete entry type fields without an inline fragment', function (b
     'production' => [false],
 ]);
 
-it('only matches relatedToEntries criteria against entries the schema can read', function (bool $canReadTarget, bool $expectMatch) {
+it('only matches relatedToEntries criteria against entries the schema can read', function (bool $canReadTarget, bool $expectMatch): void {
     $articles = createResolverEntryFixture('articles');
     $secret = createResolverEntryFixture('secret');
     $field = Field::factory()->create(['type' => Entries::class]);
@@ -388,7 +388,7 @@ it('only matches relatedToEntries criteria against entries the schema can read',
     'target section outside the schema' => [false, false],
 ]);
 
-it('refuses arguments that GraphQL can’t validate', function (string $selection) {
+it('refuses arguments that GraphQL can’t validate', function (string $selection): void {
     $articles = createResolverEntryFixture('articles');
     EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
 
@@ -409,7 +409,7 @@ it('refuses arguments that GraphQL can’t validate', function (string $selectio
     'within a field that isn’t eager-loaded' => ['prev { outsideLayout { children(whereRaw: "not valid SQL (") { id } } }'],
 ]);
 
-it('still resolves fields the type doesn’t define when they have no arguments', function () {
+it('still resolves fields the type doesn’t define when they have no arguments', function (): void {
     $field = Field::factory()->create([
         'handle' => 'entriesField',
         'type' => Entries::class,
@@ -443,7 +443,7 @@ it('still resolves fields the type doesn’t define when they have no arguments'
         ]);
 });
 
-it('still skips fields that an object type doesn’t define', function () {
+it('still skips fields that an object type doesn’t define', function (): void {
     $articles = createResolverEntryFixture('articles');
     EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
 
@@ -458,7 +458,7 @@ it('still skips fields that an object type doesn’t define', function () {
         ->and(array_keys($result['data']))->toBe(['entries']);
 });
 
-it('ignores arguments on fields that an object type doesn’t define', function () {
+it('ignores arguments on fields that an object type doesn’t define', function (): void {
     $articles = createResolverEntryFixture('articles');
     $entry = EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
 
@@ -491,13 +491,13 @@ GRAPHQL);
         ->and($result['data']['entries'])->toBe([['id' => (string) $entry->id]]);
 });
 
-it('keeps relation criteria that GraphQL didn’t validate out of queries without the validation rule', function (string $criteria) {
+it('keeps relation criteria that GraphQL didn’t validate out of queries without the validation rule', function (string $criteria): void {
     [$source, $target] = createMutuallyRelatedResolverEntries();
 
     gqlActivateFullAccessSchema();
     $gql = app(Gql::class);
 
-    Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event) {
+    Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event): void {
         unset($event->validationRules[ArgumentsOnDefinedFields::class]);
     });
 
@@ -515,13 +515,13 @@ it('keeps relation criteria that GraphQL didn’t validate out of queries withou
     'a list of criteria' => ['[{ whereRaw: "1=0" }]'],
 ]);
 
-it('keeps arguments within a field the type doesn’t define out of eager-loading queries without the validation rule', function () {
+it('keeps arguments within a field the type doesn’t define out of eager-loading queries without the validation rule', function (): void {
     [$source, $target] = createMutuallyRelatedResolverEntries();
 
     gqlActivateFullAccessSchema();
     $gql = app(Gql::class);
 
-    Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event) {
+    Event::listen(GqlValidationRulesResolving::class, function (GqlValidationRulesResolving $event): void {
         unset($event->validationRules[ArgumentsOnDefinedFields::class]);
     });
 
@@ -551,7 +551,7 @@ GRAPHQL);
         ]]);
 });
 
-it('applies arguments at any depth within fragments on a type that defines the fields', function () {
+it('applies arguments at any depth within fragments on a type that defines the fields', function (): void {
     [$source, $target] = createMutuallyRelatedResolverEntries();
 
     gqlActivateFullAccessSchema();
@@ -593,7 +593,7 @@ GRAPHQL);
         ]]);
 });
 
-it('validates relation criteria on fields selected on a type that defines them', function (string $query, array $variables) {
+it('validates relation criteria on fields selected on a type that defines them', function (string $query, array $variables): void {
     $articles = createResolverEntryFixture('articles');
 
     $field = Field::factory()->create(['type' => Entries::class, 'handle' => 'entriesField']);
@@ -622,7 +622,7 @@ it('validates relation criteria on fields selected on a type that defines them',
     ],
 ]);
 
-it('doesn’t let relatedToEntries criteria call query builder methods', function (string $key) {
+it('doesn’t let relatedToEntries criteria call query builder methods', function (string $key): void {
     $articles = createResolverEntryFixture('articles');
 
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
@@ -633,7 +633,7 @@ it('doesn’t let relatedToEntries criteria call query builder methods', functio
     expect($arguments['relatedTo'])->toEqual(['and', ['element' => EntryElement::find()->sectionId($articles['section']->id)->ids()]]);
 })->with(['whereRaw', 'orderByRaw', 'orWhere']);
 
-it('only lets resolver arguments set query params', function (string $key) {
+it('only lets resolver arguments set query params', function (string $key): void {
     $articles = createResolverEntryFixture('articles');
     $entry = EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
 
@@ -644,7 +644,7 @@ it('only lets resolver arguments set query params', function (string $key) {
         ->and(EntryElement::find()->id($entry->id)->status(null)->exists())->toBeTrue();
 })->with(['whereRaw', 'WhereRaw', 'orderByRaw', 'delete', 'pluck']);
 
-it('doesn’t let resolver arguments set eager-loading plans', function (string $key) {
+it('doesn’t let resolver arguments set eager-loading plans', function (string $key): void {
     $articles = createResolverEntryFixture('articles');
 
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ["sections.{$articles['section']->uid}:read"]]));
@@ -653,7 +653,7 @@ it('doesn’t let resolver arguments set eager-loading plans', function (string 
     expect(fn () => Entry::prepareRootQuery([$key => [['author', ['whereRaw' => '1=1']]]]))->toThrow(GqlException::class);
 })->with(['with', 'WITH']);
 
-it('resolves the deprecated sourceId and sourceUid fields to the canonical entry', function () {
+it('resolves the deprecated sourceId and sourceUid fields to the canonical entry', function (): void {
     $fixture = createResolverEntryFixture();
     $canonical = EntryModel::factory()
         ->forSection($fixture['section'])
@@ -674,7 +674,7 @@ it('resolves the deprecated sourceId and sourceUid fields to the canonical entry
         ]);
 });
 
-it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength) {
+it('counts a relation field’s elements alongside a list of them', function (string $selection, string $listKey, int $listLength): void {
     $field = Field::factory()->create([
         'handle' => 'related',
         'type' => Entries::class,
@@ -716,7 +716,7 @@ it('counts a relation field’s elements alongside a list of them', function (st
     'aliased limited list' => ['items: related(limit: 1) { id } _count(field: "related")', 'items', 1],
 ]);
 
-it('only counts the related elements the schema allows', function (string $entryTypeHandle, string $countedHandle) {
+it('only counts the related elements the schema allows', function (string $entryTypeHandle, string $countedHandle): void {
     $field = Field::factory()->create([
         'handle' => 'related',
         'type' => Entries::class,

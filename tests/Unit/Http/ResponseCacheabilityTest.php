@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
-it('has no tags or expiry date until it starts collecting', function () {
+it('has no tags or expiry date until it starts collecting', function (): void {
     startCacheCollection();
     app(CacheDependencyCollector::class)->addTags('a');
     app(CacheDependencyCollector::class)->addExpiryDate(now()->addHour());
@@ -19,7 +19,7 @@ it('has no tags or expiry date until it starts collecting', function () {
     stopCacheCollection();
 });
 
-it('reports the tags and earliest expiry date collected until it stops', function () {
+it('reports the tags and earliest expiry date collected until it stops', function (): void {
     $this->freezeSecond();
     $cacheability = app(ResponseCacheability::class);
     $cacheability->start();
@@ -38,7 +38,7 @@ it('reports the tags and earliest expiry date collected until it stops', functio
         ->and($cacheability->getExpiryDate())->toBeNull();
 });
 
-it('includes tags from collections still open inside the response', function () {
+it('includes tags from collections still open inside the response', function (): void {
     $cacheability = app(ResponseCacheability::class);
     $cacheability->start();
     app(CacheDependencyCollector::class)->addTags('page');
@@ -55,13 +55,13 @@ it('includes tags from collections still open inside the response', function () 
     $cacheability->stop();
 });
 
-it('keeps the response separate from a collection opened while dependency tracking is suspended', function () {
+it('keeps the response separate from a collection opened while dependency tracking is suspended', function (): void {
     $dependencyCollector = app(CacheDependencyCollector::class);
     $response = app(ResponseCacheability::class);
     $response->start();
     $dependencyCollector->addTags('page');
 
-    app(CacheDependencyCollector::class)->withoutCollecting(function () use ($dependencyCollector, $response) {
+    app(CacheDependencyCollector::class)->withoutCollecting(function () use ($dependencyCollector, $response): void {
         startCacheCollection();
         $dependencyCollector->addTags('lookup');
         $dependencyCollector->expireNow();
@@ -74,7 +74,7 @@ it('keeps the response separate from a collection opened while dependency tracki
     $response->stop();
 });
 
-it('leaves the enclosing collection open when the response stops', function () {
+it('leaves the enclosing collection open when the response stops', function (): void {
     $dependencyCollector = app(CacheDependencyCollector::class);
     $response = app(ResponseCacheability::class);
     startCacheCollection();
@@ -88,7 +88,7 @@ it('leaves the enclosing collection open when the response stops', function () {
     expect($dependency->tags)->toBe(['outer', 'page']);
 });
 
-it('closes collections left open inside it when it stops', function () {
+it('closes collections left open inside it when it stops', function (): void {
     app(ResponseCacheability::class)->start();
     startCacheCollection();
 
@@ -97,7 +97,7 @@ it('closes collections left open inside it when it stops', function () {
     expect(app(CacheDependencyCollector::class)->isCollecting())->toBeFalse();
 });
 
-it('decides whether a shared cache may store a response', function (string $method, Closure $configure, bool $cacheable) {
+it('decides whether a shared cache may store a response', function (string $method, Closure $configure, bool $cacheable): void {
     $this->freezeSecond();
     app()->instance('request', Request::create('/page', $method));
     $cacheability = app(ResponseCacheability::class);

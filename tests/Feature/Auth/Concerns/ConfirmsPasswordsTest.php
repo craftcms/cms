@@ -23,12 +23,12 @@ class TestConfirmsPasswords
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Date::setTestNow(now());
     actingAs(User::find()->first());
 });
 
-test('it can mark a password as confirmed', function () {
+test('it can mark a password as confirmed', function (): void {
     expect(Session::get('auth.password_confirmed_at'))->toBeNull();
     expect(new TestConfirmsPasswords()->isPasswordConfirmed())->toBeFalse();
 
@@ -38,7 +38,7 @@ test('it can mark a password as confirmed', function () {
     expect(new TestConfirmsPasswords()->isPasswordConfirmed())->toBeTrue();
 });
 
-test('it can require password to be confirmed', function () {
+test('it can require password to be confirmed', function (): void {
     try {
         new TestConfirmsPasswords()->requireConfirmedPassword();
     } catch (HttpException $exception) {
@@ -50,7 +50,7 @@ test('it can require password to be confirmed', function () {
     $this->fail('Password confirmation should have been required.');
 });
 
-test('password confirmation uses the same default duration everywhere', function () {
+test('password confirmation uses the same default duration everywhere', function (): void {
     $authConfig = config('auth');
     unset($authConfig['password_timeout']);
     config()->set('auth', $authConfig);
@@ -61,7 +61,7 @@ test('password confirmation uses the same default duration everywhere', function
         ->and(new TestConfirmsPasswords()->isPasswordConfirmed())->toBeTrue();
 });
 
-test('timeout returns seconds until confirmation is required', function () {
+test('timeout returns seconds until confirmation is required', function (): void {
     $timeout = config('auth.password_timeout');
 
     expect(new TestConfirmsPasswords()->confirmedPasswordTimeout())->toBe(0);
@@ -75,7 +75,7 @@ test('timeout returns seconds until confirmation is required', function () {
     expect(new TestConfirmsPasswords()->confirmedPasswordTimeout())->toBe($timeout - 5);
 });
 
-test('password confirmation can be disabled', function () {
+test('password confirmation can be disabled', function (): void {
     expect(new TestConfirmsPasswords()->confirmedPasswordTimeout())->toBe(0);
     expect(new TestConfirmsPasswords()->isPasswordConfirmed())->toBeFalse();
 
@@ -85,7 +85,7 @@ test('password confirmation can be disabled', function () {
     expect(new TestConfirmsPasswords()->isPasswordConfirmed())->toBeTrue();
 });
 
-test('password confirmation is isolated for a configured Craft guard', function () {
+test('password confirmation is isolated for a configured Craft guard', function (): void {
     Cms::config()->security->authGuard = 'craft';
     Auth::guard('craft')->login(User::find()->first());
     Session::forget('auth.craft.password_confirmed_at');

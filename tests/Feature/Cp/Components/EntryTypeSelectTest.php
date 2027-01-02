@@ -9,7 +9,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $model = EntryTypeModel::factory()->create([
@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->entryType = $this->entryTypes->getEntryTypeById($model->id);
 });
 
-it('offers every entry type by default', function () {
+it('offers every entry type by default', function (): void {
     $other = EntryTypeModel::factory()->create();
     $this->entryTypes->refreshEntryTypes();
 
@@ -32,12 +32,12 @@ it('offers every entry type by default', function () {
         ->toContainTag('craft-action-item', ['data-id' => $other->id]);
 });
 
-it('posts IDs without overrides', function () {
+it('posts IDs without overrides', function (): void {
     expect(EntryTypeSelect::make()->name('entryTypes[]')->values([$this->entryType])->toHtml())
         ->toContainTag('input', ['name' => 'entryTypes[]', 'value' => $this->entryType->id]);
 });
 
-it('posts override configs when overrides are allowed', function () {
+it('posts override configs when overrides are allowed', function (): void {
     $overridden = $this->entryTypes->getEntryType([
         'id' => $this->entryType->id,
         'name' => 'Story',
@@ -57,7 +57,7 @@ it('posts override configs when overrides are allowed', function () {
     ]);
 });
 
-it('links the Create button to a new entry type', function () {
+it('links the Create button to a new entry type', function (): void {
     expect(EntryTypeSelect::make()->create()->toHtml())
         ->toContainTag('craft-component-select', ['create-action' => true])
         ->toContain('settings/entry-types/new');

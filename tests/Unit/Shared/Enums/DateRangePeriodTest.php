@@ -5,15 +5,15 @@ declare(strict_types=1);
 use CraftCms\Cms\Shared\Enums\DateRangePeriod;
 use CraftCms\Cms\Support\DateTimeHelper;
 
-beforeEach(function () {
+beforeEach(function (): void {
     DateTimeHelper::pause();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     DateTimeHelper::resume();
 });
 
-test('interval returns expected offsets', function (DateInterval $expected, float|int $length, DateRangePeriod $periodType) {
+test('interval returns expected offsets', function (DateInterval $expected, float|int $length, DateRangePeriod $periodType): void {
     $now = now();
     $dateInterval = $periodType->interval($length);
 

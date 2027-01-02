@@ -6,14 +6,14 @@ use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Support\Facades\File;
 
-test('encode', function (string $expected, mixed $data) {
+test('encode', function (string $expected, mixed $data): void {
     expect(Json::encode($data))->toBe($expected);
 })->with([
     ['{"test":"test"}', ['test' => 'test']],
     ['{"test":"€"}', ['test' => '€']],
 ]);
 
-test('decode', function (mixed $expected, mixed $str, bool $asArray) {
+test('decode', function (mixed $expected, mixed $str, bool $asArray): void {
     expect(Json::decode($str, $asArray))->toEqualCanonicalizing($expected);
 })->with([
     'object as array' => [['test' => 'test'], '{"test":"test"}', true],
@@ -27,7 +27,7 @@ test('decode', function (mixed $expected, mixed $str, bool $asArray) {
     'null' => [null, null, true],
 ]);
 
-test('decode rejects invalid values', function (mixed $value) {
+test('decode rejects invalid values', function (mixed $value): void {
     expect(fn () => Json::decode($value))
         ->toThrow(InvalidArgumentException::class, 'Invalid JSON data.');
 })->with([
@@ -35,9 +35,9 @@ test('decode rejects invalid values', function (mixed $value) {
     'non-string value' => [[]],
 ]);
 
-test('decodeIfJson', function (mixed $expected, string $str) {
+test('decodeIfJson', function (mixed $expected, string $str): void {
     expect(Json::decodeIfJson($str))->toBe($expected);
-})->with(function () {
+})->with(function (): array {
     $basicArray = [
         'WHAT DO WE WANT' => 'JSON',
         'WHEN DO WE WANT IT' => 'NOW',
@@ -50,7 +50,7 @@ test('decodeIfJson', function (mixed $expected, string $str) {
     ];
 });
 
-test('decodeFromFile', function () {
+test('decodeFromFile', function (): void {
     File::put(Aliases::get('@runtime/test.json'), '{"test":"test"}');
 
     expect(Json::decodeFromFile('@runtime/test.json'))->toEqualCanonicalizing(['test' => 'test']);
@@ -58,7 +58,7 @@ test('decodeFromFile', function () {
     File::delete(Aliases::get('@runtime/test.json'));
 });
 
-test('detectIndent', function (string $expected, string $json) {
+test('detectIndent', function (string $expected, string $json): void {
     expect(Json::detectIndent($json))->toBe($expected);
 })->with([
     [' ', "{\n \"foo\": true\n}"],

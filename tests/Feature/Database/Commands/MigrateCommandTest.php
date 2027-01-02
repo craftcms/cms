@@ -26,15 +26,15 @@ use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\artisan;
 
-afterEach(function () {
+afterEach(function (): void {
     MigrateCommand::flushState();
 });
 
-afterAll(function () {
+afterAll(function (): void {
     RefreshDatabaseState::$migrated = false;
 });
 
-it('runs migrations', function () {
+it('runs migrations', function (): void {
     DB::table(Table::MIGRATIONS)->delete();
 
     expect(DB::table(Table::MIGRATIONS)->count())->toBe(0);
@@ -51,7 +51,7 @@ it('runs migrations', function () {
     expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0);
 });
 
-it('only prints the SQL when pretending', function () {
+it('only prints the SQL when pretending', function (): void {
     Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
 
@@ -121,7 +121,7 @@ it('only prints the SQL when pretending', function () {
         ->and(DB::table(Table::INFO)->value('configVersion'))->toBe($configVersion);
 });
 
-it('keeps a site that is already down in maintenance mode after migrating', function () {
+it('keeps a site that is already down in maintenance mode after migrating', function (): void {
     DB::table(Table::MIGRATIONS)->delete();
     app()->maintenanceMode()->activate(['secret' => 'admin']);
 
@@ -138,7 +138,7 @@ it('keeps a site that is already down in maintenance mode after migrating', func
     }
 });
 
-it('brings a site a failed migration run left down back up after migrating', function () {
+it('brings a site a failed migration run left down back up after migrating', function (): void {
     DB::table(Table::MIGRATIONS)->delete();
     app()->maintenanceMode()->activate(['craftMigrate' => true]);
 
@@ -154,7 +154,7 @@ it('brings a site a failed migration run left down back up after migrating', fun
     }
 });
 
-it('brings a site a failed migration run left down back up when there is nothing to migrate', function () {
+it('brings a site a failed migration run left down back up when there is nothing to migrate', function (): void {
     app()->maintenanceMode()->activate(['craftMigrate' => true]);
 
     try {
@@ -169,7 +169,7 @@ it('brings a site a failed migration run left down back up when there is nothing
     }
 });
 
-it('keeps a site a failed migration run left down while another track has pending migrations', function (bool $craftPending) {
+it('keeps a site a failed migration run left down while another track has pending migrations', function (bool $craftPending): void {
     // Like `craft:up`'s first run, which skips the track whose migration failed
     $path = sys_get_temp_dir().'/'.uniqid('craft-pending-test-');
     File::ensureDirectoryExists($path);
@@ -199,7 +199,7 @@ it('keeps a site a failed migration run left down while another track has pendin
     'after migrating' => true,
 ]);
 
-it('keeps a site a failed migration run left down while a Craft migration is pending with a matching hash', function () {
+it('keeps a site a failed migration run left down while a Craft migration is pending with a matching hash', function (): void {
     // Like after rolling back a Craft migration
     $lastMigration = DB::table(Table::MIGRATIONS)->where('track', 'craft')->orderByDesc('id')->value('migration');
     DB::table(Table::MIGRATIONS)->where('migration', $lastMigration)->delete();
@@ -218,7 +218,7 @@ it('keeps a site a failed migration run left down while a Craft migration is pen
     }
 });
 
-it('keeps the site down when an admin turns maintenance mode on right after the command does', function () {
+it('keeps the site down when an admin turns maintenance mode on right after the command does', function (): void {
     $path = sys_get_temp_dir().'/'.uniqid('craft-race-test-');
     File::ensureDirectoryExists($path);
     File::put("$path/2026_01_01_000000_race_test.php", '<?php return new class extends Illuminate\Database\Migrations\Migration {
@@ -242,7 +242,7 @@ it('keeps the site down when an admin turns maintenance mode on right after the 
     }
 });
 
-it('keeps the site down when an admin turns maintenance mode on while migrations run', function () {
+it('keeps the site down when an admin turns maintenance mode on while migrations run', function (): void {
     $path = sys_get_temp_dir().'/'.uniqid('craft-takeover-test-');
     File::ensureDirectoryExists($path);
     File::put("$path/2026_01_01_000000_takeover_test.php", '<?php return new class extends Illuminate\Database\Migrations\Migration {
@@ -266,7 +266,7 @@ it('keeps the site down when an admin turns maintenance mode on while migrations
     }
 });
 
-it('marks the site as down for migrations when a migration fails', function () {
+it('marks the site as down for migrations when a migration fails', function (): void {
     $migrator = Mockery::mock(Migrator::class);
     $migrator->expects('getTrack')->andReturn('custom');
     $migrator->expects('getPendingMigrations')->andReturn(['2026_01_01_000000_custom']);
@@ -292,7 +292,7 @@ it('marks the site as down for migrations when a migration fails', function () {
     }
 });
 
-it('keeps a site that is already down in maintenance mode when pretending', function () {
+it('keeps a site that is already down in maintenance mode when pretending', function (): void {
     Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
     app()->maintenanceMode()->activate([]);
@@ -311,7 +311,7 @@ it('keeps a site that is already down in maintenance mode when pretending', func
     }
 });
 
-it('does not write the project config YAML when pretending', function () {
+it('does not write the project config YAML when pretending', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->writeYamlAutomatically = true;
 
@@ -326,7 +326,7 @@ it('does not write the project config YAML when pretending', function () {
     expect($projectConfig->getDoesExternalConfigExist())->toBeFalse();
 });
 
-it('previews project config changes alongside pending YAML changes in read-only mode', function () {
+it('previews project config changes alongside pending YAML changes in read-only mode', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->writeYamlAutomatically = true;
     $projectConfig->regenerateExternalConfig();
@@ -343,7 +343,7 @@ it('previews project config changes alongside pending YAML changes in read-only 
         $migrator->allows('getPendingMigrations')->andReturn(['2026_01_01_000000_custom']);
         $migrator->allows('setOutput')->andReturnSelf();
         $migrator->allows('getMigrationName')->andReturn('Custom migration');
-        $migrator->expects('run')->andReturnUsing(function () {
+        $migrator->expects('run')->andReturnUsing(function (): array {
             ProjectConfigFacade::set('pretendTest', true);
 
             return [];
@@ -364,9 +364,9 @@ it('previews project config changes alongside pending YAML changes in read-only 
         ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
 });
 
-it('leaves a Yii-era migration table alone when pretending', function () {
+it('leaves a Yii-era migration table alone when pretending', function (): void {
     Schema::dropIfExists(Table::MIGRATIONS);
-    Schema::create(Table::MIGRATIONS, function (Blueprint $table) {
+    Schema::create(Table::MIGRATIONS, function (Blueprint $table): void {
         $table->id();
         $table->string('track');
         $table->string('name');
@@ -384,7 +384,7 @@ it('leaves a Yii-era migration table alone when pretending', function () {
         ->and(DB::table(Table::MIGRATIONS)->value('name'))->toBe('m250101_000000_test');
 });
 
-it('fails without running migrations when production confirmation is declined', function () {
+it('fails without running migrations when production confirmation is declined', function (): void {
     app()->detectEnvironment(fn () => 'production');
     // Commands only route prompts to the test's expectations when the environment is `testing`.
     Prompt::fallbackWhen(true);
@@ -397,7 +397,7 @@ it('fails without running migrations when production confirmation is declined', 
     expect(DB::table(Table::MIGRATIONS)->count())->toBe(0);
 });
 
-it('fails and brings the site back up when the database backup fails', function () {
+it('fails and brings the site back up when the database backup fails', function (): void {
     Cms::config()->backups->onUpdate = true;
     Cms::config()->backups->command = 'exit 1';
 
@@ -416,9 +416,9 @@ it('fails and brings the site back up when the database backup fails', function 
         ->and(DB::table(Table::MIGRATIONS)->where('migration', $lastMigration)->exists())->toBeFalse();
 });
 
-it('adds the migration track column before checking pending migrations', function () {
+it('adds the migration track column before checking pending migrations', function (): void {
     Schema::dropIfExists(Table::MIGRATIONS);
-    Schema::create(Table::MIGRATIONS, function (Blueprint $table) {
+    Schema::create(Table::MIGRATIONS, function (Blueprint $table): void {
         $table->id();
         $table->string('migration');
         $table->integer('batch');
@@ -435,7 +435,7 @@ it('adds the migration track column before checking pending migrations', functio
     expect(Schema::hasColumn(Table::MIGRATIONS, 'track'))->toBeTrue();
 });
 
-it('creates the migration table with its track column when there is none', function () {
+it('creates the migration table with its track column when there is none', function (): void {
     Schema::dropIfExists(Table::MIGRATIONS);
 
     artisan('craft:migrate:all', [
@@ -449,7 +449,7 @@ it('creates the migration table with its track column when there is none', funct
     expect(Schema::hasColumn(Table::MIGRATIONS, 'track'))->toBeTrue();
 });
 
-it('excludes content migrations with the deprecated noContent flag', function () {
+it('excludes content migrations with the deprecated noContent flag', function (): void {
     File::ensureDirectoryExists(database_path('migrations'));
     $migration = database_path('migrations/2026_01_01_000000_content_migration.php');
     File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
@@ -469,7 +469,7 @@ it('excludes content migrations with the deprecated noContent flag', function ()
     }
 });
 
-it('runs additional migrators', function () {
+it('runs additional migrators', function (): void {
     $migrator = Mockery::mock(Migrator::class);
     $migrator->expects('getTrack')->andReturn('custom');
     $migrator->expects('getPendingMigrations')->andReturn(['2026_01_01_000000_custom']);
@@ -487,7 +487,7 @@ it('runs additional migrators', function () {
     ])->assertSuccessful();
 });
 
-it('skips additional migrators without a track', function () {
+it('skips additional migrators without a track', function (): void {
     $migrator = Mockery::mock(Migrator::class);
     $migrator->expects('getTrack')->andReturnNull();
 
@@ -502,7 +502,7 @@ it('skips additional migrators without a track', function () {
         ->assertSuccessful();
 });
 
-it('allows project config changes without overwriting pending YAML changes', function () {
+it('allows project config changes without overwriting pending YAML changes', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->regenerateExternalConfig();
     $projectConfig->readOnly = true;
@@ -524,7 +524,7 @@ it('allows project config changes without overwriting pending YAML changes', fun
         ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
 });
 
-it('records Craft’s migrations hash when its migration files changed without anything to migrate', function () {
+it('records Craft’s migrations hash when its migration files changed without anything to migrate', function (): void {
     $staleHash = sha1('removed migrations');
     Info::fetch()->update(['migrationsHash' => $staleHash]);
     ProjectConfigFacade::set(ProjectConfig::PATH_MIGRATIONS_HASH, $staleHash);
@@ -542,7 +542,7 @@ it('records Craft’s migrations hash when its migration files changed without a
         ->and(ProjectConfigFacade::get(ProjectConfig::PATH_MIGRATIONS_HASH))->toBe($hash);
 });
 
-it('won’t migrate a database that ran newer migrations than the codebase has', function (bool $unrunMigration) {
+it('won’t migrate a database that ran newer migrations than the codebase has', function (bool $unrunMigration): void {
     // Like after downgrading Craft, when the older codebase can also have a migration from a parallel branch
     $migrator = app(Migrator::class)->track('craft');
     $migration = $migrator->getNewestMigration();
@@ -571,7 +571,7 @@ it('won’t migrate a database that ran newer migrations than the codebase has',
     'an unrun migration' => [true],
 ]);
 
-it('writes out the project config YAML before migrating if it does not exist', function () {
+it('writes out the project config YAML before migrating if it does not exist', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->readOnly = true;
     $projectConfig->writeYamlAutomatically = true;

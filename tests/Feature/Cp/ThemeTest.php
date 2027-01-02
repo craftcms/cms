@@ -8,7 +8,7 @@ use CraftCms\Cms\User\Users;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 
-it('resolves the theme the control panel is showing', function (?string $preference, ?string $cookie, Theme $expected) {
+it('resolves the theme the control panel is showing', function (?string $preference, ?string $cookie, Theme $expected): void {
     $user = User::findOne();
 
     if ($preference !== null) {
@@ -28,7 +28,7 @@ it('resolves the theme the control panel is showing', function (?string $prefere
     'system, not reported yet' => [null, null, Theme::Light],
 ]);
 
-it('gives logged-out pages the last signed-in user’s preference', function (?string $cookie, Theme $expected) {
+it('gives logged-out pages the last signed-in user’s preference', function (?string $cookie, Theme $expected): void {
     if ($cookie !== null) {
         request()->cookies->set(Theme::PREFERENCE_COOKIE, $cookie);
     }
@@ -42,13 +42,13 @@ it('gives logged-out pages the last signed-in user’s preference', function (?s
     'not set' => [null, Theme::System],
 ]);
 
-it('ignores the last signed-in user’s preference when a user is logged in', function () {
+it('ignores the last signed-in user’s preference when a user is logged in', function (): void {
     request()->cookies->set(Theme::PREFERENCE_COOKIE, 'dark');
 
     expect(Theme::forUser(User::findOne()))->toBe(Theme::System);
 });
 
-it('remembers the user’s preference when they sign in and out', function () {
+it('remembers the user’s preference when they sign in and out', function (): void {
     config()->set('session.path', '/app');
     config()->set('session.domain', '.example.test');
     $user = User::findOne();

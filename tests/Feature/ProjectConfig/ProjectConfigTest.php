@@ -33,11 +33,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cache::lock(ProjectConfig::MUTEX_NAME)->forceRelease();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cache::lock(ProjectConfig::MUTEX_NAME)->forceRelease();
     Date::setTestNow();
 });
@@ -72,7 +72,7 @@ function getFakeProjectConfig(?array $internal = null, ?array $external = null):
     return $projectConfig;
 }
 
-it('does not release a lock acquired by another process', function () {
+it('does not release a lock acquired by another process', function (): void {
     $projectConfig = getFakeProjectConfig();
     $projectConfig->set('a', 'changed');
 
@@ -88,11 +88,11 @@ it('does not release a lock acquired by another process', function () {
     $newLock->release();
 });
 
-it('keeps changes made before saving was suspended', function () {
+it('keeps changes made before saving was suspended', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set('beforePreview', true);
 
-    $projectConfig->withoutSaving(function () use ($projectConfig) {
+    $projectConfig->withoutSaving(function () use ($projectConfig): void {
         $projectConfig->set('duringPreview', true);
         $projectConfig->saveModifiedConfigData();
     });
@@ -104,7 +104,7 @@ it('keeps changes made before saving was suspended', function () {
         ->and($projectConfig->get('duringPreview'))->toBeNull();
 });
 
-it('saves changes again when their transaction rolls back after saving was suspended', function () {
+it('saves changes again when their transaction rolls back after saving was suspended', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
     DB::beginTransaction();
@@ -118,10 +118,10 @@ it('saves changes again when their transaction rolls back after saving was suspe
     expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rolledBack')->exists())->toBeTrue();
 });
 
-it('keeps saving suspended after a nested call returns', function () {
+it('keeps saving suspended after a nested call returns', function (): void {
     $projectConfig = app(ProjectConfig::class);
 
-    $projectConfig->withoutSaving(function () use ($projectConfig) {
+    $projectConfig->withoutSaving(function () use ($projectConfig): void {
         $projectConfig->withoutSaving(fn () => null);
         $projectConfig->set('afterNestedCall', true);
         $projectConfig->saveModifiedConfigData();
@@ -130,7 +130,7 @@ it('keeps saving suspended after a nested call returns', function () {
     expect(DB::table(Table::PROJECTCONFIG)->where('path', 'afterNestedCall')->exists())->toBeFalse();
 });
 
-test('rebuild ignores readonly', function () {
+test('rebuild ignores readonly', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $readOnly = $projectConfig->readOnly;
     $projectConfig->readOnly = true;
@@ -150,7 +150,7 @@ test('rebuild ignores readonly', function () {
     $projectConfig->readOnly = $readOnly;
 });
 
-it('keeps the public GraphQL token settings when rebuilding without a public schema', function () {
+it('keeps the public GraphQL token settings when rebuilding without a public schema', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN, ['enabled' => true, 'expiryDate' => 1798731000]);
     $projectConfig->saveModifiedConfigData();
@@ -163,7 +163,7 @@ it('keeps the public GraphQL token settings when rebuilding without a public sch
     expect($projectConfig->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN))->toBe(['enabled' => true, 'expiryDate' => 1798731000]);
 });
 
-it('normalizes custom source conditions when rebuilding unless they depend on missing classes', function () {
+it('normalizes custom source conditions when rebuilding unless they depend on missing classes', function (): void {
     $resolvable = [
         'type' => 'custom',
         'key' => 'custom:resolvable',
@@ -279,7 +279,7 @@ it('normalizes custom source conditions when rebuilding unless they depend on mi
     expect($projectConfig->get(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.Entry::class))->toEqual([$resolvable, ...$sources]);
 });
 
-test('get value', function (?string $path, bool $useExternal, mixed $expectedValue) {
+test('get value', function (?string $path, bool $useExternal, mixed $expectedValue): void {
     $actualValue = getFakeProjectConfig()->get($path, $useExternal);
 
     expect($actualValue)->toEqual($expectedValue);
@@ -301,7 +301,7 @@ test('get value', function (?string $path, bool $useExternal, mixed $expectedVal
     ]],
 ]);
 
-test('set value', function (string $path, mixed $value) {
+test('set value', function (string $path, mixed $value): void {
     $projectConfig = getFakeProjectConfig();
     $projectConfig->set($path, $value);
 
@@ -314,7 +314,7 @@ test('set value', function (string $path, mixed $value) {
     ['f', null],
 ]);
 
-it('allows forced unchanged values without requiring write access', function (bool $readOnly, bool $locked) {
+it('allows forced unchanged values without requiring write access', function (bool $readOnly, bool $locked): void {
     $projectConfig = getFakeProjectConfig(['test' => 'value', 'dateModified' => 1609452000]);
     $projectConfig->readOnly = $readOnly;
     $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
@@ -334,7 +334,7 @@ it('allows forced unchanged values without requiring write access', function (bo
     }
 })->with([false, true])->with([false, true]);
 
-it('finds child config arrays without returning the config root', function () {
+it('finds child config arrays without returning the config root', function (): void {
     $config = ['first' => ['nested' => ['value' => 1]], 'second' => [], 'scalar' => true];
     $projectConfig = getFakeProjectConfig($config);
 
@@ -344,7 +344,7 @@ it('finds child config arrays without returning the config root', function () {
     ]);
 });
 
-it('loads descendant values over stale scalar ancestor rows', function (string $ancestorValue) {
+it('loads descendant values over stale scalar ancestor rows', function (string $ancestorValue): void {
     $projectConfig = app(ProjectConfig::class);
     DB::table(Table::PROJECTCONFIG)->insert([
         ['path' => 'legacyOverlap', 'value' => $ancestorValue],
@@ -362,7 +362,7 @@ it('loads descendant values over stale scalar ancestor rows', function (string $
 function countStoredConfigCacheCalls(string ...$events): Closure
 {
     $count = 0;
-    Event::listen($events, function (RetrievingKey|RetrievingManyKeys|WritingKey|WritingManyKeys $event) use (&$count) {
+    Event::listen($events, function (RetrievingKey|RetrievingManyKeys|WritingKey|WritingManyKeys $event) use (&$count): void {
         $keys = $event instanceof RetrievingKey || $event instanceof WritingKey ? [$event->key] : $event->keys;
 
         if (array_filter($keys, fn (string $key) => str_starts_with($key, ProjectConfig::STORED_CACHE_KEY)) !== []) {
@@ -375,7 +375,7 @@ function countStoredConfigCacheCalls(string ...$events): Closure
     };
 }
 
-it('reads the keys nearly every request uses with one cache read', function () {
+it('reads the keys nearly every request uses with one cache read', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->reset();
     $projectConfig->get('system.name');
@@ -389,7 +389,7 @@ it('reads the keys nearly every request uses with one cache read', function () {
         ->and($reads())->toBe(3);
 });
 
-it('reloads a cached key after another process changes the config or the key is evicted', function (bool $evicted) {
+it('reloads a cached key after another process changes the config or the key is evicted', function (bool $evicted): void {
     $projectConfig = app(ProjectConfig::class);
     DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Before"']);
     Cache::forget(ProjectConfig::STORED_CACHE_KEY);
@@ -410,7 +410,7 @@ it('reloads a cached key after another process changes the config or the key is 
         ->and($projectConfig->get()['laterRoot']['value'])->toBe('After');
 })->with(['config changed' => false, 'key evicted' => true]);
 
-it('caches project config when its cache duration is zero', function () {
+it('caches project config when its cache duration is zero', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->cacheDuration = 0;
     DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Before"']);
@@ -425,7 +425,7 @@ it('caches project config when its cache duration is zero', function () {
     expect($projectConfig->get('laterRoot.value'))->toBe('Before');
 });
 
-it('reads the database once per request when the cache keeps nothing', function () {
+it('reads the database once per request when the cache keeps nothing', function (): void {
     config(['cache.stores.none' => ['driver' => 'null']]);
     Cache::setDefaultDriver('none');
     $projectConfig = app(ProjectConfig::class);
@@ -438,7 +438,7 @@ it('reads the database once per request when the cache keeps nothing', function 
         ->and($projectConfig->get())->not->toHaveKey('laterRoot');
 });
 
-it('leaves writing the cache to the request that holds the rebuild lock', function () {
+it('leaves writing the cache to the request that holds the rebuild lock', function (): void {
     $projectConfig = app(ProjectConfig::class);
     DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Rebuilt"']);
     Info::fetch()->update(['configVersion' => Str::random(12)]);
@@ -454,7 +454,7 @@ it('leaves writing the cache to the request that holds the rebuild lock', functi
     }
 });
 
-it('reads the rebuilt config after another key is evicted', function () {
+it('reads the rebuilt config after another key is evicted', function (): void {
     $projectConfig = app(ProjectConfig::class);
     DB::table(Table::PROJECTCONFIG)->insert([
         ['path' => 'firstRoot.value', 'value' => '"Before"'],
@@ -474,7 +474,7 @@ it('reads the rebuilt config after another key is evicted', function () {
         ->and($projectConfig->get()['firstRoot']['value'])->toBe('After');
 });
 
-it('skips writing the cache when another request restored the evicted key', function () {
+it('skips writing the cache when another request restored the evicted key', function (): void {
     $projectConfig = app(ProjectConfig::class);
     DB::table(Table::PROJECTCONFIG)->insert(['path' => 'laterRoot.value', 'value' => '"Later"']);
     Cache::forget(ProjectConfig::STORED_CACHE_KEY);
@@ -486,7 +486,7 @@ it('skips writing the cache when another request restored the evicted key', func
     Cache::forget($key);
 
     // Another request writes the entry back while this one reads the database
-    DB::listen(function (QueryExecuted $query) use ($key, $entry) {
+    DB::listen(function (QueryExecuted $query) use ($key, $entry): void {
         if (str_contains($query->sql, Table::PROJECTCONFIG) && ! Cache::has($key)) {
             // Written to the store directly, so it isn't counted as this request's write
             Cache::getStore()->forever($key, $entry);
@@ -498,12 +498,12 @@ it('skips writing the cache when another request restored the evicted key', func
         ->and($writes())->toBe(0);
 });
 
-it('replays forced external changes against the original config', function (bool $changed) {
+it('replays forced external changes against the original config', function (bool $changed): void {
     $original = ['value' => 'old'];
     $incoming = ['value' => $changed ? 'new' : 'old'];
     $projectConfig = getFakeProjectConfig(['plugin' => $original], ['plugin' => $incoming]);
     $handled = [];
-    $projectConfig->onUpdate('plugin', function (ConfigEvent $event) use (&$handled) {
+    $projectConfig->onUpdate('plugin', function (ConfigEvent $event) use (&$handled): void {
         $handled[] = [$event->oldValue, $event->newValue];
     });
 
@@ -513,7 +513,7 @@ it('replays forced external changes against the original config', function (bool
     expect($handled)->toBe($changed ? [[$original, $incoming], [$original, $incoming]] : []);
 })->with([true, false]);
 
-test('setting value modifies timestamp', function () {
+test('setting value modifies timestamp', function (): void {
     $projectConfig = getFakeProjectConfig();
     $path = 'randomString';
     $initialValue = $projectConfig->get($path);
@@ -526,7 +526,7 @@ test('setting value modifies timestamp', function () {
     expect($projectConfig->get('dateModified'))->toBeGreaterThan($initialTimestamp);
 });
 
-test('setting value ignores external value', function () {
+test('setting value ignores external value', function (): void {
     $internal = [
         'common' => [
             'foo' => 'bar',
@@ -551,14 +551,14 @@ test('setting value ignores external value', function () {
     expect($pc->get('common.fizz', true))->toBeNull();
 });
 
-it('prevents changes if readonly', function () {
+it('prevents changes if readonly', function (): void {
     $pc = getFakeProjectConfig();
     $pc->readOnly = true;
     $this->expectExceptionMessage('while in read-only');
     $pc->set('path', 'value');
 });
 
-it('fires events', function () {
+it('fires events', function (): void {
     Event::fake();
 
     $pc = getFakeProjectConfig();
@@ -588,7 +588,7 @@ it('fires events', function () {
     Event::assertDispatched(ItemRemoved::class);
 });
 
-it('persists changes again after an outer transaction rolls back', function () {
+it('persists changes again after an outer transaction rolls back', function (): void {
     $pc = getFakeProjectConfig();
     $pc->set('rollback-test', 'value');
     DB::beginTransaction();
@@ -603,14 +603,14 @@ it('persists changes again after an outer transaction rolls back', function () {
         ->and(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test-2')->value('value'))->toBe('"value"');
 });
 
-it('does not update a dependency already added by another handler', function () {
+it('does not update a dependency already added by another handler', function (): void {
     $incoming = ['consumer' => ['name' => 'Updated'], 'dependency' => ['name' => 'New', 'settings' => ['enabled' => true]]];
     $projectConfig = getFakeProjectConfig(['consumer' => ['name' => 'Original']], $incoming);
-    $projectConfig->onUpdate('consumer', function () use ($projectConfig) {
+    $projectConfig->onUpdate('consumer', function () use ($projectConfig): void {
         $projectConfig->processConfigChanges('dependency');
     });
     $handled = [];
-    $record = function (ConfigEvent $event) use (&$handled) {
+    $record = function (ConfigEvent $event) use (&$handled): void {
         $handled[] = [$event::class, $event->oldValue, $event->newValue];
     };
     $projectConfig->onAdd('dependency', $record)->onUpdate('dependency', $record);
@@ -620,7 +620,7 @@ it('does not update a dependency already added by another handler', function () 
     expect($handled)->toBe([[ItemAdded::class, null, $incoming['dependency']]]);
 });
 
-it('applies parent changes after processing descendants', function (array $incoming) {
+it('applies parent changes after processing descendants', function (array $incoming): void {
     $projectConfig = getFakeProjectConfig([
         'test' => ['nested' => ['value' => 1, 'keep' => true], 'direct' => 1],
     ], $incoming);
@@ -633,16 +633,16 @@ it('applies parent changes after processing descendants', function (array $incom
     'removals' => [['test' => ['nested' => ['keep' => true]]]],
 ]);
 
-it('removes the deepest paths first, across groups', function () {
+it('removes the deepest paths first, across groups', function (): void {
     $projectConfig = getFakeProjectConfig([
         'fields' => ['field-uid' => ['name' => 'Blocks']],
         'neo' => ['blockTypes' => ['block-type-uid' => ['field' => 'field-uid']]],
     ], []);
     $removed = [];
-    $projectConfig->onRemove('fields.{uid}', function (ConfigEvent $event) use (&$removed) {
+    $projectConfig->onRemove('fields.{uid}', function (ConfigEvent $event) use (&$removed): void {
         $removed[] = $event->path;
     });
-    $projectConfig->onRemove('neo.blockTypes.{uid}', function (ConfigEvent $event) use (&$removed) {
+    $projectConfig->onRemove('neo.blockTypes.{uid}', function (ConfigEvent $event) use (&$removed): void {
         $removed[] = $event->path;
     });
 
@@ -651,10 +651,10 @@ it('removes the deepest paths first, across groups', function () {
     expect($removed)->toBe(['neo.blockTypes.block-type-uid', 'fields.field-uid']);
 });
 
-it('fires parent handlers when a nested value creates the parent', function () {
+it('fires parent handlers when a nested value creates the parent', function (): void {
     $projectConfig = getFakeProjectConfig();
     $handled = [];
-    $projectConfig->onAdd('demo', function (ConfigEvent $event) use (&$handled) {
+    $projectConfig->onAdd('demo', function (ConfigEvent $event) use (&$handled): void {
         $handled[] = [$event->oldValue, $event->newValue];
     });
 
@@ -664,16 +664,16 @@ it('fires parent handlers when a nested value creates the parent', function () {
         ->and($projectConfig->get('demo'))->toBe(['child' => ['key' => 1]]);
 });
 
-it('ignores parent handlers for unrelated event types when applying sibling changes', function () {
+it('ignores parent handlers for unrelated event types when applying sibling changes', function (): void {
     $incoming = ['test' => ['one' => ['value' => 2], 'two' => ['value' => 2]]];
     $projectConfig = getFakeProjectConfig([
         'test' => ['one' => ['value' => 1], 'two' => ['value' => 1]],
     ], $incoming);
     $handled = [];
-    $projectConfig->onRemove('test', function () {
+    $projectConfig->onRemove('test', function (): never {
         throw new RuntimeException('Unexpected removal');
     });
-    $projectConfig->onUpdate('test.{uid}', function (ConfigEvent $event) use (&$handled) {
+    $projectConfig->onUpdate('test.{uid}', function (ConfigEvent $event) use (&$handled): void {
         $handled[] = $event->path;
     });
 
@@ -682,7 +682,7 @@ it('ignores parent handlers for unrelated event types when applying sibling chan
     expect($handled)->toBe(['test.one', 'test.two']);
 });
 
-it('preserves list ordering after saving an indexed edit and reloading', function () {
+it('preserves list ordering after saving an indexed edit and reloading', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set('testList', range(0, 11));
     $projectConfig->saveModifiedConfigData();
@@ -695,7 +695,7 @@ it('preserves list ordering after saving an indexed edit and reloading', functio
     expect($projectConfig->set('testList', $expected))->toBeFalse();
 });
 
-it('guards name mapping mutations against concurrent changes', function (bool $remove, bool $stale) {
+it('guards name mapping mutations against concurrent changes', function (bool $remove, bool $stale): void {
     $uid = 'd62a289c-4a1a-4e4b-955e-3cf9973454e4';
     $projectConfig = getFakeProjectConfig(['meta' => ['__names__' => [$uid => 'Original']]]);
     $lock = Cache::lock(ProjectConfig::MUTEX_NAME, 30);
@@ -724,7 +724,7 @@ it('guards name mapping mutations against concurrent changes', function (bool $r
     'remove with stale config' => [true, true],
 ]);
 
-it('keeps name mapping changes out of timestamps and yaml exports', function (bool $remove) {
+it('keeps name mapping changes out of timestamps and yaml exports', function (bool $remove): void {
     $uid = 'd62a289c-4a1a-4e4b-955e-3cf9973454e4';
     $projectConfig = getFakeProjectConfig([
         'meta' => ['__names__' => [$uid => 'Original']],
@@ -745,7 +745,7 @@ it('keeps name mapping changes out of timestamps and yaml exports', function (bo
     Event::assertNotDispatched(YamlFilesWritten::class);
 })->with([false, true]);
 
-it('applies user settings and group changes together', function (bool $existing) {
+it('applies user settings and group changes together', function (bool $existing): void {
     $projectConfig = app(ProjectConfig::class);
     $uid = 'd62a289c-4a1a-4e4b-955e-3cf9973454e4';
     $projectConfig->set('users.allowPublicRegistration', false);
@@ -766,10 +766,10 @@ it('applies user settings and group changes together', function (bool $existing)
     expect(DB::table(Table::USERGROUPS)->where('uid', $uid)->value('name'))->toBe('Updated group');
 })->with(['new group' => false, 'existing group' => true]);
 
-it('starts each config application with fresh path claims', function (bool $fail) {
+it('starts each config application with fresh path claims', function (bool $fail): void {
     $projectConfig = getFakeProjectConfig(['test' => true], ['test' => true]);
     $claims = [];
-    Event::listen(ChangesApplied::class, function () use ($projectConfig, &$claims, $fail) {
+    Event::listen(ChangesApplied::class, function () use ($projectConfig, &$claims, $fail): void {
         $claims[] = $projectConfig->claimPath(ProjectConfig::PATH_FIELDS);
         if ($fail && count($claims) === 1) {
             throw new RuntimeException('Application failed');
@@ -789,7 +789,7 @@ it('starts each config application with fresh path claims', function (bool $fail
     expect(new ProjectConfig(Cms::config())->claimPath(ProjectConfig::PATH_FIELDS, true))->toBeTrue();
 })->with([false, true]);
 
-it('doesn’t regenerate the YAML files during or after another process’s change', function (bool $stale) {
+it('doesn’t regenerate the YAML files during or after another process’s change', function (bool $stale): void {
     $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
     $projectConfig->folderName = 'regenerate-race/project';
     $file = config_path('craft/regenerate-race/project/project.yaml');
@@ -812,7 +812,7 @@ it('doesn’t regenerate the YAML files during or after another process’s chan
     }
 })->with(['while another process saves' => false, 'after another process saved' => true]);
 
-it('reports YAML changes made after it last saved its own changes as pending', function () {
+it('reports YAML changes made after it last saved its own changes as pending', function (): void {
     $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
     $projectConfig->folderName = 'parsed-time/project';
     $file = config_path('craft/parsed-time/project/project.yaml');
@@ -832,12 +832,12 @@ it('reports YAML changes made after it last saved its own changes as pending', f
     }
 });
 
-it('keeps other processes from changing the config while a save writes its YAML files', function () {
+it('keeps other processes from changing the config while a save writes its YAML files', function (): void {
     $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
     $projectConfig->folderName = 'flush-race/project';
     $otherProcess = new ProjectConfig(Cms::config());
     $otherChange = null;
-    Event::listen(YamlFilesWritten::class, function () use ($otherProcess, &$otherChange) {
+    Event::listen(YamlFilesWritten::class, function () use ($otherProcess, &$otherChange): void {
         Date::setTestNow(now()->addSeconds(2));
         $otherChange = rescue(fn () => $otherProcess->set('flushRace.value', 'Other'), fn (Throwable $e) => $e, false);
     });
@@ -853,7 +853,7 @@ it('keeps other processes from changing the config while a save writes its YAML 
     expect($otherChange)->toBeInstanceOf(BusyResourceException::class);
 });
 
-it('doesn’t save over another process that took the lock after it expired', function (bool $regenerate) {
+it('doesn’t save over another process that took the lock after it expired', function (bool $regenerate): void {
     $projectConfig = app(ProjectConfig::class)->writeYamlAutomatically();
     $projectConfig->folderName = 'expired-lock/project';
     $projectConfig->set('expiredLock.value', 'Saved');
@@ -873,7 +873,7 @@ it('doesn’t save over another process that took the lock after it expired', fu
     }
 })->with(['flush' => false, 'regenerate' => true]);
 
-it('keeps a saved change when the YAML files can’t be written', function () {
+it('keeps a saved change when the YAML files can’t be written', function (): void {
     $blocker = config_path('craft/flush-write-blocker');
     File::ensureDirectoryExists(dirname($blocker));
     File::put($blocker, '');

@@ -7,7 +7,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 use function CraftCms\Cms\renderString;
 
-it('renders the element from the legacy checkboxSelect variables', function () {
+it('renders the element from the legacy checkboxSelect variables', function (): void {
     $crawler = new Crawler(renderString(
         "{{ craft.cp.checkboxSelect({id: 's', name: 'sources', options: {a: 'Alpha', b: 'Beta'}, values: ['b']})|raw }}",
         templateMode: TemplateMode::Cp,
@@ -19,7 +19,7 @@ it('renders the element from the legacy checkboxSelect variables', function () {
         ->and($crawler->filter('input[value="b"]')->attr('checked'))->not->toBeNull();
 });
 
-it('posts only the “All” value while the “All” option is checked', function () {
+it('posts only the “All” value while the “All” option is checked', function (): void {
     $crawler = new Crawler(renderString(
         "{{ craft.cp.checkboxSelect({id: 's', name: 'sources', options: {a: 'Alpha'}, values: '*', showAllOption: true})|raw }}",
         templateMode: TemplateMode::Cp,
@@ -34,7 +34,7 @@ it('posts only the “All” value while the “All” option is checked', funct
         ->and($item->attr('disabled'))->toBeNull();
 });
 
-it('pre-orders sortable options by the values order, with the “Add item” menu', function () {
+it('pre-orders sortable options by the values order, with the “Add item” menu', function (): void {
     $html = renderString(
         "{{ craft.cp.checkboxSelect({id: 's', name: 'sources', options: {a: 'Alpha', b: 'Beta'}, values: ['b', 'a'], sortable: true})|raw }}",
         templateMode: TemplateMode::Cp,
@@ -46,7 +46,7 @@ it('pre-orders sortable options by the values order, with the “Add item” men
         ->and(strpos($html, 'value="b"'))->toBeLessThan(strpos($html, 'value="a"'));
 });
 
-it('takes a presentation for sortable options', function () {
+it('takes a presentation for sortable options', function (): void {
     $host = new Crawler(renderString(
         "{{ craft.cp.checkboxSelect({id: 's', name: 'sources', options: {a: 'Alpha'}, sortable: true, presentation: 'checkboxes'})|raw }}",
         templateMode: TemplateMode::Cp,

@@ -5,11 +5,11 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\PHP;
 
-test('version', function () {
+test('version', function (): void {
     expect(PHP::version())->toMatch('/^\d+\.\d+\.\d+$/');
 });
 
-test('configValueAsBool', function () {
+test('configValueAsBool', function (): void {
     $displayErrorsValue = ini_get('display_errors');
     @ini_set('display_errors', '1');
     expect(PHP::configValueAsBool('display_errors'))->toBeTrue();
@@ -24,7 +24,7 @@ test('configValueAsBool', function () {
     expect(PHP::configValueAsBool('This is not a config value'))->toBeFalse();
 });
 
-test('configValueInBytes', function () {
+test('configValueInBytes', function (): void {
     $memoryLimit = ini_get('memory_limit');
     ini_set('memory_limit', ' 5G ');
 
@@ -33,7 +33,7 @@ test('configValueInBytes', function () {
     ini_set('memory_limit', $memoryLimit);
 });
 
-test('normalizePaths', function () {
+test('normalizePaths', function (): void {
     expect(PHP::normalizePaths('.'))->toBe([getcwd()]);
     expect(PHP::normalizePaths('./'))->toBe([getcwd()]);
     expect(PHP::normalizePaths('./foo'))->toBe([getcwd().DIRECTORY_SEPARATOR.'foo']);
@@ -45,7 +45,7 @@ test('normalizePaths', function () {
     putenv('TEST_CONST');
 });
 
-test('sizeToBytes', function (int|float $expected, string|int $value) {
+test('sizeToBytes', function (int|float $expected, string|int $value): void {
     expect(PHP::sizeToBytes($value))->toBe($expected);
 })->with([
     [1, '1B'],
@@ -63,6 +63,6 @@ test('sizeToBytes', function (int|float $expected, string|int $value) {
     [0, 'M5'],
 ]);
 
-test('executable', function () {
+test('executable', function (): void {
     expect(PHP::executable())->not()->toBeNull();
 });

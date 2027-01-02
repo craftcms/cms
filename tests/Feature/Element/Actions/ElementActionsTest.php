@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->elementActions = app(ElementActions::class);
@@ -37,7 +37,7 @@ function elementActionIds(array $actions): array
     return array_map(fn ($action) => $action instanceof ClientAction ? $action->key : $action::class, $actions);
 }
 
-it('creates actions from strings, arrays, and existing instances', function () {
+it('creates actions from strings, arrays, and existing instances', function (): void {
     $fromString = $this->elementActions->createAction(Delete::class, Entry::class);
     $fromArray = $this->elementActions->createAction([
         'type' => Delete::class,
@@ -54,7 +54,7 @@ it('creates actions from strings, arrays, and existing instances', function () {
         ->and($fromInstance->getConfirmationMessage())->toContain('entries');
 });
 
-it('resolves canonical entry actions for non-trashed queries', function () {
+it('resolves canonical entry actions for non-trashed queries', function (): void {
     $types = elementActionIds($this->elementActions->availableActions(Entry::class, '*', Entry::find()));
 
     expect($types)->toContain('view')
@@ -65,7 +65,7 @@ it('resolves canonical entry actions for non-trashed queries', function () {
         ->and($types)->not->toContain(Restore::class);
 });
 
-it('flags non-bulk actions when serializing action items', function () {
+it('flags non-bulk actions when serializing action items', function (): void {
     $actions = $this->elementActions->availableActions(Entry::class, '*', Entry::find());
     $items = $this->elementActions->serializeActionItems($actions);
     $flags = array_column($items, 'bulk', 'key');
@@ -76,7 +76,7 @@ it('flags non-bulk actions when serializing action items', function () {
         ->and($flags[Delete::class] ?? null)->toBeNull();
 });
 
-it('asks with a danger button only for destructive actions, and not at all for an empty message', function () {
+it('asks with a danger button only for destructive actions, and not at all for an empty message', function (): void {
     $publish = new class extends ElementAction
     {
         public function getTriggerLabel(): string
@@ -122,7 +122,7 @@ it('asks with a danger button only for destructive actions, and not at all for a
         ->and($unaskedItem['action'])->not->toHaveKey('confirm');
 });
 
-it('serializes client-owned element actions as events', function () {
+it('serializes client-owned element actions as events', function (): void {
     $actions = $this->elementActions->availableActions(Entry::class, '*', Entry::find());
     $items = collect($this->elementActions->serializeActionItems($actions))->keyBy('key');
 
@@ -143,7 +143,7 @@ it('serializes client-owned element actions as events', function () {
         ->and($duplicate['action']['url'])->toContain('element-indexes/perform-action');
 });
 
-it('serializes a client action with its detail and the capability it needs', function () {
+it('serializes a client action with its detail and the capability it needs', function (): void {
     $items = $this->elementActions->serializeActionItems([
         new ClientAction(
             key: 'plugin:archive',
@@ -171,7 +171,7 @@ it('serializes a client action with its detail and the capability it needs', fun
     ]]);
 });
 
-it('serializes standard selection capabilities for page bulk actions', function () {
+it('serializes standard selection capabilities for page bulk actions', function (): void {
     $actions = $this->elementActions->availableActions(Entry::class, '*', Entry::find());
     $items = collect($this->elementActions->serializeActionItems($actions))->keyBy('key');
 
@@ -185,7 +185,7 @@ it('serializes standard selection capabilities for page bulk actions', function 
         ->and($items['compare']['action'])->toBe(['type' => 'event', 'name' => 'craft:compare-elements']);
 });
 
-it('serializes registered download actions for native form submission', function () {
+it('serializes registered download actions for native form submission', function (): void {
     $downloadAction = new class extends ElementAction
     {
         public static function isDownload(): bool
@@ -199,7 +199,7 @@ it('serializes registered download actions for native form submission', function
         }
     };
 
-    Event::listen(function (ElementActionsResolving $event) use ($downloadAction) {
+    Event::listen(function (ElementActionsResolving $event) use ($downloadAction): void {
         if ($event->elementType === Entry::class) {
             $event->actions[] = clone $downloadAction;
         }
@@ -217,7 +217,7 @@ it('serializes registered download actions for native form submission', function
         ->and($download['action']['body']['elementAction'])->toBe($downloadAction::class);
 });
 
-it('puts compare after the duplicate actions an element type defines by key', function () {
+it('puts compare after the duplicate actions an element type defines by key', function (): void {
     $elementType = new class extends Entry
     {
         protected static function defineActions(string $source): array
@@ -231,13 +231,13 @@ it('puts compare after the duplicate actions an element type defines by key', fu
     expect($ids)->toBe(['view', 'edit', SetStatus::class, Duplicate::class, 'compare', Delete::class]);
 });
 
-it('puts restore first for trashed queries', function () {
+it('puts restore first for trashed queries', function (): void {
     $actions = $this->elementActions->availableActions(Entry::class, '*', Entry::find()->trashed());
 
     expect($actions[0]::class)->toBe(Restore::class);
 });
 
-it('resolves canonical user and address actions', function () {
+it('resolves canonical user and address actions', function (): void {
     $userActions = elementActionIds($this->elementActions->availableActions(User::class, '*', User::find()->status(null)));
     $addressActions = elementActionIds($this->elementActions->availableActions(Address::class, '*', Address::find()));
 
@@ -246,7 +246,7 @@ it('resolves canonical user and address actions', function () {
         ->and($addressActions)->toContain('copy');
 });
 
-it('leaves client actions out of the legacy index action configs', function () {
+it('leaves client actions out of the legacy index action configs', function (): void {
     $serialized = $this->elementActions->serializeActions([
         ClientAction::copy(),
         $this->elementActions->createAction(Delete::class, Entry::class),
@@ -255,13 +255,13 @@ it('leaves client actions out of the legacy index action configs', function () {
     expect(array_column($serialized, 'type'))->toBe([Delete::class]);
 });
 
-it('never resolves a client action to perform', function () {
+it('never resolves a client action to perform', function (): void {
     $actions = $this->elementActions->availableActions(Entry::class, '*', Entry::find());
 
     expect($this->elementActions->resolveAction($actions, ClientAction::class))->toBeNull();
 });
 
-it('resolves a cloned matching action and returns null when missing', function () {
+it('resolves a cloned matching action and returns null when missing', function (): void {
     $actions = [
         $this->elementActions->createAction(Delete::class, Entry::class),
         $this->elementActions->createAction(Duplicate::class, Entry::class),
@@ -275,7 +275,7 @@ it('resolves a cloned matching action and returns null when missing', function (
         ->and($missing)->toBeNull();
 });
 
-it('invokes actions and dispatches before and after events on success', function () {
+it('invokes actions and dispatches before and after events on success', function (): void {
     Event::fake([
         ElementActionPerforming::class,
         ElementActionPerformed::class,
@@ -303,7 +303,7 @@ it('invokes actions and dispatches before and after events on success', function
     Event::assertDispatched(ElementActionPerformed::class);
 });
 
-it('returns an invalid result when action validation fails', function () {
+it('returns an invalid result when action validation fails', function (): void {
     $action = new class extends ElementAction
     {
         public ?string $status = null;

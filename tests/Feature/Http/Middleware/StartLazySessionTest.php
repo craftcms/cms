@@ -27,7 +27,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-site-session-test-'.uniqid();
 
     File::ensureDirectoryExists($this->tempDir);
@@ -41,11 +41,11 @@ beforeEach(function () {
     TemplateMode::set(TemplateMode::Site);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
-it('sends no cookies for a site page that only reads the session', function () {
+it('sends no cookies for a site page that only reads the session', function (): void {
     get('/reads')
         ->assertOk()
         ->assertSeeText('out')
@@ -53,7 +53,7 @@ it('sends no cookies for a site page that only reads the session', function () {
         ->assertCookieMissing('XSRF-TOKEN');
 });
 
-it('saves the session when a site page writes to it', function () {
+it('saves the session when a site page writes to it', function (): void {
     $response = get('/writes')
         ->assertOk()
         ->assertCookie(config('session.cookie'))
@@ -64,7 +64,7 @@ it('saves the session when a site page writes to it', function () {
     expect($saved['notice'] ?? null)->toBe('Saved');
 });
 
-it('saves the session with the CSRF token a site page prints', function () {
+it('saves the session with the CSRF token a site page prints', function (): void {
     $response = get('/form')
         ->assertOk()
         ->assertCookie(config('session.cookie'))
@@ -78,14 +78,14 @@ it('saves the session with the CSRF token a site page prints', function () {
         ->and($saved['_token'] ?? null)->toBe($matches[1]);
 });
 
-it('refreshes the session cookie for requests that arrive with one', function () {
+it('refreshes the session cookie for requests that arrive with one', function (): void {
     $this->withCookie(config('session.cookie'), Str::random(40))
         ->get('/reads')
         ->assertOk()
         ->assertCookie(config('session.cookie'));
 });
 
-it('tracks signed-in users’ session activity on site pages', function () {
+it('tracks signed-in users’ session activity on site pages', function (): void {
     actingAs(User::findOne());
 
     get('/reads')
@@ -94,7 +94,7 @@ it('tracks signed-in users’ session activity on site pages', function () {
         ->assertHeader(SessionTimeout::HEADER);
 });
 
-it('opts routes in with withLazySession()', function () {
+it('opts routes in with withLazySession()', function (): void {
     Route::middleware(['web', 'craft', 'craft.web'])->get('eager-session', fn () => 'eager');
     Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('lazy-session', fn () => 'lazy');
     Route::middleware(['web', 'craft', 'craft.web'])->get('lazy-route-session', fn () => 'lazy')->withLazySession();
@@ -106,7 +106,7 @@ it('opts routes in with withLazySession()', function () {
     get('/lazy-first-session')->assertOk()->assertCookieMissing(config('session.cookie'));
 });
 
-it('keeps middleware added to a lazy route after it opts in', function () {
+it('keeps middleware added to a lazy route after it opts in', function (): void {
     $route = Route::middleware('web')->withLazySession()->get('late-middleware', fn () => 'ok');
 
     StartLazySession::applyTo($route);
@@ -115,7 +115,7 @@ it('keeps middleware added to a lazy route after it opts in', function () {
     expect($route->gatherMiddleware())->toContain(StartLazySession::class, 'late-middleware');
 });
 
-it('uses the host app’s StartSession subclass', function () {
+it('uses the host app’s StartSession subclass', function (): void {
     Route::middlewareGroup('host-web', [EncryptCookies::class, AddQueuedCookiesToResponse::class, HostStartSession::class.':custom']);
     Route::middleware('host-web')->withLazySession()->get('host-session', fn () => session('notice', 'none'));
 
@@ -130,8 +130,8 @@ it('uses the host app’s StartSession subclass', function () {
         ->assertHeader('X-Host-Start-Session', 'custom');
 });
 
-it('saves the session when an unsafe request changes database records', function () {
-    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->post('lazy-write', function () {
+it('saves the session when an unsafe request changes database records', function (): void {
+    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->post('lazy-write', function (): string {
         DB::table('cache')->insert(['key' => 'lazy-write', 'value' => 'x', 'expiration' => 0]);
 
         return 'written';
@@ -146,7 +146,7 @@ it('saves the session when an unsafe request changes database records', function
     expect($saved['_database_modified_at'] ?? null)->toBeInt();
 });
 
-it('checks the final response for the CSRF token', function () {
+it('checks the final response for the CSRF token', function (): void {
     Route::middlewareGroup('host-token-web', [EncryptCookies::class, AddQueuedCookiesToResponse::class, HostTokenStartSession::class]);
     Route::middleware('host-token-web')->withLazySession()->get('host-token', fn () => 'page');
 
@@ -156,9 +156,9 @@ it('checks the final response for the CSRF token', function () {
         ->assertCookie(config('session.cookie'));
 });
 
-it('saves the session when a response cookie contains the CSRF token', function () {
+it('saves the session when a response cookie contains the CSRF token', function (): void {
     Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('token-cookie', fn () => response('page')->cookie('csrf', csrf_token()));
-    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('queued-token-cookie', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('queued-token-cookie', function (): string {
         Cookie::queue('csrf', csrf_token());
 
         return 'page';
@@ -168,8 +168,8 @@ it('saves the session when a response cookie contains the CSRF token', function 
     get('/queued-token-cookie')->assertOk()->assertCookie(config('session.cookie'));
 });
 
-it('saves the session for streamed responses', function () {
-    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('streamed', fn () => response()->stream(function () {
+it('saves the session for streamed responses', function (): void {
+    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('streamed', fn () => response()->stream(function (): void {
         echo csrf_token();
     }));
 
@@ -178,7 +178,7 @@ it('saves the session for streamed responses', function () {
         ->assertCookie(config('session.cookie'));
 });
 
-it('sets cache headers by whether the session is saved', function (string $path, bool $hasSessionCookie, string $cacheControl) {
+it('sets cache headers by whether the session is saved', function (string $path, bool $hasSessionCookie, string $cacheControl): void {
     if ($hasSessionCookie) {
         $this->withCookie(config('session.cookie'), Str::random(40));
     }
@@ -190,8 +190,8 @@ it('sets cache headers by whether the session is saved', function (string $path,
     'arrives with a session cookie' => ['/cached-reads', true, 'no-store, private'],
 ]);
 
-it('saves the session when a header set through ResponseHeaders contains the CSRF token', function () {
-    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('header-token', function () {
+it('saves the session when a header set through ResponseHeaders contains the CSRF token', function (): void {
+    Route::middleware(['web', 'craft', 'craft.web'])->withLazySession()->get('header-token', function (): string {
         ResponseHeaders::setCache(3600);
         ResponseHeaders::add('X-CSRF-Token', csrf_token());
 
@@ -203,7 +203,7 @@ it('saves the session when a header set through ResponseHeaders contains the CSR
     expect($response->headers->get('Cache-Control'))->toBe('no-store, private');
 });
 
-it('reports why a lazy session was saved', function () {
+it('reports why a lazy session was saved', function (): void {
     Event::fake([LazySessionSaved::class]);
     Log::spy();
 

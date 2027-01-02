@@ -49,7 +49,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->postIndexAction = fn (string $path, array $payload = []) => postJson(
@@ -137,7 +137,7 @@ function embeddedMatrixIndexFixture(array $settings = [], array $titles = ['Firs
     ];
 }
 
-it('requires authentication for get-elements', function () {
+it('requires authentication for get-elements', function (): void {
     auth()->logout();
 
     postJson(action([ElementIndexController::class, 'getElements']), [
@@ -145,7 +145,7 @@ it('requires authentication for get-elements', function () {
     ])->assertUnauthorized();
 });
 
-it('returns element HTML and action metadata for get-elements', function (string $context) {
+it('returns element HTML and action metadata for get-elements', function (string $context): void {
     EntryModel::factory()->count(2)->create();
 
     $response = ($this->postIndexAction)('get-elements', [
@@ -170,7 +170,7 @@ it('returns element HTML and action metadata for get-elements', function (string
     'legacy embedded index' => ['embedded-index'],
 ]);
 
-it('validates the returnUrl param for get-elements', function (Closure $returnUrl, int $status) {
+it('validates the returnUrl param for get-elements', function (Closure $returnUrl, int $status): void {
     EntryModel::factory()->create();
 
     ($this->postIndexAction)('get-elements', [
@@ -187,7 +187,7 @@ it('validates the returnUrl param for get-elements', function (Closure $returnUr
     'unencrypted Twig beside a nested returnUrl' => [fn () => 'https://example.com/admin/{url}?returnUrl={url}', 400],
 ]);
 
-it('renders element table rows with strict Twig variables', function () {
+it('renders element table rows with strict Twig variables', function (): void {
     app(Twig::class)->get(TemplateMode::Cp)->enableStrictVariables();
     EntryModel::factory()->create();
 
@@ -195,7 +195,7 @@ it('renders element table rows with strict Twig variables', function () {
         ->assertJsonPath('html', fn (string $html) => str_contains($html, '<tr'));
 });
 
-it('sorts elements by the requested view state order', function () {
+it('sorts elements by the requested view state order', function (): void {
     EntryModel::factory()->createElement(['title' => 'Charlie']);
     EntryModel::factory()->createElement(['title' => 'Alpha']);
     EntryModel::factory()->createElement(['title' => 'Bravo']);
@@ -213,7 +213,7 @@ it('sorts elements by the requested view state order', function () {
             strpos($html, 'Bravo') < strpos($html, 'Charlie'));
 });
 
-it('sorts entries by post date ascending from the element index', function () {
+it('sorts entries by post date ascending from the element index', function (): void {
     EntryModel::factory()->createElement([
         'title' => 'Newest',
         'postDate' => now()->subDay(),
@@ -240,7 +240,7 @@ it('sorts entries by post date ascending from the element index', function () {
             strpos($html, 'Middle') < strpos($html, 'Newest'));
 });
 
-it('uses the order history as secondary element index ordering', function () {
+it('uses the order history as secondary element index ordering', function (): void {
     EntryModel::factory()->createElement(['title' => 'Alpha', 'slug' => 'alpha']);
     EntryModel::factory()->createElement(['title' => 'Alpha', 'slug' => 'zulu']);
     EntryModel::factory()->createElement(['title' => 'Bravo', 'slug' => 'bravo']);
@@ -261,7 +261,7 @@ it('uses the order history as secondary element index ordering', function () {
             strpos($html, 'alpha') < strpos($html, 'bravo'));
 });
 
-it('omits action metadata for get-more-elements', function () {
+it('omits action metadata for get-more-elements', function (): void {
     EntryModel::factory()->count(2)->create();
 
     ($this->postIndexAction)('get-more-elements')->assertOk()
@@ -274,7 +274,7 @@ it('omits action metadata for get-more-elements', function () {
         ]);
 });
 
-it('returns different filtered and unfiltered counts when filters are applied', function () {
+it('returns different filtered and unfiltered counts when filters are applied', function (): void {
     EntryModel::factory()->count(2)->create();
 
     $entry = Entry::find()->status(null)->orderBy('elements.id')->first();
@@ -290,7 +290,7 @@ it('returns different filtered and unfiltered counts when filters are applied', 
         ->assertJsonPath('unfilteredTotal', 2);
 });
 
-it('ignores query builder conditions in count-elements criteria', function (string $key) {
+it('ignores query builder conditions in count-elements criteria', function (string $key): void {
     EntryModel::factory()->count(2)->create();
 
     $entry = Entry::find()->status(null)->orderBy('elements.id')->first();
@@ -301,7 +301,7 @@ it('ignores query builder conditions in count-elements criteria', function (stri
         ->assertJsonPath('total', 2);
 })->with(['whereNot', 'orWhereNot']);
 
-it('requires the whole owner scope for embedded index routes that name an owner', function () {
+it('requires the whole owner scope for embedded index routes that name an owner', function (): void {
     EntryModel::factory()->create();
 
     ($this->postIndexAction)('get-elements', [
@@ -311,7 +311,7 @@ it('requires the whole owner scope for embedded index routes that name an owner'
         ->assertJsonValidationErrors(['ownerElementType', 'ownerId', 'ownerSiteId']);
 });
 
-it('returns filter hud html with asset payloads', function () {
+it('returns filter hud html with asset payloads', function (): void {
     ($this->postIndexAction)('filter-hud', [
         'id' => 'filters',
         'conditionConfig' => [
@@ -326,7 +326,7 @@ it('returns filter hud html with asset payloads', function () {
         ]);
 });
 
-it('prefers the current users provisional draft for element table html', function () {
+it('prefers the current users provisional draft for element table html', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Canonical Title',
     ]);
@@ -351,7 +351,7 @@ it('prefers the current users provisional draft for element table html', functio
         ->assertJsonPath('attributeHtml.title', fn (string $html) => str_contains($html, 'Draft Title'));
 });
 
-it('preserves the legacy action route contract for get-elements', function () {
+it('preserves the legacy action route contract for get-elements', function (): void {
     EntryModel::factory()->create();
 
     postJson('/'.implode('/', array_filter([
@@ -374,7 +374,7 @@ it('preserves the legacy action route contract for get-elements', function () {
         ]);
 });
 
-it('reopens an author filter with its selected user', function () {
+it('reopens an author filter with its selected user', function (): void {
     $author = UserModel::factory()->createElement();
 
     $response = ($this->postIndexAction)('filter-hud', [
@@ -392,7 +392,7 @@ it('reopens an author filter with its selected user', function () {
     expect($response->json('builder.value.conditionRules.rules.0.elementIds'))->toBe([$author->id]);
 });
 
-it('reopens a filter after its last field was deleted', function () {
+it('reopens a filter after its last field was deleted', function (): void {
     $uid = (string) Str::uuid();
     ($this->postIndexAction)('filter-hud', [
         'id' => 'filters',
@@ -408,14 +408,14 @@ it('reopens a filter after its last field was deleted', function () {
     ])->assertOk()->assertJsonPath("builder.rules.$uid.label", 'Missing');
 });
 
-it('accepts the modern filter HUD source descriptor', function () {
+it('accepts the modern filter HUD source descriptor', function (): void {
     ($this->postIndexAction)('filter-hud', [
         'id' => 'filters',
         'source' => ['type' => 'native', 'key' => '*', 'label' => 'All entries'],
     ])->assertOk()->assertJsonPath('builder.config.sourceKey', '*');
 });
 
-it('includes the first server-rendered page in editable Matrix index controls', function () {
+it('includes the first server-rendered page in editable Matrix index controls', function (): void {
     $fixture = embeddedMatrixIndexFixture();
     $props = $fixture['field']->uiControl(new FieldContext(
         path: 'matrixField',
@@ -439,7 +439,7 @@ it('includes the first server-rendered page in editable Matrix index controls', 
         ]);
 });
 
-it('keeps page assets outside an embedded Matrix initial payload', function () {
+it('keeps page assets outside an embedded Matrix initial payload', function (): void {
     $fixture = embeddedMatrixIndexFixture();
     HtmlStack::cssFile('/page-before-matrix.css');
 
@@ -452,7 +452,7 @@ it('keeps page assets outside an embedded Matrix initial payload', function () {
         ->and(HtmlStack::headHtml())->toContain('/page-before-matrix.css');
 });
 
-it('uses posted Matrix index presentation settings while retaining the owner scope', function () {
+it('uses posted Matrix index presentation settings while retaining the owner scope', function (): void {
     $fixture = embeddedMatrixIndexFixture();
     $props = $fixture['field']->uiControl(new FieldContext(
         path: 'matrixField',
@@ -496,7 +496,7 @@ it('uses posted Matrix index presentation settings while retaining the owner sco
         ->and($actions[Delete::class]['selectionAttribute'])->toBe('deletable');
 });
 
-it('preserves posted native index settings without changing owner scope or authorization', function (bool $authorized, bool $canReorder) {
+it('preserves posted native index settings without changing owner scope or authorization', function (bool $authorized, bool $canReorder): void {
     $columnField = Field::factory()->create(['handle' => 'addressIndexColumn', 'type' => PlainText::class]);
     $layout = FieldLayout::factory()->forField($columnField)->create(['type' => Address::class]);
     Fields::refreshFields();
@@ -562,7 +562,7 @@ it('preserves posted native index settings without changing owner scope or autho
     'reordering not authorized' => [true, false],
 ]);
 
-it('disables embedded reordering when the view is filtered or re-sorted', function (Closure $query) {
+it('disables embedded reordering when the view is filtered or re-sorted', function (Closure $query): void {
     $fixture = embeddedMatrixIndexFixture();
     $props = $fixture['field']->uiControl(new FieldContext(
         path: 'matrixField',
@@ -590,7 +590,7 @@ it('disables embedded reordering when the view is filtered or re-sorted', functi
     'different primary sort' => fn () => ['sort' => [['field' => 'dateCreated', 'direction' => 'asc']]],
 ]);
 
-it('lists trashed nested entries in an embedded index, unlinked and without action menus, with Restore on offer', function () {
+it('lists trashed nested entries in an embedded index, unlinked and without action menus, with Restore on offer', function (): void {
     $fixture = embeddedMatrixIndexFixture(['pageSize' => null]);
     $trashed = $fixture['owner']->getFieldValue('matrixField')->status(null)->one();
     Elements::deleteElement($trashed);
@@ -621,7 +621,7 @@ it('lists trashed nested entries in an embedded index, unlinked and without acti
         ->and($response->json('actions.0.label'))->toBe('Restore');
 });
 
-it('scopes a read-only embedded Matrix index without granting mutation access', function (bool $revision) {
+it('scopes a read-only embedded Matrix index without granting mutation access', function (bool $revision): void {
     $fixture = embeddedMatrixIndexFixture(titles: ['Included'], otherMatrixTitles: ['Wrong field']);
     $owner = $fixture['owner'];
     $field = $fixture['field'];
@@ -682,7 +682,7 @@ it('scopes a read-only embedded Matrix index without granting mutation access', 
         ->and(SessionAuth::checkAuthorization("reorderNestedElements::{$owner->id}::field:matrixField"))->toBeFalse();
 })->with(['canonical owner' => false, 'revision owner' => true]);
 
-it('uses grid directions on initial and reloaded embedded Matrix cards', function () {
+it('uses grid directions on initial and reloaded embedded Matrix cards', function (): void {
     $fixture = embeddedMatrixIndexFixture(['includeTableView' => false, 'defaultIndexViewMode' => 'cards']);
     $props = $fixture['field']->uiControl(new FieldContext(path: 'matrixField', element: $fixture['owner']))->props();
     $initial = $props['index']['initial'];
@@ -707,7 +707,7 @@ it('uses grid directions on initial and reloaded embedded Matrix cards', functio
     }
 });
 
-it('uses the validated owner site for embedded Matrix rows', function () {
+it('uses the validated owner site for embedded Matrix rows', function (): void {
     $fixture = embeddedMatrixIndexFixture(['pageSize' => null], ['Primary site child']);
     $owner = $fixture['owner'];
     $field = $fixture['field'];
@@ -786,7 +786,7 @@ it('uses the validated owner site for embedded Matrix rows', function () {
         });
 });
 
-it('rejects element ID templates in filter hud conditions', function (bool $serialized) {
+it('rejects element ID templates in filter hud conditions', function (bool $serialized): void {
     $config = [
         'class' => EntryCondition::class,
         'elementType' => Entry::class,

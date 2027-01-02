@@ -30,7 +30,7 @@ function placeholderImage(Asset $asset): GdImage
     return imagecreatefromstring(base64_decode(substr($asset->getPlaceholderDataUrl(), strlen('data:image/png;base64,'))));
 }
 
-it('scales the color grid up three times', function () {
+it('scales the color grid up three times', function (): void {
     $image = placeholderImage(placeholderAsset(array_fill(0, 2, array_fill(0, 3, '#3a6ea5'))));
     $colors = [];
 
@@ -44,7 +44,7 @@ it('scales the color grid up three times', function () {
         ->and(array_unique($colors))->toBe(['#3a6ea5']);
 });
 
-it('blends smoothly between regions', function () {
+it('blends smoothly between regions', function (): void {
     $image = placeholderImage(placeholderAsset([['#000000', '#ffffff']]));
     $row = array_map(fn (int $x): int => imagecolorat($image, $x, 1) & 0xFF, range(0, imagesx($image) - 1));
 
@@ -54,7 +54,7 @@ it('blends smoothly between regions', function () {
         ->and(array_filter($row, fn (int $value): bool => $value > 0 && $value < 255))->toHaveCount(2);
 });
 
-it('keeps transparent regions transparent', function () {
+it('keeps transparent regions transparent', function (): void {
     $image = placeholderImage(placeholderAsset([['#3a6ea5', '#3a6ea500']]));
     $alpha = fn (int $x): int => (imagecolorat($image, $x, 1) >> 24) & 0x7F;
 
@@ -62,7 +62,7 @@ it('keeps transparent regions transparent', function () {
         ->and($alpha(imagesx($image) - 1))->toBe(127);
 });
 
-it('encodes a BlurHash with one component per region', function (array $grid, string $sizeFlag) {
+it('encodes a BlurHash with one component per region', function (array $grid, string $sizeFlag): void {
     $hash = placeholderAsset($grid)->getBlurhash();
 
     expect($hash)->toHaveLength(28)
@@ -72,7 +72,7 @@ it('encodes a BlurHash with one component per region', function (array $grid, st
     'portrait' => [array_fill(0, 4, array_fill(0, 3, '#3a6ea5')), 'T'],
 ]);
 
-it('is null without a color grid', function (?ImageColors $colors) {
+it('is null without a color grid', function (?ImageColors $colors): void {
     $asset = new Asset;
     $asset->kind = FileKind::Image->value;
     $asset->analysis = new ImageAnalysis(colors: $colors);
@@ -84,15 +84,15 @@ it('is null without a color grid', function (?ImageColors $colors) {
     'inconclusive' => [new ImageColors],
 ]);
 
-it('is null for files that aren’t images', function () {
+it('is null for files that aren’t images', function (): void {
     $asset = placeholderAsset([['#3a6ea5']], FileKind::Pdf->value);
 
     expect($asset->getPlaceholderDataUrl())->toBeNull()
         ->and($asset->getBlurhash())->toBeNull();
 });
 
-describe('as a background', function () {
-    beforeEach(function () {
+describe('as a background', function (): void {
+    beforeEach(function (): void {
         config()->set('filesystems.disks.test-disk', [
             'driver' => 'local',
             'root' => storage_path('framework/testing/asset-placeholder-test/test-disk'),
@@ -105,14 +105,14 @@ describe('as a background', function () {
         ]);
     });
 
-    it('paints the placeholder behind <img> tags', function () {
+    it('paints the placeholder behind <img> tags', function (): void {
         $this->asset->analysis = new ImageAnalysis(colors: new ImageColors(grid: [['#3a6ea5']]));
 
         expect(new Crawler((string) $this->asset->getImg(['width' => 100, 'height' => 100]))->filter('img')->attr('style'))
             ->toBe("background: url({$this->asset->getPlaceholderDataUrl()}) center / cover no-repeat;");
     });
 
-    it('leaves the placeholder off <img> tags for images with transparent regions', function (?ImageColors $colors) {
+    it('leaves the placeholder off <img> tags for images with transparent regions', function (?ImageColors $colors): void {
         $this->asset->analysis = new ImageAnalysis(colors: $colors);
 
         expect(new Crawler((string) $this->asset->getImg(['width' => 100, 'height' => 100]))->filter('img')->attr('style'))->toBeNull();
@@ -121,7 +121,7 @@ describe('as a background', function () {
         'not sampled yet' => [null],
     ]);
 
-    it('paints the placeholder behind the file preview until it loads', function () {
+    it('paints the placeholder behind the file preview until it loads', function (): void {
         $this->asset->analysis = new ImageAnalysis(colors: new ImageColors(grid: [['#3a6ea5']]));
 
         $img = new Crawler(new Image($this->asset)->getPreviewHtml())->filter('img');

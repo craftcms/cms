@@ -11,7 +11,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('sets minimum authors before the workflow schema exists', function (bool $retry) {
+it('sets minimum authors before the workflow schema exists', function (bool $retry): void {
     $config = app(ProjectConfig::class);
     $config->muteEvents = true;
     $minimums = [];
@@ -26,7 +26,7 @@ it('sets minimum authors before the workflow schema exists', function (bool $ret
         $config->set("sections.$section->uid", $settings);
     }
     $config->muteEvents = false;
-    Schema::table(Table::SECTIONS, function (Blueprint $table) use ($retry) {
+    Schema::table(Table::SECTIONS, function (Blueprint $table) use ($retry): void {
         $table->dropForeign(['workflowId']);
         $table->dropColumn('workflowId');
         if (! $retry) {
@@ -44,8 +44,8 @@ it('sets minimum authors before the workflow schema exists', function (bool $ret
     }
 })->with(['first attempt' => false, 'retry after adding the column' => true]);
 
-it('keeps malformed announcement text readable alongside translated text', function (string $heading, string $body, string $title, string $message) {
-    Schema::create('announcements', function (Blueprint $table) {
+it('keeps malformed announcement text readable alongside translated text', function (string $heading, string $body, string $title, string $message): void {
+    Schema::create('announcements', function (Blueprint $table): void {
         $table->id();
         $table->integer('userId');
         $table->integer('pluginId')->nullable();

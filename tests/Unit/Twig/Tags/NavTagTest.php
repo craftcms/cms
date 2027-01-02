@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use CraftCms\Cms\View\TemplateManager;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->manager = app(TemplateManager::class);
 });
 
-it('renders a flat list of items at the same level', function () {
+it('renders a flat list of items at the same level', function (): void {
     $result = $this->manager->renderString(
         '{% nav item in items %}{{ item.title }},{% endnav %}',
         [
@@ -23,7 +23,7 @@ it('renders a flat list of items at the same level', function () {
     expect(trim((string) $result))->toBe('A,B,C,');
 });
 
-it('renders nested list with ifchildren and children sub-tags', function () {
+it('renders nested list with ifchildren and children sub-tags', function (): void {
     $template = '{% nav item in items %}<li>{{ item.title }}{% ifchildren %}<ul>{% children %}</ul>{% endifchildren %}</li>{% endnav %}';
 
     $result = $this->manager->renderString($template, [
@@ -40,7 +40,7 @@ it('renders nested list with ifchildren and children sub-tags', function () {
     expect($normalized)->toBe('<li>About<ul><li>Team</li><li>History</li></ul></li><li>Contact</li>');
 });
 
-it('renders three levels deep with proper outdenting', function () {
+it('renders three levels deep with proper outdenting', function (): void {
     $template = '{% nav item in items %}<li>{{ item.title }}{% ifchildren %}<ul>{% children %}</ul>{% endifchildren %}</li>{% endnav %}';
 
     $result = $this->manager->renderString($template, [
@@ -57,7 +57,7 @@ it('renders three levels deep with proper outdenting', function () {
     expect($normalized)->toBe('<li>A<ul><li>B<ul><li>C</li></ul></li></ul></li><li>D</li>');
 });
 
-it('exposes nav.level context variable', function () {
+it('exposes nav.level context variable', function (): void {
     $result = $this->manager->renderString(
         '{% nav item in items %}[{{ nav.level }}:{{ item.title }}]{% endnav %}',
         [
@@ -71,7 +71,7 @@ it('exposes nav.level context variable', function () {
     expect(trim((string) $result))->toBe('[1:Root][2:Child]');
 });
 
-it('skips items that jump more than one level deeper', function () {
+it('skips items that jump more than one level deeper', function (): void {
     $result = $this->manager->renderString(
         '{% nav item in items %}{{ item.title }},{% endnav %}',
         [
@@ -86,7 +86,7 @@ it('skips items that jump more than one level deeper', function () {
     expect(trim((string) $result))->toBe('Root,Valid,');
 });
 
-it('renders nothing for an empty collection', function () {
+it('renders nothing for an empty collection', function (): void {
     $result = $this->manager->renderString(
         '{% nav item in items %}{{ item.title }}{% endnav %}',
         ['items' => []],
@@ -95,7 +95,7 @@ it('renders nothing for an empty collection', function () {
     expect(trim((string) $result))->toBe('');
 });
 
-it('skips orphan items outside parent nested-set range using lft/rgt', function () {
+it('skips orphan items outside parent nested-set range using lft/rgt', function (): void {
     $result = $this->manager->renderString(
         '{% nav item in items %}{{ item.title }},{% endnav %}',
         [

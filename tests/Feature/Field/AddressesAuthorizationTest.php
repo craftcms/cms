@@ -37,12 +37,12 @@ function canSaveOnly(int ...$ids): void
         : null);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = UserModel::factory()->createElement(['admin' => false]);
 });
 
 // #19881: authors who can save a draft, but not the canonical owner, can still edit its addresses.
-it('lets a user who can save another owner, such as a draft, save the address', function () {
+it('lets a user who can save another owner, such as a draft, save the address', function (): void {
     $canonical = addressOwner(1);
     canSaveOnly(2);
 
@@ -51,7 +51,7 @@ it('lets a user who can save another owner, such as a draft, save the address', 
     expect((new Addresses)->canSaveElement($address, $this->user))->toBeTrue();
 });
 
-it('denies saving an address when the user can save none of its owners', function () {
+it('denies saving an address when the user can save none of its owners', function (): void {
     $canonical = addressOwner(1);
     canSaveOnly(3);
 
@@ -60,7 +60,7 @@ it('denies saving an address when the user can save none of its owners', functio
     expect((new Addresses)->canSaveElement($address, $this->user))->toBeFalse();
 });
 
-it('denies saving an address owned by a revision the user can’t save', function () {
+it('denies saving an address owned by a revision the user can’t save', function (): void {
     $revision = addressOwner(1, revision: true);
     canSaveOnly(2);
 

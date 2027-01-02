@@ -9,15 +9,15 @@ use CraftCms\Cms\Translation\Locale;
 use Illuminate\Support\Facades\Date;
 use Locale as IntlLocale;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->formatter = app(Formatter::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Date::setTestNow();
 });
 
-test('asInteger', function (mixed $value, string $output, ?string $locale = null) {
+test('asInteger', function (mixed $value, string $output, ?string $locale = null): void {
     $this->formatter->locale = $locale;
 
     expect($this->formatter->asInteger($value))->toBe($output);
@@ -34,7 +34,7 @@ test('asInteger', function (mixed $value, string $output, ?string $locale = null
     [1000, '1.000', 'nl'],
 ]);
 
-test('asDecimal', function (mixed $input, string $output, ?int $decimals = 2, string $locale = 'en-US') {
+test('asDecimal', function (mixed $input, string $output, ?int $decimals = 2, string $locale = 'en-US'): void {
     $this->formatter->locale = $locale;
 
     expect($this->formatter->asDecimal($input, $decimals))->toBe($output);
@@ -68,7 +68,7 @@ test('asDecimal', function (mixed $input, string $output, ?int $decimals = 2, st
     [1000, '1.000,00', 2, 'nl'],
 ]);
 
-test('asCurrency', function (mixed $input, string $output, ?string $currency = null, ?string $locale = null, bool $stripZeros = false) {
+test('asCurrency', function (mixed $input, string $output, ?string $currency = null, ?string $locale = null, bool $stripZeros = false): void {
     $this->formatter->locale = $locale;
 
     expect($this->formatter->asCurrency($input, $currency, stripZeros: $stripZeros))->toBe($output);
@@ -83,12 +83,12 @@ test('asCurrency', function (mixed $input, string $output, ?string $currency = n
     [1e25, '$10,000,000,000,000,000,000,000,000', 'USD', null, true],
 ]);
 
-test('asTime', function (int|string|DateTime $input, string $output, ?string $format = null, ?string $locale = null) {
+test('asTime', function (int|string|DateTime $input, string $output, ?string $format = null, ?string $locale = null): void {
     $this->formatter->locale = $locale;
     $this->formatter->timeZone = 'UTC';
 
     expect($this->formatter->asTime($input, $format))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -109,11 +109,11 @@ test('asTime', function (int|string|DateTime $input, string $output, ?string $fo
     ];
 });
 
-test('asTime with Locale', function (int|string|DateTime $input, string $output, ?string $locale = null) {
+test('asTime with Locale', function (int|string|DateTime $input, string $output, ?string $locale = null): void {
     $formatter = new Locale($locale ?? I18N::getLocale()->id)->getFormatter();
 
     expect($formatter->asTime($input))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -122,12 +122,12 @@ test('asTime with Locale', function (int|string|DateTime $input, string $output,
     ];
 });
 
-test('asDate', function (int|string|DateTime $input, string $output, ?string $format = null, ?string $locale = null) {
+test('asDate', function (int|string|DateTime $input, string $output, ?string $format = null, ?string $locale = null): void {
     $this->formatter->locale = $locale;
     $this->formatter->timeZone = 'UTC';
 
     expect($this->formatter->asDate($input, $format))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -157,11 +157,11 @@ test('asDate', function (int|string|DateTime $input, string $output, ?string $fo
     ];
 });
 
-test('asDate with Locale', function (int|string|DateTime $input, string $output, ?string $locale = null) {
+test('asDate with Locale', function (int|string|DateTime $input, string $output, ?string $locale = null): void {
     $formatter = new Locale($locale ?? I18N::getLocale()->id)->getFormatter();
 
     expect($formatter->asDate($input))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -170,12 +170,12 @@ test('asDate with Locale', function (int|string|DateTime $input, string $output,
     ];
 });
 
-test('asDateTime', function (int|string|DateTime $input, string $output, ?string $format = null, ?string $locale = null) {
+test('asDateTime', function (int|string|DateTime $input, string $output, ?string $format = null, ?string $locale = null): void {
     $this->formatter->locale = $locale;
     $this->formatter->timeZone = 'UTC';
 
     expect($this->formatter->asDateTime($input, $format))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -196,11 +196,11 @@ test('asDateTime', function (int|string|DateTime $input, string $output, ?string
     ];
 });
 
-test('asDateTime with Locale', function (int|string|DateTime $input, string $output, ?string $locale = null) {
+test('asDateTime with Locale', function (int|string|DateTime $input, string $output, ?string $locale = null): void {
     $formatter = new Locale($locale ?? I18N::getLocale()->id)->getFormatter();
 
     expect($formatter->asDateTime($input))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime('2021-01-01 00:00:00', new DateTimeZone('UTC'));
 
     return [
@@ -209,7 +209,7 @@ test('asDateTime with Locale', function (int|string|DateTime $input, string $out
     ];
 });
 
-test('asDuration', function () {
+test('asDuration', function (): void {
     $interval_0_seconds = new DateInterval('PT0S');
     $interval_1_second = new DateInterval('PT1S');
     $interval_244_seconds = new DateInterval('PT244S');
@@ -300,14 +300,14 @@ test('asDuration', function () {
     $this->assertSame('', $this->formatter->asDuration(null));
 });
 
-test('asRelativeTime', function (mixed $input, string $output, mixed $referenceTime = null, ?string $locale = null) {
+test('asRelativeTime', function (mixed $input, string $output, mixed $referenceTime = null, ?string $locale = null): void {
     $this->formatter->locale = $locale;
     $this->formatter->timeZone = 'UTC';
 
     Date::setTestNow(new DateTimeImmutable('2021-01-01 12:00:00', new DateTimeZone('UTC')));
 
     expect($this->formatter->asRelativeTime($input, $referenceTime))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $referenceTime = new DateTimeImmutable('2021-01-01 12:00:00', new DateTimeZone('UTC'));
     $futureInterval = new DateInterval('PT2H');
     $futureInterval->invert = true;
@@ -325,19 +325,19 @@ test('asRelativeTime', function (mixed $input, string $output, mixed $referenceT
     ];
 });
 
-test('asRelativeTime rejects invalid date time values', function () {
+test('asRelativeTime rejects invalid date time values', function (): void {
     $this->formatter->timeZone = 'UTC';
 
     expect(fn () => $this->formatter->asRelativeTime(0))
         ->toThrow(InvalidArgumentException::class, "'0' is not a valid date time value.");
 });
 
-test('asTimestamp', function (mixed $input, string $output, ?string $locale = null) {
+test('asTimestamp', function (mixed $input, string $output, ?string $locale = null): void {
     $this->formatter->locale = $locale;
     Cms::config()->timezone('UTC');
 
     expect($this->formatter->asTimestamp($input))->toBe($output);
-})->with(function () {
+})->with(function (): array {
     $dateTime = new DateTime(timezone: new DateTimeZone('UTC'));
     $dateTime->setTime(12, 0);
 
@@ -357,7 +357,7 @@ test('asTimestamp', function (mixed $input, string $output, ?string $locale = nu
     ];
 });
 
-test('asSize', function (string|int|float|null $input, string $output, int $sizeFormatBase = 1024, ?int $decimals = null) {
+test('asSize', function (string|int|float|null $input, string $output, int $sizeFormatBase = 1024, ?int $decimals = null): void {
     $this->formatter->sizeFormatBase = $sizeFormatBase;
 
     expect($this->formatter->asSize($input, $decimals))->toBe($output);
@@ -409,7 +409,7 @@ test('asSize', function (string|int|float|null $input, string $output, int $size
     [1000000000000, '1.00 terabyte', 1000, 2],
 ]);
 
-test('asShortSize', function (string|int|float|null $input, string $output, int $sizeFormatBase = 1024, ?int $decimals = null) {
+test('asShortSize', function (string|int|float|null $input, string $output, int $sizeFormatBase = 1024, ?int $decimals = null): void {
     $this->formatter->sizeFormatBase = $sizeFormatBase;
 
     expect($this->formatter->asShortSize($input, $decimals))->toBe($output);
@@ -461,7 +461,7 @@ test('asShortSize', function (string|int|float|null $input, string $output, int 
     [1000000000000, '1.00 TB', 1000, 2],
 ]);
 
-test('asPercent', function (mixed $input, string $output, ?string $locale = null, ?int $decimals = null) {
+test('asPercent', function (mixed $input, string $output, ?string $locale = null, ?int $decimals = null): void {
     $this->formatter->locale = $locale;
 
     expect($this->formatter->asPercent($input, $decimals))->toBe($output);
@@ -484,7 +484,7 @@ test('asPercent', function (mixed $input, string $output, ?string $locale = null
     ['95836208451783051.328', '9.583.620.845.178.305.132,80%', 'nl', 2],
 ]);
 
-test('willBeMisrepresented', function (mixed $input, bool $output, ?string $locale = null) {
+test('willBeMisrepresented', function (mixed $input, bool $output, ?string $locale = null): void {
     $this->formatter->locale = $locale;
 
     expect($this->formatter->willBeMisrepresented($input))->toBe($output);
@@ -496,7 +496,7 @@ test('willBeMisrepresented', function (mixed $input, bool $output, ?string $loca
     ['87654321098765436', true],
 ]);
 
-test('date formatting follows locale timezone and pattern changes on the same formatter', function () {
+test('date formatting follows locale timezone and pattern changes on the same formatter', function (): void {
     $date = Date::parse('2026-01-15 14:15:16', 'UTC');
     $this->formatter->locale = 'en-US';
     $this->formatter->timeZone = 'UTC';
@@ -518,7 +518,7 @@ test('date formatting follows locale timezone and pattern changes on the same fo
         ->and($this->formatter->asDate($date, 'MMMM'))->toBe('January');
 });
 
-test('date formatting keeps date and time styles separate across repeated values', function () {
+test('date formatting keeps date and time styles separate across repeated values', function (): void {
     $this->formatter->locale = 'en-US';
     $this->formatter->timeZone = 'UTC';
 
@@ -532,7 +532,7 @@ test('date formatting keeps date and time styles separate across repeated values
     }
 });
 
-test('date formatting follows the ICU default locale when its locale is empty', function () {
+test('date formatting follows the ICU default locale when its locale is empty', function (): void {
     $previousLocale = IntlLocale::getDefault();
     $this->formatter->locale = '';
     $this->formatter->timeZone = 'UTC';
@@ -551,7 +551,7 @@ test('date formatting follows the ICU default locale when its locale is empty', 
     }
 });
 
-test('date and time formatting appends the display time zone’s abbreviation on request', function () {
+test('date and time formatting appends the display time zone’s abbreviation on request', function (): void {
     $this->formatter->locale = 'en-US';
     $this->formatter->timeZone = 'America/New_York';
     $winter = Date::parse('2026-01-15 14:15:16', 'UTC');
@@ -566,7 +566,7 @@ test('date and time formatting appends the display time zone’s abbreviation on
         ->and($this->formatter->asDateTime($winter, 'short'))->toStartWith('1/15/26, 9:15');
 });
 
-test('PHP date formats append the formatted date’s own time zone abbreviation', function () {
+test('PHP date formats append the formatted date’s own time zone abbreviation', function (): void {
     $this->formatter->locale = 'en-US';
     $winter = Date::parse('2026-01-15 09:15:00', 'America/New_York');
     $summer = Date::parse('2026-07-15 10:15:00', 'America/New_York');
@@ -576,7 +576,7 @@ test('PHP date formats append the formatted date’s own time zone abbreviation'
         ->and($this->formatter->asTime($summer, 'php:H:i', withTimeZone: true))->toBe('10:15 EDT');
 });
 
-test('fixed and alias display time zones keep their own abbreviation', function () {
+test('fixed and alias display time zones keep their own abbreviation', function (): void {
     $this->formatter->locale = 'en-US';
     $summer = Date::parse('2026-07-15 14:15:00', 'UTC');
 
@@ -587,7 +587,7 @@ test('fixed and alias display time zones keep their own abbreviation', function 
     expect($this->formatter->asDateTime($summer, 'yyyy-MM-dd HH:mm', withTimeZone: true))->toBe('2026-07-15 14:15 UTC');
 });
 
-test('date and time formatting doesn’t repeat a time zone the format already shows', function () {
+test('date and time formatting doesn’t repeat a time zone the format already shows', function (): void {
     $this->formatter->locale = 'en-US';
     $this->formatter->timeZone = 'America/New_York';
     $date = Date::parse('2026-01-15 14:15:16', 'UTC');
@@ -598,7 +598,7 @@ test('date and time formatting doesn’t repeat a time zone the format already s
         ->toBe('2026-01-15 09:15 zz EST');
 });
 
-test('dates are formatted in the formatting locale’s own calendar', function (string $locale, string $year) {
+test('dates are formatted in the formatting locale’s own calendar', function (string $locale, string $year): void {
     $this->formatter->locale = $locale;
     $this->formatter->timeZone = 'UTC';
     $date = Date::parse('2026-10-25 12:00:00', 'UTC');

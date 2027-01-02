@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -32,7 +32,7 @@ function replaceRelationsTargetIds(int $sourceId, int $fieldId): array
         ->all();
 }
 
-it('queries the configured source element ids', function () {
+it('queries the configured source element ids', function (): void {
     $excluded = EntryModel::factory()->createElement();
     $included = EntryModel::factory(2)->create()->pluck('id')->all();
 
@@ -53,7 +53,7 @@ it('queries the configured source element ids', function () {
         ->not->toContain($excluded->id);
 });
 
-it('replaces stored relation query values', function () {
+it('replaces stored relation query values', function (): void {
     $oldTarget = EntryModel::factory()->createElement();
     $keptTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
@@ -80,7 +80,7 @@ it('replaces stored relation query values', function () {
     ]);
 });
 
-it('replaces raw array values and removes duplicate target ids', function () {
+it('replaces raw array values and removes duplicate target ids', function (): void {
     $oldTargets = EntryModel::factory(2)->create()->pluck('id')->all();
     $keptTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
@@ -115,7 +115,7 @@ it('replaces raw array values and removes duplicate target ids', function () {
     ]);
 });
 
-it('does nothing when the element has no matching relation fields', function () {
+it('does nothing when the element has no matching relation fields', function (): void {
     $oldTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
 
@@ -137,7 +137,7 @@ it('does nothing when the element has no matching relation fields', function () 
     expect(DB::table(Table::RELATIONS)->where('sourceId', $source->id)->count())->toBe(0);
 });
 
-it('does not save when no target ids changed', function () {
+it('does not save when no target ids changed', function (): void {
     $keptTargets = EntryModel::factory(2)->create()->pluck('id')->all();
     $missingTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
@@ -161,7 +161,7 @@ it('does not save when no target ids changed', function () {
     expect(replaceRelationsTargetIds($source->id, $field->id))->toBe($keptTargets);
 });
 
-it('continues when saving a changed element fails', function () {
+it('continues when saving a changed element fails', function (): void {
     $oldTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
 
@@ -188,7 +188,7 @@ it('continues when saving a changed element fails', function () {
     expect($source->getCustomFieldRawValue('relatedEntries'))->toBe([$newTarget->id]);
 });
 
-it('replaces relations in drafts, provisional drafts, and disabled elements', function () {
+it('replaces relations in drafts, provisional drafts, and disabled elements', function (): void {
     $oldTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
     $otherTarget = EntryModel::factory()->createElement();

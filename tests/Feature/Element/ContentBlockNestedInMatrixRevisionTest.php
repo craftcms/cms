@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -43,7 +43,7 @@ beforeEach(function () {
  * -- the state confirmed occurring in production -- and shows the batched lookup finding the real,
  * populated content block instead of substituting an empty one.
  */
-it('finds a nested content block for a revisioned matrix block entry via the batched lookup', function () {
+it('finds a nested content block for a revisioned matrix block entry via the batched lookup', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Block Text',
         'handle' => 'blockText',

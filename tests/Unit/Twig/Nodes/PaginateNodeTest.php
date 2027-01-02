@@ -9,7 +9,7 @@ use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\Variable\AssignContextVariable;
 use Twig\Node\Expression\Variable\ContextVariable;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new PaginateNode([
         'query' => new ContextVariable('entries', 1),
         'infoVariable' => new AssignContextVariable('pageInfo', 1),

@@ -3,7 +3,7 @@
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Site\Models\Site;
 
-test('alt', function () {
+test('alt', function (): void {
     // Without alt
     Asset::factory()->create();
 

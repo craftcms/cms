@@ -11,7 +11,7 @@ use Illuminate\Support\HtmlString;
 
 use function CraftCms\Cms\ui;
 
-it('renders attributes', function () {
+it('renders attributes', function (): void {
     $html = Tabs::make()->label('Tabs')
         ->layout('vertical')
         ->selectedIndex(1)
@@ -22,36 +22,36 @@ it('renders attributes', function () {
         ->and($html)->toContain('selected-index="1"');
 });
 
-it('requires a label', function () {
+it('requires a label', function (): void {
     expect(fn () => Tabs::make()->tab('One', 'Panel one')->toHtml())
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('names the tablist', function () {
+it('names the tablist', function (): void {
     expect(Tabs::make()->label('Entry settings')->tab('One', 'Panel one')->toHtml())
         ->toStartWith('<craft-tabs label="Entry settings"')
         ->and((string) ui('tabs', ['label' => 'Entry settings', 'tabs' => []]))
         ->toStartWith('<craft-tabs label="Entry settings"');
 });
 
-it('omits unset attributes so the web component defaults apply', function () {
+it('omits unset attributes so the web component defaults apply', function (): void {
     $html = Tabs::make()->label('Tabs')->tab('One', 'Panel one')->toHtml();
 
     expect($html)->not->toContain('layout=')
         ->and($html)->not->toContain('selected-index=');
 });
 
-it('accepts an enum layout', function () {
+it('accepts an enum layout', function (): void {
     expect(Tabs::make()->label('Tabs')->layout(TabsLayout::Vertical)->toHtml())
         ->toContain('layout="vertical"');
 });
 
-it('rejects an invalid layout string', function () {
+it('rejects an invalid layout string', function (): void {
     expect(fn () => Tabs::make()->label('Tabs')->layout('diagonal')->toHtml())
         ->toThrow(ValueError::class);
 });
 
-it('emits each tab immediately followed by its panel', function () {
+it('emits each tab immediately followed by its panel', function (): void {
     $html = Tabs::make()->label('Tabs')
         ->tab('One', new HtmlString('<p>Panel one</p>'))
         ->tab('Two', new HtmlString('<p>Panel two</p>'))
@@ -67,7 +67,7 @@ it('emits each tab immediately followed by its panel', function () {
     );
 });
 
-it('encodes plain-string panels and labels', function () {
+it('encodes plain-string panels and labels', function (): void {
     $html = Tabs::make()->label('Tabs')->tab('A & B', '<script>alert(1)</script>')->toHtml();
 
     expect($html)->toContain('A &amp; B')
@@ -75,7 +75,7 @@ it('encodes plain-string panels and labels', function () {
         ->and($html)->not->toContain('<script>');
 });
 
-it('takes prepared tabs, keeping their own panels', function () {
+it('takes prepared tabs, keeping their own panels', function (): void {
     $html = Tabs::make()->label('Tabs')
         ->tabs([
             Tab::make()->label('One')->panel('Panel one'),
@@ -89,7 +89,7 @@ it('takes prepared tabs, keeping their own panels', function () {
         ->and($html)->toContain('Panel two');
 });
 
-it('takes tabs as config arrays', function () {
+it('takes tabs as config arrays', function (): void {
     $html = Tabs::make()->label('Tabs')
         ->tabs([
             ['label' => 'One', 'panel' => 'Panel one'],
@@ -102,12 +102,12 @@ it('takes tabs as config arrays', function () {
         ->and($html)->toContain('Panel two');
 });
 
-it('rejects tab items that are neither a Tab nor a config array', function () {
+it('rejects tab items that are neither a Tab nor a config array', function (): void {
     expect(fn () => Tabs::make()->label('Tabs')->tabs(['One']))
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('replaces the tabs when tabs() is called', function () {
+it('replaces the tabs when tabs() is called', function (): void {
     $html = Tabs::make()->label('Tabs')
         ->tab('Stale', 'Stale panel')
         ->tabs([['label' => 'Fresh', 'panel' => 'Fresh panel']])
@@ -117,7 +117,7 @@ it('replaces the tabs when tabs() is called', function () {
         ->and($html)->toContain('Fresh');
 });
 
-it('renders tabs that point at external panels', function () {
+it('renders tabs that point at external panels', function (): void {
     // External-panel mode: the tabs name panels rendered elsewhere, so the
     // component emits no panels of its own.
     $html = Tabs::make()->label('Tabs')
@@ -132,7 +132,7 @@ it('renders tabs that point at external panels', function () {
         ->and($html)->not->toContain('slot="panel"');
 });
 
-it('keeps a tab in the tab slot', function () {
+it('keeps a tab in the tab slot', function (): void {
     // The pairing depends on the slot, so this isn't reassignable the way
     // ViewComponent::slot() normally allows.
     expect(Tab::make()->label('One')->slot('panel')->toHtml())
@@ -141,7 +141,7 @@ it('keeps a tab in the tab slot', function () {
         ->not->toContain('slot="panel"');
 });
 
-it('builds from the registry', function () {
+it('builds from the registry', function (): void {
     $html = (string) ui('tabs', [
         'label' => 'Tabs',
         'layout' => 'vertical',
@@ -155,7 +155,7 @@ it('builds from the registry', function () {
         ->and($html)->toContain('<craft-tab slot="tab">One</craft-tab>');
 });
 
-it('renders the size and placement settings', function () {
+it('renders the size and placement settings', function (): void {
     $html = Tabs::make()->label('Tabs')
         ->size('small')
         ->placement(TabsPlacement::InlineStart)
@@ -166,7 +166,7 @@ it('renders the size and placement settings', function () {
         ->and($html)->toContain('placement="inline-start"');
 });
 
-it('validates placement strings against the enum', function () {
+it('validates placement strings against the enum', function (): void {
     expect(Tabs::make()->label('Tabs')->placement('inline-end')->toHtml())
         ->toContain('placement="inline-end"');
 
@@ -174,7 +174,7 @@ it('validates placement strings against the enum', function () {
         ->toThrow(ValueError::class);
 });
 
-it('renders the appearance, validating strings against the enum', function () {
+it('renders the appearance, validating strings against the enum', function (): void {
     expect(Tabs::make()->label('Tabs')->appearance(TabsAppearance::Fill)->toHtml())
         ->toContain('appearance="fill"');
 
@@ -182,7 +182,7 @@ it('renders the appearance, validating strings against the enum', function () {
         ->toThrow(ValueError::class);
 });
 
-it('omits the new settings when unset, so the web component defaults apply', function () {
+it('omits the new settings when unset, so the web component defaults apply', function (): void {
     $html = Tabs::make()->label('Tabs')->tab('One', 'Panel one')->toHtml();
 
     expect($html)->not->toContain('size=')
@@ -190,7 +190,7 @@ it('omits the new settings when unset, so the web component defaults apply', fun
         ->and($html)->not->toContain('appearance=');
 });
 
-it('builds placement and size from the registry', function () {
+it('builds placement and size from the registry', function (): void {
     $html = (string) ui('tabs', [
         'label' => 'Tabs',
         'placement' => 'inline-start',
@@ -204,7 +204,7 @@ it('builds placement and size from the registry', function () {
         ->and($html)->toContain('size="small"');
 });
 
-it('renders equal-width tabs', function () {
+it('renders equal-width tabs', function (): void {
     expect(Tabs::make()->label('Tabs')->equalWidth()->tab('One', 'Panel one')->toHtml())
         ->toContain('equal-width')
         ->and(Tabs::make()->label('Tabs')->tab('One', 'Panel one')->toHtml())

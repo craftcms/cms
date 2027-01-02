@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-template-route-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir);
 
@@ -21,7 +21,7 @@ beforeEach(function () {
     config()->set('app.debug', false);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
@@ -38,14 +38,14 @@ function expectTemplateLoaderExceptionRendersAs404(Closure $callback): void
     test()->fail('Expected TemplateLoaderException was not thrown.');
 }
 
-it('does not render private templates by default', function () {
+it('does not render private templates by default', function (): void {
     file_put_contents($this->tempDir.'/_entry.twig', 'Private entry template');
 
     expectTemplateLoaderExceptionRendersAs404(fn () => new TemplateRoute('_entry')
         ->handle(Request::create('/news/test-entry')));
 });
 
-it('renders private templates when explicitly allowed', function () {
+it('renders private templates when explicitly allowed', function (): void {
     file_put_contents($this->tempDir.'/_entry.twig', 'Private entry template');
 
     $response = new TemplateRoute('_entry', publicOnly: false)
@@ -54,7 +54,7 @@ it('renders private templates when explicitly allowed', function () {
     expect($response->getContent())->toBe('Private entry template');
 });
 
-it('renders Blade templates through the Craft renderer', function () {
+it('renders Blade templates through the Craft renderer', function (): void {
     file_put_contents($this->tempDir.'/entry.blade.php', <<<'BLADE'
 <html>
 <head>@craftHead</head>
@@ -74,14 +74,14 @@ BLADE);
         ->toContain('console.log("route");');
 });
 
-it('does not render private Blade templates by default', function () {
+it('does not render private Blade templates by default', function (): void {
     file_put_contents($this->tempDir.'/_entry.blade.php', 'Private Blade entry template');
 
     expectTemplateLoaderExceptionRendersAs404(fn () => new TemplateRoute('_entry')
         ->handle(Request::create('/news/test-entry')));
 });
 
-it('does not render Blade templates in headless mode', function () {
+it('does not render Blade templates in headless mode', function (): void {
     Cms::config()->headlessMode(true);
     file_put_contents($this->tempDir.'/entry.blade.php', 'Blade entry template');
 
@@ -89,7 +89,7 @@ it('does not render Blade templates in headless mode', function () {
         ->handle(Request::create('/news/test-entry'));
 })->throws(NotFoundHttpException::class);
 
-it('does not render internal laravel views through public template routing', function () {
+it('does not render internal laravel views through public template routing', function (): void {
     expectTemplateLoaderExceptionRendersAs404(fn () => new TemplateRoute('mail/system-message')
         ->handle(Request::create('/mail/system-message', 'GET', ['htmlBody' => '<script>alert(1)</script>'])));
 });

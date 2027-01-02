@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('sentence adds a comma before the conjunction only for longer lists', function (string $locale, array $items, string $expected) {
+test('sentence adds a comma before the conjunction only for longer lists', function (string $locale, array $items, string $expected): void {
     app()->setLocale($locale);
 
     expect(collect($items)->sentence())->toBe($expected);

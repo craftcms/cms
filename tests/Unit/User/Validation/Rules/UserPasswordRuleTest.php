@@ -7,16 +7,16 @@ use CraftCms\Cms\User\Validation\Rules\UserPasswordRule;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
-it('keeps application password defaults aligned with the user password rule', function () {
+it('keeps application password defaults aligned with the user password rule', function (): void {
     expect(AppServiceProvider::$minPasswordLength)->toBe(UserPasswordRule::MIN_PASSWORD_LENGTH)
         ->and(AppServiceProvider::$maxPasswordLength)->toBe(UserPasswordRule::MAX_PASSWORD_LENGTH);
 });
 
-it('validates against the application password length defaults', function (string $password, bool $expected) {
+it('validates against the application password length defaults', function (string $password, bool $expected): void {
     $rule = new UserPasswordRule;
     $valid = true;
 
-    $rule->validate('newPassword', $password, function () use (&$valid) {
+    $rule->validate('newPassword', $password, function () use (&$valid): void {
         $valid = false;
     });
 
@@ -29,7 +29,7 @@ it('validates against the application password length defaults', function (strin
     'above maximum' => [str_repeat('a', UserPasswordRule::MAX_PASSWORD_LENGTH + 1), false],
 ]);
 
-it('names the field in its error messages', function (UserPasswordRule $rule, string $password, string $message) {
+it('names the field in its error messages', function (UserPasswordRule $rule, string $password, string $message): void {
     $validator = Validator::make(['newPassword' => $password], ['newPassword' => [$rule]], [], ['newPassword' => 'New Password']);
 
     expect($validator->errors()->first('newPassword'))->toBe($message);

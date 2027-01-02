@@ -17,7 +17,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\get;
 
-it('impersonates the user and redirects to the control panel via an impersonation URL', function () {
+it('impersonates the user and redirects to the control panel via an impersonation URL', function (): void {
     $admin = User::find()->admin()->one();
     $target = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
 
@@ -29,7 +29,7 @@ it('impersonates the user and redirects to the control panel via an impersonatio
     expect(auth()->id())->toBe($target->id);
 });
 
-it('impersonates via a URL made from the control panel', function () {
+it('impersonates via a URL made from the control panel', function (): void {
     $admin = User::find()->admin()->one();
     $target = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
 
@@ -43,7 +43,7 @@ it('impersonates via a URL made from the control panel', function () {
     expect(auth()->id())->toBe($target->id);
 });
 
-it('only impersonates with a token created for impersonating', function (string $path) {
+it('only impersonates with a token created for impersonating', function (string $path): void {
     $admin = User::find()->admin()->one();
     $user = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
     $token = app(RouteTokens::class)->createPreviewToken([
@@ -64,7 +64,7 @@ it('only impersonates with a token created for impersonating', function (string 
     'action param' => '/?action=users/impersonate-with-token&userId=',
 ]);
 
-it('impersonates the user the token was created for, whatever the request body says', function () {
+it('impersonates the user the token was created for, whatever the request body says', function (): void {
     $admin = User::find()->admin()->one();
     $target = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
 

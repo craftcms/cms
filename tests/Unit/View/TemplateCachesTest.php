@@ -47,7 +47,7 @@ class TestTemplateCacheCollector implements CacheCollectorInterface
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Sites::setCurrentSite(new Site([
         'id' => 1,
         'language' => 'en-US',
@@ -58,7 +58,7 @@ beforeEach(function () {
     TestTemplateCacheCollector::$calls = [];
 });
 
-it('runs registered collectors', function () {
+it('runs registered collectors', function (): void {
     $registry = app(TemplateCacheCollectors::class);
     $registry->register(TestTemplateCacheCollector::class);
 
@@ -75,7 +75,7 @@ it('runs registered collectors', function () {
         ))->toBeTrue();
 });
 
-it('closes a template block even if a legacy collection was left open', function () {
+it('closes a template block even if a legacy collection was left open', function (): void {
     $templates = app(TemplateCaches::class);
     $collector = app(CacheDependencyCollector::class);
     $templates->startTemplateCache(global: true);
@@ -91,7 +91,7 @@ it('closes a template block even if a legacy collection was left open', function
     expect($dependencies->getTags())->toEqualCanonicalizing(['block', 'child', 'template']);
 });
 
-it('applies cached dependency info on cache hits', function (int $expiry) {
+it('applies cached dependency info on cache hits', function (int $expiry): void {
     $this->freezeSecond();
     Cache::put('template::dependency-cache::1', [
         'result' => 'cached body',
@@ -116,7 +116,7 @@ it('applies cached dependency info on cache hits', function (int $expiry) {
         ->and($duration)->toBe(max(0, $expiry - 10));
 })->with([30, -10]);
 
-it('keeps global control panel fragments out of site templates', function () {
+it('keeps global control panel fragments out of site templates', function (): void {
     $service = app(TemplateCaches::class);
     request()->attributes->set('isCpRequest', true);
     $service->startTemplateCache(global: true);
@@ -127,7 +127,7 @@ it('keeps global control panel fragments out of site templates', function () {
     expect($service->getTemplateCache('shared', true))->toBeNull();
 });
 
-it('does not extend dependency deadlines when writing caches', function (int $elapsed) {
+it('does not extend dependency deadlines when writing caches', function (int $elapsed): void {
     $this->freezeSecond();
     $service = app(TemplateCaches::class);
     $service->startTemplateCache(global: true);
@@ -141,7 +141,7 @@ it('does not extend dependency deadlines when writing caches', function (int $el
     expect($service->getTemplateCache('expiry-cache', true))->toBeNull();
 })->with([10, 30, 40]);
 
-it('stores blocks that link to private transforms, but not blocks that expire as they render', function (bool $expiresNow) {
+it('stores blocks that link to private transforms, but not blocks that expire as they render', function (bool $expiresNow): void {
     // A private transform's URL stays the same once it's generated, unlike a temporary one
     $body = '<img src="https://example.test/actions/assets/generate-transform?transformToken=token">';
     $service = app(TemplateCaches::class);
@@ -156,7 +156,7 @@ it('stores blocks that link to private transforms, but not blocks that expire as
     expect($service->getTemplateCache('transform-cache', true))->toBe($expiresNow ? null : $body);
 })->with(['private transform' => false, 'expires as it renders' => true]);
 
-it('scopes non-global caches by request type and page number', function () {
+it('scopes non-global caches by request type and page number', function (): void {
     setTemplateCacheConsoleState(false);
 
     swapTemplateCacheRequest('/admin/news?page=2');
@@ -174,7 +174,7 @@ it('scopes non-global caches by request type and page number', function () {
     expect(app(TemplateCaches::class)->getTemplateCache('scoped-cache', false))->toBe('cp-page-two');
 });
 
-it('scopes non-global caches using the paginator current page resolver', function () {
+it('scopes non-global caches using the paginator current page resolver', function (): void {
     setTemplateCacheConsoleState(false);
     swapTemplateCacheRequest('/admin/news?page=2');
     Paginator::currentPageResolver(fn () => 3);
@@ -190,7 +190,7 @@ it('scopes non-global caches using the paginator current page resolver', functio
     expect(app(TemplateCaches::class)->getTemplateCache('resolved-page-cache', false))->toBe('cp-page-three');
 });
 
-it('does not read or write template caches when the original request had a token', function (string $contextKey) {
+it('does not read or write template caches when the original request had a token', function (string $contextKey): void {
     setTemplateCacheConsoleState(false);
     swapTemplateCacheRequest('/news');
     Context::addHidden($contextKey, true);
@@ -217,7 +217,7 @@ function setTemplateCacheConsoleState(bool $runningInConsole): void
     new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), $runningInConsole);
 }
 
-it('does not read or write template caches with pending invalidations', function () {
+it('does not read or write template caches with pending invalidations', function (): void {
     $service = app(TemplateCaches::class);
     $elementCaches = app(ElementCaches::class);
     $cacheWithElementTag = function (string $key, string $body) use ($service): void {
@@ -229,7 +229,7 @@ it('does not read or write template caches with pending invalidations', function
     $cacheWithElementTag('element-cache', 'cached body');
     expect($service->getTemplateCache('element-cache', true))->toBe('cached body');
 
-    app(CacheInvalidator::class)->deferInvalidations(function () use ($service, $elementCaches, $cacheWithElementTag) {
+    app(CacheInvalidator::class)->deferInvalidations(function () use ($service, $elementCaches, $cacheWithElementTag): void {
         $elementCaches->invalidateForElementType(Entry::class);
 
         expect($service->getTemplateCache('element-cache', true))->toBeNull();

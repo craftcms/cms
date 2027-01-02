@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 
-it('completes the commit after a schema change implicitly commits a transaction', function () {
+it('completes the commit after a schema change implicitly commits a transaction', function (): void {
     config()->set('database.connections.implicit_commit_test', config('database.connections.'.DB::getDefaultConnection()));
     $connection = DB::connection('implicit_commit_test');
 
@@ -13,13 +13,13 @@ it('completes the commit after a schema change implicitly commits a transaction'
 
     try {
         $connection->beginTransaction();
-        $connection->afterCommit(function () use (&$callbacks) {
+        $connection->afterCommit(function () use (&$callbacks): void {
             $callbacks[] = 'commit';
         });
-        $connection->afterRollBack(function () use (&$callbacks) {
+        $connection->afterRollBack(function () use (&$callbacks): void {
             $callbacks[] = 'rollBack';
         });
-        $connection->getSchemaBuilder()->create('implicit_commit_test', function (Blueprint $table) {
+        $connection->getSchemaBuilder()->create('implicit_commit_test', function (Blueprint $table): void {
             $table->id();
         });
 

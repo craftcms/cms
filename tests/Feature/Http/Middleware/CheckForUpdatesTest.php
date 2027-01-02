@@ -13,20 +13,20 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function CraftCms\Cms\cp_url;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->updates = $this->mock(Updates::class);
     $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(true)->byDefault();
 
     TemplateMode::set(TemplateMode::Cp);
 });
 
-it('aborts 503 for site requests when the database ran newer migrations', function () {
+it('aborts 503 for site requests when the database ran newer migrations', function (): void {
     $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(false);
 
     app(CheckForUpdates::class)->handle(Request::create('/site-page'), fn () => 'passed');
 })->throws(HttpException::class);
 
-it('throws for CP requests when the database ran newer migrations', function () {
+it('throws for CP requests when the database ran newer migrations', function (): void {
     $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(false);
 
     app(CheckForUpdates::class)->handle(
@@ -35,7 +35,7 @@ it('throws for CP requests when the database ran newer migrations', function () 
     );
 })->throws(RuntimeException::class);
 
-it('passes through when no updates pending', function () {
+it('passes through when no updates pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(false);
     $this->updates->shouldReceive('hasCraftVersionChanged')->andReturn(false);
     $this->updates->shouldReceive('isPluginUpdatePending')->andReturn(false);
@@ -48,7 +48,7 @@ it('passes through when no updates pending', function () {
     expect($result)->toBe('passed');
 });
 
-it('passes through for regular site request when no updates pending', function () {
+it('passes through for regular site request when no updates pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(false);
     $this->updates->shouldReceive('hasCraftVersionChanged')->andReturn(false);
     $this->updates->shouldReceive('isPluginUpdatePending')->andReturn(false);
@@ -61,7 +61,7 @@ it('passes through for regular site request when no updates pending', function (
     expect($result)->toBe('passed');
 });
 
-it('passes through for action request when no updates pending', function () {
+it('passes through for action request when no updates pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(false);
     $this->updates->shouldReceive('hasCraftVersionChanged')->andReturn(false);
     $this->updates->shouldReceive('isPluginUpdatePending')->andReturn(false);
@@ -74,7 +74,7 @@ it('passes through for action request when no updates pending', function () {
     expect($result)->toBe('passed');
 });
 
-it('cleans compiled templates and views when craft version changed', function () {
+it('cleans compiled templates and views when craft version changed', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(false);
     $this->updates->shouldReceive('hasCraftVersionChanged')->andReturn(true);
     $this->updates->shouldReceive('updateCraftVersionInfo')->once();
@@ -92,7 +92,7 @@ it('cleans compiled templates and views when craft version changed', function ()
         ->and(File::exists($staleView))->toBeFalse();
 });
 
-it('renders db update page for cp request when craft update pending', function () {
+it('renders db update page for cp request when craft update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
     $this->updates->shouldReceive('wasCraftBreakpointSkipped')->andReturn(false);
     $this->updates->shouldReceive('isUpdateInfoCached')->andReturn(false);
@@ -114,7 +114,7 @@ it('renders db update page for cp request when craft update pending', function (
         ->and(File::exists($staleView))->toBeFalse();
 });
 
-it('renders db update page for cp request when plugin update pending', function () {
+it('renders db update page for cp request when plugin update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(false);
     $this->updates->shouldReceive('hasCraftVersionChanged')->andReturn(false);
     $this->updates->shouldReceive('isPluginUpdatePending')->andReturn(true);
@@ -130,7 +130,7 @@ it('renders db update page for cp request when plugin update pending', function 
     expect($response->getContent())->toContain('Complete the Update');
 });
 
-it('aborts 503 for site request when craft update pending', function () {
+it('aborts 503 for site request when craft update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
@@ -139,7 +139,7 @@ it('aborts 503 for site request when craft update pending', function () {
     $middleware->handle($request, fn () => 'passed');
 })->throws(HttpException::class);
 
-it('aborts 503 for site request when plugin update pending', function () {
+it('aborts 503 for site request when plugin update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(false);
     $this->updates->shouldReceive('hasCraftVersionChanged')->andReturn(false);
     $this->updates->shouldReceive('isPluginUpdatePending')->andReturn(true);
@@ -150,7 +150,7 @@ it('aborts 503 for site request when plugin update pending', function () {
     $middleware->handle($request, fn () => 'passed');
 })->throws(HttpException::class);
 
-it('allows updater CP routes when update pending', function () {
+it('allows updater CP routes when update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
@@ -162,7 +162,7 @@ it('allows updater CP routes when update pending', function () {
     expect($result)->toBe('passed');
 });
 
-it('allows health check action when update pending', function () {
+it('allows health check action when update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
@@ -173,7 +173,7 @@ it('allows health check action when update pending', function () {
     expect($result)->toBe('passed');
 });
 
-it('allows migrate action when update pending', function () {
+it('allows migrate action when update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
@@ -184,7 +184,7 @@ it('allows migrate action when update pending', function () {
     expect($result)->toBe('passed');
 });
 
-it('allows pluginstore install migrate action when update pending', function () {
+it('allows pluginstore install migrate action when update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
@@ -195,7 +195,7 @@ it('allows pluginstore install migrate action when update pending', function () 
     expect($result)->toBe('passed');
 });
 
-it('allows users login action when update pending', function () {
+it('allows users login action when update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
     $this->updates->shouldReceive('wasCraftBreakpointSkipped')->andReturn(false);
     $this->updates->shouldReceive('isUpdateInfoCached')->andReturn(false);
@@ -209,7 +209,7 @@ it('allows users login action when update pending', function () {
     expect($response->getContent())->toContain('Complete the Update');
 });
 
-it('aborts 503 for disallowed action when update pending', function () {
+it('aborts 503 for disallowed action when update pending', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
 
     $middleware = app(CheckForUpdates::class);
@@ -218,7 +218,7 @@ it('aborts 503 for disallowed action when update pending', function () {
     $middleware->handle($request, fn () => 'passed');
 })->throws(HttpException::class);
 
-it('throws exception when craft breakpoint was skipped', function () {
+it('throws exception when craft breakpoint was skipped', function (): void {
     $this->updates->shouldReceive('isCraftUpdatePending')->andReturn(true);
     $this->updates->shouldReceive('wasCraftBreakpointSkipped')->andReturn(true);
 

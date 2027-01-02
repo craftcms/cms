@@ -10,16 +10,16 @@ use Illuminate\Support\Facades\File;
 
 require_once __DIR__.'/GraphqlCommandTestHelpers.php';
 
-beforeEach(function () {
+beforeEach(function (): void {
     resetGraphqlCommandState();
 });
 
-it('dumps a schema to the current working directory', function () {
+it('dumps a schema to the current working directory', function (): void {
     $schema = app(Gql::class)->getPublicSchema();
     $filename = Str::slug((string) $schema->name, '_').'.graphql';
     $expected = SchemaPrinter::doPrint(app(Gql::class)->getSchemaDef($schema, true));
 
-    withGraphqlCommandWorkingDirectory(function (string $directory) use ($schema, $filename, $expected) {
+    withGraphqlCommandWorkingDirectory(function (string $directory) use ($schema, $filename, $expected): void {
         expect(Artisan::call('craft:graphql:dump-schema', ['--schema' => $schema->uid]))->toBe(0)
             ->and(Artisan::output())->toContain("Dumping GraphQL schema to $filename")
             ->and(File::get($directory.DIRECTORY_SEPARATOR.$filename))->toBe($expected);

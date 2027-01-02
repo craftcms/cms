@@ -18,7 +18,7 @@ test('authenticateWithPasskey enforces user status after a valid response', func
     array $elementAttributes,
     bool $expectedResult,
     ?AuthError $expectedError,
-) {
+): void {
     $user = User::factory()->withPasskey('valid-credential-id')->create();
 
     if ($elementAttributes !== []) {
@@ -54,7 +54,7 @@ test('authenticateWithPasskey enforces user status after a valid response', func
     'archived' => [['archived' => true], false, AuthError::InvalidCredentials],
 ]);
 
-test('authenticateWithPasskey with mismatched credential', function () {
+test('authenticateWithPasskey with mismatched credential', function (): void {
     $user = User::factory()->withPasskey('user-credential-id')->createElement();
 
     $requestOptions = Json::encode(['challenge' => 'test-challenge']);
@@ -66,7 +66,7 @@ test('authenticateWithPasskey with mismatched credential', function () {
     expect(app(AuthMethods::class)->authError)->toBe(AuthError::InvalidCredentials);
 });
 
-test('authenticateWithPasskey with invalid response', function () {
+test('authenticateWithPasskey with invalid response', function (): void {
     $user = User::factory()->withPasskey('test-credential-id')->createElement();
     $requestOptions = Json::encode(['challenge' => 'test-challenge']);
     $response = Json::encode(['id' => 'test-credential-id', 'response' => 'invalid-response']);
@@ -84,7 +84,7 @@ test('authenticateWithPasskey with invalid response', function () {
     expect($result)->toBeFalse();
 });
 
-test('authenticateWithPasskey does not persist a prior result when a replay is rejected', function () {
+test('authenticateWithPasskey does not persist a prior result when a replay is rejected', function (): void {
     $user = User::factory()->withPasskey('valid-credential-id')->createElement();
     $updatedCredentialSource = authPasskeyCredentialSource('valid-credential-id');
     $requestOptions = Json::encode(['challenge' => 'test-challenge']);
@@ -103,7 +103,7 @@ test('authenticateWithPasskey does not persist a prior result when a replay is r
     expect($authMethods->authenticateWithPasskey($user, $requestOptions, $response))->toBeFalse();
 });
 
-test('authenticateWithPasskey keeps credential results scoped to concurrent attempts', function () {
+test('authenticateWithPasskey keeps credential results scoped to concurrent attempts', function (): void {
     $firstUser = User::factory()->withPasskey('first-credential-id')->createElement();
     $secondUser = User::factory()->withPasskey('second-credential-id')->createElement();
     $firstCredentialSource = authPasskeyCredentialSource('first-credential-id');
@@ -144,7 +144,7 @@ test('authenticateWithPasskey keeps credential results scoped to concurrent atte
     expect($secondAttempt->getReturn())->toBeTrue();
 });
 
-test('authenticateWithPasskey with user without passkeys', function () {
+test('authenticateWithPasskey with user without passkeys', function (): void {
     $user = User::factory()->createElement();
 
     $requestOptions = Json::encode(['challenge' => 'test-challenge']);
@@ -156,10 +156,10 @@ test('authenticateWithPasskey with user without passkeys', function () {
     expect(app(AuthMethods::class)->authError)->toBe(AuthError::InvalidCredentials);
 });
 
-test('authenticateWithPasskey event blocking', function () {
+test('authenticateWithPasskey event blocking', function (): void {
     $user = User::factory()->withPasskey('valid-credential-id')->createElement();
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event): void {
         $event->authError = AuthError::InvalidCredentials;
     });
 
@@ -172,10 +172,10 @@ test('authenticateWithPasskey event blocking', function () {
     expect(app(AuthMethods::class)->authError)->toBe(AuthError::InvalidCredentials);
 });
 
-test('authenticateWithPasskey event can skip verification', function () {
+test('authenticateWithPasskey event can skip verification', function (): void {
     $user = User::factory()->createElement();
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) use ($user) {
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) use ($user): void {
         $event->performAuthentication = $event->user?->id !== $user->id;
     });
 

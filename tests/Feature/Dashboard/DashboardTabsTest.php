@@ -20,7 +20,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
     WidgetModel::query()->delete();
     DashboardTab::query()->delete();
@@ -37,7 +37,7 @@ function userTabs(): array
     );
 }
 
-it('lets users add a tab, move widgets onto it, show it alone, and remove it again', function () {
+it('lets users add a tab, move widgets onto it, show it alone, and remove it again', function (): void {
     $key = postJson(action([DashboardTabsController::class, 'store']), ['name' => 'Mine'])->assertOk()->json('key');
     $news = app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget) => $widget instanceof Feed);
 
@@ -69,7 +69,7 @@ it('lets users add a tab, move widgets onto it, show it alone, and remove it aga
         ->not->toContain(MyDrafts::class);
 });
 
-it('keeps users’ changes to inherited tabs, without bringing back tabs admins hide or remove', function () {
+it('keeps users’ changes to inherited tabs, without bringing back tabs admins hide or remove', function (): void {
     $dashboards = app(CustomDashboards::class);
     $default = ['tabOrder' => ['main', 't-news'], 'tabs' => ['t-news' => ['name' => 'News']], 'widgets' => ['craft-news' => ['tab' => 't-news']]];
     $dashboards->saveDefault($default);
@@ -101,7 +101,7 @@ it('keeps users’ changes to inherited tabs, without bringing back tabs admins 
         ->and(userTabs()['main'][1])->toContain(Feed::class);
 });
 
-it('doesn’t let users remove the main tab', function () {
+it('doesn’t let users remove the main tab', function (): void {
     postJson(action([DashboardTabsController::class, 'delete']), ['key' => 'main'])->assertJsonValidationErrorFor('key');
 
     expect(array_keys(userTabs()))->toBe(['main']);

@@ -9,11 +9,11 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->middleware = app(AuthenticateIfLive::class);
 });
 
-it('passes through during maintenance mode', function () {
+it('passes through during maintenance mode', function (): void {
     app()->maintenanceMode()->activate([]);
 
     $request = Request::create('foo');
@@ -24,7 +24,7 @@ it('passes through during maintenance mode', function () {
     expect($result)->toBe('passed');
 });
 
-it('authenticates outside maintenance mode when a user exists', function () {
+it('authenticates outside maintenance mode when a user exists', function (): void {
     $user = User::findOne();
     actingAs($user);
 
@@ -36,7 +36,7 @@ it('authenticates outside maintenance mode when a user exists', function () {
     expect($result)->toBe('passed');
 });
 
-it('throws AuthenticationException outside maintenance mode when no user exists', function () {
+it('throws AuthenticationException outside maintenance mode when no user exists', function (): void {
     $request = Request::create('foo');
     $request->setUserResolver(fn () => null);
 

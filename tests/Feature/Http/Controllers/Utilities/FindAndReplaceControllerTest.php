@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\Queue;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('unauthorized users cannot access find and replace utility', function () {
+test('unauthorized users cannot access find and replace utility', function (): void {
     Cms::config()->cp->disabledUtilities = [FindAndReplaceUtility::id()];
 
     postJson(action(FindAndReplaceController::class), [
@@ -26,7 +26,7 @@ test('unauthorized users cannot access find and replace utility', function () {
         ->assertForbidden();
 });
 
-test('can queue a find and replace job', function () {
+test('can queue a find and replace job', function (): void {
     Queue::fake();
 
     postJson(action(FindAndReplaceController::class), [
@@ -39,7 +39,7 @@ test('can queue a find and replace job', function () {
     Queue::assertPushed(FindAndReplace::class, fn (FindAndReplace $job) => $job->find === 'oldtext' && $job->replace === 'newtext');
 });
 
-test('requires find and replace parameters', function () {
+test('requires find and replace parameters', function (): void {
     postJson(action(FindAndReplaceController::class), [])
         ->assertJsonValidationErrors(['find', 'replace']);
 });

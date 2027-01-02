@@ -30,7 +30,7 @@ function removeVolumePropagationMethods(VolumeModel $volume): void
     $projectConfig->muteEvents = false;
 }
 
-it('sets existing volumes to custom propagation on single-site installs', function () {
+it('sets existing volumes to custom propagation on single-site installs', function (): void {
     $volume = VolumeModel::factory()->create();
     removeVolumePropagationMethods($volume);
 
@@ -40,7 +40,7 @@ it('sets existing volumes to custom propagation on single-site installs', functi
         ->and(app(ProjectConfig::class)->get(ProjectConfig::PATH_VOLUMES.".$volume->uid.propagationMethod"))->toBe('custom');
 });
 
-it('keeps existing volumes saving assets to all sites on multi-site installs', function () {
+it('keeps existing volumes saving assets to all sites on multi-site installs', function (): void {
     Site::factory()->create();
     $volume = VolumeModel::factory()->create();
     removeVolumePropagationMethods($volume);
@@ -51,7 +51,7 @@ it('keeps existing volumes saving assets to all sites on multi-site installs', f
         ->and(app(ProjectConfig::class)->get(ProjectConfig::PATH_VOLUMES.".$volume->uid.propagationMethod"))->toBe('all');
 });
 
-it('defaults new volumes to custom propagation', function () {
+it('defaults new volumes to custom propagation', function (): void {
     Schema::table(Table::VOLUMES, fn (Blueprint $table) => $table->dropColumn('propagationMethod'));
 
     runAddPropagationMethodToVolumesMigration();

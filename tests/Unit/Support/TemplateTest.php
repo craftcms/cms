@@ -25,37 +25,37 @@ use Twig\Sandbox\SecurityNotAllowedPropertyError;
 use Twig\Source;
 use Twig\TwigFunction;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TestTemplate::resetFallbacks();
 });
 
-describe('resolveVariable', function () {
-    it('returns values from the context before fallbacks', function () {
+describe('resolveVariable', function (): void {
+    it('returns values from the context before fallbacks', function (): void {
         TestTemplate::setFallbacks(['title' => 'Fallback title']);
 
         expect(TestTemplate::resolveVariable('title', ['title' => 'Context title'], strict: true))
             ->toBe('Context title');
     });
 
-    it('returns fallback values when the context does not contain the variable', function () {
+    it('returns fallback values when the context does not contain the variable', function (): void {
         TestTemplate::setFallbacks(['title' => 'Fallback title']);
 
         expect(TestTemplate::resolveVariable('title', [], strict: true))
             ->toBe('Fallback title');
     });
 
-    it('returns null for missing variables when strict mode is disabled', function () {
+    it('returns null for missing variables when strict mode is disabled', function (): void {
         expect(TestTemplate::resolveVariable('missing', [], strict: false))
             ->toBeNull();
     });
 
-    it('throws for missing variables when strict mode is enabled', function () {
+    it('throws for missing variables when strict mode is enabled', function (): void {
         TestTemplate::resolveVariable('missing', [], strict: true, lineno: 7, source: new Source('', 'template'));
     })->throws(RuntimeError::class, 'Variable "missing" does not exist in "template" at line 7.');
 });
 
-describe('variableExists', function () {
-    it('returns true for context values and fallback values', function () {
+describe('variableExists', function (): void {
+    it('returns true for context values and fallback values', function (): void {
         TestTemplate::setFallbacks(['summary' => 'Fallback summary']);
 
         expect(TestTemplate::variableExists('title', ['title' => 'Context title']))->toBeTrue()
@@ -64,8 +64,8 @@ describe('variableExists', function () {
     });
 });
 
-describe('raw', function () {
-    it('returns Twig markup with a UTF-8 charset', function () {
+describe('raw', function (): void {
+    it('returns Twig markup with a UTF-8 charset', function (): void {
         $markup = Template::raw('<strong>Hi</strong>');
         $charsetProperty = new ReflectionProperty(Markup::class, 'charset');
 
@@ -75,8 +75,8 @@ describe('raw', function () {
     });
 });
 
-describe('attribute', function () {
-    it('reads BaseObject properties directly', function () {
+describe('attribute', function (): void {
+    it('reads BaseObject properties directly', function (): void {
         $value = Template::attribute(
             new Environment(new ArrayLoader),
             new Source('', 'template'),
@@ -87,7 +87,7 @@ describe('attribute', function () {
         expect($value)->toBe('Hello');
     });
 
-    it('reads BaseModel attributes directly', function () {
+    it('reads BaseModel attributes directly', function (): void {
         $value = Template::attribute(
             new Environment(new ArrayLoader),
             new Source('', 'template'),
@@ -98,7 +98,7 @@ describe('attribute', function () {
         expect($value)->toBe('Hello from model');
     });
 
-    it('converts exact Twig markup arguments back to strings for method calls', function () {
+    it('converts exact Twig markup arguments back to strings for method calls', function (): void {
         $value = Template::attribute(
             new Environment(new ArrayLoader),
             new Source('', 'template'),
@@ -110,7 +110,7 @@ describe('attribute', function () {
         expect($value)->toBe('string:Craft');
     });
 
-    it('reads messages from Laravel message bags with property-style access', function () {
+    it('reads messages from Laravel message bags with property-style access', function (): void {
         $errors = new MessageBag(['title' => ['Title is required.']]);
 
         $value = Template::attribute(
@@ -123,7 +123,7 @@ describe('attribute', function () {
         expect($value)->toBe(['Title is required.']);
     });
 
-    it('checks Laravel message bag keys for defined tests', function () {
+    it('checks Laravel message bag keys for defined tests', function (): void {
         $errors = new MessageBag(['title' => ['Title is required.']]);
         $twig = new Environment(new ArrayLoader);
         $source = new Source('', 'template');
@@ -132,7 +132,7 @@ describe('attribute', function () {
             ->and(Template::attribute($twig, $source, $errors, 'handle', isDefinedTest: true))->toBeFalse();
     });
 
-    it('reads default messages from Laravel view error bags with property-style access', function () {
+    it('reads default messages from Laravel view error bags with property-style access', function (): void {
         $errors = new ViewErrorBag;
         $errors->put('default', new MessageBag(['title' => ['Title is required.']]));
 
@@ -146,7 +146,7 @@ describe('attribute', function () {
         expect($value)->toBe(['Title is required.']);
     });
 
-    it('checks default Laravel view error bag keys for defined tests', function () {
+    it('checks default Laravel view error bag keys for defined tests', function (): void {
         $errors = new ViewErrorBag;
         $errors->put('default', new MessageBag(['title' => ['Title is required.']]));
         $twig = new Environment(new ArrayLoader);
@@ -156,7 +156,7 @@ describe('attribute', function () {
             ->and(Template::attribute($twig, $source, $errors, 'handle', isDefinedTest: true))->toBeFalse();
     });
 
-    it('preserves named Laravel view error bag access', function () {
+    it('preserves named Laravel view error bag access', function (): void {
         $errors = new ViewErrorBag;
         $errors->put('login', new MessageBag(['email' => ['Email is required.']]));
 
@@ -171,7 +171,7 @@ describe('attribute', function () {
             ->and($value->get('email'))->toBe(['Email is required.']);
     });
 
-    it('preserves Laravel view error bag method property access', function () {
+    it('preserves Laravel view error bag method property access', function (): void {
         $errors = new ViewErrorBag;
         $errors->put('default', new MessageBag(['title' => ['Title is required.']]));
 
@@ -186,8 +186,8 @@ describe('attribute', function () {
     });
 });
 
-describe('Eloquent template attributes', function () {
-    beforeEach(function () {
+describe('Eloquent template attributes', function (): void {
+    beforeEach(function (): void {
         $this->twig = new Environment(new ArrayLoader);
         $this->twig->addExtension(new class extends AbstractExtension
         {
@@ -200,7 +200,7 @@ describe('Eloquent template attributes', function () {
         $this->model->setRawAttributes(['code' => null, 'getTable' => 'column', 'count' => '7', 'entry' => 'attribute']);
     });
 
-    it('reads attributes through Eloquent rather than invoking methods', function (bool $strict, string $template, string $expected) {
+    it('reads attributes through Eloquent rather than invoking methods', function (bool $strict, string $template, string $expected): void {
         if ($strict) {
             $this->twig->enableStrictVariables();
         }
@@ -229,7 +229,7 @@ describe('Eloquent template attributes', function () {
         'null relation coalesce' => ['{{ model.optionalEntry ?? "fallback" }}', 'fallback'],
     ]);
 
-    it('resolves unloaded and loaded relations as property values', function (bool $strict, string $expression) {
+    it('resolves unloaded and loaded relations as property values', function (bool $strict, string $expression): void {
         if ($strict) {
             $this->twig->enableStrictVariables();
         }
@@ -245,7 +245,7 @@ describe('Eloquent template attributes', function () {
             ->toBe('Loaded');
     })->with(['strict' => true, 'non-strict' => false])->with(['model.entry', 'model["entry"]']);
 
-    it('checks relation existence without loading it', function (bool $strict) {
+    it('checks relation existence without loading it', function (bool $strict): void {
         if ($strict) {
             $this->twig->enableStrictVariables();
         }
@@ -256,7 +256,7 @@ describe('Eloquent template attributes', function () {
         expect($this->model->relationLoaded('entry'))->toBeFalse();
     })->with(['strict' => true, 'non-strict' => false]);
 
-    it('evaluates the model expression once in optimized bracket access', function () {
+    it('evaluates the model expression once in optimized bracket access', function (): void {
         $calls = 0;
         $this->twig->addFunction(new TwigFunction('nextModel', function () use (&$calls) {
             $calls++;
@@ -268,7 +268,7 @@ describe('Eloquent template attributes', function () {
             ->and($calls)->toBe(1);
     });
 
-    it('preserves Eloquent missing attribute protection', function (bool $strict, string $expression) {
+    it('preserves Eloquent missing attribute protection', function (bool $strict, string $expression): void {
         if ($strict) {
             $this->twig->enableStrictVariables();
         }
@@ -277,7 +277,7 @@ describe('Eloquent template attributes', function () {
 
         try {
             expect(fn () => $this->twig->createTemplate('{{ '.$expression.' }}')->render(['model' => $this->model]))
-                ->toThrow(function (RuntimeError $error) {
+                ->toThrow(function (RuntimeError $error): void {
                     expect($error->getPrevious())->toBeInstanceOf(MissingAttributeException::class);
                 });
 
@@ -288,7 +288,7 @@ describe('Eloquent template attributes', function () {
         }
     })->with(['strict' => true, 'non-strict' => false])->with(['model.missing', 'model["missing"]']);
 
-    it('checks property permissions before reading Eloquent attributes', function (bool $strict, string $expression) {
+    it('checks property permissions before reading Eloquent attributes', function (bool $strict, string $expression): void {
         if ($strict) {
             $this->twig->enableStrictVariables();
         }
@@ -303,8 +303,8 @@ describe('Eloquent template attributes', function () {
     })->with(['strict' => true, 'non-strict' => false])->with(['model.code', 'model["code"]', 'model.entry', 'model["entry"]']);
 });
 
-describe('contextWithoutTemplate', function () {
-    it('filters out Twig template objects from the context', function () {
+describe('contextWithoutTemplate', function (): void {
+    it('filters out Twig template objects from the context', function (): void {
         $twig = new Environment(new ArrayLoader);
         $wrapper = $twig->createTemplate('Hello');
 
@@ -318,8 +318,8 @@ describe('contextWithoutTemplate', function () {
     });
 });
 
-describe('js', function () {
-    it('defaults to the body-end position when no position option is provided', function () {
+describe('js', function (): void {
+    it('defaults to the body-end position when no position option is provided', function (): void {
         $htmlStack = app(HtmlStack::class);
         $htmlStack->clear();
 

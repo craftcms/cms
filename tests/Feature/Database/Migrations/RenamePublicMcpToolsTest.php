@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 
-it('renames approved public MCP tools to their snake_case names', function () {
+it('renames approved public MCP tools to their snake_case names', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set('mcp.publicTools', ['craft-context-get', 'craft-query', 'acme.reviews']);
 

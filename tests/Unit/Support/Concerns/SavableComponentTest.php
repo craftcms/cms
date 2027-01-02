@@ -10,11 +10,11 @@ use CraftCms\Cms\Component\Events\ComponentSaving;
 use CraftCms\Cms\Dashboard\Widgets\CraftSupport;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->component = app(CraftSupport::class);
 });
 
-it('can determine if it is new', function (int|string|null $id, bool $expected) {
+it('can determine if it is new', function (int|string|null $id, bool $expected): void {
     $this->component->id = $id;
 
     expect($this->component->getIsNew())->toBe($expected);
@@ -24,10 +24,10 @@ it('can determine if it is new', function (int|string|null $id, bool $expected) 
     ['new-1', true],
 ]);
 
-it('can register before save callback', function () {
+it('can register before save callback', function (): void {
     $triggered = false;
 
-    Event::listen(function (ComponentSaving $event) use (&$triggered) {
+    Event::listen(function (ComponentSaving $event) use (&$triggered): void {
         $triggered = true;
         expect($event->component)->toBe($this->component);
         expect($event->isNew)->toBeTrue();
@@ -42,7 +42,7 @@ it('can register before save callback', function () {
     expect($triggered)->toBeTrue();
 });
 
-it('filters component helper listeners and supports Laravel listener classes', function () {
+it('filters component helper listeners and supports Laravel listener classes', function (): void {
     SavableComponentTestListener::$events = [];
 
     CraftSupport::onBeforeSave(SavableComponentTestListener::class);
@@ -58,10 +58,10 @@ it('filters component helper listeners and supports Laravel listener classes', f
         ->and(SavableComponentTestListener::$events[0]->component)->toBe($this->component);
 });
 
-it('can register after save callback', function () {
+it('can register after save callback', function (): void {
     $triggered = false;
 
-    Event::listen(function (ComponentSaved $event) use (&$triggered) {
+    Event::listen(function (ComponentSaved $event) use (&$triggered): void {
         $triggered = true;
         expect($event->component)->toBe($this->component);
         expect($event->isNew)->toBeTrue();
@@ -85,10 +85,10 @@ class SavableComponentTestListener
     }
 }
 
-it('can register before delete callback', function () {
+it('can register before delete callback', function (): void {
     $triggered = false;
 
-    Event::listen(function (ComponentDeleting $event) use (&$triggered) {
+    Event::listen(function (ComponentDeleting $event) use (&$triggered): void {
         $triggered = true;
         expect($event->component)->toBe($this->component);
         expect($event->isNew)->toBeFalse();
@@ -103,10 +103,10 @@ it('can register before delete callback', function () {
     expect($triggered)->toBeTrue();
 });
 
-it('can register before apply delete callback', function () {
+it('can register before apply delete callback', function (): void {
     $triggered = false;
 
-    Event::listen(function (ComponentDeleteApplying $event) use (&$triggered) {
+    Event::listen(function (ComponentDeleteApplying $event) use (&$triggered): void {
         $triggered = true;
         expect($event->component)->toBe($this->component);
         expect($event->isNew)->toBeFalse();
@@ -119,10 +119,10 @@ it('can register before apply delete callback', function () {
     expect($triggered)->toBeTrue();
 });
 
-it('can register after delete callback', function () {
+it('can register after delete callback', function (): void {
     $triggered = false;
 
-    Event::listen(function (ComponentDeleted $event) use (&$triggered) {
+    Event::listen(function (ComponentDeleted $event) use (&$triggered): void {
         $triggered = true;
         expect($event->component)->toBe($this->component);
         expect($event->isNew)->toBeFalse();

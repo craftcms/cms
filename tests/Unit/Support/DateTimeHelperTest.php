@@ -27,7 +27,7 @@ function supportTokyoToSystemDateTime(): DateTime
     return $date;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->systemTimeZone = new DateTimeZone(Cms::timezone());
     $this->utcTimeZone = new DateTimeZone('UTC');
     $this->asiaTokyoTimeZone = new DateTimeZone('Asia/Tokyo');
@@ -35,7 +35,7 @@ beforeEach(function () {
     Cms::config()->defaultWeekStartDay = 1;
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cms::config()->defaultWeekStartDay = 1;
 
     foreach (range(1, 6) as $_) {
@@ -43,8 +43,8 @@ afterEach(function () {
     }
 });
 
-describe('constants', function () {
-    test('exposes relative time units for template parsers', function () {
+describe('constants', function (): void {
+    test('exposes relative time units for template parsers', function (): void {
         expect(DateTimeHelper::RELATIVE_TIME_UNITS)
             ->toContain('seconds')
             ->toContain('weeks')
@@ -52,8 +52,8 @@ describe('constants', function () {
     });
 });
 
-describe('pause and Laravel clock', function () {
-    test('pauses and resumes current time', function () {
+describe('pause and Laravel clock', function (): void {
+    test('pauses and resumes current time', function (): void {
         $now = now()->subMinute();
         $timestamp = $now->getTimestamp();
 
@@ -71,8 +71,8 @@ describe('pause and Laravel clock', function () {
     });
 });
 
-describe('toDateTime', function () {
-    test('converts supported values', function (callable|DateTime|false $expected, mixed $value) {
+describe('toDateTime', function (): void {
+    test('converts supported values', function (callable|DateTime|false $expected, mixed $value): void {
         if (is_callable($expected)) {
             $expected = $expected();
         }
@@ -106,7 +106,7 @@ describe('toDateTime', function () {
         'constructor' => [new DateTime('2am', new DateTimeZone('America/Los_Angeles')), '2am'],
     ]);
 
-    test('converts values in explicit timezones to the system timezone', function (mixed $value, callable $expectedResult) {
+    test('converts values in explicit timezones to the system timezone', function (mixed $value, callable $expectedResult): void {
         $expectedDate = $expectedResult();
         $date = DateTimeHelper::toDateTime($value);
 
@@ -125,7 +125,7 @@ describe('toDateTime', function () {
         ],
     ]);
 
-    test('defaults to utc when system timezone conversion is disabled', function (mixed $value) {
+    test('defaults to utc when system timezone conversion is disabled', function (mixed $value): void {
         if (is_callable($value)) {
             $value = $value();
         }
@@ -141,7 +141,7 @@ describe('toDateTime', function () {
         'datetime object' => new DateTime('2018-08-09', new DateTimeZone('UTC')),
     ]);
 
-    test('respects passed timezone when system timezone conversion is disabled', function (mixed $value, DateTime $expectedDate, DateTimeZone $expectedTimeZone) {
+    test('respects passed timezone when system timezone conversion is disabled', function (mixed $value, DateTime $expectedDate, DateTimeZone $expectedTimeZone): void {
         $date = DateTimeHelper::toDateTime($value, false, false);
 
         expect($date)->toBeInstanceOf(DateTime::class)
@@ -176,7 +176,7 @@ describe('toDateTime', function () {
         ],
     ]);
 
-    test('creates expected dates for common formats', function (mixed $value, callable $expectedResult) {
+    test('creates expected dates for common formats', function (mixed $value, callable $expectedResult): void {
         if (is_callable($value)) {
             $value = $value();
         }
@@ -198,7 +198,7 @@ describe('toDateTime', function () {
         'unix timestamp' => ['1533844800', supportSystemDateTime(...)],
     ]);
 
-    test('defaults empty array date to today', function () {
+    test('defaults empty array date to today', function (): void {
         $date = DateTimeHelper::toDateTime(['date' => '', 'time' => '08:00PM']);
 
         $created = new DateTime('now', $this->utcTimeZone);
@@ -209,8 +209,8 @@ describe('toDateTime', function () {
     });
 });
 
-describe('normalization and formatting helpers', function () {
-    test('normalizes timezones', function (string|false $expected, string $timeZone) {
+describe('normalization and formatting helpers', function (): void {
+    test('normalizes timezones', function (string|false $expected, string $timeZone): void {
         expect(DateTimeHelper::normalizeTimeZone($timeZone))->toBe($expected);
     })->with([
         'est' => ['America/New_York', 'EST'],
@@ -223,7 +223,7 @@ describe('normalization and formatting helpers', function () {
         'invalid' => [false, 'NotATz'],
     ]);
 
-    test('returns timezone abbreviations', function (string $expected, string|DateTimeZone $timeZone, ?DateTimeInterface $date = null) {
+    test('returns timezone abbreviations', function (string $expected, string|DateTimeZone $timeZone, ?DateTimeInterface $date = null): void {
         expect(DateTimeHelper::timeZoneAbbreviation($timeZone, $date))->toBe($expected);
     })->with([
         'utc string' => ['UTC', 'UTC'],
@@ -234,7 +234,7 @@ describe('normalization and formatting helpers', function () {
         'abbreviation object' => ['EST', new DateTimeZone('EST')],
     ]);
 
-    test('detects iso8601 values', function (bool $expected, mixed $value) {
+    test('detects iso8601 values', function (bool $expected, mixed $value): void {
         expect(DateTimeHelper::isIso8601($value))->toBe($expected);
     })->with([
         'atom' => [true, '2018-09-30T13:41:06+00:00'],
@@ -249,9 +249,9 @@ describe('normalization and formatting helpers', function () {
         'null' => [false, null],
     ]);
 
-    test('formats iso8601 values', function (string|false $expected, mixed $date) {
+    test('formats iso8601 values', function (string|false $expected, mixed $date): void {
         expect(DateTimeHelper::toIso8601($date))->toBe($expected);
-    })->with((function () {
+    })->with((function (): array {
         $amsterdamTime = new DateTime('2018-08-08 20:00:00', new DateTimeZone('Europe/Amsterdam'));
         $tokyoTime = new DateTime('2018-08-08 20:00:00', new DateTimeZone('Asia/Tokyo'));
 
@@ -263,8 +263,8 @@ describe('normalization and formatting helpers', function () {
     })());
 });
 
-describe('human readable durations', function () {
-    test('formats human durations', function (string $expected, string|int $duration, ?bool $showSeconds = null, ?string $language = null) {
+describe('human readable durations', function (): void {
+    test('formats human durations', function (string $expected, string|int $duration, ?bool $showSeconds = null, ?string $language = null): void {
         expect(DateTimeHelper::humanDuration($duration, $showSeconds, $language))->toBe($expected);
     })->with([
         'one day' => ['1 day', 'P1D'],
@@ -304,8 +304,8 @@ describe('human readable durations', function () {
     ]);
 });
 
-describe('interval helpers', function () {
-    test('creates date intervals from seconds', function (string $expected, int $input) {
+describe('interval helpers', function (): void {
+    test('creates date intervals from seconds', function (string $expected, int $input): void {
         $interval = DateTimeHelper::toDateInterval($input);
 
         expect($interval->format('%r%a:%h:%i:%s'))->toBe($expected);
@@ -314,15 +314,15 @@ describe('interval helpers', function () {
         'negative' => ['-0:0:0:10', -10],
     ]);
 
-    test('returns false for zero date interval input', function () {
+    test('returns false for zero date interval input', function (): void {
         expect(DateTimeHelper::toDateInterval(0))->toBeFalse();
     });
 });
 
-describe('timestamps and times', function () {
-    test('validates timestamps', function (bool $expected, mixed $timestamp) {
+describe('timestamps and times', function (): void {
+    test('validates timestamps', function (bool $expected, mixed $timestamp): void {
         expect(DateTimeHelper::isValidTimeStamp($timestamp))->toBe($expected);
-    })->with((function () {
+    })->with((function (): array {
         $amsterdamTime = new DateTime('2018-12-30 20:00:00', new DateTimeZone('Europe/Amsterdam'));
         $tokyoTime = new DateTime('2018-12-30 20:00:00', new DateTimeZone('Asia/Tokyo'));
 
@@ -339,7 +339,7 @@ describe('timestamps and times', function () {
         ];
     })());
 
-    test('converts times to seconds', function (?int $expected, int|string|DateTimeInterface|null $time) {
+    test('converts times to seconds', function (?int $expected, int|string|DateTimeInterface|null $time): void {
         expect(DateTimeHelper::timeToSeconds($time))->toBe($expected);
     })->with([
         'int hour' => [3600, 3600],
@@ -353,7 +353,7 @@ describe('timestamps and times', function () {
         'null' => [null, null],
     ]);
 
-    test('returns the configured first weekday', function () {
+    test('returns the configured first weekday', function (): void {
         expect(DateTimeHelper::firstWeekDay())->toBe(1);
     });
 });

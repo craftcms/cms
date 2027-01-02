@@ -57,7 +57,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->entryType = EntryType::factory()->create();
@@ -184,7 +184,7 @@ function createSaveElementMatrixFixture(): array
     ];
 }
 
-it('saves canonical workflow changes as a draft', function () {
+it('saves canonical workflow changes as a draft', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -211,7 +211,7 @@ it('saves canonical workflow changes as a draft', function () {
         ->and($response->json('element.id'))->toBe($draft->id);
 });
 
-it('saves disabled workflow entries without requiring review', function () {
+it('saves disabled workflow entries without requiring review', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -232,14 +232,14 @@ it('saves disabled workflow entries without requiring review', function () {
         ->and(Entry::find()->draftOf($entry->id)->drafts()->status(null)->count())->toBe(0);
 });
 
-describe('store', function () {
-    it('requires authentication', function () {
+describe('store', function (): void {
+    it('requires authentication', function (): void {
         Auth::logout();
 
         postJson(action([SaveElementController::class, 'store']))->assertUnauthorized();
     });
 
-    it('returns any response resolved by the element request', function () {
+    it('returns any response resolved by the element request', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -256,14 +256,14 @@ describe('store', function () {
         ])->assertRedirect($entry->getCpEditUrl());
     });
 
-    it('returns 400 when no element is identified by the request', function () {
+    it('returns 400 when no element is identified by the request', function (): void {
         postJson(action([SaveElementController::class, 'store']), [
             'elementType' => Entry::class,
             'siteId' => Sites::getPrimarySite()->id,
         ])->assertBadRequest();
     });
 
-    it('returns 400 for drafts', function () {
+    it('returns 400 for drafts', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -281,7 +281,7 @@ describe('store', function () {
         ])->assertBadRequest();
     });
 
-    it('returns 400 for revisions', function () {
+    it('returns 400 for revisions', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -298,7 +298,7 @@ describe('store', function () {
         ])->assertBadRequest();
     });
 
-    it('ignores sensitive attributes when saving a user element', function () {
+    it('ignores sensitive attributes when saving a user element', function (): void {
         $editor = UserModel::factory()->admin()->createElement();
         $targetUser = UserModel::factory()->createElement();
         $originalPassword = DB::table(Table::USERS)
@@ -325,7 +325,7 @@ describe('store', function () {
             ->and($userRecord->firstName)->toBe('Updated');
     });
 
-    it('keeps a user’s password reset requirement when saving the user element', function () {
+    it('keeps a user’s password reset requirement when saving the user element', function (): void {
         $targetUser = UserModel::factory()->createElement();
         DB::table(Table::USERS)
             ->where('id', $targetUser->id)
@@ -347,7 +347,7 @@ describe('store', function () {
             ->and((bool) $userRecord->passwordResetRequired)->toBeTrue();
     });
 
-    it('doesn’t let non-admins change other users’ usernames', function () {
+    it('doesn’t let non-admins change other users’ usernames', function (): void {
         Edition::set(Edition::Pro);
 
         $admin = UserModel::factory()->admin()->createElement(['username' => 'original-admin']);
@@ -369,7 +369,7 @@ describe('store', function () {
             ->and($adminRecord->firstName)->toBe('Updated');
     });
 
-    it('lets non-admins change their own username', function () {
+    it('lets non-admins change their own username', function (): void {
         Edition::set(Edition::Pro);
 
         $editor = UserModel::factory()
@@ -387,7 +387,7 @@ describe('store', function () {
         expect(DB::table(Table::USERS)->where('id', $editor->id)->value('username'))->toBe('renamed-self');
     });
 
-    it('lets admins change other users’ usernames', function () {
+    it('lets admins change other users’ usernames', function (): void {
         Edition::set(Edition::Pro);
 
         $editor = UserModel::factory()->createElement(['username' => 'editor']);
@@ -403,7 +403,7 @@ describe('store', function () {
         expect(DB::table(Table::USERS)->where('id', $editor->id)->value('username'))->toBe('renamed-by-admin');
     });
 
-    it('forbids saving when the user cannot save the element', function () {
+    it('forbids saving when the user cannot save the element', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -431,7 +431,7 @@ describe('store', function () {
         ])->assertForbidden();
     });
 
-    it('doesn’t let a draft authorize changes to its canonical entry’s nested entries', function () {
+    it('doesn’t let a draft authorize changes to its canonical entry’s nested entries', function (): void {
         $fixture = createSaveElementMatrixFixture();
         /** @var Entry $owner */
         $owner = $fixture['owner'];
@@ -578,7 +578,7 @@ describe('store', function () {
             ->and($adminGate->check('saveWithOwners', $draftBlock))->toBeTrue();
     });
 
-    it('returns 500 when it cannot acquire a lock for an existing element', function () {
+    it('returns 500 when it cannot acquire a lock for an existing element', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -603,7 +603,7 @@ describe('store', function () {
         }
     });
 
-    it('returns a failure response when saving fails', function () {
+    it('returns a failure response when saving fails', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -643,7 +643,7 @@ describe('store', function () {
             );
     });
 
-    it('returns a failure response when saving throws an unsupported site exception', function () {
+    it('returns a failure response when saving throws an unsupported site exception', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -679,7 +679,7 @@ describe('store', function () {
             );
     });
 
-    it('maps multisite full-page saves to cross-site validation', function () {
+    it('maps multisite full-page saves to cross-site validation', function (): void {
         Site::factory()->create(['handle' => 'secondary']);
 
         $entry = EntryModel::factory()
@@ -747,7 +747,7 @@ describe('store', function () {
      * through the constructor, so a second post in the same process is served
      * the first one's params.
      */
-    it('disables an element when the status control posts false', function () {
+    it('disables an element when the status control posts false', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -768,7 +768,7 @@ describe('store', function () {
         expect(Entry::find()->id($entry->id)->status(null)->one()->enabled)->toBeFalse();
     });
 
-    it('enables a disabled element when the status control posts true', function () {
+    it('enables a disabled element when the status control posts true', function (): void {
         $entry = disabledEntry($this->section, $this->entryType);
 
         postJson(action([SaveElementController::class, 'store']), [
@@ -786,7 +786,7 @@ describe('store', function () {
      * that don't carry a status control — a delta save of one field, say —
      * leave the element's status alone. See CHANGELOG-WIP.md.
      */
-    it('leaves the status alone when none is posted', function () {
+    it('leaves the status alone when none is posted', function (): void {
         $entry = disabledEntry($this->section, $this->entryType);
 
         postJson(action([SaveElementController::class, 'store']), [
@@ -802,7 +802,7 @@ describe('store', function () {
             ->and($saved->enabled)->toBeFalse();
     });
 
-    it('can clear asset alt text', function () {
+    it('can clear asset alt text', function (): void {
         Queue::fake();
         config()->set('filesystems.disks.save-element-controller-test', [
             'driver' => 'local',
@@ -829,7 +829,7 @@ describe('store', function () {
         expect(Asset::find()->id($asset->id)->one()->alt)->toBeNull();
     });
 
-    it('redirects to a new draft when add another is requested', function () {
+    it('redirects to a new draft when add another is requested', function (): void {
         $entry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -852,20 +852,20 @@ describe('store', function () {
     });
 });
 
-describe('storeForDerivative', function () {
-    it('requires authentication', function () {
+describe('storeForDerivative', function (): void {
+    it('requires authentication', function (): void {
         Auth::logout();
 
         postJson(action([SaveElementController::class, 'storeForDerivative']))->assertUnauthorized();
     });
 
-    it('returns 400 when no new owner is identified', function () {
+    it('returns 400 when no new owner is identified', function (): void {
         postJson(action([SaveElementController::class, 'storeForDerivative']), [
             'elementType' => Entry::class,
         ])->assertBadRequest();
     });
 
-    it('returns 400 when the element is not a nested draft derivative', function () {
+    it('returns 400 when the element is not a nested draft derivative', function (): void {
         $fixture = createSaveElementMatrixFixture();
 
         postJson(action([SaveElementController::class, 'storeForDerivative']), [
@@ -878,7 +878,7 @@ describe('storeForDerivative', function () {
         ])->assertBadRequest();
     });
 
-    it('returns 400 when the new owner is canonical', function () {
+    it('returns 400 when the new owner is canonical', function (): void {
         $fixture = createSaveElementMatrixFixture();
 
         DB::table(Table::ENTRIES)
@@ -896,7 +896,7 @@ describe('storeForDerivative', function () {
         ])->assertBadRequest();
     });
 
-    it('returns 400 when the new owner does not share the nested element primary owner', function () {
+    it('returns 400 when the new owner does not share the nested element primary owner', function (): void {
         $fixture = createSaveElementMatrixFixture();
 
         DB::table(Table::ENTRIES)
@@ -916,14 +916,14 @@ describe('storeForDerivative', function () {
         ])->assertBadRequest();
     });
 
-    it('forbids saving when the derivative owner cannot be saved', function () {
+    it('forbids saving when the derivative owner cannot be saved', function (): void {
         $fixture = createSaveElementMatrixFixture();
 
         DB::table(Table::ENTRIES)
             ->where('id', $fixture['draftBlock']->id)
             ->update(['primaryOwnerId' => $fixture['owner']->id]);
 
-        Gate::before(function ($user, string $ability, array $arguments) use ($fixture) {
+        Gate::before(function ($user, string $ability, array $arguments) use ($fixture): ?false {
             if ($ability === 'save' && ($arguments[0]->id ?? null) === $fixture['ownerDraft']->id) {
                 return false;
             }
@@ -942,7 +942,7 @@ describe('storeForDerivative', function () {
         ])->assertForbidden();
     });
 
-    it('returns a failure response when saving the derivative fails', function () {
+    it('returns a failure response when saving the derivative fails', function (): void {
         $fixture = createSaveElementMatrixFixture();
 
         DB::table(Table::ENTRIES)
@@ -994,7 +994,7 @@ describe('storeForDerivative', function () {
             );
     });
 
-    it('returns a failure response when saving the derivative throws an unsupported site exception', function () {
+    it('returns a failure response when saving the derivative throws an unsupported site exception', function (): void {
         $fixture = createSaveElementMatrixFixture();
 
         DB::table(Table::ENTRIES)
@@ -1042,7 +1042,7 @@ describe('storeForDerivative', function () {
             );
     });
 
-    it('saves nested draft elements for derivative owners and removes their draft data', function () {
+    it('saves nested draft elements for derivative owners and removes their draft data', function (): void {
         $fixture = createSaveElementMatrixFixture();
 
         DB::table(Table::ENTRIES)
@@ -1139,7 +1139,7 @@ describe('storeForDerivative', function () {
 
     });
 
-    it('keeps the original owner in the response when saving for a derivative fails validation', function () {
+    it('keeps the original owner in the response when saving for a derivative fails validation', function (): void {
         $fixture = createSaveElementMatrixFixture();
         $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);
         $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], auth()->id(), provisional: true);
@@ -1163,7 +1163,7 @@ describe('storeForDerivative', function () {
             ->toBe([$fixture['owner']->id]);
     });
 
-    it('doesn’t let a request move a nested draft into another owner when saving it for a derivative', function () {
+    it('doesn’t let a request move a nested draft into another owner when saving it for a derivative', function (): void {
         $fixture = createSaveElementMatrixFixture();
         $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);
         $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], auth()->id(), provisional: true);
@@ -1186,7 +1186,7 @@ describe('storeForDerivative', function () {
             ->and(Entry::find()->id($blockDraft->id)->drafts()->provisionalDrafts()->status(null)->one())->not->toBeNull();
     });
 
-    it('doesn’t publish a nested draft in a live owner that an earlier draft save gave it', function () {
+    it('doesn’t publish a nested draft in a live owner that an earlier draft save gave it', function (): void {
         $fixture = createSaveElementMatrixFixture();
         /** @var Entry $owner */
         $owner = $fixture['owner'];
@@ -1253,7 +1253,7 @@ describe('storeForDerivative', function () {
     });
 
     // https://github.com/craftcms/cms/issues/22189
-    it('keeps a doubly nested entry saved for a derivative out of the live owner', function () {
+    it('keeps a doubly nested entry saved for a derivative out of the live owner', function (): void {
         $textField = Field::factory()->create(['name' => 'Text', 'handle' => 'text', 'type' => PlainText::class]);
         $itemType = EntryType::factory()->withField($textField)->create(['name' => 'Item', 'handle' => 'item']);
         $itemsField = Field::factory()->create([
@@ -1350,7 +1350,7 @@ describe('storeForDerivative', function () {
             ->and($itemTexts($group->id))->toBe(['a1']);
     });
 
-    it('returns no draft metadata after saving a provisional draft for a derivative', function () {
+    it('returns no draft metadata after saving a provisional draft for a derivative', function (): void {
         $fixture = createSaveElementMatrixFixture();
         $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);
         $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], auth()->id(), provisional: true);
@@ -1383,7 +1383,7 @@ describe('storeForDerivative', function () {
     });
 
     // https://github.com/craftcms/cms/issues/20413
-    it('saves nested addresses for derivative owners that aren’t saved in the primary site', function () {
+    it('saves nested addresses for derivative owners that aren’t saved in the primary site', function (): void {
         $secondarySite = Site::factory()->create();
         Sites::refreshSites();
 

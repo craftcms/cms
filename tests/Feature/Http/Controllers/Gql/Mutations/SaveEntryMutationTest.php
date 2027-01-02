@@ -28,7 +28,7 @@ use CraftCms\Cms\User\Elements\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     gqlDisablePublicToken();
 
@@ -42,7 +42,7 @@ beforeEach(function () {
     gqlActivateFullAccessSchema();
 });
 
-it('creates a channel entry with the save entry mutation', function () {
+it('creates a channel entry with the save entry mutation', function (): void {
     graphQL(<<<'GRAPHQL'
 mutation {
   save_articles_article_Entry(title: "Mutation Entry", slug: "mutation-entry") {
@@ -65,7 +65,7 @@ GRAPHQL)
         ]);
 });
 
-it('returns the selected user in a Users field after saving an entry on Solo', function () {
+it('returns the selected user in a Users field after saving an entry on Solo', function (): void {
     Edition::set(Edition::Solo);
     $user = User::findOne();
     $field = Field::factory()->create(['handle' => 'reviewers', 'type' => Users::class]);
@@ -86,12 +86,12 @@ it('returns the selected user in a Users field after saving an entry on Solo', f
         ->assertJsonPath('data.save_books_book_Entry.reviewers', [['id' => (string) $user->id]]);
 });
 
-it('reports a missing entry when saving by ID', function () {
+it('reports a missing entry when saving by ID', function (): void {
     graphQL('mutation { save_articles_article_Entry(id: 999999, title: "Updated") { id } }')
         ->assertJsonPath('errors.0.message', 'No such entry exists');
 });
 
-it('updates an existing channel entry with the save entry mutation', function () {
+it('updates an existing channel entry with the save entry mutation', function (): void {
     $entry = createGraphqlMutationEntry(
         section: $this->channelFixture['section'],
         entryType: $this->channelFixture['entryType'],
@@ -121,7 +121,7 @@ GRAPHQL)
         ]);
 });
 
-it('rejects Money arguments that aren’t a whole number of minor units', function (string $argument, array $variables, ?string $error, string $stored) {
+it('rejects Money arguments that aren’t a whole number of minor units', function (string $argument, array $variables, ?string $error, string $stored): void {
     $field = Field::factory()->create(['handle' => 'price', 'type' => Money::class, 'settings' => ['currency' => 'USD']]);
     $entryType = EntryType::factory()->withField($field)->create(['handle' => 'product']);
     $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'products']);
@@ -150,7 +150,7 @@ it('rejects Money arguments that aren’t a whole number of minor units', functi
     'whole float variable' => ['$price', ['price' => 1999.0], null, '1999'],
 ]);
 
-it('keeps the attributes an address update leaves out', function () {
+it('keeps the attributes an address update leaves out', function (): void {
     $field = Field::factory()->create(['handle' => 'addresses', 'type' => Addresses::class]);
     $entryType = EntryType::factory()->withField($field)->create(['handle' => 'place']);
     $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'places']);
@@ -184,7 +184,7 @@ GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
         ->and($address->postalCode)->toBe('1000');
 });
 
-it('saves addressLine3 from an address input', function () {
+it('saves addressLine3 from an address input', function (): void {
     $field = Field::factory()->create(['handle' => 'addresses', 'type' => Addresses::class]);
     $entryType = EntryType::factory()->withField($field)->create(['handle' => 'place']);
     $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'places']);
@@ -205,7 +205,7 @@ GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
     expect(Address::find()->ownerId($entry->id)->fieldId($field->id)->one()->addressLine3)->toBe('Building C');
 });
 
-it('saves a single entry with the single-section mutation', function () {
+it('saves a single entry with the single-section mutation', function (): void {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Homepage',
         sectionHandle: 'homepage',
@@ -245,7 +245,7 @@ GRAPHQL)
         ]);
 });
 
-it('saves a single’s own entry when its entry type is shared with another section', function () {
+it('saves a single’s own entry when its entry type is shared with another section', function (): void {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Homepage',
         sectionHandle: 'homepage',
@@ -279,7 +279,7 @@ GRAPHQL)
     expect(Entry::find()->id($channelEntry->id)->one()->title)->toBe('Other Page');
 });
 
-it('places a new structure entry with the save entry mutation', function (string $argument, array $expectedTree) {
+it('places a new structure entry with the save entry mutation', function (string $argument, array $expectedTree): void {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Pages',
         sectionHandle: 'pages',
@@ -320,7 +320,7 @@ GRAPHQL)
     'insertAfter' => ['insertAfter', ['target:1', 'child:2', 'new:1', 'other:1']],
 ]);
 
-it('rejects a structure target ID that isn’t an integer', function () {
+it('rejects a structure target ID that isn’t an integer', function (): void {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Pages',
         sectionHandle: 'pages',
@@ -357,7 +357,7 @@ function createGraphqlBlocksField(): Field
     ]);
 }
 
-it('rejects nested entries without a valid owner', function (string $mutation, string $message) {
+it('rejects nested entries without a valid owner', function (string $mutation, string $message): void {
     $blocks = createGraphqlBlocksField();
     Fields::refreshFields();
     EntryTypes::refreshEntryTypes();
@@ -371,7 +371,7 @@ it('rejects nested entries without a valid owner', function (string $mutation, s
     'missing owner' => ['Entry(ownerId: 999999, title: "Block")', 'No such owner exists'],
 ]);
 
-it('keeps the owner when updating a nested entry by ID', function () {
+it('keeps the owner when updating a nested entry by ID', function (): void {
     $blocks = createGraphqlBlocksField();
     $ownerType = EntryType::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $blocks->uid])]))

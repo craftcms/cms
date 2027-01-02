@@ -7,7 +7,7 @@ use CraftCms\Cms\Element\Models\Element;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedSearchIndexJobs;
 use Illuminate\Support\Facades\DB;
 
-it('deletes orphaned search index jobs', function () {
+it('deletes orphaned search index jobs', function (): void {
     $element = Element::factory()->create();
 
     // Valid, not deleted

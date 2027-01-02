@@ -20,11 +20,11 @@ function renderField(string $path = 'title'): Crawler
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('gives the field the id derived from the control path', function () {
+it('gives the field the id derived from the control path', function (): void {
     expect(renderField()->filter('craft-field')->attr('id'))->toBe('ui-title');
 });
 
-it('puts the input inside on a distinct id of its own', function () {
+it('puts the input inside on a distinct id of its own', function (): void {
     // The label points `for` at this, and Handle's generator targets it by id.
     $input = renderField()->filter('craft-input input');
 

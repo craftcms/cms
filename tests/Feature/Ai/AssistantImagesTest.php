@@ -24,7 +24,7 @@ use Laravel\Ai\Prompts\AgentPrompt;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['ai.providers' => ['anthropic' => ['driver' => 'anthropic', 'key' => 'sk-test']]]);
     app()->instance(Settings::class, new Settings([
         'defaults' => ['text' => ['provider' => 'anthropic']],
@@ -87,7 +87,7 @@ function chatWithOpenAsset(Asset $asset, string $threadId, string $message): Tes
     ]);
 }
 
-it('shows a model with vision the image of the asset open in the editor, scaled down, once per conversation', function () {
+it('shows a model with vision the image of the asset open in the editor, scaled down, once per conversation', function (): void {
     withVision(true);
     AssistantAgent::fake(['Done.', 'Done again.']);
     $threadId = (string) Str::uuid();
@@ -110,7 +110,7 @@ it('shows a model with vision the image of the asset open in the editor, scaled 
         && str_contains($prompt->agent->instructions(), "The image of “{$this->asset->title}”"));
 });
 
-it('doesn’t send images to models without vision', function () {
+it('doesn’t send images to models without vision', function (): void {
     withVision(false);
     AssistantAgent::fake(['Done.']);
 

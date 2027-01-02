@@ -43,13 +43,13 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->activities = app(Activities::class);
 });
 
-it('records entry creation once for each supported site', function () {
+it('records entry creation once for each supported site', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -74,7 +74,7 @@ it('records entry creation once for each supported site', function () {
         ->toEqualCanonicalizing([Sites::getPrimarySite()->id, $otherSite->id]);
 });
 
-it('records normalized entry content changes', function () {
+it('records normalized entry content changes', function (): void {
     $result = EntryModel::factory()
         ->withField('bodyField', PlainText::class, value: 'Old body')
         ->createElementWithFields(['title' => 'Old title']);
@@ -99,7 +99,7 @@ it('records normalized entry content changes', function () {
     ]);
 });
 
-it('shows author and relational changes in the activity timeline', function () {
+it('shows author and relational changes in the activity timeline', function (): void {
     $oldAuthor = User::findOne();
     $author = UserModel::factory()->createElement(['fullName' => 'Ada Lovelace']);
     $oldTarget = EntryModel::factory()->createElement(['title' => 'Old target']);
@@ -149,7 +149,7 @@ it('shows author and relational changes in the activity timeline', function () {
         ]]);
 });
 
-it('shows changes between disabled relation targets in the activity timeline', function (bool $provisional) {
+it('shows changes between disabled relation targets in the activity timeline', function (bool $provisional): void {
     $oldTarget = EntryModel::factory()->createElement(['title' => 'Old disabled']);
     $newTarget = EntryModel::factory()->createElement(['title' => 'New disabled']);
 
@@ -206,7 +206,7 @@ it('shows changes between disabled relation targets in the activity timeline', f
     'provisional draft' => true,
 ]);
 
-it('records edits to nested Matrix entries as an entry update', function (bool $provisional) {
+it('records edits to nested Matrix entries as an entry update', function (bool $provisional): void {
     $fixture = MatrixControllerFixture::create();
     $owner = MatrixControllerFixture::saveBlocks($fixture, [['title' => 'Block', 'innerText' => 'Old heading']]);
     $block = $owner->getFieldValue('matrixField')->one();
@@ -241,7 +241,7 @@ it('records edits to nested Matrix entries as an entry update', function (bool $
     'provisional draft' => true,
 ]);
 
-it('does not record draft creation for nested Matrix entries forked into a draft', function (bool $provisional) {
+it('does not record draft creation for nested Matrix entries forked into a draft', function (bool $provisional): void {
     $fixture = MatrixControllerFixture::create();
     $owner = MatrixControllerFixture::saveBlocks($fixture, [['title' => 'Block', 'innerText' => 'Old heading']]);
     $block = $owner->getFieldValue('matrixField')->one();
@@ -268,7 +268,7 @@ it('does not record draft creation for nested Matrix entries forked into a draft
     'provisional draft' => true,
 ]);
 
-it('records a status change instead of a generic update', function () {
+it('records a status change instead of a generic update', function (): void {
     $result = EntryModel::factory()
         ->withField('bodyField', PlainText::class, value: 'Old body')
         ->createElementWithFields();
@@ -292,7 +292,7 @@ it('records a status change instead of a generic update', function () {
         );
 });
 
-it('records an update while omitting unsafe field values', function () {
+it('records an update while omitting unsafe field values', function (): void {
     $result = EntryModel::factory()
         ->withField('bodyField', PlainText::class, value: 'Old body')
         ->createElementWithFields(['title' => 'Old title']);
@@ -310,7 +310,7 @@ it('records an update while omitting unsafe field values', function () {
         ->and($event->changes)->toBeEmpty();
 });
 
-it('records HTML fields’ changes by their text, omitting ones that are still HTML', function (string $value, ?string $text) {
+it('records HTML fields’ changes by their text, omitting ones that are still HTML', function (string $value, ?string $text): void {
     $result = EntryModel::factory()
         ->withField('bodyField', HtmlText::class, value: '<p>Old <em>body</em></p>')
         ->createElementWithFields(['title' => 'Old title']);
@@ -332,7 +332,7 @@ it('records HTML fields’ changes by their text, omitting ones that are still H
     'tags once decoded' => ['<p>&lt;img src=x onerror=alert(1)&gt;</p>', null],
 ]);
 
-it('records clearing an HTML field by its original text', function () {
+it('records clearing an HTML field by its original text', function (): void {
     $result = EntryModel::factory()
         ->withField('bodyField', HtmlText::class, value: '<p>Old <em>body</em></p>')
         ->createElementWithFields(['title' => 'Old title']);
@@ -350,11 +350,11 @@ it('records clearing an HTML field by its original text', function () {
     expect($event->changes)->toEqual([new ActivityChange($field->name, 'Old body', null)]);
 });
 
-it('does not record cancelled saves', function () {
+it('does not record cancelled saves', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Original title']);
     $entry->title = 'Cancelled title';
 
-    Event::listen(function (ElementSaving $event) use ($entry) {
+    Event::listen(function (ElementSaving $event) use ($entry): void {
         if ($event->element === $entry) {
             $event->isValid = false;
         }
@@ -364,7 +364,7 @@ it('does not record cancelled saves', function () {
         ->and($this->activities->query()->subject(ActivitySubject::fromElement($entry))->get())->toBeEmpty();
 });
 
-it('does not record no-op, draft, resave, or rolled-back work', function () {
+it('does not record no-op, draft, resave, or rolled-back work', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Original title',
         'expiryDate' => now()->addDay(),
@@ -396,7 +396,7 @@ it('does not record no-op, draft, resave, or rolled-back work', function () {
         ->toBe('Original title');
 });
 
-it('records draft work against the canonical entry', function () {
+it('records draft work against the canonical entry', function (): void {
     $result = EntryModel::factory()
         ->withField('bodyField', PlainText::class, value: 'Original body')
         ->createElementWithFields(['title' => 'Original title']);
@@ -426,7 +426,7 @@ it('records draft work against the canonical entry', function () {
         ]);
 });
 
-it('records applying a provisional draft as an entry update', function () {
+it('records applying a provisional draft as an entry update', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Original title']);
     $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id, provisional: true);
     DB::table(Table::ACTIVITYEVENTS)->delete();
@@ -445,7 +445,7 @@ it('records applying a provisional draft as an entry update', function () {
         );
 });
 
-it('shows author and relational changes applied from provisional drafts', function () {
+it('shows author and relational changes applied from provisional drafts', function (): void {
     $firstTarget = EntryModel::factory()->createElement(['title' => 'First target']);
     $secondTarget = EntryModel::factory()->createElement(['title' => 'Second target']);
     $result = EntryModel::factory()
@@ -502,7 +502,7 @@ it('shows author and relational changes applied from provisional drafts', functi
         ]);
 });
 
-it('records draft creation and its initial save', function () {
+it('records draft creation and its initial save', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Original title']);
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
@@ -518,7 +518,7 @@ it('records draft creation and its initial save', function () {
     expect($events->pluck('eventType')->all())->toBe([DraftSaved::class, DraftCreated::class]);
 });
 
-it('records named draft discard through the endpoint', function () {
+it('records named draft discard through the endpoint', function (): void {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
@@ -536,7 +536,7 @@ it('records named draft discard through the endpoint', function () {
     ]);
 });
 
-it('ignores provisional creation and autosave but records its endpoint discard', function () {
+it('ignores provisional creation and autosave but records its endpoint discard', function (): void {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
@@ -556,7 +556,7 @@ it('ignores provisional creation and autosave but records its endpoint discard',
     ]);
 });
 
-it('records an explicitly saved unpublished draft as created', function () {
+it('records an explicitly saved unpublished draft as created', function (): void {
     $entry = EntryModel::factory()->createElement();
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
@@ -568,7 +568,7 @@ it('records an explicitly saved unpublished draft as created', function () {
         ->and($event->siteId)->toBe($entry->siteId);
 });
 
-it('records provisional draft promotion as creation and ignores no-op saves', function () {
+it('records provisional draft promotion as creation and ignores no-op saves', function (): void {
     $entry = EntryModel::factory()->createElement();
     $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id, provisional: true);
     DB::table(Table::ACTIVITYEVENTS)->delete();
@@ -595,7 +595,7 @@ it('records provisional draft promotion as creation and ignores no-op saves', fu
     expect($this->activities->query()->subject(ActivitySubject::fromElement($entry))->get())->toBeEmpty();
 });
 
-it('records revision restoration without a generic update', function () {
+it('records revision restoration without a generic update', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Original title']);
     $revisionId = app(Revisions::class)->createRevision($entry, User::findOne()->id, force: true);
     $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
@@ -612,7 +612,7 @@ it('records revision restoration without a generic update', function () {
         ->and($this->activities->format($events->first()))->toBe("Restored revision {$revision->revisionNum}");
 });
 
-it('rolls back revision restoration when a post-save event fails', function (string $eventType) {
+it('rolls back revision restoration when a post-save event fails', function (string $eventType): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Original title']);
     $revisionId = app(Revisions::class)->createRevision($entry, User::findOne()->id, force: true);
     $revision = Entry::find()->id($revisionId)->revisions()->status(null)->one();
@@ -620,7 +620,7 @@ it('rolls back revision restoration when a post-save event fails', function (str
     Elements::saveElement($entry, updateSearchIndex: false);
     DB::table(Table::ACTIVITYEVENTS)->delete();
 
-    Event::listen($eventType, function (object $event) use ($entry) {
+    Event::listen($eventType, function (object $event) use ($entry): void {
         if (! $event instanceof ElementSaved || $event->element->id === $entry->id) {
             throw new RuntimeException('Post-save event failed.');
         }

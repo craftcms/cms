@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     config()->set('filesystems.disks.test-disk', [
@@ -33,8 +33,8 @@ beforeEach(function () {
     $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
 });
 
-describe('deleteAsset', function () {
-    it('requires authentication', function () {
+describe('deleteAsset', function (): void {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ActionController::class, 'deleteAsset']), [
@@ -42,7 +42,7 @@ describe('deleteAsset', function () {
         ])->assertUnauthorized();
     });
 
-    it('can delete an asset', function () {
+    it('can delete an asset', function (): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -53,13 +53,13 @@ describe('deleteAsset', function () {
         ])->assertOk();
     });
 
-    it('returns 400 for missing asset id', function () {
+    it('returns 400 for missing asset id', function (): void {
         postJson(action([ActionController::class, 'deleteAsset']))->assertBadRequest();
     });
 });
 
-describe('moveAsset', function () {
-    it('requires authentication', function () {
+describe('moveAsset', function (): void {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ActionController::class, 'moveAsset']), [
@@ -67,7 +67,7 @@ describe('moveAsset', function () {
         ])->assertUnauthorized();
     });
 
-    it('validates move asset input', function () {
+    it('validates move asset input', function (): void {
         postJson(action([ActionController::class, 'moveAsset']))
             ->assertJsonValidationErrors(['assetId']);
 
@@ -75,7 +75,7 @@ describe('moveAsset', function () {
             ->assertJsonValidationErrors(['assetId']);
     });
 
-    it('replaces a conflicting asset when forced', function () {
+    it('replaces a conflicting asset when forced', function (): void {
         $user = UserModel::factory()->create(['admin' => false]);
         actingAs($user);
 
@@ -115,7 +115,7 @@ describe('moveAsset', function () {
             ->and(Asset::find()->id($conflictingAsset->id)->one())->toBeNull();
     });
 
-    it('replaces an image selected in a field restricted to the destination folder', function () {
+    it('replaces an image selected in a field restricted to the destination folder', function (): void {
         config()->set('filesystems.disks.documents', config('filesystems.disks.test-disk'));
         $images = Storage::fake('test-disk');
         $documents = Storage::fake('documents');
@@ -162,7 +162,7 @@ describe('moveAsset', function () {
         $assertReplaced();
     });
 
-    it('replaces only the asset with the new filename when forced', function () {
+    it('replaces only the asset with the new filename when forced', function (): void {
         $disk = Storage::fake('test-disk');
         $root = app(Folders::class)->getRootFolderByVolumeId($this->volume->id);
         $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'parentId' => $root->id, 'name' => 'Banners', 'path' => 'Banners/']);
@@ -187,7 +187,7 @@ describe('moveAsset', function () {
             ->and($disk->get('My-Photo.png'))->toBe('moved');
     });
 
-    it('renames an asset within its folder when forced', function () {
+    it('renames an asset within its folder when forced', function (): void {
         $disk = Storage::fake('test-disk');
         $root = app(Folders::class)->getRootFolderByVolumeId($this->volume->id);
         $asset = AssetModel::factory()->createElement(['volumeId' => $this->volume->id, 'folderId' => $root->id, 'filename' => 'photo.png']);
@@ -206,8 +206,8 @@ describe('moveAsset', function () {
     });
 });
 
-describe('downloadAsset', function () {
-    it('requires authentication', function () {
+describe('downloadAsset', function (): void {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ActionController::class, 'downloadAsset']), [
@@ -215,14 +215,14 @@ describe('downloadAsset', function () {
         ])->assertUnauthorized();
     });
 
-    it('validates download asset input', function () {
+    it('validates download asset input', function (): void {
         postJson(action([ActionController::class, 'downloadAsset']))
             ->assertJsonValidationErrors(['assetId']);
     });
 });
 
-describe('showInFolder', function () {
-    it('requires authentication', function () {
+describe('showInFolder', function (): void {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ActionController::class, 'showInFolder']), [
@@ -230,18 +230,18 @@ describe('showInFolder', function () {
         ])->assertUnauthorized();
     });
 
-    it('validates show in folder input', function () {
+    it('validates show in folder input', function (): void {
         postJson(action([ActionController::class, 'showInFolder']))
             ->assertJsonValidationErrors(['assetId']);
     });
 
-    it('rejects a non-integer asset id', function () {
+    it('rejects a non-integer asset id', function (): void {
         postJson(action([ActionController::class, 'showInFolder']), [
             'assetId' => ['filename' => 'findme.jpg'],
         ])->assertJsonValidationErrors(['assetId']);
     });
 
-    it('can show asset in folder', function () {
+    it('can show asset in folder', function (): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -257,20 +257,20 @@ describe('showInFolder', function () {
     });
 });
 
-describe('moveInfo', function () {
-    it('rejects invalid folder IDs', function () {
+describe('moveInfo', function (): void {
+    it('rejects invalid folder IDs', function (): void {
         postJson(action([ActionController::class, 'moveInfo']), ['folderIds' => ['x']])
             ->assertJsonValidationErrors(['folderIds.0']);
     });
 
-    it('requires authentication', function () {
+    it('requires authentication', function (): void {
         auth()->logout();
 
         postJson(action([ActionController::class, 'moveInfo']))
             ->assertUnauthorized();
     });
 
-    it('can get move info', function () {
+    it('can get move info', function (): void {
         $asset = AssetModel::factory()->create([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -283,7 +283,7 @@ describe('moveInfo', function () {
             ->assertJsonStructure(['count', 'totalSize']);
     });
 
-    it('returns count and total size for folder ids', function () {
+    it('returns count and total size for folder ids', function (): void {
         AssetModel::factory()->count(3)->create([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,

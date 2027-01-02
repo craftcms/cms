@@ -28,7 +28,7 @@ use function CraftCms\Cms\currentUser;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Team);
 
     ProjectConfig::set('users.allowPublicRegistration', true);
@@ -36,13 +36,13 @@ beforeEach(function () {
 
 // Each test gets its own photo directory: one shared between parallel test
 // processes let two of them claim the same filename at once.
-afterEach(function () {
+afterEach(function (): void {
     if (isset($this->photoRoot)) {
         File::deleteDirectory($this->photoRoot);
     }
 });
 
-it('succeeds with valid data', function () {
+it('succeeds with valid data', function (): void {
     $initialCount = User::find()->count();
 
     $data = [
@@ -65,7 +65,7 @@ it('succeeds with valid data', function () {
     expect($user->lastName)->toBe($data['lastName']);
 });
 
-it('succeeds with minimal valid data', function () {
+it('succeeds with minimal valid data', function (): void {
     $initialCount = User::find()->count();
 
     $data = [
@@ -84,7 +84,7 @@ it('succeeds with minimal valid data', function () {
     expect($user->email)->toBe($data['email']);
 });
 
-it('fails when public registration is disabled', function () {
+it('fails when public registration is disabled', function (): void {
     ProjectConfig::set('users.allowPublicRegistration', false);
 
     post(action(SaveUserController::class), [
@@ -93,33 +93,33 @@ it('fails when public registration is disabled', function () {
     ])->assertForbidden();
 });
 
-it('fails with missing email', function () {
+it('fails with missing email', function (): void {
     post(action(SaveUserController::class), [
         'password' => 'password123',
     ])->assertSessionHasErrors(['email']);
 });
 
-it('fails with empty email', function () {
+it('fails with empty email', function (): void {
     post(action(SaveUserController::class), [
         'email' => '',
         'password' => 'securePassword123!',
     ])->assertSessionHasErrors(['email']);
 });
 
-it('fails with invalid email format', function () {
+it('fails with invalid email format', function (): void {
     post(action(SaveUserController::class), [
         'email' => 'not-an-email',
         'password' => 'securePassword123!',
     ])->assertSessionHasErrors(['email']);
 });
 
-it('fails with missing password field', function () {
+it('fails with missing password field', function (): void {
     post(action(SaveUserController::class), [
         'email' => 'newuser@example.com',
     ])->assertSessionHasErrors(['password']);
 });
 
-it('rejects duplicate email from active user', function () {
+it('rejects duplicate email from active user', function (): void {
     $existingUser = UserFactory::new()->active()->createElement([
         'email' => 'existing@example.com',
     ]);
@@ -130,7 +130,7 @@ it('rejects duplicate email from active user', function () {
     ])->assertSessionHasErrors(['email']);
 });
 
-it('reactivates existing inactive user with same email', function () {
+it('reactivates existing inactive user with same email', function (): void {
     $inactiveUser = UserFactory::new()->createElement([
         'email' => 'inactive@example.com',
         'active' => false,
@@ -148,7 +148,7 @@ it('reactivates existing inactive user with same email', function () {
     expect($user->active)->toBeTrue();
 });
 
-it('clears admin status and permissions from a reactivated inactive user', function () {
+it('clears admin status and permissions from a reactivated inactive user', function (): void {
     Edition::set(Edition::Pro);
 
     $inactiveUser = UserFactory::new()->admin()->createElement([
@@ -170,7 +170,7 @@ it('clears admin status and permissions from a reactivated inactive user', funct
     expect(app(UserPermissions::class)->getPermissionsByUserId($user->id))->toBeEmpty();
 });
 
-it('does not expose or modify an inactive user when registration fails', function () {
+it('does not expose or modify an inactive user when registration fails', function (): void {
     Edition::set(Edition::Pro);
 
     $inactiveUser = UserFactory::new()->createElement([
@@ -192,7 +192,7 @@ it('does not expose or modify an inactive user when registration fails', functio
         ->and(app(UserPermissions::class)->getPermissionsByUserId($inactiveUser->id)->all())->toBe(['accessCp']);
 });
 
-it('responds to an inactive user’s registration with the saved status but none of its identity', function (bool $requireEmailVerification, string $expectedStatus) {
+it('responds to an inactive user’s registration with the saved status but none of its identity', function (bool $requireEmailVerification, string $expectedStatus): void {
     Notification::fake();
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.requireEmailVerification', $requireEmailVerification);
@@ -223,7 +223,7 @@ it('responds to an inactive user’s registration with the saved status but none
     'no verification' => [false, User::STATUS_ACTIVE],
 ]);
 
-it('does not remove an inactive user’s groups when registration fails', function () {
+it('does not remove an inactive user’s groups when registration fails', function (): void {
     Edition::set(Edition::Pro);
 
     $inactiveUser = UserFactory::new()->createElement([
@@ -242,7 +242,7 @@ it('does not remove an inactive user’s groups when registration fails', functi
     expect(app(UserGroups::class)->getGroupsByUserId($inactiveUser->id)->pluck('id')->all())->toBe([$staffGroup->id]);
 });
 
-it('only leaves an inactive user in the default groups when registration takes it over', function (bool $requireEmailVerification, bool $useDefaultGroup) {
+it('only leaves an inactive user in the default groups when registration takes it over', function (bool $requireEmailVerification, bool $useDefaultGroup): void {
     Notification::fake();
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.requireEmailVerification', $requireEmailVerification);
@@ -281,7 +281,7 @@ it('only leaves an inactive user in the default groups when registration takes i
     'verification required, default group' => [true, true],
 ]);
 
-it('removes an inactive user’s groups before processing the registrant’s photo', function () {
+it('removes an inactive user’s groups before processing the registrant’s photo', function (): void {
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.requireEmailVerification', false);
     ProjectConfig::set('users.deactivateByDefault', false);
@@ -313,7 +313,7 @@ it('removes an inactive user’s groups before processing the registrant’s pho
         ->and(app(UserPermissions::class)->doesUserHavePermission($inactiveUser->id, 'accessCp'))->toBeFalse();
 });
 
-it('applies the default group’s permissions to a taken-over inactive user in the same request', function () {
+it('applies the default group’s permissions to a taken-over inactive user in the same request', function (): void {
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.requireEmailVerification', false);
     ProjectConfig::set('users.deactivateByDefault', false);
@@ -343,7 +343,7 @@ it('applies the default group’s permissions to a taken-over inactive user in t
         ->and($permissions->doesUserHavePermission($inactiveUser->id, 'editUsers'))->toBeFalse();
 });
 
-it('does not expose an inactive user when registration succeeds', function () {
+it('does not expose an inactive user when registration succeeds', function (): void {
     $inactiveUser = UserFactory::new()->createElement([
         'email' => 'inactive-success@example.com',
         'fullName' => 'Existing Person',
@@ -359,7 +359,7 @@ it('does not expose an inactive user when registration succeeds', function () {
     expect($response->getContent())->not->toContain('Existing');
 });
 
-it('does not register over a suspended inactive user', function (bool $requireEmailVerification) {
+it('does not register over a suspended inactive user', function (bool $requireEmailVerification): void {
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.requireEmailVerification', $requireEmailVerification);
 
@@ -391,7 +391,7 @@ it('does not register over a suspended inactive user', function (bool $requireEm
     'no verification' => [false],
 ]);
 
-it('tracks affiliated site on registration', function () {
+it('tracks affiliated site on registration', function (): void {
     post(action(SaveUserController::class), [
         'email' => 'siteuser@example.com',
         'password' => 'password123',
@@ -403,7 +403,7 @@ it('tracks affiliated site on registration', function () {
     expect($user->affiliatedSiteId)->not->toBeNull();
 });
 
-it('creates user as active when deactivateByDefault is false', function () {
+it('creates user as active when deactivateByDefault is false', function (): void {
     ProjectConfig::set('users.deactivateByDefault', false);
 
     post(action(SaveUserController::class), [
@@ -418,7 +418,7 @@ it('creates user as active when deactivateByDefault is false', function () {
     expect($user->pending)->toBeFalse();
 });
 
-it('creates user as inactive when deactivateByDefault is true', function () {
+it('creates user as inactive when deactivateByDefault is true', function (): void {
     ProjectConfig::set('users.deactivateByDefault', true);
 
     post(action(SaveUserController::class), [
@@ -433,7 +433,7 @@ it('creates user as inactive when deactivateByDefault is true', function () {
     expect($user->pending)->toBeFalse();
 });
 
-it('requires Craft Team edition for public registration', function () {
+it('requires Craft Team edition for public registration', function (): void {
     Edition::set(Edition::Solo);
 
     post(action(SaveUserController::class), [
@@ -442,7 +442,7 @@ it('requires Craft Team edition for public registration', function () {
     ])->assertInternalServerError();
 });
 
-it('validates unique email for active and pending users only', function () {
+it('validates unique email for active and pending users only', function (): void {
     $activeUser = UserFactory::new()->active()->createElement([
         'email' => 'unique@example.com',
     ]);
@@ -461,7 +461,7 @@ it('validates unique email for active and pending users only', function () {
     ])->assertSessionHasErrors(['email']);
 });
 
-it('allows registration with email that belongs to inactive user', function () {
+it('allows registration with email that belongs to inactive user', function (): void {
     $inactiveUser = UserFactory::new()->createElement([
         'email' => 'inactive2@example.com',
         'active' => false,
@@ -484,7 +484,7 @@ it('allows registration with email that belongs to inactive user', function () {
     expect($updatedUser->active)->toBeTrue();
 });
 
-it('returns proper response on success', function () {
+it('returns proper response on success', function (): void {
     $response = postJson(action(SaveUserController::class), [
         'email' => 'json@example.com',
         'password' => 'password123',
@@ -498,7 +498,7 @@ it('returns proper response on success', function () {
     expect($content['message'])->toBe('User saved.');
 });
 
-it('sets username from email when useEmailAsUsername is true', function () {
+it('sets username from email when useEmailAsUsername is true', function (): void {
     ProjectConfig::set('general.useEmailAsUsername', true);
 
     post(action(SaveUserController::class), [
@@ -513,7 +513,7 @@ it('sets username from email when useEmailAsUsername is true', function () {
     expect($user->username)->toBe('username@example.com');
 });
 
-it('properly handles email with leading/trailing spaces', function () {
+it('properly handles email with leading/trailing spaces', function (): void {
     $initialCount = User::find()->count();
 
     post(action(SaveUserController::class), [
@@ -530,7 +530,7 @@ it('properly handles email with leading/trailing spaces', function () {
     expect($user->email)->toBe('spaced@example.com');
 });
 
-it('succeeds without password when deferPublicRegistrationPassword is true', function () {
+it('succeeds without password when deferPublicRegistrationPassword is true', function (): void {
     Cms::config()->users->deferPublicRegistrationPassword = true;
     ProjectConfig::set('users.deactivateByDefault', true);
 
@@ -549,7 +549,7 @@ it('succeeds without password when deferPublicRegistrationPassword is true', fun
     expect($user->password)->toBeNull();
 });
 
-it('logs user in after registration when autoLoginAfterAccountActivation is true', function () {
+it('logs user in after registration when autoLoginAfterAccountActivation is true', function (): void {
     Cms::config()->users->autoLoginAfterAccountActivation = true;
 
     post(action(SaveUserController::class), [
@@ -563,7 +563,7 @@ it('logs user in after registration when autoLoginAfterAccountActivation is true
     expect(currentUser()?->asElement()->email)->toBe('autologin@example.com');
 });
 
-it('can upload a photo', function () {
+it('can upload a photo', function (): void {
     // @TODO: Bulk ops cause issues
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
@@ -601,7 +601,7 @@ it('can upload a photo', function () {
     expect($user->getPhoto())->not->toBeNull();
 });
 
-it('rejects a photo with a non image client filename extension', function () {
+it('rejects a photo with a non image client filename extension', function (): void {
     $uploadPath = storage_path('framework/testing/avatar-js.gif');
 
     File::ensureDirectoryExists(dirname($uploadPath));
@@ -616,7 +616,7 @@ it('rejects a photo with a non image client filename extension', function () {
     expect(User::find()->email('avatarjs@example.com')->one())->toBeNull();
 });
 
-it('can upload a photo with different image formats', function () {
+it('can upload a photo with different image formats', function (): void {
     // @TODO: Bulk ops cause issues
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
@@ -643,7 +643,7 @@ it('can upload a photo with different image formats', function () {
     expect($user->getPhoto())->not->toBeNull();
 });
 
-it('can upload a photo with base64 encoded data', function () {
+it('can upload a photo with base64 encoded data', function (): void {
     // @TODO: Bulk ops cause issues
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
@@ -673,7 +673,7 @@ it('can upload a photo with base64 encoded data', function () {
     expect($user->getPhoto())->not->toBeNull();
 });
 
-it('rejects oversized base64 encoded photos', function () {
+it('rejects oversized base64 encoded photos', function (): void {
     Cms::config()->assets->maxUploadFileSize = 10;
 
     post(action(SaveUserController::class), [
@@ -686,7 +686,7 @@ it('rejects oversized base64 encoded photos', function () {
     ])->assertSessionHasErrors(['photo']);
 });
 
-it('rejects oversized uploaded photos', function () {
+it('rejects oversized uploaded photos', function (): void {
     Cms::config()->assets->maxUploadFileSize = 10;
 
     post(action(SaveUserController::class), [
@@ -696,7 +696,7 @@ it('rejects oversized uploaded photos', function () {
     ])->assertSessionHasErrors(['photo']);
 });
 
-it('rejects malformed base64 encoded photos', function () {
+it('rejects malformed base64 encoded photos', function (): void {
     post(action(SaveUserController::class), [
         'email' => 'invalid-photo@example.com',
         'password' => 'securePassword123!',
@@ -707,7 +707,7 @@ it('rejects malformed base64 encoded photos', function () {
     ])->assertSessionHasErrors(['photo']);
 });
 
-it('assigns default user groups on public registration', function () {
+it('assigns default user groups on public registration', function (): void {
     ProjectConfig::set('users.defaultUserGroups', ['testgroup']);
 
     post(action(SaveUserController::class), [
@@ -721,7 +721,7 @@ it('assigns default user groups on public registration', function () {
     expect($user->getGroups())->toHaveCount(1);
 });
 
-it('handles base64 photo without filename extension', function () {
+it('handles base64 photo without filename extension', function (): void {
     // @TODO: Bulk ops cause issues
     if (DB::isMysql()) {
         $this->markTestSkipped('Bulk ops cause issues with MySQL');
@@ -757,7 +757,7 @@ it('activates, notifies, and logs in public registrants based on user settings',
     string $expectedStatus,
     ?string $expectedLink,
     bool $expectLoggedIn,
-) {
+): void {
     Notification::fake();
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.deactivateByDefault', $deactivateByDefault);
@@ -792,7 +792,7 @@ it('activates, notifies, and logs in public registrants based on user settings',
         Notification::assertSentTo(
             $user,
             ActivationNotification::class,
-            function (ActivationNotification $notification) use ($user, $expectedLink) {
+            function (ActivationNotification $notification) use ($user, $expectedLink): bool {
                 $mailable = $notification->toMail($user);
 
                 return $mailable->to[0]['address'] === 'registrant@example.com'

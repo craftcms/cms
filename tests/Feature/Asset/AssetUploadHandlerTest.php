@@ -36,7 +36,7 @@ use League\Flysystem\Local\LocalFilesystemAdapter as LocalFlysystemAdapter;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('filesystems.disks.asset-ingest-source', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-ingest-source'),
@@ -76,7 +76,7 @@ beforeEach(function () {
     };
 });
 
-it('ingests a filesystem-backed file without an HTTP request', function () {
+it('ingests a filesystem-backed file without an HTTP request', function (): void {
     $uploader = User::firstOrFail();
 
     $result = app(AssetUploadHandler::class)->ingest(new AssetIngest(
@@ -98,7 +98,7 @@ it('ingests a filesystem-backed file without an HTTP request', function () {
         ->and(Storage::disk('asset-ingest-destination')->get($asset->getPath()))->toBe('asset contents');
 });
 
-it('saves and returns a prepared asset with its metadata and field values', function () {
+it('saves and returns a prepared asset with its metadata and field values', function (): void {
     $preparedAsset = new Asset;
     $preparedAsset->title = 'Prepared title';
     $preparedAsset->alt = 'Prepared alternative text';
@@ -133,7 +133,7 @@ it('saves and returns a prepared asset with its metadata and field values', func
         ->and($savedAsset->getFieldValue($this->field->handle))->toBe('Caption');
 });
 
-it('does not persist a prepared asset with invalid metadata or field values', function (string $attribute, string $value) {
+it('does not persist a prepared asset with invalid metadata or field values', function (string $attribute, string $value): void {
     $preparedAsset = new Asset;
     $preparedAsset->title = 'Valid title';
     $preparedAsset->setFieldValue($this->field->handle, 'Valid');
@@ -163,7 +163,7 @@ it('does not persist a prepared asset with invalid metadata or field values', fu
     'invalid custom field' => ['assetCaption', str_repeat('x', 11)],
 ]);
 
-it('rejects an ingest target without a persisted location under the create scenario', function () {
+it('rejects an ingest target without a persisted location under the create scenario', function (): void {
     $folder = new VolumeFolder;
     $folder->volumeId = $this->volume->id;
     $folder->path = '';
@@ -182,7 +182,7 @@ it('rejects an ingest target without a persisted location under the create scena
     Storage::disk('asset-ingest-destination')->assertDirectoryEmpty('/');
 });
 
-it('sanitizes images while ingesting them under the create scenario', function () {
+it('sanitizes images while ingesting them under the create scenario', function (): void {
     $unsafeSvg = <<<'SVG'
         <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
             <script>alert('unsafe')</script>
@@ -202,7 +202,7 @@ it('sanitizes images while ingesting them under the create scenario', function (
         ->and(Storage::disk('asset-ingest-destination')->get($result->asset->getPath()))->not->toContain('<script');
 });
 
-it('removes a use element inside the element it references from uploaded SVGs', function () {
+it('removes a use element inside the element it references from uploaded SVGs', function (): void {
     $svg = <<<'SVG'
         <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
             <g id="a"><rect width="10" height="10" /><use xlink:href="#a" /></g>
@@ -224,7 +224,7 @@ it('removes a use element inside the element it references from uploaded SVGs', 
         ->and($stored)->not->toContain('<use');
 });
 
-it('returns the existing asset when ingest resolves a filename conflict', function () {
+it('returns the existing asset when ingest resolves a filename conflict', function (): void {
     $uploads = app(AssetUploadHandler::class);
     $first = $uploads->ingest(new AssetIngest(
         source: ($this->source)('decoded/first.txt', 'first'),
@@ -248,7 +248,7 @@ it('returns the existing asset when ingest resolves a filename conflict', functi
         ->and(Asset::find()->folderId($this->folder->id)->count())->toBe(2);
 });
 
-it('saves uploaded assets in the site they were uploaded from', function () {
+it('saves uploaded assets in the site they were uploaded from', function (): void {
     actingAs(UserElement::findOne());
     $secondSite = SiteModel::factory()->create();
     app(Sites::class)->refreshSites();
@@ -262,7 +262,7 @@ it('saves uploaded assets in the site they were uploaded from', function () {
         ->and(DB::table(Table::ELEMENTS_SITES)->where('elementId', $result->assetId)->pluck('siteId')->all())->toBe([$secondSite->id]);
 });
 
-it('ignores upload site IDs the user can’t edit', function () {
+it('ignores upload site IDs the user can’t edit', function (): void {
     actingAs(UserElement::findOne());
 
     $result = app(AssetUploadHandler::class)->store(
@@ -274,15 +274,15 @@ it('ignores upload site IDs the user can’t edit', function () {
         ->toBe([app(Sites::class)->getPrimarySite()->id]);
 });
 
-describe('images staged on a remote filesystem', function () {
-    beforeEach(function () {
+describe('images staged on a remote filesystem', function (): void {
+    beforeEach(function (): void {
         Queue::fake();
         $root = storage_path('framework/testing/asset-ingest-remote');
         File::ensureDirectoryExists($root);
         File::cleanDirectory($root);
 
         // Anything but Laravel's local adapter counts as remote, as an S3 bucket a file was uploaded straight to does
-        Storage::extend('asset-ingest-remote', function ($app, array $config) {
+        Storage::extend('asset-ingest-remote', function ($app, array $config): FilesystemAdapter {
             $adapter = new LocalFlysystemAdapter($config['root']);
 
             return new FilesystemAdapter(new Flysystem($adapter, $config), $adapter, $config);
@@ -308,7 +308,7 @@ describe('images staged on a remote filesystem', function () {
         };
     });
 
-    it('store what the uploader read from them, without being downloaded or queued', function () {
+    it('store what the uploader read from them, without being downloaded or queued', function (): void {
         $colors = ImageColors::fromArray(['dominant' => '#3a6ea5', 'grid' => [['#3a6ea5']], 'palette' => ['#3a6ea5'], 'luminance' => [[[0.1, 0.2]]], 'weights' => [1.0]]);
         $metadata = new ImageMetadata(description: 'Boats at dusk');
 
@@ -323,7 +323,7 @@ describe('images staged on a remote filesystem', function () {
         Queue::assertNotPushed(AnalyzeImage::class);
     });
 
-    it('aren’t downloaded without what the uploader read from them, and are sampled by a queue job instead', function () {
+    it('aren’t downloaded without what the uploader read from them, and are sampled by a queue job instead', function (): void {
         $asset = ($this->ingestImage)(sanitize: false);
 
         $this->staged->shouldNotHaveReceived('localPath');
@@ -334,7 +334,7 @@ describe('images staged on a remote filesystem', function () {
         Queue::assertPushed(AnalyzeImage::class, fn (AnalyzeImage $job): bool => $job->assetId === $asset->id);
     });
 
-    it('are sampled before they’re cleaned, and only queued for AI tasks', function () {
+    it('are sampled before they’re cleaned, and only queued for AI tasks', function (): void {
         $asset = ($this->ingestImage)(sanitize: true);
 
         $this->staged->shouldHaveReceived('localPath');
@@ -345,7 +345,7 @@ describe('images staged on a remote filesystem', function () {
     });
 });
 
-it('keeps a file without an extension extensionless when staging it for a selection condition', function () {
+it('keeps a file without an extension extensionless when staging it for a selection condition', function (): void {
     Cms::config()->assets->allowedFileExtensions = [...Cms::config()->assets->allowedFileExtensions, ''];
     $temporaryFolder = VolumeFolderModel::factory()->create([
         'volumeId' => $this->volume->id,

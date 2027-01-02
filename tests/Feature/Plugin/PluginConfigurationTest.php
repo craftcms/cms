@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $plugins = configurationTestPlugins();
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->writeYamlAutomatically = false;
@@ -56,7 +56,7 @@ function configurationTestPlugins(): Plugins
     return $plugins;
 }
 
-it('loads installed settings with normalized snapshot or sparse array precedence', function (Closure $makeInput, ?string $expectedBar) {
+it('loads installed settings with normalized snapshot or sparse array precedence', function (Closure $makeInput, ?string $expectedBar): void {
     $input = $makeInput();
     Config::set('craft.fluent-test-plugin', $input);
     new ConfigServiceProvider(app())->register();
@@ -94,7 +94,7 @@ it('loads installed settings with normalized snapshot or sparse array precedence
     'sparse array' => [fn () => ['foo' => 'File foo'], 'Stored bar'],
 ]);
 
-it('normalizes disabled and uninstalled handles without constructing them during normalization or loading', function () {
+it('normalizes disabled and uninstalled handles without constructing them during normalization or loading', function (): void {
     expect($this->plugins->disablePlugin('fluent-test-plugin'))->toBeTrue();
     app(ProjectConfig::class)->flush();
     app(ProjectConfig::class)->reset();
@@ -120,7 +120,7 @@ it('normalizes disabled and uninstalled handles without constructing them during
     $this->assertDatabaseMissing(Table::PLUGINS, ['handle' => 'uninstalled-plugin']);
 });
 
-it('flushes submitted settings but not configuration overrides to the database on the test connection', function () {
+it('flushes submitted settings but not configuration overrides to the database on the test connection', function (): void {
     Config::set('craft.fluent-test-plugin', ['bar' => 'File bar']);
     $plugin = $this->plugins->getPlugin('fluent-test-plugin');
     $settings = $plugin->getSettings();
@@ -154,7 +154,7 @@ it('flushes submitted settings but not configuration overrides to the database o
         ->and($settings->bar)->toBe('File bar');
 });
 
-it('does not write invalid settings to the database when project config is flushed', function () {
+it('does not write invalid settings to the database when project config is flushed', function (): void {
     Config::set('craft.fluent-test-plugin', FluentTestPlugin::config()->foo('File foo')->bar('File bar'));
     new ConfigServiceProvider(app())->register();
     $plugin = $this->plugins->getPlugin('fluent-test-plugin');
@@ -175,7 +175,7 @@ it('does not write invalid settings to the database when project config is flush
     expect(Config::get('craft.fluent-test-plugin'))->toBe(['foo' => 'File foo', 'bar' => 'File bar']);
 });
 
-it('gives loaded plugins the settings another process saved when a long-lived process prepares its next operation', function () {
+it('gives loaded plugins the settings another process saved when a long-lived process prepares its next operation', function (): void {
     Config::set('craft.fluent-test-plugin', ['bar' => 'File bar']);
     $settings = $this->plugins->getPlugin('fluent-test-plugin')->getSettings();
     DB::table(Table::PROJECTCONFIG)
@@ -190,7 +190,7 @@ it('gives loaded plugins the settings another process saved when a long-lived pr
         ->and($this->plugins->getStoredPluginInfo('fluent-test-plugin')['settings'])->toBe(['bar' => 'Stored bar', 'foo' => 'Changed elsewhere']);
 });
 
-it('gives loaded plugins the config that refreshing plugin listeners set', function () {
+it('gives loaded plugins the config that refreshing plugin listeners set', function (): void {
     $settings = $this->plugins->getPlugin('fluent-test-plugin')->getSettings();
     Event::listen(RefreshingPlugin::class, function (RefreshingPlugin $event): void {
         $event->config['settings']['bar'] = 'From a listener';

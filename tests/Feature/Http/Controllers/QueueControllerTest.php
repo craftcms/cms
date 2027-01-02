@@ -23,7 +23,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -34,14 +34,14 @@ function terminatingCallbacks(): array
     return $property->getValue(app());
 }
 
-it('runs the queue anonymously through the site action route', function () {
+it('runs the queue anonymously through the site action route', function (): void {
     Cms::config()->queue->runAutomatically(false);
     Auth::logout();
 
     get(action_url('queue/run'))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 });
 
-it('does not run the queue when automatic queue running is disabled', function () {
+it('does not run the queue when automatic queue running is disabled', function (): void {
     Cms::config()->queue->runAutomatically(false);
 
     Artisan::shouldReceive('call')->never();
@@ -55,7 +55,7 @@ it('does not run the queue when automatic queue running is disabled', function (
     expect(terminatingCallbacks())->toHaveCount($callbackCount);
 });
 
-it('does not run the queue when a job is reserved', function () {
+it('does not run the queue when a job is reserved', function (): void {
     Cms::config()->queue->runAutomatically(true);
 
     app(JobProgress::class)->processing('reserved-job');
@@ -70,7 +70,7 @@ it('does not run the queue when a job is reserved', function () {
     expect(terminatingCallbacks())->toHaveCount($callbackCount);
 });
 
-it('does not run the queue when there are no pending jobs', function () {
+it('does not run the queue when there are no pending jobs', function (): void {
     Cms::config()->queue->runAutomatically(true);
 
     Artisan::shouldReceive('call')->never();
@@ -84,7 +84,7 @@ it('does not run the queue when there are no pending jobs', function () {
     expect(terminatingCallbacks())->toHaveCount($callbackCount);
 });
 
-it('runs one queued job after the response terminates', function () {
+it('runs one queued job after the response terminates', function (): void {
     Cms::config()
         ->queue(['runAutomatically' => true, 'name' => 'high', 'lowPriorityName' => 'low'])
         ->phpMaxMemoryLimit('512M');
@@ -105,7 +105,7 @@ it('runs one queued job after the response terminates', function () {
     expect(terminatingCallbacks())->toHaveCount($callbackCount + 1);
 });
 
-it('does not run the queue during maintenance mode', function () {
+it('does not run the queue during maintenance mode', function (): void {
     Cms::config()->queue->runAutomatically(true);
     app(JobProgress::class)->queued('pending-job', 'Pending Job');
     app()->maintenanceMode()->activate([]);
@@ -120,7 +120,7 @@ it('does not run the queue during maintenance mode', function () {
     expect(app(JobProgress::class)->getProgress('pending-job')?->status)->toBe(JobStatus::Pending);
 });
 
-it('deduplicates queue names and falls back to the default memory limit', function () {
+it('deduplicates queue names and falls back to the default memory limit', function (): void {
     Cms::config()
         ->queue(['runAutomatically' => true, 'name' => 'default', 'lowPriorityName' => 'default'])
         ->phpMaxMemoryLimit('');
@@ -135,7 +135,7 @@ it('deduplicates queue names and falls back to the default memory limit', functi
     post(action([QueueController::class, 'run']))->assertOk();
 });
 
-it('returns total jobs and job info without a limit', function () {
+it('returns total jobs and job info without a limit', function (): void {
     app(JobProgress::class)->queued('job-1', 'First Job');
     app(JobProgress::class)->queued('job-2', 'Second Job');
 
@@ -148,7 +148,7 @@ it('returns total jobs and job info without a limit', function () {
         ->assertJsonPath('jobs.1.uid', 'job-2');
 });
 
-it('does not require Queue Manager utility access for job info', function () {
+it('does not require Queue Manager utility access for job info', function (): void {
     $utilities = Mockery::mock(Utilities::class);
     $utilities->shouldNotReceive('checkAuthorization');
     app()->instance(Utilities::class, $utilities);
@@ -156,13 +156,13 @@ it('does not require Queue Manager utility access for job info', function () {
     getJson(action([QueueController::class, 'jobInfo']))->assertOk();
 });
 
-it('requires authentication for job info', function () {
+it('requires authentication for job info', function (): void {
     Auth::logout();
 
     getJson(action([QueueController::class, 'jobInfo']))->assertUnauthorized();
 });
 
-it('passes the requested limit to job info', function () {
+it('passes the requested limit to job info', function (): void {
     app(JobProgress::class)->queued('job-1', 'First Job');
     app(JobProgress::class)->queued('job-2', 'Second Job');
     app(JobProgress::class)->queued('job-3', 'Third Job');
@@ -174,7 +174,7 @@ it('passes the requested limit to job info', function () {
         ->assertJsonPath('jobs.0.uid', 'job-1');
 });
 
-it('treats a zero job info limit as unlimited', function () {
+it('treats a zero job info limit as unlimited', function (): void {
     app(JobProgress::class)->queued('job-1', 'First Job');
     app(JobProgress::class)->queued('job-2', 'Second Job');
 
@@ -184,7 +184,7 @@ it('treats a zero job info limit as unlimited', function () {
         ->assertJsonCount(2, 'jobs');
 });
 
-it('pages through the Queue Manager’s jobs', function () {
+it('pages through the Queue Manager’s jobs', function (): void {
     app(JobProgress::class)->queued('job-1', 'First Job');
     app(JobProgress::class)->queued('job-2', 'Second Job');
     app(JobProgress::class)->queued('job-3', 'Third Job');
@@ -198,7 +198,7 @@ it('pages through the Queue Manager’s jobs', function () {
         ->assertJsonPath('pagination.last_page', 2);
 });
 
-it('requires Queue Manager utility access to page through jobs', function () {
+it('requires Queue Manager utility access to page through jobs', function (): void {
     $utilities = Mockery::mock(Utilities::class);
     $utilities->shouldReceive('checkAuthorization')->with(Utilities\QueueManager::class)->andReturnFalse();
     app()->instance(Utilities::class, $utilities);
@@ -206,7 +206,7 @@ it('requires Queue Manager utility access to page through jobs', function () {
     postJson(action([QueueController::class, 'jobs']))->assertForbidden();
 });
 
-it('cancels a job', function () {
+it('cancels a job', function (): void {
     app(JobProgress::class)->queued('job-1', 'Pending Job');
 
     postJson(action([QueueController::class, 'cancel'], ['job-1']))
@@ -215,7 +215,7 @@ it('cancels a job', function () {
     expect(app(JobProgress::class)->getProgress('job-1'))->toBeNull();
 });
 
-it('leaves a released job’s page for the Queue Manager', function () {
+it('leaves a released job’s page for the Queue Manager', function (): void {
     app(JobProgress::class)->queued('job-1', 'Pending Job');
     $queueManager = route('craft.cp.utilities.show', ['id' => 'queue-manager']);
 
@@ -224,7 +224,7 @@ it('leaves a released job’s page for the Queue Manager', function () {
         ->assertRedirect($queueManager);
 });
 
-it('cancels all jobs', function () {
+it('cancels all jobs', function (): void {
     app(JobProgress::class)->queued('job-1', 'First Job');
     app(JobProgress::class)->queued('job-2', 'Second Job');
 
@@ -250,7 +250,7 @@ function failQueueJob(): string
     return $job->uuid();
 }
 
-it('does not retry a released job when retrying all failed jobs', function () {
+it('does not retry a released job when retrying all failed jobs', function (): void {
     Cms::config()->queue->runAutomatically(false);
     $released = failQueueJob();
     $remaining = failQueueJob();
@@ -272,7 +272,7 @@ it('does not retry a released job when retrying all failed jobs', function () {
         ->and($progress->getProgress($released))->toBeNull();
 });
 
-it('releases failed jobs when cancelling all jobs', function () {
+it('releases failed jobs when cancelling all jobs', function (): void {
     Cms::config()->queue->runAutomatically(false);
     failQueueJob();
 
@@ -283,7 +283,7 @@ it('releases failed jobs when cancelling all jobs', function () {
         ->and(app('queue.failer')->ids(Cms::config()->queue->name))->toBeEmpty();
 });
 
-it('explicitly reactivates retried jobs with the same UID', function (string $method) {
+it('explicitly reactivates retried jobs with the same UID', function (string $method): void {
     Cms::config()->queue->runAutomatically(false);
     $uid = failQueueJob();
     app(JobProgress::class)->cancel($uid);
@@ -297,7 +297,7 @@ it('explicitly reactivates retried jobs with the same UID', function (string $me
     expect(app(JobProgress::class)->getProgress($uid)?->status)->toBe(JobStatus::Done);
 })->with(['retry', 'retryAll']);
 
-it('retries all jobs and returns the queue runner response', function () {
+it('retries all jobs and returns the queue runner response', function (): void {
     Cms::config()->queue->runAutomatically(false);
 
     Artisan::shouldReceive('call')->once()->with('queue:retry', [

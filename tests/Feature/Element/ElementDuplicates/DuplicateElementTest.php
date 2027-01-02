@@ -42,11 +42,11 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('throws for unsaved elements', function () {
+test('throws for unsaved elements', function (): void {
     $element = TestDuplicateElementActionElement::create(['id' => null]);
     $action = duplicateAction();
 
@@ -54,7 +54,7 @@ test('throws for unsaved elements', function () {
         ->toThrow(Exception::class, 'Attempting to duplicate an unsaved element.');
 });
 
-test('throws when duplicating into an unsupported site', function () {
+test('throws when duplicating into an unsupported site', function (): void {
     $element = TestDuplicateElementActionElement::create([
         'siteId' => 999,
         'supportedSitesOverride' => [
@@ -67,7 +67,7 @@ test('throws when duplicating into an unsupported site', function () {
         ->toThrow(UnsupportedSiteException::class, 'Attempting to duplicate an element in an unsupported site.');
 });
 
-test('throws when authorization fails', function () {
+test('throws when authorization fails', function (): void {
     $user = UserModel::factory()->createElement(['admin' => false]);
     actingAs($user);
 
@@ -77,7 +77,7 @@ test('throws when authorization fails', function () {
         ->toThrow(HttpException::class, 'User not authorized to duplicate this element.');
 });
 
-test('disables clone and revalidates when uri is invalid', function () {
+test('disables clone and revalidates when uri is invalid', function (): void {
     Event::fake([ElementLifecyclePropagated::class]);
     $saveCalls = [];
     $action = duplicateAction(writes: successfulElementWrites($saveCalls));
@@ -94,7 +94,7 @@ test('disables clone and revalidates when uri is invalid', function () {
     Event::assertDispatched(fn (ElementLifecyclePropagated $event) => $event->element === $clone && $event->isNew);
 });
 
-test('throws when validation still fails', function () {
+test('throws when validation still fails', function (): void {
     $element = TestDuplicateElementActionElement::create();
     $element->forcedValidationAttribute = 'title';
     $element->forcedValidationMessage = 'Title is invalid.';
@@ -104,7 +104,7 @@ test('throws when validation still fails', function () {
         ->toThrow(InvalidElementException::class, "Element {$element->id} could not be duplicated because it doesn't validate.");
 });
 
-test('creates an unpublished draft and deletes provisional source draft', function () {
+test('creates an unpublished draft and deletes provisional source draft', function (): void {
     $insertedDraftRows = [];
     $deletedElements = [];
     $saveCalls = [];
@@ -168,7 +168,7 @@ test('creates an unpublished draft and deletes provisional source draft', functi
         ->and($deletedElements[0]->id)->toBe($element->id);
 });
 
-test('clones object field values without mutating the source', function () {
+test('clones object field values without mutating the source', function (): void {
     $saveCalls = [];
     $action = duplicateAction(writes: successfulElementWrites($saveCalls));
 
@@ -193,7 +193,7 @@ test('clones object field values without mutating the source', function () {
         ->and($clone->getDirtyFields())->toBe(['testField']);
 });
 
-test('copies modified attributes and fields to changed data tables', function () {
+test('copies modified attributes and fields to changed data tables', function (): void {
     [$entry, $field] = createDuplicateActionEntryWithFieldLayout(sectionHandle: 'copy-modified-fields-test');
 
     $entry->title = 'Changed title';
@@ -216,7 +216,7 @@ test('copies modified attributes and fields to changed data tables', function ()
         ->all())->toContain($field->id);
 });
 
-test('also copies modified changes from duplicated draft source', function () {
+test('also copies modified changes from duplicated draft source', function (): void {
     [$entry, $field] = createDuplicateActionEntryWithFieldLayout(sectionHandle: 'copy-duplicate-of-draft-test');
 
     $draftSource = clone $entry;
@@ -240,7 +240,7 @@ test('also copies modified changes from duplicated draft source', function () {
         ->all())->toContain($field->id);
 });
 
-test('moves canonical clones after the source element in a structure', function () {
+test('moves canonical clones after the source element in a structure', function (): void {
     $structure = StructureModel::factory()->create();
     $structure->structureElements()->delete();
 
@@ -268,7 +268,7 @@ test('moves canonical clones after the source element in a structure', function 
         ->and($reloadedClone->lft)->toBeGreaterThan($source->lft);
 });
 
-test('uses auto mode when forcing an id in new attributes for structure placement', function () {
+test('uses auto mode when forcing an id in new attributes for structure placement', function (): void {
     $saveCalls = [];
     $structure = StructureModel::factory()->create();
     $structure->structureElements()->delete();
@@ -310,7 +310,7 @@ test('uses auto mode when forcing an id in new attributes for structure placemen
     expect($structureCalls[0]['mode'])->toBe(Mode::Auto);
 });
 
-test('throws when a localized site clone has an invalid slug', function () {
+test('throws when a localized site clone has an invalid slug', function (): void {
     $saveCalls = [];
     $action = duplicateAction(
         writes: successfulElementWrites($saveCalls),
@@ -338,13 +338,13 @@ test('throws when a localized site clone has an invalid slug', function () {
         ->toThrow(InvalidElementException::class, "Element {$element->id} could not be duplicated for site {$site->id}: Slug is invalid.");
 });
 
-test('continues when setting uri for a localized clone is aborted', function () {
+test('continues when setting uri for a localized clone is aborted', function (): void {
     $saveCalls = [];
 
     $uris = Mockery::mock(ElementUris::class);
     $uris->shouldReceive('setElementUri')
         ->once()
-        ->andReturnUsing(function (ElementInterface $element): void {
+        ->andReturnUsing(function (ElementInterface $element): never {
             throw new OperationAbortedException('URI aborted.');
         });
 
@@ -376,7 +376,7 @@ test('continues when setting uri for a localized clone is aborted', function () 
         ->and($saveCalls)->toHaveCount(2);
 });
 
-test('propagates to supported sites the source element does not exist in', function () {
+test('propagates to supported sites the source element does not exist in', function (): void {
     $saveCalls = [];
     $propagateCalls = [];
     $action = duplicateAction(
@@ -399,7 +399,7 @@ test('propagates to supported sites the source element does not exist in', funct
         ->and($clone->newSiteIds)->toContain($site->id);
 });
 
-test('throws when propagation to a missing source site fails', function () {
+test('throws when propagation to a missing source site fails', function (): void {
     $saveCalls = [];
     $propagateCalls = [];
     $action = duplicateAction(
@@ -541,7 +541,7 @@ function elementWritesForMissingSitePropagation(array &$saveCalls, array &$propa
     return $writes;
 }
 
-test('only copies content from other sites the user can edit, unless the copy propagates there', function (string $operation, bool $canEditOtherSite, string $propagationMethod, bool $copied) {
+test('only copies content from other sites the user can edit, unless the copy propagates there', function (string $operation, bool $canEditOtherSite, string $propagationMethod, bool $copied): void {
     $primary = app(Sites::class)->getPrimarySite();
     $other = Site::factory()->create();
     $third = Site::factory()->create();
@@ -595,7 +595,7 @@ test('only copies content from other sites the user can edit, unless the copy pr
     'new draft from a draft, other site not editable' => ['new draft from draft', false, 'custom', true],
 ]);
 
-test('only copies nested entries to sites the owner copy is in', function () {
+test('only copies nested entries to sites the owner copy is in', function (): void {
     $primary = app(Sites::class)->getPrimarySite();
     $other = Site::factory()->create();
     $third = Site::factory()->create();

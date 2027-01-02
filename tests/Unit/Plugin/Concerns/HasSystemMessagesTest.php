@@ -7,12 +7,12 @@ use CraftCms\Cms\SystemMessage\Models\SystemMessage;
 use CraftCms\Cms\SystemMessage\SystemMessages;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 
-beforeEach(function () {
+beforeEach(function (): void {
     I18N::shouldReceive('getSiteLocaleIds')->andReturn(collect([app()->getLocale()]));
     I18N::shouldReceive('translate')->andReturnUsing(fn (string $message) => $message);
 });
 
-it('registers configured system message factories', function () {
+it('registers configured system message factories', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

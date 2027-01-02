@@ -53,7 +53,7 @@ uses(BrowserTestCase::class)->in('Browser');
 $cycleCollection = new stdClass;
 $cycleCollection->testsSinceCollection = 0;
 pest()->beforeAll(fn () => gc_disable())
-    ->afterEach(function () use ($cycleCollection) {
+    ->afterEach(function () use ($cycleCollection): void {
         if (++$cycleCollection->testsSinceCollection >= 50) {
             gc_collect_cycles();
             $cycleCollection->testsSinceCollection = 0;
@@ -229,7 +229,7 @@ if (is_string($tiaDirectory) && $tiaDirectory !== '') {
  * Attribute values: a string must match exactly; `true` asserts the attribute
  * is present (any value); `false` asserts it is absent.
  */
-expect()->extend('toContainTag', function (string $tag, array $attributes = []) {
+expect()->extend('toContainTag', function (string $tag, array $attributes = []): object {
     $html = (string) $this->value;
 
     $dom = new DOMDocument;

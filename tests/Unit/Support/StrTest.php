@@ -6,7 +6,7 @@ use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Stringable;
 
-test('asciiCharMap', function (string $char, string $ascii) {
+test('asciiCharMap', function (string $char, string $ascii): void {
     $mapByAscii = Str::asciiCharMap(false, 'de');
     expect($mapByAscii)->toHaveKey($ascii);
     expect($mapByAscii[$ascii])->toContain($char);
@@ -24,7 +24,7 @@ test('asciiCharMap', function (string $char, string $ascii) {
     ['é', 'e'],
 ]);
 
-test('containsMb4', function (string $string, bool $expected) {
+test('containsMb4', function (string $string, bool $expected): void {
     expect(Str::containsMb4($string))->toBe($expected);
 })->with([
     ['😀😘', true],
@@ -38,7 +38,7 @@ test('containsMb4', function (string $string, bool $expected) {
     ['𨳊', true],
 ]);
 
-test('containsNewlines', function (string $string, bool $expected) {
+test('containsNewlines', function (string $string, bool $expected): void {
     expect(Str::containsNewlines($string))->toBe($expected);
 })->with([
     ['Str contains no newlines', false],
@@ -52,7 +52,7 @@ test('containsNewlines', function (string $string, bool $expected) {
     ["Multiple\nnewlines\nhere", true],
 ]);
 
-test('convertToUtf8', function (string $expected, string $string) {
+test('convertToUtf8', function (string $expected, string $string): void {
     expect(Str::convertToUtf8($string))->toBe($expected);
 })->with([
     ['κόσμε', 'κόσμε'],
@@ -65,13 +65,13 @@ test('convertToUtf8', function (string $expected, string $string) {
     'Windows-1252 quotes' => ['“Quoted”', "\x93Quoted\x94"],
 ]);
 
-test('convertToUtf8 accepts explicit source encoding', function () {
+test('convertToUtf8 accepts explicit source encoding', function (): void {
     $iso88591 = iconv('UTF-8', 'ISO-8859-1//IGNORE', 'Café');
 
     expect(Str::convertToUtf8($iso88591, 'iso-8859-1'))->toBe('Café');
 });
 
-test('convertLineBreaks', function (string $expected, string $string) {
+test('convertLineBreaks', function (string $expected, string $string): void {
     expect(Str::convertLineBreaks($string))->toBe($expected);
 })->with([
     ['foo bar', 'foo bar'],
@@ -80,7 +80,7 @@ test('convertLineBreaks', function (string $expected, string $string) {
     ["foo\nbar", "foo\r\nbar"],
 ]);
 
-test('encDec', function (string $string) {
+test('encDec', function (string $string): void {
     $enc = Str::encenc($string);
     expect($enc)->toStartWith('base64:');
     expect(Str::decdec($enc))->toBe($string);
@@ -90,14 +90,14 @@ test('encDec', function (string $string) {
     ['!@#$%^&*()_+{}|:"<>?'],
 ]);
 
-test('emojiToShortcodes', function (string $expected, string $str) {
+test('emojiToShortcodes', function (string $expected, string $str): void {
     expect(Str::emojiToShortcodes($str))->toBe($expected);
 })->with([
     ['Baby you light my :fire:! :glad:', 'Baby you light my 🔥! 😃'],
     ['Test — em – en - dashes :fingers_crossed:', 'Test — em – en - dashes 🤞'],
 ]);
 
-test('encodeMb4', function (string $expected, string $string) {
+test('encodeMb4', function (string $expected, string $string): void {
     $actual = Str::encodeMb4($string);
     expect($actual)->toBe($expected);
     expect(Str::containsMb4($actual))->toBeFalse();
@@ -111,7 +111,7 @@ test('encodeMb4', function (string $expected, string $string) {
     'ensure-non-mb4-is-ignored' => ['&#x102cd;1234567890&#x1f1e6;&#x1f1fa; &#x1f525;', '𐋍1234567890🇦🇺 🔥'],
 ]);
 
-test('escapeShortcodes', function (string $expected, string $str) {
+test('escapeShortcodes', function (string $expected, string $str): void {
     expect(Str::escapeShortcodes($str))->toBe($expected);
 })->with([
     ['\\:100\\: \\:1234\\: 🔥', ':100: :1234: 🔥'],
@@ -119,7 +119,7 @@ test('escapeShortcodes', function (string $expected, string $str) {
     'no-shortcodes' => ['<a href="https://example.com">10:30:45</a> \\:fire\\:', '<a href="https://example.com">10:30:45</a> \\:fire\\:'],
 ]);
 
-test('firstLine', function (string $expected, string $string) {
+test('firstLine', function (string $expected, string $string): void {
     expect(Str::firstLine($string))->toBe($expected);
 })->with([
     [
@@ -150,7 +150,7 @@ test('firstLine', function (string $expected, string $string) {
     ],
 ]);
 
-test('idnToUtf8Email', function (string $expected, string $string) {
+test('idnToUtf8Email', function (string $expected, string $string): void {
     expect(Str::idnToUtf8Email($string))->toBe($expected);
 })->with([
     ['userName', 'userName'],
@@ -159,7 +159,7 @@ test('idnToUtf8Email', function (string $expected, string $string) {
     ['@äö.ee', '@xn--4ca0b.ee'],
 ]);
 
-test('insert', function (string $expected, string $string, string $substring, int $index) {
+test('insert', function (string $expected, string $string, string $substring, int $index): void {
     expect(Str::insert($string, $substring, $index))->toBe($expected);
 })->with([
     ['foo bar', 'oo bar', 'f', 0],
@@ -172,7 +172,7 @@ test('insert', function (string $expected, string $string, string $substring, in
     ['fòô bàř', 'fòô bà', 'ř', 6],
 ]);
 
-test('isHexadecimal', function (bool $expected, string $string) {
+test('isHexadecimal', function (bool $expected, string $string): void {
     expect(Str::isHexadecimal($string))->toBe($expected);
 })->with([
     [true, ''],
@@ -190,7 +190,7 @@ test('isHexadecimal', function (bool $expected, string $string) {
     [false, 'ABCDEFx'],
 ]);
 
-test('lines', function (int $expected, string $string) {
+test('lines', function (int $expected, string $string): void {
     expect(Str::lines($string))->toHaveCount($expected);
 })->with([
     [
@@ -220,7 +220,7 @@ test('lines', function (int $expected, string $string) {
     ],
 ]);
 
-test('lower', function (string $expected, string $string, ?string $language = null) {
+test('lower', function (string $expected, string $string, ?string $language = null): void {
     expect(Str::lower($string, $language))->toBe($expected);
 })->with([
     // Turkish lowercases a dotless "I" to a dotless "ı", not "i"
@@ -229,14 +229,14 @@ test('lower', function (string $expected, string $string, ?string $language = nu
     ['istanbul', 'Istanbul'],
 ]);
 
-test('random', function () {
+test('random', function (): void {
     expect(Str::random())->toMatch('/^[a-zA-Z0-9]{36}$/')
         ->and(Str::random(55, true))->toMatch('/^[a-zA-Z0-9]{55}$/')
         ->and(Str::random(50, false))->toMatch('/^[a-z]{50}$/')
         ->and(implode('', array_map(fn () => Str::random(), range(1, 10))))->toMatch('/[A-Z0-9]/');
 });
 
-test('shortcodesToEmoji', function (string $expected, string $str) {
+test('shortcodesToEmoji', function (string $expected, string $str): void {
     expect(Str::shortcodesToEmoji($str))->toBe($expected);
 })->with([
     ['Baby you light my 🔥! 😃', 'Baby you light my :fire:! :smiley:'],
@@ -245,13 +245,13 @@ test('shortcodesToEmoji', function (string $expected, string $str) {
     'no-shortcodes' => ['<a href="https://example.com">10:30:45</a> \\:fire\\:', '<a href="https://example.com">10:30:45</a> \\:fire\\:'],
 ]);
 
-test('stripEmphasis', function (string $expected, string $str) {
+test('stripEmphasis', function (string $expected, string $str): void {
     expect(Str::stripEmphasis($str))->toBe($expected);
 })->with([
     ['Blocks is invalid.', '**Blocks** is invalid.'],
 ]);
 
-test('title', function (string $expected, string $string, ?string $language = null) {
+test('title', function (string $expected, string $string, ?string $language = null): void {
     expect(Str::title($string, $language))->toBe($expected);
 })->with([
     // Dutch "ij" is treated as a single letter, so title-casing it capitalizes both characters
@@ -260,7 +260,7 @@ test('title', function (string $expected, string $string, ?string $language = nu
     ['Ijsselmeer', 'ijsselmeer'],
 ]);
 
-test('toHandle', function (string $expected, string $str) {
+test('toHandle', function (string $expected, string $str): void {
     expect(Str::toHandle($str))->toBe($expected);
 })->with([
     ['foo', 'FOO'],
@@ -274,7 +274,7 @@ test('toHandle', function (string $expected, string $str) {
     ['fooBar', 'Foo\\Bar'],
 ]);
 
-test('toString', function (string $expected, mixed $object, string $glue = ',') {
+test('toString', function (string $expected, mixed $object, string $glue = ','): void {
     $actual = Str::toString($object, $glue);
 
     expect($actual)->toBe($expected);
@@ -287,7 +287,7 @@ test('toString', function (string $expected, mixed $object, string $glue = ',') 
     ['valid', LicenseKeyStatus::Valid],
 ]);
 
-test('unescapeShortcodes', function (string $expected, string $str) {
+test('unescapeShortcodes', function (string $expected, string $str): void {
     expect(Str::unescapeShortcodes($str))->toBe($expected);
 })->with([
     [':100: :1234: 🔥', '\\:100\\: \\:1234\\: 🔥'],
@@ -295,7 +295,7 @@ test('unescapeShortcodes', function (string $expected, string $str) {
     'no-shortcodes' => ['<a href="https://example.com">10\\:30\\:45</a> :fire:', '<a href="https://example.com">10\\:30\\:45</a> :fire:'],
 ]);
 
-test('upper', function (string $expected, string $string, ?string $language = null) {
+test('upper', function (string $expected, string $string, ?string $language = null): void {
     expect(Str::upper($string, $language))->toBe($expected);
 })->with([
     // Turkish uppercases a dotted "i" to a dotted "İ", not "I"
@@ -308,7 +308,7 @@ test('upper', function (string $expected, string $string, ?string $language = nu
     ['ΆΝΘΡΩΠΟΣ', 'άνθρωπος'],
 ]);
 
-test('invisibleCharsPattern', function (string $expected, string $str) {
+test('invisibleCharsPattern', function (string $expected, string $str): void {
     expect(preg_replace(Str::invisibleCharsPattern(), '', $str))->toBe($expected);
 })->with([
     ['Craft CMS', "Craft\u{200B} CMS"],
@@ -322,7 +322,7 @@ test('invisibleCharsPattern', function (string $expected, string $str) {
     ['Ünïcödé 😀 こんにちは', 'Ünïcödé 😀 こんにちは'],
 ]);
 
-test('stripPrivateAndUnassignedChars', function (string $expected, string $str) {
+test('stripPrivateAndUnassignedChars', function (string $expected, string $str): void {
     expect(Str::stripPrivateAndUnassignedChars($str))->toBe($expected);
 })->with([
     ['', ''],
@@ -333,7 +333,7 @@ test('stripPrivateAndUnassignedChars', function (string $expected, string $str) 
     ['Ünïcödé 😀 こんにちは', 'Ünïcödé 😀 こんにちは'],
 ]);
 
-test('areConfusable', function (bool $expected, string $a, string $b) {
+test('areConfusable', function (bool $expected, string $a, string $b): void {
     expect(Str::areConfusable($a, $b))->toBe($expected)
         ->and(Str::areConfusable($b, $a))->toBe($expected);
 })->with([

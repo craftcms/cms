@@ -11,7 +11,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 
-test('localizing links preserves metadata and unavailable targets', function (bool $available, bool $propagating) {
+test('localizing links preserves metadata and unavailable targets', function (bool $available, bool $propagating): void {
     $site = Site::factory()->create();
     $entryType = EntryType::factory()->create();
     $sectionFactory = Section::factory()->withEntryTypes($entryType);
@@ -56,7 +56,7 @@ test('localizing links preserves metadata and unavailable targets', function (bo
     }
 })->with([true, false])->with([true, false]);
 
-test('link field validates shared link settings', function () {
+test('link field validates shared link settings', function (): void {
     $field = new Link([
         'name' => 'Link',
         'handle' => 'link',
@@ -81,7 +81,7 @@ test('link field validates shared link settings', function () {
         ->and($invalidAdvancedField->errors()->has('advancedFields'))->toBeTrue();
 });
 
-test('link field validates max length', function () {
+test('link field validates max length', function (): void {
     $invalidResult = EntryModel::factory()
         ->withField('shortLink', Link::class, ['types' => ['url'], 'maxLength' => 5], value: new LinkData('https://example.com', new UrlType))
         ->createElementWithFields(save: false);

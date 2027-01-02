@@ -8,7 +8,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\Variable\ContextVariable;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new HasSomeBinary(
         new ContextVariable('items', 1),
         new ContextVariable('callback', 1),

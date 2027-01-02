@@ -11,11 +11,11 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->sanitizers = app(HtmlSanitizerManager::class);
 });
 
-test('the default sanitizer preserves Craft additions and is cached', function () {
+test('the default sanitizer preserves Craft additions and is cached', function (): void {
     $sanitizer = $this->sanitizers->sanitizer();
 
     expect($sanitizer)
@@ -25,7 +25,7 @@ test('the default sanitizer preserves Craft additions and is cached', function (
         ->toBe('<div data-oembed-url="/video"></div><oembed url="/video"></oembed>');
 });
 
-test('sanitizers can be extended with supported definition forms', function (array|Closure|HtmlSanitizerInterface $definition) {
+test('sanitizers can be extended with supported definition forms', function (array|Closure|HtmlSanitizerInterface $definition): void {
     $this->sanitizers->extend('paragraphs', $definition);
 
     expect($this->sanitizers->sanitize('<p class="lead">Hello</p><h1>Heading</h1>', 'paragraphs'))
@@ -41,7 +41,7 @@ test('sanitizers can be extended with supported definition forms', function (arr
     'closure returning an instance' => [fn () => new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('p', ['class']))],
 ]);
 
-test('sanitizers with a different input limit are separate from named sanitizers', function () {
+test('sanitizers with a different input limit are separate from named sanitizers', function (): void {
     $this->sanitizers->extend('default@30000', ['allow_elements' => ['p' => []]]);
     $html = '<p>P</p><strong>S</strong>';
 
@@ -49,7 +49,7 @@ test('sanitizers with a different input limit are separate from named sanitizers
         ->and($this->sanitizers->sanitize($html, 'default@30000'))->toBe('<p>P</p>');
 });
 
-test('late replacements take effect after drivers are forgotten', function () {
+test('late replacements take effect after drivers are forgotten', function (): void {
     $first = new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('p'));
     $replacement = new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('h1'));
 
@@ -66,12 +66,12 @@ test('late replacements take effect after drivers are forgotten', function () {
     expect($this->sanitizers->sanitizer('custom'))->toBe($replacement);
 });
 
-test('creator callbacks use Laravel manager binding and receive the container', function () {
+test('creator callbacks use Laravel manager binding and receive the container', function (): void {
     $manager = $this->sanitizers;
     $callbackManager = null;
     $callbackContainer = null;
 
-    $manager->extend('custom', function (Container $container) use (&$callbackManager, &$callbackContainer) {
+    $manager->extend('custom', function (Container $container) use (&$callbackManager, &$callbackContainer): HtmlSanitizer {
         $callbackManager = $this;
         $callbackContainer = $container;
 
@@ -84,7 +84,7 @@ test('creator callbacks use Laravel manager binding and receive the container', 
         ->and($callbackContainer)->toBe(app());
 });
 
-test('default callbacks take effect after drivers are forgotten', function () {
+test('default callbacks take effect after drivers are forgotten', function (): void {
     expect($this->sanitizers->sanitize('<p data-test="yes">Hello</p>'))
         ->toBe('<p>Hello</p>');
 
@@ -101,7 +101,7 @@ test('default callbacks take effect after drivers are forgotten', function () {
         ->toBe('<p data-test="yes">Hello</p>');
 });
 
-test('the default sanitizer can be replaced', function () {
+test('the default sanitizer can be replaced', function (): void {
     $replacement = new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('strong'));
 
     $this->sanitizers->extend('default', $replacement);
@@ -109,38 +109,38 @@ test('the default sanitizer can be replaced', function () {
     expect($this->sanitizers->sanitizer())->toBe($replacement);
 });
 
-test('invalid definitions are rejected', function () {
+test('invalid definitions are rejected', function (): void {
     $this->sanitizers->extend('invalid', fn () => new stdClass);
 
     expect(fn () => $this->sanitizers->sanitizer('invalid'))
         ->toThrow(UnexpectedValueException::class, 'HTML sanitizer [invalid]');
 });
 
-test('default callbacks must return a sanitizer config', function () {
+test('default callbacks must return a sanitizer config', function (): void {
     $this->sanitizers->defaults(static fn () => null);
 
     expect(fn () => $this->sanitizers->defaultConfig())
         ->toThrow(UnexpectedValueException::class, HtmlSanitizerConfig::class);
 });
 
-test('names, has, and all expose sanitizers in registration order', function () {
+test('names, has, and all expose sanitizers in registration order', function (): void {
     $resolved = 0;
     $first = new HtmlSanitizer(new HtmlSanitizerConfig);
     $firstReplacement = new HtmlSanitizer(new HtmlSanitizerConfig);
     $second = new HtmlSanitizer(new HtmlSanitizerConfig);
 
     $this->sanitizers
-        ->extend('first', function () use (&$resolved, $first) {
+        ->extend('first', function () use (&$resolved, $first): HtmlSanitizer {
             $resolved++;
 
             return $first;
         })
-        ->extend('second', function () use (&$resolved, $second) {
+        ->extend('second', function () use (&$resolved, $second): HtmlSanitizer {
             $resolved++;
 
             return $second;
         })
-        ->extend('first', function () use (&$resolved, $firstReplacement) {
+        ->extend('first', function () use (&$resolved, $firstReplacement): HtmlSanitizer {
             $resolved++;
 
             return $firstReplacement;
@@ -161,14 +161,14 @@ test('names, has, and all expose sanitizers in registration order', function () 
         ->and($resolved)->toBe(2);
 });
 
-test('sanitizer instances can be used directly', function () {
+test('sanitizer instances can be used directly', function (): void {
     $sanitizer = new HtmlSanitizer((new HtmlSanitizerConfig)->allowElement('p', ['class']));
 
     expect($this->sanitizers->sanitize('<p class="lead">Hello</p>', $sanitizer))
         ->toBe('<p class="lead">Hello</p>');
 });
 
-test('config repository definitions are registered when the application boots', function () {
+test('config repository definitions are registered when the application boots', function (): void {
     $application = new Application(base_path());
     $application->instance('config', new Repository([
         'app' => ['env' => 'testing'],
@@ -191,7 +191,7 @@ test('config repository definitions are registered when the application boots', 
         ->toBe('<p>Named</p>');
 });
 
-test('configs can be returned for array definitions and the default sanitizer', function (?string $name, array|Closure|null $definition, string $expected) {
+test('configs can be returned for array definitions and the default sanitizer', function (?string $name, array|Closure|null $definition, string $expected): void {
     if ($definition !== null) {
         $this->sanitizers->extend($name ?? 'default', $definition);
     }
@@ -206,7 +206,7 @@ test('configs can be returned for array definitions and the default sanitizer', 
     'default replaced with an array' => [null, ['allow_elements' => ['strong' => []]], '<strong>S</strong>'],
 ]);
 
-test('configs are not returned for sanitizer instances or unknown sanitizers', function () {
+test('configs are not returned for sanitizer instances or unknown sanitizers', function (): void {
     $this->sanitizers->extend('custom', new HtmlSanitizer(new HtmlSanitizerConfig));
 
     expect($this->sanitizers->config('custom'))->toBeNull()
@@ -214,6 +214,6 @@ test('configs are not returned for sanitizer instances or unknown sanitizers', f
         ->toThrow(InvalidArgumentException::class, 'HTML sanitizer [missing] not supported.');
 });
 
-test('unknown sanitizers use the Laravel manager exception', function () {
+test('unknown sanitizers use the Laravel manager exception', function (): void {
     $this->sanitizers->sanitizer('missing');
 })->throws(InvalidArgumentException::class, 'Driver [missing] not supported.');

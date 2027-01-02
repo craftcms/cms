@@ -6,8 +6,8 @@ use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Address\Validation\AddressRules;
 use CraftCms\Cms\Cms;
 
-describe('Country code format validation', function () {
-    test('valid country codes are accepted', function (string $code) {
+describe('Country code format validation', function (): void {
+    test('valid country codes are accepted', function (string $code): void {
         $address = AddressModel::factory()->createElement();
         $address->countryCode = $code;
 
@@ -25,7 +25,7 @@ describe('Country code format validation', function () {
         ['AU'],
     ]);
 
-    test('invalid country codes are rejected', function (string $code) {
+    test('invalid country codes are rejected', function (string $code): void {
         $address = AddressModel::factory()->createElement(['countryCode' => 'US']);
         $address->countryCode = $code;
 
@@ -38,8 +38,8 @@ describe('Country code format validation', function () {
     ]);
 });
 
-describe('String trimming validation', function () {
-    test('string fields are trimmed', function (string $field, string $input, string $expected, ?string $countryCode = null) {
+describe('String trimming validation', function (): void {
+    test('string fields are trimmed', function (string $field, string $input, string $expected, ?string $countryCode = null): void {
         $address = AddressModel::factory()->createElement(['countryCode' => $countryCode ?? 'US']);
         $address->{$field} = $input;
 
@@ -57,7 +57,7 @@ describe('String trimming validation', function () {
         'fullName is trimmed' => ['fullName', '  John Doe  ', 'John Doe'],
     ]);
 
-    test('postalCode is trimmed', function () {
+    test('postalCode is trimmed', function (): void {
         $address = AddressModel::factory()->createElement(['countryCode' => 'US']);
         $address->postalCode = '  10001  ';
 
@@ -67,8 +67,8 @@ describe('String trimming validation', function () {
     });
 });
 
-describe('String max length validation (255 chars)', function () {
-    test('string fields validate max length', function (string $field, string $char, int $length, bool $expectError) {
+describe('String max length validation (255 chars)', function (): void {
+    test('string fields validate max length', function (string $field, string $char, int $length, bool $expectError): void {
         $address = AddressModel::factory()->createElement(['countryCode' => 'US']);
         $address->{$field} = str_repeat($char, $length);
 
@@ -91,8 +91,8 @@ describe('String max length validation (255 chars)', function () {
     ]);
 });
 
-describe('Latitude validation', function () {
-    test('latitude accepts valid values', function (mixed $value, bool $expectError) {
+describe('Latitude validation', function (): void {
+    test('latitude accepts valid values', function (mixed $value, bool $expectError): void {
         $address = AddressModel::factory()->createElement();
         $address->latitude = $value;
 
@@ -111,8 +111,8 @@ describe('Latitude validation', function () {
     ]);
 });
 
-describe('Longitude validation', function () {
-    test('longitude accepts valid values', function (mixed $value, bool $expectError) {
+describe('Longitude validation', function (): void {
+    test('longitude accepts valid values', function (mixed $value, bool $expectError): void {
         $address = AddressModel::factory()->createElement();
         $address->longitude = $value;
 
@@ -131,8 +131,8 @@ describe('Longitude validation', function () {
     ]);
 });
 
-describe('Country-specific required fields (SCENARIO_LIVE)', function () {
-    test('US address required fields on SCENARIO_LIVE', function (string $field, bool $expectError) {
+describe('Country-specific required fields (SCENARIO_LIVE)', function (): void {
+    test('US address required fields on SCENARIO_LIVE', function (string $field, bool $expectError): void {
         $address = AddressModel::factory()->createElement(['countryCode' => 'US']);
         $address->ruleset->useScenario(AddressRules::SCENARIO_LIVE);
         $address->{$field} = null;
@@ -147,7 +147,7 @@ describe('Country-specific required fields (SCENARIO_LIVE)', function () {
         'addressLine1 is required' => ['addressLine1', true],
     ]);
 
-    test('BE address required fields on SCENARIO_LIVE', function (string $field, bool $expectError) {
+    test('BE address required fields on SCENARIO_LIVE', function (string $field, bool $expectError): void {
         $address = AddressModel::factory()->createElement(['countryCode' => 'BE']);
         $address->ruleset->useScenario(AddressRules::SCENARIO_LIVE);
         $address->{$field} = null;
@@ -161,7 +161,7 @@ describe('Country-specific required fields (SCENARIO_LIVE)', function () {
         'administrativeArea is not required' => ['administrativeArea', false],
     ]);
 
-    test('fields not required by country pass validation on SCENARIO_LIVE', function () {
+    test('fields not required by country pass validation on SCENARIO_LIVE', function (): void {
         $address = AddressModel::factory()->createElement(['countryCode' => 'US']);
         $address->ruleset->useScenario(AddressRules::SCENARIO_LIVE);
         $address->dependentLocality = null;
@@ -173,7 +173,7 @@ describe('Country-specific required fields (SCENARIO_LIVE)', function () {
         expect($address->errors()->has('sortingCode'))->toBeFalse();
     });
 
-    test('required fields are not required on default scenario', function () {
+    test('required fields are not required on default scenario', function (): void {
         $address = AddressModel::factory()->createElement(['countryCode' => 'US']);
         $address->locality = null;
         $address->administrativeArea = null;
@@ -189,8 +189,8 @@ describe('Country-specific required fields (SCENARIO_LIVE)', function () {
     });
 });
 
-describe('Safe attribute validation', function () {
-    test('firstName is a safe attribute when config enabled', function () {
+describe('Safe attribute validation', function (): void {
+    test('firstName is a safe attribute when config enabled', function (): void {
         Cms::config()->users->showFirstAndLastNameFields = true;
 
         $address = AddressModel::factory()->createElement();
@@ -201,7 +201,7 @@ describe('Safe attribute validation', function () {
         expect($address->errors()->has('firstName'))->toBeFalse();
     });
 
-    test('lastName is a safe attribute when config enabled', function () {
+    test('lastName is a safe attribute when config enabled', function (): void {
         Cms::config()->users->showFirstAndLastNameFields = true;
 
         $address = AddressModel::factory()->createElement();
@@ -213,8 +213,8 @@ describe('Safe attribute validation', function () {
     });
 });
 
-describe('Edge cases', function () {
-    test('unicode characters are handled in address fields', function () {
+describe('Edge cases', function (): void {
+    test('unicode characters are handled in address fields', function (): void {
         $address = AddressModel::factory()->createElement();
         $address->addressLine1 = '東京都渋谷区';
         $address->locality = 'München';
@@ -227,7 +227,7 @@ describe('Edge cases', function () {
         expect($address->errors()->has('organization'))->toBeFalse();
     });
 
-    test('special characters in address fields', function () {
+    test('special characters in address fields', function (): void {
         $address = AddressModel::factory()->createElement();
         $address->addressLine1 = "123 O'Brien Street & Main Ave.";
         $address->organization = 'Smith & Sons, Inc.';
@@ -238,7 +238,7 @@ describe('Edge cases', function () {
         expect($address->errors()->has('organization'))->toBeFalse();
     });
 
-    test('multiple validation errors can be collected', function () {
+    test('multiple validation errors can be collected', function (): void {
         $address = AddressModel::factory()->createElement(['countryCode' => 'US']);
         $address->countryCode = 'XX';
         $address->latitude = '100';
@@ -251,7 +251,7 @@ describe('Edge cases', function () {
         expect($address->errors()->has('longitude'))->toBeTrue();
     });
 
-    test('empty strings are handled for nullable string fields', function () {
+    test('empty strings are handled for nullable string fields', function (): void {
         $address = AddressModel::factory()->createElement();
         $address->addressLine1 = '';
         $address->locality = '';

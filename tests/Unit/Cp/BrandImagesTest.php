@@ -8,16 +8,16 @@ use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\File;
 use Symfony\Component\DomCrawler\Crawler;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->dir = storage_path('framework/testing/brand-images');
     File::ensureDirectoryExists($this->dir);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->dir);
 });
 
-it('inlines an SVG path in place of the URL, keeping its styles matched to its elements', function () {
+it('inlines an SVG path in place of the URL, keeping its styles matched to its elements', function (): void {
     File::put("$this->dir/icon.svg", '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>#bg .shape { fill: light-dark(#000, #fff); }</style><g id="bg"><rect class="shape" width="32" height="32"/></g></svg>');
     Cms::config()->cp->iconPath = "$this->dir/icon.svg";
     Cms::config()->cpIconUrl = 'https://example.test/icon.png';
@@ -34,7 +34,7 @@ it('inlines an SVG path in place of the URL, keeping its styles matched to its e
         ->and($style)->toContain('light-dark(#000, #fff)');
 });
 
-it('embeds a raster path as a data URL', function () {
+it('embeds a raster path as a data URL', function (): void {
     File::put("$this->dir/logo.png", base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
     Cms::config()->cp->logoPath = "$this->dir/logo.png";
 
@@ -44,7 +44,7 @@ it('embeds a raster path as a data URL', function () {
         ->and($img->attr('alt'))->toBe('');
 });
 
-it('falls back to the deprecated URL when the path is not a file', function () {
+it('falls back to the deprecated URL when the path is not a file', function (): void {
     Cms::config()->cp->logoPath = "$this->dir/missing.svg";
     Cms::config()->cpLogoUrl = 'https://example.test/logo.svg';
 

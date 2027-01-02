@@ -8,7 +8,7 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 
-it('gives each element site row saved with a uid of 0 its own UUID', function () {
+it('gives each element site row saved with a uid of 0 its own UUID', function (): void {
     $existingId = DB::table(Table::ELEMENTS_SITES)->where('elementId', User::findOne()->id)->value('id');
     $existingUid = DB::table(Table::ELEMENTS_SITES)->where('id', $existingId)->value('uid');
 

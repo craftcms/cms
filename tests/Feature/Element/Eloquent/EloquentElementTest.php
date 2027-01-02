@@ -68,8 +68,8 @@ use function Pest\Laravel\artisan;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
-    createEloquentElementsTable('customers', function (Blueprint $table) {
+beforeEach(function (): void {
+    createEloquentElementsTable('customers', function (Blueprint $table): void {
         $table->id();
         $table->string('name');
         $table->string('email')->unique();
@@ -77,13 +77,13 @@ beforeEach(function () {
         $table->timestamps();
         $table->softDeletes();
     });
-    createEloquentElementsTable('articles', function (Blueprint $table) {
+    createEloquentElementsTable('articles', function (Blueprint $table): void {
         $table->id();
         $table->string('title');
         $table->boolean('enabled');
         $table->text('body');
     });
-    createEloquentElementsTable('customer_notes', function (Blueprint $table) {
+    createEloquentElementsTable('customer_notes', function (Blueprint $table): void {
         $table->id();
         $table->foreignId('customer_id');
         $table->string('body');
@@ -98,7 +98,7 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Route::getRoutes()->refreshNameLookups();
     app()->forgetInstance('routes.cached');
 });
@@ -132,7 +132,7 @@ function createEloquentElementsTable(string $name, Closure $blueprint): void
     DB::beginTransaction();
 }
 
-it('gives a model saved outside Craft an element that hydrates the model', function () {
+it('gives a model saved outside Craft an element that hydrates the model', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
     $element = CustomerElement::find()->one();
@@ -143,7 +143,7 @@ it('gives a model saved outside Craft an element that hydrates the model', funct
         ->and(CustomerElement::findForModel($customer)?->id)->toBe($element->id);
 });
 
-it('doesn’t hydrate a model through another model type’s link with the same key', function () {
+it('doesn’t hydrate a model through another model type’s link with the same key', function (): void {
     $ada = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     $graceElementId = CustomerElement::findForModel(Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']))->id;
 
@@ -160,7 +160,7 @@ it('doesn’t hydrate a model through another model type’s link with the same 
         ->and($models->filter()->values()->all())->toBe([$ada->id]);
 });
 
-it('finds elements by their model attributes through search', function () {
+it('finds elements by their model attributes through search', function (): void {
     Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
 
@@ -168,7 +168,7 @@ it('finds elements by their model attributes through search', function () {
         ->toBe(['grace@example.com']);
 });
 
-it('keeps hidden model attributes out of the index and search', function () {
+it('keeps hidden model attributes out of the index and search', function (): void {
     app(EloquentElements::class)->register(TestKeptCustomerElement::class);
 
     TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'company' => 'Analytical Engines']);
@@ -180,7 +180,7 @@ it('keeps hidden model attributes out of the index and search', function () {
         ->and(array_column(TestKeptCustomerElement::sortOptions(), 'attribute'))->not->toContain('company');
 });
 
-it('edits an element beneath its index, with a crumb back to it', function () {
+it('edits an element beneath its index, with a crumb back to it', function (): void {
     $element = CustomerElement::findForModel(Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
 
     expect($element->getCpEditUrl())->toBe(cp_url("customers/$element->id"));
@@ -193,7 +193,7 @@ it('edits an element beneath its index, with a crumb back to it', function () {
             ->where('crumbs.0.href', cp_url('customers')));
 });
 
-it('returns to the element type’s index after saving or deleting, or to the dashboard without one', function (string $elementType, string $expectedPath) {
+it('returns to the element type’s index after saving or deleting, or to the dashboard without one', function (string $elementType, string $expectedPath): void {
     app(EloquentElements::class)->register($elementType);
     $expectedUrl = cp_url($expectedPath);
 
@@ -210,15 +210,15 @@ it('returns to the element type’s index after saving or deleting, or to the da
     'without an index' => [TestIndexlessCustomerElement::class, 'dashboard'],
 ]);
 
-it('refuses another element type’s ID at its edit URL', function () {
+it('refuses another element type’s ID at its edit URL', function (): void {
     get(cp_url('customers/'.User::findOne()->id))->assertBadRequest();
 });
 
-it('sets model attributes passed to the element', function () {
+it('sets model attributes passed to the element', function (): void {
     expect(new CustomerElement(['name' => 'Ada Lovelace'])->name)->toBe('Ada Lovelace');
 });
 
-it('duplicates an element with new model attributes', function () {
+it('duplicates an element with new model attributes', function (): void {
     $element = CustomerElement::findForModel(Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
 
     Elements::duplicateElement($element, ['email' => 'countess@example.com']);
@@ -226,11 +226,11 @@ it('duplicates an element with new model attributes', function () {
     expect(Customer::where('email', 'countess@example.com')->exists())->toBeTrue();
 });
 
-it('leaves out model attributes named like the element’s own properties', function () {
+it('leaves out model attributes named like the element’s own properties', function (): void {
     expect(TestArticleElement::modelAttributes())->toBe(['body']);
 });
 
-it('labels and searches elements by a title column', function () {
+it('labels and searches elements by a title column', function (): void {
     app(EloquentElements::class)->register(TestArticleElement::class);
 
     $article = TestArticle::create(['title' => 'Notes on the Analytical Engine', 'enabled' => true, 'body' => '…']);
@@ -239,7 +239,7 @@ it('labels and searches elements by a title column', function () {
         ->and(TestArticleElement::find()->search('Analytical')->count())->toBe(1);
 });
 
-it('neither labels nor searches elements by a hidden title column', function () {
+it('neither labels nor searches elements by a hidden title column', function (): void {
     app(EloquentElements::class)->register(TestHiddenTitleArticleElement::class);
 
     $article = TestHiddenTitleArticle::create(['title' => 'Notes on the Analytical Engine', 'enabled' => true, 'body' => 'Bernoulli numbers']);
@@ -250,7 +250,7 @@ it('neither labels nor searches elements by a hidden title column', function () 
         ->and(TestHiddenTitleArticleElement::find()->search('Bernoulli')->count())->toBe(1);
 });
 
-it('syncs a model touched by a related model', function () {
+it('syncs a model touched by a related model', function (): void {
     // Clear of a daylight saving change, where an hour later can read the same.
     Date::setTestNow('2026-06-15 12:00:00');
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
@@ -265,7 +265,7 @@ it('syncs a model touched by a related model', function () {
     expect(CustomerElement::findForModel($customer)->dateUpdated)->toBeGreaterThan($dateUpdated);
 });
 
-it('keeps a model’s element when its key changes', function () {
+it('keeps a model’s element when its key changes', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     $elementId = CustomerElement::findForModel($customer)->id;
 
@@ -276,7 +276,7 @@ it('keeps a model’s element when its key changes', function () {
         ->and(DB::table(Table::ELEMENTS_MODELS)->count())->toBe(1);
 });
 
-it('applies the model’s global scopes to element queries', function () {
+it('applies the model’s global scopes to element queries', function (): void {
     app(EloquentElements::class)->register(TestScopedCustomerElement::class);
 
     TestScopedCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'company' => 'Analytical Engines']);
@@ -286,7 +286,7 @@ it('applies the model’s global scopes to element queries', function () {
         ->and(TestScopedCustomerElement::findForModel($hidden))->not->toBeNull();
 });
 
-it('keeps the model’s global scopes from being lifted through index criteria', function () {
+it('keeps the model’s global scopes from being lifted through index criteria', function (): void {
     app(EloquentElements::class)->register(TestScopedCustomerElement::class);
 
     TestScopedCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'company' => 'Analytical Engines']);
@@ -303,7 +303,7 @@ it('keeps the model’s global scopes from being lifted through index criteria',
     expect($response->assertOk()->getContent())->not->toContain('grace@example.com');
 });
 
-it('syncs other models an observer writes while an element saves its own', function () {
+it('syncs other models an observer writes while an element saves its own', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
     Customer::saved(function (Customer $saved): void {
@@ -319,7 +319,7 @@ it('syncs other models an observer writes while an element saves its own', funct
     expect(CustomerElement::findForModel(Customer::where('email', 'charles@example.com')->sole()))->not->toBeNull();
 });
 
-it('fails an element save the model refuses', function () {
+it('fails an element save the model refuses', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     Customer::saving(fn () => false);
 
@@ -330,14 +330,14 @@ it('fails an element save the model refuses', function () {
         ->and($customer->fresh()->email)->toBe('ada@example.com');
 });
 
-it('fails the sync when an element can’t be created', function () {
+it('fails the sync when an element can’t be created', function (): void {
     Customer::withoutEvents(fn () => Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
     Event::listen(ElementSaving::class, fn (ElementSaving $event) => $event->isValid = false);
 
     artisan('craft:eloquent-elements:sync')->assertFailed();
 });
 
-it('creates elements for model rows that don’t have one', function () {
+it('creates elements for model rows that don’t have one', function (): void {
     $customer = Customer::withoutEvents(fn () => Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
 
     artisan('craft:eloquent-elements:sync')->assertSuccessful();
@@ -345,7 +345,7 @@ it('creates elements for model rows that don’t have one', function () {
     expect(CustomerElement::findForModel($customer))->not->toBeNull();
 });
 
-it('deletes elements whose model rows were deleted without model events', function () {
+it('deletes elements whose model rows were deleted without model events', function (): void {
     $kept = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     $trashed = Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
     $trashed->delete();
@@ -362,7 +362,7 @@ it('deletes elements whose model rows were deleted without model events', functi
         ->and(CustomerElement::findForModel($trashed)?->trashed)->toBeTrue();
 });
 
-it('keeps a model’s element when the model joins the morph map', function () {
+it('keeps a model’s element when the model joins the morph map', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     $elementId = CustomerElement::findForModel($customer)->id;
 
@@ -379,7 +379,7 @@ it('keeps a model’s element when the model joins the morph map', function () {
     }
 });
 
-it('gives a new row that reuses a deleted row’s key an element of its own', function () {
+it('gives a new row that reuses a deleted row’s key an element of its own', function (): void {
     $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
     $goneElementId = CustomerElement::findForModel($gone)->id;
     DB::table('customers')->where('id', $gone->id)->delete();
@@ -396,7 +396,7 @@ it('gives a new row that reuses a deleted row’s key an element of its own', fu
         ->and(CustomerElement::findForModel($new)->id)->toBe($newElementId);
 });
 
-it('deletes archived elements whose model rows are gone', function () {
+it('deletes archived elements whose model rows are gone', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     $elementId = CustomerElement::findForModel($customer)->id;
     DB::table(Table::ELEMENTS)->where('id', $elementId)->update(['archived' => true]);
@@ -407,7 +407,7 @@ it('deletes archived elements whose model rows are gone', function () {
     expect(DB::table(Table::ELEMENTS)->where('id', $elementId)->exists())->toBeFalse();
 });
 
-it('leaves an element whose model row comes back while the sync runs', function () {
+it('leaves an element whose model row comes back while the sync runs', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     $elementId = CustomerElement::findForModel($customer)->id;
     $row = (array) DB::table('customers')->where('id', $customer->id)->first();
@@ -433,7 +433,7 @@ it('leaves an element whose model row comes back while the sync runs', function 
         ->and(DB::table(Table::ELEMENTS)->where('id', $elementId)->exists())->toBeTrue();
 });
 
-it('fails a new row’s save when the element its key was linked to can’t be deleted', function () {
+it('fails a new row’s save when the element its key was linked to can’t be deleted', function (): void {
     $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
     $goneElementId = CustomerElement::findForModel($gone)->id;
     DB::table('customers')->where('id', $gone->id)->delete();
@@ -447,7 +447,7 @@ it('fails a new row’s save when the element its key was linked to can’t be d
         ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeTrue();
 });
 
-it('gives a new row saved through its element an element of its own when its key was reused', function () {
+it('gives a new row saved through its element an element of its own when its key was reused', function (): void {
     $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
     $goneElementId = CustomerElement::findForModel($gone)->id;
     DB::table('customers')->where('id', $gone->id)->delete();
@@ -463,7 +463,7 @@ it('gives a new row saved through its element an element of its own when its key
         ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeFalse();
 });
 
-it('replaces an archived element linked to a reused key', function () {
+it('replaces an archived element linked to a reused key', function (): void {
     $gone = Customer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
     $goneElementId = CustomerElement::findForModel($gone)->id;
     DB::table(Table::ELEMENTS)->where('id', $goneElementId)->update(['archived' => true]);
@@ -477,9 +477,9 @@ it('replaces an archived element linked to a reused key', function () {
         ->and(DB::table(Table::ELEMENTS)->where('id', $goneElementId)->exists())->toBeFalse();
 });
 
-it('keeps an element created by an earlier creation callback', function () {
+it('keeps an element created by an earlier creation callback', function (): void {
     $nestedElementId = null;
-    TestKeptSoftDeletingCustomer::created(function (TestKeptSoftDeletingCustomer $customer) use (&$nestedElementId) {
+    TestKeptSoftDeletingCustomer::created(function (TestKeptSoftDeletingCustomer $customer) use (&$nestedElementId): void {
         $customer->update(['company' => 'Acme']);
         $nestedElementId = TestKeptSoftDeletingCustomerElement::findForModel($customer)?->id;
     });
@@ -491,7 +491,7 @@ it('keeps an element created by an earlier creation callback', function () {
         ->and(TestKeptSoftDeletingCustomerElement::findForModel($customer)?->id)->toBe($nestedElementId);
 });
 
-it('gives a new model with default attributes an element of its own when its key was reused', function () {
+it('gives a new model with default attributes an element of its own when its key was reused', function (): void {
     app(EloquentElements::class)->register(TestDefaultedCustomerElement::class);
     $gone = TestDefaultedCustomer::create(['name' => 'Alan Turing', 'email' => 'alan@example.com']);
     $goneElementId = TestDefaultedCustomerElement::findForModel($gone)->id;
@@ -506,7 +506,7 @@ it('gives a new model with default attributes an element of its own when its key
         ->and(TestDefaultedCustomerElement::findForModel($new)?->id)->toBe($element->id);
 });
 
-it('writes control panel edits back to the model', function () {
+it('writes control panel edits back to the model', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
     postJson(cp_url('actions/elements/save'), [
@@ -518,7 +518,7 @@ it('writes control panel edits back to the model', function () {
     expect($customer->fresh()->email)->toBe('countess@example.com');
 });
 
-it('shows model writes on the element’s activity timeline', function () {
+it('shows model writes on the element’s activity timeline', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     $element = CustomerElement::findForModel($customer);
 
@@ -546,7 +546,7 @@ it('shows model writes on the element’s activity timeline', function () {
         ->assertJsonPath('events.1.changes', [['label' => 'Email', 'old' => 'ada@example.com', 'new' => 'countess@example.com']]);
 });
 
-it('records a new element’s draft being applied as its creation', function () {
+it('records a new element’s draft being applied as its creation', function (): void {
     $draft = new CustomerElement;
     $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
     app(Drafts::class)->saveElementAsDraft($draft, User::findOne()->id, markAsSaved: false);
@@ -563,7 +563,7 @@ it('records a new element’s draft being applied as its creation', function () 
     expect(ActivityEvent::query()->pluck('eventType')->all())->toBe([ElementCreated::class]);
 });
 
-it('validates model attributes with the element’s model rules', function () {
+it('validates model attributes with the element’s model rules', function (): void {
     $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
     postJson(cp_url('actions/elements/save'), [
@@ -575,7 +575,7 @@ it('validates model attributes with the element’s model rules', function () {
     expect($customer->fresh()->email)->toBe('ada@example.com');
 });
 
-it('opens a new element’s editor from a draft, without creating its model', function () {
+it('opens a new element’s editor from a draft, without creating its model', function (): void {
     $response = get(cp_url('customers/new'));
 
     $draft = CustomerElement::find()->drafts()->status(null)->sole();
@@ -591,7 +591,7 @@ it('opens a new element’s editor from a draft, without creating its model', fu
             ->where('editorActions.buttons', fn (Collection $buttons) => $buttons->pluck('label')->doesntContain('Apply draft')));
 });
 
-it('passes the index a new element was created from on to its editor', function () {
+it('passes the index a new element was created from on to its editor', function (): void {
     $returnUrl = cp_url('customers').':QS:source=*';
 
     $response = get(cp_url('customers/new').'?'.http_build_query(['returnUrl' => $returnUrl]));
@@ -601,7 +601,7 @@ it('passes the index a new element was created from on to its editor', function 
     $response->assertRedirect(Url::urlWithParams($draft->getCpEditUrl(), ['fresh' => 1, 'returnUrl' => $returnUrl]));
 });
 
-it('creates the model row when a new element’s draft is applied', function () {
+it('creates the model row when a new element’s draft is applied', function (): void {
     $draft = new CustomerElement;
     $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
     app(Drafts::class)->saveElementAsDraft($draft, User::findOne()->id, markAsSaved: false);
@@ -619,8 +619,8 @@ it('creates the model row when a new element’s draft is applied', function () 
         ->and(CustomerElement::findForModel(Customer::sole())?->id)->toBe($draft->id);
 });
 
-describe('field layouts defined in code', function () {
-    it('shows the element type’s field layout in the editor', function () {
+describe('field layouts defined in code', function (): void {
+    it('shows the element type’s field layout in the editor', function (): void {
         $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
         get(CustomerElement::findForModel($customer)->getCpEditUrl())
@@ -634,14 +634,14 @@ describe('field layouts defined in code', function () {
                     ->where('deferredTabs.nodes.0.children.1.component', 'craft:callout')));
     });
 
-    describe('with a custom field', function () {
-        beforeEach(function () {
+    describe('with a custom field', function (): void {
+        beforeEach(function (): void {
             Field::factory()->create(['name' => 'Notes', 'handle' => 'notes', 'type' => PlainText::class]);
             app(Fields::class)->refreshFields();
             app(EloquentElements::class)->register(TestNotedCustomerElement::class);
         });
 
-        it('queries custom fields by handle', function () {
+        it('queries custom fields by handle', function (): void {
             foreach (['ada' => 'Prefers email', 'grace' => 'Prefers phone'] as $name => $notes) {
                 $element = TestNotedCustomerElement::findForModel(TestKeptCustomer::create(['name' => $name, 'email' => "$name@example.com"]));
                 $element->setFieldValue('notes', $notes);
@@ -651,12 +651,12 @@ describe('field layouts defined in code', function () {
             expect(TestNotedCustomerElement::find()->notes('Prefers email')->collect()->map->email->all())->toBe(['ada@example.com']);
         });
 
-        it('offers custom fields as index columns', function () {
+        it('offers custom fields as index columns', function (): void {
             expect(app(ElementSources::class)->getSourceTableAttributes(TestNotedCustomerElement::class, '*')->pluck('label')->all())
                 ->toContain('Notes');
         });
 
-        it('keeps custom field values across requests', function () {
+        it('keeps custom field values across requests', function (): void {
             $element = TestNotedCustomerElement::findForModel(TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
             $element->setFieldValue('notes', 'Prefers email');
             Elements::saveElement($element);
@@ -668,8 +668,8 @@ describe('field layouts defined in code', function () {
     });
 });
 
-describe('templates', function () {
-    it('queries the element type through the craft variable', function () {
+describe('templates', function (): void {
+    it('queries the element type through the craft variable', function (): void {
         Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
         Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
 
@@ -677,7 +677,7 @@ describe('templates', function () {
             ->and(renderString("{{ craft.customers({search: 'grace'}).one().email }}"))->toBe('grace@example.com');
     });
 
-    it('lets sandboxed templates read model attributes, except hidden ones', function () {
+    it('lets sandboxed templates read model attributes, except hidden ones', function (): void {
         app(EloquentElements::class)->register(TestKeptCustomerElement::class);
 
         $customer = TestKeptCustomerElement::findForModel(TestKeptCustomer::create([
@@ -694,8 +694,8 @@ describe('templates', function () {
     });
 });
 
-describe('soft-deleting models', function () {
-    it('soft-deletes the model when the element is trashed, and restores it with the element', function () {
+describe('soft-deleting models', function (): void {
+    it('soft-deletes the model when the element is trashed, and restores it with the element', function (): void {
         $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
         Elements::deleteElement(CustomerElement::findForModel($customer));
@@ -708,7 +708,7 @@ describe('soft-deleting models', function () {
         expect(Customer::count())->toBe(1);
     });
 
-    it('trashes and restores the element with the model', function () {
+    it('trashes and restores the element with the model', function (): void {
         $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
         $customer->delete();
@@ -720,7 +720,7 @@ describe('soft-deleting models', function () {
         expect(CustomerElement::findForModel($customer)?->trashed)->toBeFalse();
     });
 
-    it('trashes and restores elements whose models were soft-deleted or restored without model events', function () {
+    it('trashes and restores elements whose models were soft-deleted or restored without model events', function (): void {
         $deleted = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
         $restored = Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
         $restored->delete();
@@ -739,7 +739,7 @@ describe('soft-deleting models', function () {
             ->and(Customer::find($restored->id))->not->toBeNull();
     });
 
-    it('leaves a trashed element whose model is kept in the trash', function () {
+    it('leaves a trashed element whose model is kept in the trash', function (): void {
         app(EloquentElements::class)->register(TestKeptSoftDeletingCustomerElement::class);
         $customer = TestKeptSoftDeletingCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
         Elements::deleteElement(TestKeptSoftDeletingCustomerElement::findForModel($customer));
@@ -750,7 +750,7 @@ describe('soft-deleting models', function () {
             ->and($customer->fresh()->trashed())->toBeFalse();
     });
 
-    it('hard-deletes the element when the model is force-deleted', function () {
+    it('hard-deletes the element when the model is force-deleted', function (): void {
         $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
         $elementId = CustomerElement::findForModel($customer)->id;
 
@@ -760,12 +760,12 @@ describe('soft-deleting models', function () {
     });
 });
 
-describe('models that are kept while their element is trashed', function () {
-    beforeEach(function () {
+describe('models that are kept while their element is trashed', function (): void {
+    beforeEach(function (): void {
         app(EloquentElements::class)->register(TestKeptCustomerElement::class);
     });
 
-    it('keeps the model when the element is trashed', function () {
+    it('keeps the model when the element is trashed', function (): void {
         $customer = TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
         Elements::deleteElement(TestKeptCustomerElement::findForModel($customer));
@@ -773,7 +773,7 @@ describe('models that are kept while their element is trashed', function () {
         expect(TestKeptCustomer::count())->toBe(1);
     });
 
-    it('deletes the model when the element is hard-deleted', function () {
+    it('deletes the model when the element is hard-deleted', function (): void {
         $customer = TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
         Elements::deleteElement(TestKeptCustomerElement::findForModel($customer), hardDelete: true);
@@ -781,7 +781,7 @@ describe('models that are kept while their element is trashed', function () {
         expect(TestKeptCustomer::count())->toBe(0);
     });
 
-    it('keeps an element whose model refuses to be deleted', function () {
+    it('keeps an element whose model refuses to be deleted', function (): void {
         $element = TestKeptCustomerElement::findForModel(TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
         TestKeptCustomer::deleting(fn () => false);
 
@@ -789,7 +789,7 @@ describe('models that are kept while their element is trashed', function () {
             ->and(DB::table(Table::ELEMENTS)->where('id', $element->id)->exists())->toBeTrue();
     });
 
-    it('leaves an element in the trash when garbage collection can’t delete its model', function () {
+    it('leaves an element in the trash when garbage collection can’t delete its model', function (): void {
         $element = TestKeptCustomerElement::findForModel(TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
 
         Elements::deleteElement($element);
@@ -804,7 +804,7 @@ describe('models that are kept while their element is trashed', function () {
             ->and(TestKeptCustomer::count())->toBe(1);
     });
 
-    it('deletes the model when garbage collection purges the trashed element', function () {
+    it('deletes the model when garbage collection purges the trashed element', function (): void {
         $customer = TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
         $element = TestKeptCustomerElement::findForModel($customer);
 
@@ -818,7 +818,7 @@ describe('models that are kept while their element is trashed', function () {
         expect(TestKeptCustomer::count())->toBe(0);
     });
 
-    it('restores a soft-deleted model with its element, and the element with the model', function () {
+    it('restores a soft-deleted model with its element, and the element with the model', function (): void {
         app(EloquentElements::class)->register(TestKeptSoftDeletingCustomerElement::class);
 
         $ada = TestKeptSoftDeletingCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
@@ -835,20 +835,20 @@ describe('models that are kept while their element is trashed', function () {
     });
 });
 
-it('refuses to register a second element type for the same model', function () {
+it('refuses to register a second element type for the same model', function (): void {
     app(EloquentElements::class)->register(TestKeptCustomerElement::class, TestNotedCustomerElement::class);
 })->throws(InvalidArgumentException::class, 'is already represented by');
 
-it('refuses a control panel URI another route already answers', function () {
+it('refuses a control panel URI another route already answers', function (): void {
     app(EloquentElements::class)->register(TestUsersElement::class);
 })->throws(InvalidArgumentException::class, 'is taken by');
 
-it('refuses to register an element that soft-deletes a model without SoftDeletes', function () {
+it('refuses to register an element that soft-deletes a model without SoftDeletes', function (): void {
     app(EloquentElements::class)->register(TestMisconfiguredCustomerElement::class);
 })->throws(InvalidArgumentException::class, 'doesn’t use SoftDeletes');
 
-describe('registration', function () {
-    it('gives the element type an index and a nav item', function () {
+describe('registration', function (): void {
+    it('gives the element type an index and a nav item', function (): void {
         Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
         get(cp_url('customers'))
@@ -864,13 +864,13 @@ describe('registration', function () {
         expect(collect($content->subnav)->firstWhere('label', 'Customers')?->href)->toBe(cp_url('customers'));
     });
 
-    it('leaves a lone source out of the nav', function () {
+    it('leaves a lone source out of the nav', function (): void {
         [$item] = app(EloquentElements::class)->navItems();
 
         expect($item->subnav)->toBeFalse();
     });
 
-    it('lists the sources under the nav item once there are several', function () {
+    it('lists the sources under the nav item once there are several', function (): void {
         app(EloquentElements::class)->register(TestSegmentedCustomerElement::class);
 
         $item = collect(app(EloquentElements::class)->navItems())->firstWhere('label', 'Test Kept Customers');
@@ -878,7 +878,7 @@ describe('registration', function () {
         expect(collect($item->subnav)->pluck('label')->all())->toBe(['All customers', 'Companies']);
     });
 
-    it('keeps the index and nav item from non-admins when the model has no policy', function () {
+    it('keeps the index and nav item from non-admins when the model has no policy', function (): void {
         actingAsEloquentElementsCpUser();
 
         get(cp_url('customers'))->assertForbidden();
@@ -887,15 +887,15 @@ describe('registration', function () {
         expect(app(EloquentElements::class)->navItems())->toBe([]);
     });
 
-    describe('permissions', function () {
-        it('registers Craft permissions for the element type', function () {
+    describe('permissions', function (): void {
+        it('registers Craft permissions for the element type', function (): void {
             $group = app(UserPermissions::class)->getAllPermissions()->firstWhere('handle', 'elements:customer');
 
             expect($group->heading)->toBe('Customers')
                 ->and($group->keys)->toBe(['elements:customer:view', 'elements:customer:create', 'elements:customer:edit', 'elements:customer:delete']);
         });
 
-        it('grants access through those permissions when the model has no policy', function () {
+        it('grants access through those permissions when the model has no policy', function (): void {
             actingAsEloquentElementsCpUser(['elements:customer:view', 'elements:customer:edit']);
 
             $customer = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
@@ -907,7 +907,7 @@ describe('registration', function () {
             expect(collect(app(EloquentElements::class)->navItems())->pluck('label')->all())->toBe(['Customers']);
         });
 
-        it('keeps the index endpoints from users who can’t view the index, even when the type defines its own sources', function () {
+        it('keeps the index endpoints from users who can’t view the index, even when the type defines its own sources', function (): void {
             app(EloquentElements::class)->register(TestSegmentedCustomerElement::class);
             TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
@@ -923,7 +923,7 @@ describe('registration', function () {
             expect($response->assertOk()->getContent())->not->toContain('ada@example.com');
         });
 
-        it('hands a model policy the user the auth guard returns', function () {
+        it('hands a model policy the user the auth guard returns', function (): void {
             Gate::policy(Customer::class, TestCustomerPolicy::class);
 
             actingAsEloquentElementsCpUser();
@@ -941,7 +941,7 @@ describe('registration', function () {
             expect($customer->fresh()->email)->toBe('countess@example.com');
         });
 
-        it('hands a model policy the user being checked when they aren’t signed in', function () {
+        it('hands a model policy the user being checked when they aren’t signed in', function (): void {
             Gate::policy(Customer::class, TestCustomerPolicy::class);
 
             $element = CustomerElement::findForModel(Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
@@ -952,13 +952,13 @@ describe('registration', function () {
     });
 });
 
-describe('relation fields', function () {
-    it('registers the type’s relation field type, named after the type', function () {
+describe('relation fields', function (): void {
+    it('registers the type’s relation field type, named after the type', function (): void {
         expect(app(Fields::class)->getAllFieldTypes())->toContain(CustomersField::class)
             ->and(CustomersField::displayName())->toBe('Customers');
     });
 
-    it('relates elements to the type’s elements', function () {
+    it('relates elements to the type’s elements', function (): void {
         $customer = CustomerElement::findForModel(Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
         $entry = EntryModel::factory()
             ->withField('customers', CustomersField::class, value: [$customer->id])
@@ -974,7 +974,7 @@ describe('relation fields', function () {
     });
 });
 
-describe('GraphQL', function () {
+describe('GraphQL', function (): void {
     /**
      * @param  list<string>  $scope
      * @return array<string, mixed>
@@ -987,7 +987,7 @@ describe('GraphQL', function () {
         return $gql->executeQuery(new GqlSchema(['name' => 'Test', 'scope' => $scope]), $query, debugMode: true);
     }
 
-    it('queries the type’s elements and their model attributes', function () {
+    it('queries the type’s elements and their model attributes', function (): void {
         Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com', 'company' => 'Analytical Engines']);
         Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
 
@@ -1005,7 +1005,7 @@ describe('GraphQL', function () {
         ]]);
     });
 
-    it('names a type’s list query apart from its single-element query when its plural is the same', function () {
+    it('names a type’s list query apart from its single-element query when its plural is the same', function (): void {
         app(EloquentElements::class)->register(TestSpeciesElement::class);
         TestKeptCustomer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
         TestKeptCustomer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);
@@ -1021,8 +1021,8 @@ describe('GraphQL', function () {
         ]]);
     });
 
-    it('types model attributes by their casts, or their columns without one', function () {
-        createEloquentElementsTable('typed_customers', function (Blueprint $table) {
+    it('types model attributes by their casts, or their columns without one', function (): void {
+        createEloquentElementsTable('typed_customers', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
             $table->integer('visits');
@@ -1076,7 +1076,7 @@ describe('GraphQL', function () {
         app(Gql::class)->getSchemaDef(new GqlSchema(['name' => 'Test', 'scope' => ['eloquent.test-typed-customer:read']]), true)->assertValid();
     });
 
-    it('queries custom fields', function () {
+    it('queries custom fields', function (): void {
         Field::factory()->create(['name' => 'Notes', 'handle' => 'notes', 'type' => PlainText::class]);
         app(Fields::class)->refreshFields();
         app(EloquentElements::class)->register(TestNotedCustomerElement::class);
@@ -1091,7 +1091,7 @@ describe('GraphQL', function () {
             ->toBe(['data' => ['testNotedCustomers' => [['email' => 'ada@example.com', 'notes' => 'Prefers email']]]]);
     });
 
-    it('leaves out custom fields named like model attributes', function () {
+    it('leaves out custom fields named like model attributes', function (): void {
         Field::factory()->create(['name' => 'Company', 'handle' => 'company', 'type' => PlainText::class]);
         app(Fields::class)->refreshFields();
         app(EloquentElements::class)->register(TestCompanyFieldCustomerElement::class);
@@ -1105,7 +1105,7 @@ describe('GraphQL', function () {
             ->toBe(['data' => ['testCompanyFieldCustomers' => [['email' => 'ada@example.com']]]]);
     });
 
-    it('keeps out types the schema can’t query, and model attributes the model hides', function () {
+    it('keeps out types the schema can’t query, and model attributes the model hides', function (): void {
         app(EloquentElements::class)->register(TestKeptCustomerElement::class);
         TestKeptCustomerElement::findForModel(TestKeptCustomer::create(['name' => 'Ada', 'email' => 'ada@example.com', 'company' => 'Analytical Engines']));
 
@@ -1115,7 +1115,7 @@ describe('GraphQL', function () {
             ->toBe(['data' => ['testKeptCustomers' => [['email' => 'ada@example.com']]]]);
     });
 
-    it('resolves relation fields to the type’s elements in schemas that can query it', function () {
+    it('resolves relation fields to the type’s elements in schemas that can query it', function (): void {
         $ada = CustomerElement::findForModel(Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']));
         $grace = CustomerElement::findForModel(Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']));
         EntryModel::factory()
@@ -1132,7 +1132,7 @@ describe('GraphQL', function () {
             ->toEqual(['data' => ['entries' => [new stdClass]]]);
     });
 
-    it('lets authenticated requests query the type when the user can view its index', function () {
+    it('lets authenticated requests query the type when the user can view its index', function (): void {
         Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
 
         $viewer = UserModel::factory()->createElement(['admin' => false]);
@@ -1148,7 +1148,7 @@ describe('GraphQL', function () {
             ->and($gql->getSchemaForUser($other)->scope)->not->toContain('eloquent.customer:read');
     });
 
-    it('checks the model policy anew for each authenticated request', function () {
+    it('checks the model policy anew for each authenticated request', function (): void {
         Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
         $user = UserModel::factory()->createElement(['admin' => false]);
         UserPermissionsFacade::saveUserPermissions($user->id, ['accessCp', 'elements:customer:view']);
@@ -1178,7 +1178,7 @@ describe('GraphQL', function () {
         expect($request())->toBe(['data' => []]);
     });
 
-    it('adds the type’s component to a group with the same label', function () {
+    it('adds the type’s component to a group with the same label', function (): void {
         app(EloquentElements::class)->register(TestMemberElement::class);
 
         expect(app(Gql::class)->getAllSchemaComponents()['queries']['Users'])

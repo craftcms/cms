@@ -12,16 +12,16 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\freezeTime;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(UserElement::find()->one());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
     postJson(action([NewUsersController::class, 'data']))->assertUnauthorized();
 });
 
-it('requires the viewUsers permission', function () {
+it('requires the viewUsers permission', function (): void {
     actingAs(UserModel::factory()->active()->withPermissions(['accessCp'])->create()->asElement());
 
     postJson(action([NewUsersController::class, 'data']), [
@@ -30,12 +30,12 @@ it('requires the viewUsers permission', function () {
     ])->assertForbidden();
 });
 
-it('validates required fields', function () {
+it('validates required fields', function (): void {
     postJson(action([NewUsersController::class, 'data']), [])
         ->assertJsonValidationErrors(['startDate', 'endDate']);
 });
 
-it('validates integer fields', function () {
+it('validates integer fields', function (): void {
     postJson(action([NewUsersController::class, 'data']), [
         'startDate' => 'not-an-integer',
         'endDate' => 'not-an-integer',
@@ -43,7 +43,7 @@ it('validates integer fields', function () {
     ])->assertJsonValidationErrors(['startDate', 'endDate', 'userGroupId']);
 });
 
-it('returns chart data', function () {
+it('returns chart data', function (): void {
     $startDate = now()->subDays(7);
     $endDate = now();
 
@@ -63,7 +63,7 @@ it('returns chart data', function () {
         ]);
 });
 
-it('filters by user group', function () {
+it('filters by user group', function (): void {
     $startDate = now()->subDays(7);
     $endDate = now();
 
@@ -91,7 +91,7 @@ it('filters by user group', function () {
         ->assertJsonPath('total', 0);
 });
 
-it('returns correct total', function () {
+it('returns correct total', function (): void {
     freezeTime();
 
     $startDate = now()->subDays(1);

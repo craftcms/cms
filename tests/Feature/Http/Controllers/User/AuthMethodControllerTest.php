@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\Session;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     Session::passwordConfirmed();
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     postJson(action([AuthMethodController::class, 'setupHtml']), ['method' => 'SomeMethod'])
@@ -35,8 +35,8 @@ it('requires login', function () {
         ->assertUnauthorized();
 });
 
-describe('setupHtml', function () {
-    it('requires password confirmation', function () {
+describe('setupHtml', function (): void {
+    it('requires password confirmation', function (): void {
         Session::forget('auth.password_confirmed_at');
         Authenticator::create(['userId' => User::findOne()->id, 'auth2faSecret' => 'JBSWY3DPEHPK3PXP']);
 
@@ -47,12 +47,12 @@ describe('setupHtml', function () {
             ->assertDontSee('JBSW');
     });
 
-    it('validates method parameter is required', function () {
+    it('validates method parameter is required', function (): void {
         postJson(action([AuthMethodController::class, 'setupHtml']), [])
             ->assertJsonValidationErrorFor('method');
     });
 
-    it('returns setup HTML for valid method', function () {
+    it('returns setup HTML for valid method', function (): void {
         postJson(action([AuthMethodController::class, 'setupHtml']), [
             'method' => RecoveryCodes::class,
         ])
@@ -66,7 +66,7 @@ describe('setupHtml', function () {
             ]);
     });
 
-    it('generates unique container ID', function () {
+    it('generates unique container ID', function (): void {
         $response1 = postJson(action([AuthMethodController::class, 'setupHtml']), [
             'method' => RecoveryCodes::class,
         ])->json();
@@ -78,7 +78,7 @@ describe('setupHtml', function () {
         expect($response1['containerId'])->not->toBe($response2['containerId']);
     });
 
-    it('returns method display name', function () {
+    it('returns method display name', function (): void {
         postJson(action([AuthMethodController::class, 'setupHtml']), [
             'method' => RecoveryCodes::class,
         ])
@@ -86,7 +86,7 @@ describe('setupHtml', function () {
             ->assertJsonPath('methodName', 'Recovery Codes');
     });
 
-    it('sends the setup scripts in bodyHtml, since the slideout doesn’t run scripts in its html', function () {
+    it('sends the setup scripts in bodyHtml, since the slideout doesn’t run scripts in its html', function (): void {
         $data = postJson(action([AuthMethodController::class, 'setupHtml']), [
             'method' => TOTP::class,
         ])->assertOk()->json();
@@ -96,8 +96,8 @@ describe('setupHtml', function () {
     });
 });
 
-describe('listingHtml', function () {
-    it('returns auth methods listing HTML', function () {
+describe('listingHtml', function (): void {
+    it('returns auth methods listing HTML', function (): void {
         postJson(action([AuthMethodController::class, 'listingHtml']))
             ->assertOk()
             ->assertJsonStructure([
@@ -107,7 +107,7 @@ describe('listingHtml', function () {
             ]);
     });
 
-    it('renders active methods’ action menu buttons as HTML', function () {
+    it('renders active methods’ action menu buttons as HTML', function (): void {
         app(AuthMethods::class)->getMethod(RecoveryCodes::class)->generateRecoveryCodes();
         Authenticator::create(['userId' => User::findOne()->id, 'auth2faSecret' => 'secret']);
 
@@ -118,8 +118,8 @@ describe('listingHtml', function () {
     });
 });
 
-describe('destroy', function () {
-    it('requires password confirmation', function () {
+describe('destroy', function (): void {
+    it('requires password confirmation', function (): void {
         Session::forget('auth.password_confirmed_at');
 
         postJson(action([AuthMethodController::class, 'destroy']), [
@@ -127,12 +127,12 @@ describe('destroy', function () {
         ])->assertStatus(423);
     });
 
-    it('validates method parameter is required', function () {
+    it('validates method parameter is required', function (): void {
         postJson(action([AuthMethodController::class, 'destroy']), [])
             ->assertJsonValidationErrorFor('method');
     });
 
-    it('removes authentication method successfully', function () {
+    it('removes authentication method successfully', function (): void {
         // First, add the method
         $auth = app(AuthMethods::class);
         $recoveryCodes = $auth->getMethod(RecoveryCodes::class);
@@ -153,7 +153,7 @@ describe('destroy', function () {
     });
 });
 
-it('lets front-end users manage their auth methods through site action URLs only', function () {
+it('lets front-end users manage their auth methods through site action URLs only', function (): void {
     actingAs(UserModel::factory()->createElement());
     Session::passwordConfirmed();
     $actionTrigger = app(Routes::class)->actionTriggerUriPrefix();

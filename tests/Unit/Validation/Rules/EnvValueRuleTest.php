@@ -54,7 +54,7 @@ function makeEnvValueRuleValidator(mixed $value, array $rules)
     ]);
 }
 
-afterEach(function () {
+afterEach(function (): void {
     putenv('ENV_VALUE_RULE_EMAIL');
     putenv('ENV_VALUE_RULE_MAILER');
     putenv('ENV_VALUE_RULE_MISSING');
@@ -63,7 +63,7 @@ afterEach(function () {
     Aliases::remove('@env-value-rule-email');
 });
 
-it('passes validation for resolved values', function (mixed $value, array $rules, ?Closure $setup = null) {
+it('passes validation for resolved values', function (mixed $value, array $rules, ?Closure $setup = null): void {
     $setup?->__invoke();
 
     expect(makeEnvValueRuleValidator($value, $rules)->passes())->toBeTrue();
@@ -74,7 +74,7 @@ it('passes validation for resolved values', function (mixed $value, array $rules
     'nullable missing environment variable' => ['$ENV_VALUE_RULE_MISSING', ['nullable', 'email']],
 ]);
 
-it('fails validation for resolved values', function (mixed $value, array $rules, ?Closure $setup = null) {
+it('fails validation for resolved values', function (mixed $value, array $rules, ?Closure $setup = null): void {
     $setup?->__invoke();
 
     $validator = makeEnvValueRuleValidator($value, $rules);
@@ -87,14 +87,14 @@ it('fails validation for resolved values', function (mixed $value, array $rules,
     'required blank value' => ['', ['required', 'email']],
 ]);
 
-it('supports inner closures', function () {
+it('supports inner closures', function (): void {
     putenv('ENV_VALUE_RULE_EMAIL=resolved');
 
     $validator = Validator::make([
         'value' => '$ENV_VALUE_RULE_EMAIL',
     ], [
         'value' => [new EnvValueRule([
-            function (string $attribute, mixed $value, Closure $fail) {
+            function (string $attribute, mixed $value, Closure $fail): void {
                 if ($value !== 'resolved') {
                     $fail('Value was not resolved.');
                 }
@@ -105,7 +105,7 @@ it('supports inner closures', function () {
     expect($validator->passes())->toBeTrue();
 });
 
-it('supports rule objects', function () {
+it('supports rule objects', function (): void {
     putenv('ENV_VALUE_RULE_MAILER=smtp');
 
     $validator = Validator::make([
@@ -117,7 +117,7 @@ it('supports rule objects', function () {
     expect($validator->passes())->toBeTrue();
 });
 
-it('uses the outer validator’s attribute names and messages', function () {
+it('uses the outer validator’s attribute names and messages', function (): void {
     $validator = Validator::make([
         'toEmail' => 'not-an-email',
         'fromName' => '',
@@ -134,7 +134,7 @@ it('uses the outer validator’s attribute names and messages', function () {
         ->and($validator->errors()->first('fromName'))->toBe('Who is this from?');
 });
 
-it('formats parsed values in errors according to sensitivity', function (string $value, string $expected, Closure $setup) {
+it('formats parsed values in errors according to sensitivity', function (string $value, string $expected, Closure $setup): void {
     $setup();
 
     $validator = Validator::make([
@@ -152,7 +152,7 @@ it('formats parsed values in errors according to sensitivity', function (string 
     'sensitive environment variable' => ['$PASSWORD', 'Invalid value.', fn () => putenv('PASSWORD=resolved-value')],
 ]);
 
-it('parses boolean environment variables for the boolean rule', function (string $envValue, bool $shouldPass) {
+it('parses boolean environment variables for the boolean rule', function (string $envValue, bool $shouldPass): void {
     putenv("ENV_VALUE_RULE_BOOL={$envValue}");
 
     $validator = makeEnvValueRuleValidator('$ENV_VALUE_RULE_BOOL', ['required', 'boolean']);
@@ -171,7 +171,7 @@ it('parses boolean environment variables for the boolean rule', function (string
     'empty' => ['', false],
 ]);
 
-it('works from rulesets without mutating the subject value', function () {
+it('works from rulesets without mutating the subject value', function (): void {
     putenv('ENV_VALUE_RULE_EMAIL=test@example.com');
     $component = makeEnvValueRuleTestComponent('$ENV_VALUE_RULE_EMAIL');
 

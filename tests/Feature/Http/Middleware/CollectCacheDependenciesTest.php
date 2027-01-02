@@ -11,13 +11,15 @@ use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 
 use function CraftCms\Cms\renderString;
 
 // Freeze time on minute boundaries because Craft rounds element expiry dates down to the minute.
-beforeEach(function () {
+beforeEach(function (): void {
     // Read the response after route middleware, but before HandleTokenRequest finishes.
     $this->collected = new ArrayObject;
     app()->instance(RecordResponseCacheability::class, new RecordResponseCacheability($this->collected));
@@ -41,7 +43,7 @@ readonly class RecordResponseCacheability
     }
 }
 
-it('collects dependencies from route bindings until the request terminates', function (bool $cp) {
+it('collects dependencies from route bindings until the request terminates', function (bool $cp): void {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
     $prefix = $cp ? Cms::config()->routing->cpTrigger.'/' : '';
@@ -56,10 +58,10 @@ it('collects dependencies from route bindings until the request terminates', fun
         ->and(app(ResponseCacheability::class)->getTags())->toBe([]);
 })->with(['site' => false, 'control panel' => true]);
 
-it('limits response freshness to the expiry of entries read with a cursor', function () {
+it('limits response freshness to the expiry of entries read with a cursor', function (): void {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(5)]);
-    Route::middleware(['web', 'craft'])->get('cursor', function () use ($entry) {
+    Route::middleware(['web', 'craft'])->get('cursor', function () use ($entry): Response {
         $result = Entry::find()->id($entry->id)->cursor()->first();
 
         return response((string) $result->id)->setPublic()->setMaxAge(3600);
@@ -68,7 +70,7 @@ it('limits response freshness to the expiry of entries read with a cursor', func
     $this->get('/cursor')->assertOk()->assertContent((string) $entry->id)->assertHeader('Cache-Control', 'max-age=300, public');
 });
 
-it('keeps the original block deadline on a miss and a hit', function () {
+it('keeps the original block deadline on a miss and a hit', function (): void {
     $this->freezeSecond();
     Route::middleware(['web', 'craft'])->get('fragment', fn () => response(renderString(
         "{% cache globally using key 'offers' for 5 minutes %}{{ now.timestamp }}{% endcache %}",
@@ -80,9 +82,9 @@ it('keeps the original block deadline on a miss and a hit', function () {
     $this->get('/fragment')->assertOk()->assertContent($first->getContent())->assertHeader('Cache-Control', 'max-age=240, public');
 });
 
-it('leaves host routes out of response collection unless they opt in', function (bool $optIn) {
+it('leaves host routes out of response collection unless they opt in', function (bool $optIn): void {
     $this->freezeSecond();
-    $route = Route::middleware('web')->get('host', function () {
+    $route = Route::middleware('web')->get('host', function (): Response {
         CacheDependencyCollector::addTags('host');
         CacheDependencyCollector::addExpiryDate(now()->addMinutes(5));
 
@@ -98,7 +100,7 @@ it('leaves host routes out of response collection unless they opt in', function 
         ->and($response->headers->getCacheControlDirective('max-age'))->toBe($optIn ? '300' : '3600');
 })->with([false, true]);
 
-it('rejects token responses before the token middleware sets no-store', function (bool $withToken) {
+it('rejects token responses before the token middleware sets no-store', function (bool $withToken): void {
     Route::middleware(['web', 'craft'])->withLazySession()->get('page', fn () => response('ok')->setPublic()->setMaxAge(3600));
 
     $headers = $withToken ? ['X-Craft-Token' => app(RouteTokens::class)->createToken('page')] : [];
@@ -107,10 +109,10 @@ it('rejects token responses before the token middleware sets no-store', function
     expect($this->collected['cacheable'])->toBe(! $withToken);
 })->with([false, true]);
 
-it('collects GET requests to actions and stops after a request rewrite', function () {
+it('collects GET requests to actions and stops after a request rewrite', function (): void {
     $entry = EntryFactory::new()->create();
 
-    Route::middleware(['web', 'craft'])->get(Cms::config()->routing->actionTrigger.'/foo/bar', function () use ($entry) {
+    Route::middleware(['web', 'craft'])->get(Cms::config()->routing->actionTrigger.'/foo/bar', function () use ($entry): ResponseFactory|Response {
         Entry::find()->id($entry->id)->one();
 
         return response('ok');
@@ -122,7 +124,7 @@ it('collects GET requests to actions and stops after a request rewrite', functio
         ->and(CacheDependencyCollector::isCollecting())->toBeFalse();
 });
 
-it('doesn’t look up when pending entries go live, unless a cached block does', function () {
+it('doesn’t look up when pending entries go live, unless a cached block does', function (): void {
     $this->travelTo(now()->startOfMinute());
     EntryFactory::new()->create(['postDate' => now()->addMinutes(10)]);
 
@@ -137,8 +139,8 @@ it('doesn’t look up when pending entries go live, unless a cached block does',
     expect($this->collected['expiry'])->toBe(now()->addMinutes(10)->getTimestamp());
 });
 
-it('collects tags added through the CacheDependencyCollector façade in PHP and Twig', function () {
-    Route::middleware(['web', 'craft'])->get('/page', function () {
+it('collects tags added through the CacheDependencyCollector façade in PHP and Twig', function (): void {
+    Route::middleware(['web', 'craft'])->get('/page', function (): ResponseFactory|Response {
         CacheDependencyCollector::addTags(['from-php']);
 
         return response(renderString("{% do CacheDependencyCollector.addTags(['from-twig']) %}ok"));
@@ -149,7 +151,7 @@ it('collects tags added through the CacheDependencyCollector façade in PHP and 
     expect($this->collected['tags'])->toBe(['from-php', 'from-twig']);
 });
 
-it('keeps tags and element expiry dates from inside a cached block on a cache hit', function () {
+it('keeps tags and element expiry dates from inside a cached block on a cache hit', function (): void {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
@@ -169,7 +171,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
         ->and($this->collected['expiry'])->toBe(now()->addMinutes(10)->getTimestamp());
 });
 
-it('clears cached blocks that added a tag when the tag is invalidated', function () {
+it('clears cached blocks that added a tag when the tag is invalidated', function (): void {
     Route::get('/page', fn () => response(renderString(
         "{% cache globally using key 'nav' %}{% do CacheDependencyCollector.addTags(['nav']) %}{{ random() }}{% endcache %}",
     )));
@@ -184,7 +186,7 @@ it('clears cached blocks that added a tag when the tag is invalidated', function
     expect($this->get('/page')->getContent())->not->toBe($first);
 });
 
-it('keeps numeric tags added inside a cached block', function () {
+it('keeps numeric tags added inside a cached block', function (): void {
     Route::middleware(['web', 'craft'])->get('/page', fn () => response(renderString(
         "{% cache globally using key 'year' %}{% do CacheDependencyCollector.addTags([2024]) %}{{ random() }}{% endcache %}",
     )));
@@ -200,10 +202,10 @@ it('keeps numeric tags added inside a cached block', function () {
     expect($this->get('/page')->getContent())->not->toBe($first);
 });
 
-it('only collects element tags for cacheable requests', function (string $method, string $uri) {
+it('only collects element tags for cacheable requests', function (string $method, string $uri): void {
     $entry = EntryFactory::new()->create();
 
-    Route::middleware(['web', 'craft'])->match(['GET', 'POST', 'QUERY'], $uri, function () use ($entry) {
+    Route::middleware(['web', 'craft'])->match(['GET', 'POST', 'QUERY'], $uri, function () use ($entry): ResponseFactory|Response {
         Entry::find()->id($entry->id)->one();
 
         return response(renderString("{% cache globally using key 'block' %}{{ craft.entries.id({$entry->id}).one().id }}{% endcache %}"));

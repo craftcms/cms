@@ -10,7 +10,7 @@ class ConfigurableComponentTestPlainText extends PlainText
     public bool $extraSetting = false;
 }
 
-it('includes settings declared by concrete parent classes', function () {
+it('includes settings declared by concrete parent classes', function (): void {
     $attributes = new ConfigurableComponentTestPlainText()->settingsAttributes();
 
     expect($attributes)
@@ -18,7 +18,7 @@ it('includes settings declared by concrete parent classes', function () {
         ->not->toContain('name', 'handle', 'instructions', 'searchable');
 });
 
-it('preserves settings declared by concrete parent classes when saving a field', function () {
+it('preserves settings declared by concrete parent classes when saving a field', function (): void {
     $field = Fields::createField([
         'type' => ConfigurableComponentTestPlainText::class,
         'name' => 'Subclassed Text',

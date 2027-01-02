@@ -7,7 +7,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedFieldLayouts;
 use Illuminate\Support\Facades\DB;
 
-it('deletes orphaned data', function () {
+it('deletes orphaned data', function (): void {
     $fieldLayoutId = DB::table(Table::FIELDLAYOUTS)->insertGetId([
         'type' => Asset::class,
         'dateCreated' => now(),

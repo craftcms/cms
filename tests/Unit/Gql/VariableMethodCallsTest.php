@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 
-it('only calls methods by a variable name in the places that are known to be safe', function () {
+it('only calls methods by a variable name in the places that are known to be safe', function (): void {
     $root = dirname(__DIR__, 3);
     $calls = [];
 

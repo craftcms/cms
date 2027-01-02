@@ -6,7 +6,7 @@ use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Validation\Rules\TimeRule;
 use Illuminate\Support\Facades\Validator;
 
-it('validates time values', function (mixed $value) {
+it('validates time values', function (mixed $value): void {
     expect(Validator::make(['time' => $value], ['time' => new TimeRule]))->passes()->toBeTrue();
 })->with([
     'hour and minute' => ['14:30'],
@@ -15,10 +15,10 @@ it('validates time values', function (mixed $value) {
     'date time instance' => [new DateTime('2024-01-01 14:30:00')],
 ]);
 
-it('fails invalid time values', function (mixed $value) {
+it('fails invalid time values', function (mixed $value): void {
     $error = null;
 
-    new TimeRule(message: 'Invalid time.')->validate('time', $value, function (string $message) use (&$error) {
+    new TimeRule(message: 'Invalid time.')->validate('time', $value, function (string $message) use (&$error): void {
         $error = $message;
     });
 
@@ -30,7 +30,7 @@ it('fails invalid time values', function (mixed $value) {
     'malformed time' => ['12:not'],
 ]);
 
-it('validates minimum times inclusively', function (string $value, bool $expected) {
+it('validates minimum times inclusively', function (string $value, bool $expected): void {
     $validator = Validator::make([
         'time' => $value,
     ], [
@@ -51,7 +51,7 @@ it('validates minimum times inclusively', function (string $value, bool $expecte
     'after minimum' => ['09:01', true],
 ]);
 
-it('validates maximum times inclusively', function (string $value, bool $expected) {
+it('validates maximum times inclusively', function (string $value, bool $expected): void {
     $validator = Validator::make([
         'time' => $value,
     ], [
@@ -72,7 +72,7 @@ it('validates maximum times inclusively', function (string $value, bool $expecte
     'after maximum' => ['17:01', false],
 ]);
 
-it('validates normal time ranges', function (string|DateTimeInterface $value, bool $expected, ?string $message = null) {
+it('validates normal time ranges', function (string|DateTimeInterface $value, bool $expected, ?string $message = null): void {
     $validator = Validator::make([
         'time' => $value,
     ], [
@@ -98,7 +98,7 @@ it('validates normal time ranges', function (string|DateTimeInterface $value, bo
     'after range' => ['17:01', false, "Too late. Maximum is 5:00\u{202F}PM."],
 ]);
 
-it('validates overnight time ranges', function (string|DateTimeInterface $value, bool $expected) {
+it('validates overnight time ranges', function (string|DateTimeInterface $value, bool $expected): void {
     $validator = Validator::make([
         'time' => $value,
     ], [
@@ -123,7 +123,7 @@ it('validates overnight time ranges', function (string|DateTimeInterface $value,
     'after overnight minimum' => ['23:00', true],
 ]);
 
-it('can resolve minimum and maximum times from other validated data', function (string $value, bool $expected) {
+it('can resolve minimum and maximum times from other validated data', function (string $value, bool $expected): void {
     $validator = Validator::make([
         'time' => $value,
         'startsAt' => '09:00',
@@ -142,13 +142,13 @@ it('can resolve minimum and maximum times from other validated data', function (
     'after referenced range' => ['17:01', false],
 ]);
 
-it('returns itself when setting data', function () {
+it('returns itself when setting data', function (): void {
     $rule = new TimeRule;
 
     expect($rule->setData(['startsAt' => '09:00']))->toBe($rule);
 });
 
-it('throws when configured with an invalid minimum time', function () {
+it('throws when configured with an invalid minimum time', function (): void {
     $validator = Validator::make([
         'time' => '12:00',
     ], [
@@ -158,7 +158,7 @@ it('throws when configured with an invalid minimum time', function () {
     $validator->passes();
 })->throws(RuntimeException::class, 'Invalid minimum time:');
 
-it('throws when configured with an invalid maximum time', function () {
+it('throws when configured with an invalid maximum time', function (): void {
     $validator = Validator::make([
         'time' => '12:00',
     ], [
@@ -168,7 +168,7 @@ it('throws when configured with an invalid maximum time', function () {
     $validator->passes();
 })->throws(RuntimeException::class, 'Invalid maximum time:');
 
-it('names the attribute in its default messages', function (string $value, array $options, string $expected) {
+it('names the attribute in its default messages', function (string $value, array $options, string $expected): void {
     $validator = Validator::make(
         ['time' => $value],
         ['time' => [new TimeRule(...$options)]],
@@ -183,7 +183,7 @@ it('names the attribute in its default messages', function (string $value, array
     'outside overnight range' => ['12:00', ['min' => '22:00', 'max' => '02:00'], "Start time must be between 10:00\u{202F}PM and 2:00\u{202F}AM."],
 ]);
 
-it('formats times in the formatting locale', function () {
+it('formats times in the formatting locale', function (): void {
     $message = I18N::withLocale('en', 'en-GB', fn () => Validator::make(
         ['time' => '18:00'],
         ['time' => [new TimeRule(max: '17:00')]],

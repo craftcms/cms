@@ -35,7 +35,7 @@ function renderGroup(Group $group): Crawler
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('renders a section under a heading by default', function () {
+it('renders a section under a heading by default', function (): void {
     $crawler = renderGroup(locationGroup()->width(FieldWidth::Quarter));
 
     expect($crawler->filter('[data-ui-node] > h2.group-label')->text())->toBe('Asset Location')
@@ -44,13 +44,13 @@ it('renders a section under a heading by default', function () {
         ->and($crawler->filter('craft-field[fieldset]'))->toHaveCount(0);
 });
 
-it('renders a section as a fieldset with a legend with fieldset()', function () {
+it('renders a section as a fieldset with a legend with fieldset()', function (): void {
     $crawler = renderGroup(locationGroup()->fieldset());
 
     expect($crawler->filter('fieldset > legend')->text())->toBe('Asset Location');
 });
 
-it('renders a craft-field in fieldset mode with asField()', function () {
+it('renders a craft-field in fieldset mode with asField()', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         locationGroup()
             ->asField()
@@ -74,7 +74,7 @@ it('renders a craft-field in fieldset mode with asField()', function () {
         ->and($field->filter('craft-field.width-66'))->toHaveCount(1);
 });
 
-it('keeps child control paths at the surrounding namespace in either appearance', function () {
+it('keeps child control paths at the surrounding namespace in either appearance', function (): void {
     $context = new UiContext(namespace: 'settings');
     $paths = fn (Group $group): array => array_map(
         fn ($node): array => $node->control->path,
@@ -89,7 +89,7 @@ it('keeps child control paths at the surrounding namespace in either appearance'
         ->and($paths(locationGroup()->asField()))->toBe($expected);
 });
 
-it('drops collapsible in field appearance', function () {
+it('drops collapsible in field appearance', function (): void {
     $context = new UiContext;
     $payload = app(UiResolver::class)->resolve(
         Ui::make([locationGroup()->collapsible()->asField()]),
@@ -100,7 +100,7 @@ it('drops collapsible in field appearance', function () {
         ->and($payload->nodes[0]->props['asField'])->toBeTrue();
 });
 
-it('passes its outlet to the client, and renders in place in server-rendered HTML', function () {
+it('passes its outlet to the client, and renders in place in server-rendered HTML', function (): void {
     $group = locationGroup()->outlet('field-layout-designer.appearance');
 
     expect($group->props())->toMatchArray(['outlet' => 'field-layout-designer.appearance'])

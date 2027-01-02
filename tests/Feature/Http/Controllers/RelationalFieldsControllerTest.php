@@ -49,11 +49,11 @@ function createRelationalFieldEntries(): array
     ];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action([RelationalFieldsController::class, 'structuredInputHtml']), [
@@ -61,13 +61,13 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('validates the structured input payload', function () {
+it('validates the structured input payload', function (): void {
     postJson(action([RelationalFieldsController::class, 'structuredInputHtml']), [])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['elementType']);
 });
 
-it('renders an empty structured input', function () {
+it('renders an empty structured input', function (): void {
     $response = postJson(action([RelationalFieldsController::class, 'structuredInputHtml']), [
         'elementType' => EntryElement::class,
         'containerId' => 'related-entries',
@@ -83,20 +83,20 @@ it('renders an empty structured input', function () {
         ->toContain('name="relatedEntries"');
 });
 
-it('fills structure gaps and loads provisional changes', function () {
+it('fills structure gaps and loads provisional changes', function (): void {
     ['siteId' => $siteId, 'root' => $root, 'child' => $child] = createRelationalFieldEntries();
 
     StructuresFacade::partialMock()
         ->shouldReceive('fillGapsInElements')
         ->once()
-        ->andReturnUsing(function (array &$elements) use ($root, $child) {
+        ->andReturnUsing(function (array &$elements) use ($root, $child): void {
             $elements = [$root, $child];
         });
 
     DraftsFacade::partialMock()
         ->shouldReceive('loadProvisionalChanges')
         ->once()
-        ->andReturnUsing(function (array $elements) {
+        ->andReturnUsing(function (array $elements): void {
             $elements[0]->title = 'Draft Root';
         });
 
@@ -119,13 +119,13 @@ it('fills structure gaps and loads provisional changes', function () {
     expect(strpos((string) $html, 'Draft Root'))->toBeLessThan(strpos((string) $html, 'Child Entry'));
 });
 
-it('applies the branch limit to structured elements', function () {
+it('applies the branch limit to structured elements', function (): void {
     ['siteId' => $siteId, 'root' => $root, 'child' => $child, 'secondRoot' => $secondRoot] = createRelationalFieldEntries();
 
     StructuresFacade::partialMock()
         ->shouldReceive('fillGapsInElements')
         ->once()
-        ->andReturnUsing(function (array &$elements) use ($root, $child, $secondRoot) {
+        ->andReturnUsing(function (array &$elements) use ($root, $child, $secondRoot): void {
             $elements = [$root, $child, $secondRoot];
         });
 
@@ -136,7 +136,7 @@ it('applies the branch limit to structured elements', function () {
             && $elements[0]->id === $root->id
             && $elements[1]->id === $child->id
             && $elements[2]->id === $secondRoot->id)
-        ->andReturnUsing(function (array &$elements) {
+        ->andReturnUsing(function (array &$elements): void {
             $elements = array_slice($elements, 0, 2);
         });
 
@@ -155,7 +155,7 @@ it('applies the branch limit to structured elements', function () {
         ->not->toContain($secondRoot->title);
 });
 
-it('accepts a session CSRF token when fetching a user chip without origin headers', function () {
+it('accepts a session CSRF token when fetching a user chip without origin headers', function (): void {
     $this->app->instance('env', 'local');
     $user = User::findOne();
     $this->withSession(['_token' => 'session-token']);
@@ -172,7 +172,7 @@ it('accepts a session CSRF token when fetching a user chip without origin header
     $fetchChip('wrong-token')->assertStatus(419);
 });
 
-it('returns a hierarchical selection in structure order with missing ancestors filled in', function () {
+it('returns a hierarchical selection in structure order with missing ancestors filled in', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -202,7 +202,7 @@ it('returns a hierarchical selection in structure order with missing ancestors f
     ]);
 });
 
-it('returns elements that aren’t in a structure', function () {
+it('returns elements that aren’t in a structure', function (): void {
     $first = EntryModel::factory()->createElement(['title' => 'First']);
     $second = EntryModel::factory()->createElement(['title' => 'Second']);
 
@@ -215,7 +215,7 @@ it('returns elements that aren’t in a structure', function () {
     expect(collect($response->json('elements'))->pluck('label')->sort()->values()->all())->toBe(['First', 'Second']);
 });
 
-it('fills in the ancestors of structured elements related alongside ones that aren’t in a structure', function () {
+it('fills in the ancestors of structured elements related alongside ones that aren’t in a structure', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -237,7 +237,7 @@ it('fills in the ancestors of structured elements related alongside ones that ar
     expect(collect($response->json('elements'))->pluck('label')->all())->toBe(['Channel entry', 'News', 'Club news']);
 });
 
-it('returns the parts a view mode draws its elements with', function () {
+it('returns the parts a view mode draws its elements with', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     $elements = fn (?string $viewMode) => postJson(action([RelationalFieldsController::class, 'structuredElements']), [

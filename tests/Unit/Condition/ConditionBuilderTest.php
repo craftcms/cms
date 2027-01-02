@@ -64,7 +64,7 @@ function resolveRuleTypes(array $types): array
     return app(ConditionBuilder::class)->resolve($condition)->ruleTypes;
 }
 
-it('collapses rule types that share the same label and hint within a group', function () {
+it('collapses rule types that share the same label and hint within a group', function (): void {
     // Two distinct fields (different discriminators/config) can still resolve to the same visible label,
     // e.g. same-named custom fields across multiple field layouts.
     $ruleTypes = resolveRuleTypes([
@@ -75,7 +75,7 @@ it('collapses rule types that share the same label and hint within a group', fun
     expect($ruleTypes)->toHaveCount(1);
 });
 
-it('keeps rule types with the same label but different hints', function () {
+it('keeps rule types with the same label but different hints', function (): void {
     $ruleTypes = resolveRuleTypes([
         ['class' => TestBuilderConditionRule::class, 'discriminator' => 'a', 'ruleLabel' => 'Title', 'ruleHint' => 'Section A', 'ruleGroup' => 'Fields'],
         ['class' => TestBuilderConditionRule::class, 'discriminator' => 'b', 'ruleLabel' => 'Title', 'ruleHint' => 'Section B', 'ruleGroup' => 'Fields'],
@@ -84,7 +84,7 @@ it('keeps rule types with the same label but different hints', function () {
     expect($ruleTypes)->toHaveCount(2);
 });
 
-it('keeps rule types with the same label and hint when they belong to different groups', function () {
+it('keeps rule types with the same label and hint when they belong to different groups', function (): void {
     $ruleTypes = resolveRuleTypes([
         ['class' => TestBuilderConditionRule::class, 'discriminator' => 'a', 'ruleLabel' => 'Title', 'ruleGroup' => 'Fields'],
         ['class' => TestBuilderConditionRule::class, 'discriminator' => 'b', 'ruleLabel' => 'Title', 'ruleGroup' => null],
@@ -93,7 +93,7 @@ it('keeps rule types with the same label and hint when they belong to different 
     expect($ruleTypes)->toHaveCount(2);
 });
 
-it('sorts rule types by group, then label, then hint', function () {
+it('sorts rule types by group, then label, then hint', function (): void {
     $type = fn (?string $group, string $label, ?string $hint = null) => [
         'class' => TestBuilderConditionRule::class,
         'ruleGroup' => $group,

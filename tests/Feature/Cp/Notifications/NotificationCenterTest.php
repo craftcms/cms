@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Notification;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\travel;
 
-it('shows unread and recently read notifications for the current user', function () {
+it('shows unread and recently read notifications for the current user', function (): void {
     $user = User::query()->firstOrFail();
     actingAs($user);
 
@@ -51,7 +51,7 @@ it('shows unread and recently read notifications for the current user', function
         ->and($unreadNotification->buttons[0]->variant)->toBe(ButtonVariant::Primary);
 });
 
-it('sends notifications to user elements using the configured auth model', function () {
+it('sends notifications to user elements using the configured auth model', function (): void {
     config()->set('auth.providers.users.model', ConfiguredNotificationUser::class);
     Auth::forgetGuards();
 
@@ -65,13 +65,13 @@ it('sends notifications to user elements using the configured auth model', funct
         ->and($notifications[0]->title)->toBe('Custom model notification');
 });
 
-it('does not require the current Craft user to be an Eloquent model', function () {
+it('does not require the current Craft user to be an Eloquent model', function (): void {
     actingAs(Mockery::mock(CraftUser::class));
 
     expect(app(NotificationCenter::class)->get())->toBe([]);
 });
 
-it('serializes closure values', function () {
+it('serializes closure values', function (): void {
     $user = User::query()->firstOrFail();
     $notification = new CpNotification(
         static fn (CraftUser $notifiable): string => "Hello {$notifiable->asElement()->username}",

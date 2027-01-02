@@ -11,7 +11,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Source;
 
-it('returns null for entry fields that are not on the entry field layout', function () {
+it('returns null for entry fields that are not on the entry field layout', function (): void {
     FieldFactory::new()->create([
         'handle' => 'kicker',
     ]);

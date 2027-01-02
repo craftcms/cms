@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     config()->set('filesystems.disks.upload-conflicts', [
         'driver' => 'local',
@@ -40,13 +40,13 @@ beforeEach(function () {
     Storage::disk('upload-conflicts')->put('document.txt', 'original');
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
 
     postJson(action(ResolveUploadConflictController::class))->assertUnauthorized();
 });
 
-it('requires an existing source asset and a replacement target', function (array $parameters) {
+it('requires an existing source asset and a replacement target', function (array $parameters): void {
     postJson(action(ResolveUploadConflictController::class), $parameters)->assertUnprocessable();
 
     expect(Storage::disk('upload-conflicts')->get('document.txt'))->toBe('original');
@@ -55,7 +55,7 @@ it('requires an existing source asset and a replacement target', function (array
     'missing target' => [['sourceAssetId' => '1']],
 ]);
 
-it('resolves a conflict using an already uploaded asset', function (string $target) {
+it('resolves a conflict using an already uploaded asset', function (string $target): void {
     $parameters = ['sourceAssetId' => (string) $this->source->id];
     $expectedId = $this->source->id;
 
@@ -83,7 +83,7 @@ it('resolves a conflict using an already uploaded asset', function (string $targ
     Storage::disk('upload-conflicts')->assertMissing('document_1.txt');
 })->with(['asset ID', 'asset filename', 'unindexed file']);
 
-it('keeps the source asset when the replacement fails', function (Closure $reject, array $error) {
+it('keeps the source asset when the replacement fails', function (Closure $reject, array $error): void {
     $target = AssetModel::factory()->createElement([
         'volumeId' => $this->source->volumeId,
         'folderId' => $this->folder->id,
@@ -93,7 +93,7 @@ it('keeps the source asset when the replacement fails', function (Closure $rejec
     ]);
     Event::listen($reject);
     $replaced = false;
-    Event::listen(function (AssetReplaced $event) use (&$replaced) {
+    Event::listen(function (AssetReplaced $event) use (&$replaced): void {
         $replaced = true;
     });
 
@@ -107,24 +107,24 @@ it('keeps the source asset when the replacement fails', function (Closure $rejec
         ->and(Storage::disk('upload-conflicts')->get('document_1.txt'))->toBe('replacement')
         ->and(Asset::find()->folderId($this->folder->id)->count())->toBe(2);
 })->with([
-    'validation error' => [function (ValidationRulesResolving $event) {
+    'validation error' => [function (ValidationRulesResolving $event): void {
         if ($event->subject instanceof Asset) {
-            $event->addRule('tempFilePath', function (string $attribute, mixed $value, Closure $fail) {
+            $event->addRule('tempFilePath', function (string $attribute, mixed $value, Closure $fail): void {
                 if ($value && file_get_contents($value) === 'replacement') {
                     $fail('Rejected.');
                 }
             });
         }
     }, ['tempFilePath' => ['Rejected.']]],
-    'cancelled save' => [function (ElementSaving $event) {
+    'cancelled save' => [function (ElementSaving $event): void {
         if ($event->element instanceof Asset && $event->element->tempFilePath) {
             $event->isValid = false;
         }
     }, ['filename' => ['Couldn’t save asset.']]],
 ]);
 
-it('keeps an unindexed target file when renaming the source asset fails', function () {
-    Event::listen(function (ElementSaving $event) {
+it('keeps an unindexed target file when renaming the source asset fails', function (): void {
+    Event::listen(function (ElementSaving $event): void {
         $event->isValid = false;
     });
 
@@ -139,7 +139,7 @@ it('keeps an unindexed target file when renaming the source asset fails', functi
         ->and(Asset::findOne($this->source->id)->getFilename())->toBe('document_1.txt');
 });
 
-it('keeps an unindexed file whose name differs from the cleaned target filename', function (string $sourceFilename, int $status) {
+it('keeps an unindexed file whose name differs from the cleaned target filename', function (string $sourceFilename, int $status): void {
     Storage::disk('upload-conflicts')->move('document_1.txt', $sourceFilename);
     AssetModel::whereKey($this->source->id)->update(['filename' => $sourceFilename]);
     Storage::disk('upload-conflicts')->put('In Progress.txt', 'unindexed');
@@ -157,7 +157,7 @@ it('keeps an unindexed file whose name differs from the cleaned target filename'
     'source has another name' => ['document_1.txt', 200],
 ]);
 
-it('rejects a folder as the target', function () {
+it('rejects a folder as the target', function (): void {
     Storage::disk('upload-conflicts')->delete('document.txt');
     Storage::disk('upload-conflicts')->put('document.txt/child.txt', 'child');
 
@@ -170,7 +170,7 @@ it('rejects a folder as the target', function () {
         ->and(Asset::findOne($this->source->id)->getFilename())->toBe('document_1.txt');
 });
 
-it('checks replacement permissions for both assets', function (string $deniedAsset) {
+it('checks replacement permissions for both assets', function (string $deniedAsset): void {
     $target = AssetModel::factory()->createElement([
         'volumeId' => $this->source->volumeId,
         'folderId' => $this->folder->id,

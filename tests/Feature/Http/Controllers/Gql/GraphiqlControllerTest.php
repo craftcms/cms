@@ -16,17 +16,17 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires authentication for the graphiql cp page', function () {
+it('requires authentication for the graphiql cp page', function (): void {
     Auth::logout();
 
     get(cp_url('graphql/explore'))->assertRedirect();
 });
 
-it('requires admin access for the graphiql cp page', function () {
+it('requires admin access for the graphiql cp page', function (): void {
     CraftCms\Cms\User\Models\User::first()->update(['admin' => false]);
     UserPermissions::saveUserPermissions(CraftCms\Cms\User\Models\User::first()->id, ['accessCp']);
     actingAs(User::findOne());
@@ -34,13 +34,13 @@ it('requires admin access for the graphiql cp page', function () {
     get(cp_url('graphql/explore'))->assertForbidden();
 });
 
-it('allows graphiql without admin changes', function () {
+it('allows graphiql without admin changes', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action(GraphiqlController::class))->assertOk();
 });
 
-it('loads the graphiql inertia page and rejects invalid schema uids', function () {
+it('loads the graphiql inertia page and rejects invalid schema uids', function (): void {
     $schema = createSchemaForGraphiqlControllerTest();
 
     get(action(GraphiqlController::class))
@@ -65,7 +65,7 @@ it('loads the graphiql inertia page and rejects invalid schema uids', function (
         ->assertBadRequest();
 });
 
-it('does not register the legacy graphiql cp route', function () {
+it('does not register the legacy graphiql cp route', function (): void {
     get(cp_url('graphiql'))->assertNotFound();
 });
 

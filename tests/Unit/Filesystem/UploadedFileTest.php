@@ -10,16 +10,16 @@ use Illuminate\Support\Facades\Storage;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->root = storage_path('framework/testing/uploaded-file-'.uniqid());
     File::ensureDirectoryExists($this->root);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->root);
 });
 
-it('does not keep a partial local copy after a failed read', function () {
+it('does not keep a partial local copy after a failed read', function (): void {
     $contents = random_bytes(10_000);
     file_put_contents("$this->root/source.bin", $contents);
 

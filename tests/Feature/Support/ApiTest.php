@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->api = app(Api::class);
     $this->license = app(License::class);
 });
 
-it('can get headers', function () {
+it('can get headers', function (): void {
     expect($this->api->headers())->not()->toBeEmpty();
 
     $headers = $this->api->headers();
@@ -32,7 +32,7 @@ it('can get headers', function () {
     expect($headers['X-Craft-Platform'])->toContain('php:', 'ext-');
 });
 
-it('can process response headers', function () {
+it('can process response headers', function (): void {
     expect(Cache::has('editionTestableDomain@localhost'))->toBeFalse();
 
     $key = Str::random(250);
@@ -61,7 +61,7 @@ it('can process response headers', function () {
     }
 });
 
-it('reports a failed license write when filesystem warnings are suppressed', function () {
+it('reports a failed license write when filesystem warnings are suppressed', function (): void {
     $directory = storage_path('runtime/license-'.Str::random());
     $path = "$directory/license.key";
     $previousPath = getenv('CRAFT_LICENSE_KEY_PATH');
@@ -91,7 +91,7 @@ it('reports a failed license write when filesystem warnings are suppressed', fun
     }
 });
 
-it('can get license info', function () {
+it('can get license info', function (): void {
     Http::fake([
         Api::craftApiEndpoint().'/cms-licenses?include=' => Http::response([
             'license' => [
@@ -107,7 +107,7 @@ it('can get license info', function () {
     ]);
 });
 
-it('processes response headers from failed API responses', function () {
+it('processes response headers from failed API responses', function (): void {
     Cache::forget('licensedDomain');
 
     Http::fake([
@@ -120,7 +120,7 @@ it('processes response headers from failed API responses', function () {
     expect(Cache::get('licensedDomain'))->toBe('failed.cloud');
 });
 
-it('only caches valid licensed domains', function (string $domain, bool $expectCached) {
+it('only caches valid licensed domains', function (string $domain, bool $expectCached): void {
     $this->api->processResponseHeaders([
         'X-Craft-License-Domain' => $domain,
     ]);
@@ -135,7 +135,7 @@ it('only caches valid licensed domains', function (string $domain, bool $expectC
     'empty' => ['', false],
 ]);
 
-it('skips malformed license info entries', function () {
+it('skips malformed license info entries', function (): void {
     $this->api->processResponseHeaders([
         'X-Craft-License-Info' => implode(',', [
             'craft:1;pro;mismatched',
@@ -159,7 +159,7 @@ it('skips malformed license info entries', function () {
         ->and($licenseInfo['plugin-invalid'])->toMatchArray(['id' => null, 'status' => 'invalid']);
 });
 
-it('identifies the install and reports its health', function () {
+it('identifies the install and reports its health', function (): void {
     Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
 
     $headers = $this->api->headers();
@@ -170,7 +170,7 @@ it('identifies the install and reports its health', function () {
         ->and($headers['X-Craft-Health'])->toBe('devMode:'.(int) app()->hasDebugModeEnabled().',allowAdminChanges:1,disallowRobots:0,enableTwigSandbox:1');
 });
 
-it('reports devMode, allowAdminChanges and disallowRobots in the health header', function () {
+it('reports devMode, allowAdminChanges and disallowRobots in the health header', function (): void {
     config(['app.debug' => true]);
     Cms::config()->allowAdminChanges = false;
     Cms::config()->disallowRobots = true;
@@ -184,7 +184,7 @@ it('reports devMode, allowAdminChanges and disallowRobots in the health header',
     expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:0,allowAdminChanges:1,disallowRobots:0,enableTwigSandbox:1');
 });
 
-it('leaves off a primary site URL that isn’t an absolute HTTP(S) URL', function (string $baseUrl) {
+it('leaves off a primary site URL that isn’t an absolute HTTP(S) URL', function (string $baseUrl): void {
     Sites::getPrimarySite()->setBaseUrl($baseUrl);
 
     expect($this->api->headers())->not->toHaveKey('X-Craft-Primary-Site-Url');
@@ -196,7 +196,7 @@ it('leaves off a primary site URL that isn’t an absolute HTTP(S) URL', functio
     'line break' => ["https://example.com/\r\nX-Injected: 1"],
 ]);
 
-it('leaves the selected site off the control panel URL', function () {
+it('leaves the selected site off the control panel URL', function (): void {
     Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
     $site = Sites::getSiteById(SiteModel::factory()->create()->id);
 
@@ -210,7 +210,7 @@ it('leaves the selected site off the control panel URL', function () {
     expect($cpUrl)->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger);
 });
 
-it('only sends the control panel URL to an HTTPS Craft API endpoint', function (string $endpoint, bool $sent) {
+it('only sends the control panel URL to an HTTPS Craft API endpoint', function (string $endpoint, bool $sent): void {
     Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
     $property = new ReflectionProperty(Api::class, 'craftApiEndpoint');
     $originalEndpoint = Api::craftApiEndpoint();
@@ -230,7 +230,7 @@ it('only sends the control panel URL to an HTTPS Craft API endpoint', function (
     'http' => ['http://api.craftcms.test/v1', false],
 ]);
 
-it('sends the control panel host on console requests when baseCpUrl is set', function () {
+it('sends the control panel host on console requests when baseCpUrl is set', function (): void {
     $property = new ReflectionProperty(app(), 'isRunningInConsole');
     $runningInConsole = $property->getValue(app());
     $property->setValue(app(), true);
@@ -253,14 +253,14 @@ it('sends the control panel host on console requests when baseCpUrl is set', fun
         $property->setValue(app(), $runningInConsole);
     }
 });
-it('asks for security advisories along with updates', function (array $maxVersions, array $expectedQuery) {
+it('asks for security advisories along with updates', function (array $maxVersions, array $expectedQuery): void {
     Http::fake([
         Api::craftApiEndpoint().'/updates*' => ['cms' => [], 'plugins' => []],
     ]);
 
     $this->api->getUpdates($maxVersions);
 
-    Http::assertSent(function ($request) use ($expectedQuery) {
+    Http::assertSent(function ($request) use ($expectedQuery): bool {
         parse_str(parse_url($request->url(), PHP_URL_QUERY) ?? '', $query);
 
         return $query === $expectedQuery;

@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     config()->set('filesystems.disks.asset-propagation-test', [
@@ -83,14 +83,14 @@ function assetPropagationSiteIds(Asset $asset): array
         ->all();
 }
 
-it('includes the propagation method in the volume config', function () {
+it('includes the propagation method in the volume config', function (): void {
     $volume = new Volume(['propagationMethod' => PropagationMethod::All]);
 
     expect($volume->getConfig()['propagationMethod'])->toBe('all')
         ->and(new Volume()->propagationMethod)->toBe(PropagationMethod::Custom);
 });
 
-it('only allows the all and custom propagation methods', function (PropagationMethod $propagationMethod, bool $valid) {
+it('only allows the all and custom propagation methods', function (PropagationMethod $propagationMethod, bool $valid): void {
     $volume = new Volume([
         'name' => 'Test Volume',
         'handle' => 'testVolume',
@@ -107,13 +107,13 @@ it('only allows the all and custom propagation methods', function (PropagationMe
     'language' => [PropagationMethod::Language, false],
 ]);
 
-it('saves assets to all sites in volumes that propagate to all sites', function () {
+it('saves assets to all sites in volumes that propagate to all sites', function (): void {
     $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::All));
 
     expect(assetPropagationSiteIds($asset))->toBe([$this->primarySite->id, $this->secondSite->id]);
 });
 
-it('only saves assets to the sites they are assigned to in volumes with custom propagation', function () {
+it('only saves assets to the sites they are assigned to in volumes with custom propagation', function (): void {
     $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::Custom));
 
     expect(assetPropagationSiteIds($asset))->toBe([$this->primarySite->id]);
@@ -176,7 +176,7 @@ function assetPropagationAltSites(int $primarySiteId, int $secondSiteId): array
     return [$primarySiteId, $secondSiteId, $thirdSite->id];
 }
 
-it('copies the alt text to sites an asset is added to', function (TranslationMethod $translationMethod, ?string $translationKeyFormat, array $changedSites) {
+it('copies the alt text to sites an asset is added to', function (TranslationMethod $translationMethod, ?string $translationKeyFormat, array $changedSites): void {
     $siteIds = assetPropagationAltSites($this->primarySite->id, $this->secondSite->id);
     [$site1, $site2, $site3] = $siteIds;
     $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::Custom, $translationMethod, $translationKeyFormat));
@@ -203,7 +203,7 @@ it('copies the alt text to sites an asset is added to', function (TranslationMet
     'custom' => [TranslationMethod::Custom, '{site.handle}', [1]],
 ])->issue(22427);
 
-it('only copies alt text that’s filled in later to sites with the same translation key', function () {
+it('only copies alt text that’s filled in later to sites with the same translation key', function (): void {
     [$site1, $site2, $site3] = assetPropagationAltSites($this->primarySite->id, $this->secondSite->id);
     $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::Custom, TranslationMethod::Language));
 
@@ -214,7 +214,7 @@ it('only copies alt text that’s filled in later to sites with the same transla
     expect(assetPropagationAltTexts($asset->id))->toBe([$site1 => null, $site2 => 'Alt text', $site3 => 'Alt text']);
 })->issue(19052);
 
-it('copies the alt text to new sites when a volume is switched to save assets to all sites, and when a site is added', function () {
+it('copies the alt text to new sites when a volume is switched to save assets to all sites, and when a site is added', function (): void {
     $volume = assetPropagationVolume(PropagationMethod::Custom);
     $asset = assetPropagationAsset($volume);
     assetPropagationSave($asset->id, $this->primarySite->id, ['alt' => 'Alt text']);
@@ -230,7 +230,7 @@ it('copies the alt text to new sites when a volume is switched to save assets to
     expect(assetPropagationAltTexts($asset->id)[$site->id] ?? null)->toBe('Alt text');
 })->issue(22427);
 
-it('keeps each site’s alt text when duplicating an asset', function () {
+it('keeps each site’s alt text when duplicating an asset', function (): void {
     // The factory’s assets have no files to analyze
     Bus::fake([AnalyzeImage::class]);
 
@@ -247,7 +247,7 @@ it('keeps each site’s alt text when duplicating an asset', function () {
     ]);
 })->issue(22427);
 
-it('finds assets by ID in other sites', function () {
+it('finds assets by ID in other sites', function (): void {
     $volume = assetPropagationVolume(PropagationMethod::Custom);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
     $asset = AssetModel::factory()->createElement([
@@ -265,7 +265,7 @@ it('finds assets by ID in other sites', function () {
         ->and(Assets::getAssetById($asset->id, $this->primarySite->id))->toBeNull();
 });
 
-it('deletes the site-specific asset data when an asset is deleted for a site', function () {
+it('deletes the site-specific asset data when an asset is deleted for a site', function (): void {
     $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::Custom));
     $asset->setEnabledForSite([
         $this->primarySite->id => true,
@@ -285,7 +285,7 @@ it('deletes the site-specific asset data when an asset is deleted for a site', f
         ->and(DB::table(Table::ASSETS_SITES)->where('assetId', $asset->id)->where('siteId', $this->secondSite->id)->exists())->toBeFalse();
 });
 
-it('only deletes assets for a site via the Delete for Site action when they exist in another site', function () {
+it('only deletes assets for a site via the Delete for Site action when they exist in another site', function (): void {
     $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::Custom));
 
     expect(ElementHelper::isMultiSite($asset))->toBeFalse();
@@ -306,7 +306,7 @@ it('only deletes assets for a site via the Delete for Site action when they exis
         ->and(Assets::getAssetById($asset->id, $this->primarySite->id))->not->toBeNull();
 });
 
-it('resaves assets when a volume is switched to save assets to all sites', function () {
+it('resaves assets when a volume is switched to save assets to all sites', function (): void {
     $volume = new Volume([
         'name' => 'Test Volume',
         'handle' => 'testVolume',
@@ -324,7 +324,7 @@ it('resaves assets when a volume is switched to save assets to all sites', funct
     Bus::assertDispatched(ResaveElements::class);
 });
 
-it('keeps existing volumes’ propagation method when applying config saved before the setting existed', function () {
+it('keeps existing volumes’ propagation method when applying config saved before the setting existed', function (): void {
     $volume = assetPropagationVolume(PropagationMethod::Custom);
     $config = $volume->getConfig();
     unset($config['propagationMethod']);
@@ -342,7 +342,7 @@ it('keeps existing volumes’ propagation method when applying config saved befo
     Bus::assertNotDispatched(ResaveElements::class);
 });
 
-it('saves assets to all sites for new volumes from config saved before the setting existed, on multi-site installs', function () {
+it('saves assets to all sites for new volumes from config saved before the setting existed, on multi-site installs', function (): void {
     $uid = Str::uuid()->toString();
 
     app(Volumes::class)->handleChangedVolume(new ItemUpdated(
@@ -360,7 +360,7 @@ it('saves assets to all sites for new volumes from config saved before the setti
         ->toBe(PropagationMethod::All->value);
 });
 
-it('only propagates assets in volumes that save assets to all sites to new sites', function () {
+it('only propagates assets in volumes that save assets to all sites to new sites', function (): void {
     $allVolume = assetPropagationVolume(PropagationMethod::All);
     assetPropagationVolume(PropagationMethod::Custom);
 
@@ -373,14 +373,14 @@ it('only propagates assets in volumes that save assets to all sites to new sites
         'language' => 'en-US',
     ])))->toBeTrue();
 
-    Bus::assertDispatched(function (PropagateElements $job) use ($allVolume) {
+    Bus::assertDispatched(function (PropagateElements $job) use ($allVolume): bool {
         $criteria = new ReflectionProperty($job, 'criteria')->getValue($job);
 
         return ($criteria['volumeId'] ?? null) === [$allVolume->id];
     });
 });
 
-it('offers the Delete for Site action for volumes with custom propagation', function (PropagationMethod $propagationMethod, bool $expected) {
+it('offers the Delete for Site action for volumes with custom propagation', function (PropagationMethod $propagationMethod, bool $expected): void {
     $volume = assetPropagationVolume($propagationMethod);
 
     $actionTypes = collect(Asset::actions("volume:$volume->uid"))
@@ -392,7 +392,7 @@ it('offers the Delete for Site action for volumes with custom propagation', func
     'all' => [PropagationMethod::All, false],
 ]);
 
-it('shows a Sites pane for assets on multi-site installs', function () {
+it('shows a Sites pane for assets on multi-site installs', function (): void {
     $sitesFieldHtml = new ReflectionMethod(Asset::class, 'sitesFieldHtml');
     $sitesNodes = new ReflectionMethod(Asset::class, 'sitesNodes');
 
@@ -427,7 +427,7 @@ it('shows a Sites pane for assets on multi-site installs', function () {
         ->not->toContain('element-sites-toggle');
 });
 
-it('only lists other sites within a disclosure when there are more than 10 sites', function () {
+it('only lists other sites within a disclosure when there are more than 10 sites', function (): void {
     $sitesFieldHtml = new ReflectionMethod(Asset::class, 'sitesFieldHtml');
     $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::Custom));
 

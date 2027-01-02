@@ -19,7 +19,7 @@ function runMigrateRemainingFieldLayoutElementTypes(): void
     (require dirname(__DIR__, 4).'/src/Database/Migrations/2027_01_02_000000_migrate_remaining_field_layout_element_types.php')->up();
 }
 
-it('updates Craft 5 layout element types in a Content Block field’s settings', function () {
+it('updates Craft 5 layout element types in a Content Block field’s settings', function (): void {
     $summary = Fields::createField(['type' => PlainText::class, 'name' => 'Summary', 'handle' => 'summary']);
     Fields::saveField($summary);
 
@@ -63,7 +63,7 @@ it('updates Craft 5 layout element types in a Content Block field’s settings',
         ->toBe(['summary']);
 });
 
-it('updates Craft 5 Template layout elements in field layouts and project config', function () {
+it('updates Craft 5 Template layout elements in field layouts and project config', function (): void {
     $layoutConfig = [
         'tabs' => [
             [

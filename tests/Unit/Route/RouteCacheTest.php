@@ -19,7 +19,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->originalBootstrapPath = app()->bootstrapPath();
     $this->tempDir = sys_get_temp_dir().'/craft-route-cache-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir.'/cache');
@@ -34,17 +34,17 @@ beforeEach(function () {
     app(Router::class)->setRoutes($this->routes);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app()->useBootstrapPath($this->originalBootstrapPath);
     File::deleteDirectory($this->tempDir);
     PreventRequestsDuringMaintenance::flushState();
 });
 
-it('registers the Craft route cache command', function () {
+it('registers the Craft route cache command', function (): void {
     expect(Artisan::all()['route:cache'])->toBeInstanceOf(RouteCacheCommand::class);
 });
 
-it('loads maintenance exceptions from route cache files with current triggers', function (string $commandClass) {
+it('loads maintenance exceptions from route cache files with current triggers', function (string $commandClass): void {
     app(Kernel::class)->registerCommand(new $commandClass(app(Filesystem::class)));
 
     $this->artisan('route:cache', ['--no-interaction' => true])->assertSuccessful();
@@ -78,7 +78,7 @@ it('loads maintenance exceptions from route cache files with current triggers', 
     'existing Laravel route cache' => [LegacyMaintenanceRouteCacheCommand::class],
 ]);
 
-it('stores URI templates in the route cache and replaces them when rebuilt', function () {
+it('stores URI templates in the route cache and replaces them when rebuilt', function (): void {
     app(Kernel::class)->registerCommand(new CraftMaintenanceRouteCacheCommand(app(Filesystem::class)));
 
     $this->artisan('route:cache', ['--no-interaction' => true])->assertSuccessful();
@@ -105,7 +105,7 @@ it('stores URI templates in the route cache and replaces them when rebuilt', fun
     expect(app(PreventRequestsDuringMaintenance::class)->getExcludedPaths())->toBe([]);
 });
 
-it('leaves the routes registered at runtime out of the route cache that optimize builds', function () {
+it('leaves the routes registered at runtime out of the route cache that optimize builds', function (): void {
     File::put($this->tempDir.'/app.php', '<?php return require '.var_export(base_path('bootstrap/app.php'), true).';');
 
     try {

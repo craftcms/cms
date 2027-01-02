@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     DB::table(Table::USERGROUPS)->delete();
 
     Edition::set(Edition::Pro);
@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->group = $group;
 });
 
-it('can get all groups', function () {
+it('can get all groups', function (): void {
     // Empty when solo
     Edition::set(Edition::Solo);
     expect(UserGroups::getAllGroups())->toBeEmpty();
@@ -43,7 +43,7 @@ it('can get all groups', function () {
     expect(UserGroups::getAllGroups())->toHaveCount(2); // Initial + automatically created Team group
 });
 
-it('can get assignable groups', function () {
+it('can get assignable groups', function (): void {
     // Empty when not logged in
     expect(UserGroups::getAssignableGroups())->toBeEmpty();
 
@@ -61,19 +61,19 @@ it('can get assignable groups', function () {
     expect(UserGroups::getAssignableGroups())->toBeEmpty();
 });
 
-it('can get a group by id', function () {
+it('can get a group by id', function (): void {
     expect(UserGroups::getGroupById($this->group->id))->not()->toBeNull();
 });
 
-it('can get a group by uid', function () {
+it('can get a group by uid', function (): void {
     expect(UserGroups::getGroupByUid($this->group->uid))->not()->toBeNull();
 });
 
-it('can get a group by handle', function () {
+it('can get a group by handle', function (): void {
     expect(UserGroups::getGroupByHandle($this->group->handle))->not()->toBeNull();
 });
 
-it('does not save invalid groups', function (array $attributes, array $expectedErrors) {
+it('does not save invalid groups', function (array $attributes, array $expectedErrors): void {
     $group = new UserGroup($attributes);
     $groupCount = UserGroupModel::count();
 
@@ -90,7 +90,7 @@ it('does not save invalid groups', function (array $attributes, array $expectedE
     ], ['name', 'handle']],
 ]);
 
-it('can skip validation when saving a group', function () {
+it('can skip validation when saving a group', function (): void {
     $group = new UserGroup([
         'name' => 'Test group',
         'handle' => 'testGroup',
@@ -101,13 +101,13 @@ it('can skip validation when saving a group', function () {
         ->and($group->uid)->not()->toBeNull();
 });
 
-it('can get team group', function () {
+it('can get team group', function (): void {
     Edition::set(Edition::Team);
 
     expect(UserGroups::getTeamGroup())->not()->toBeNull();
 });
 
-it('saves changes to the team group without changing its identity', function () {
+it('saves changes to the team group without changing its identity', function (): void {
     Edition::set(Edition::Team);
     $group = UserGroups::getTeamGroup();
     $id = $group->id;
@@ -120,7 +120,7 @@ it('saves changes to the team group without changing its identity', function () 
         ->and(UserGroups::getGroupByUid($uid)->description)->toBe('Updated description');
 });
 
-it('creates a unique name and handle for the team group', function () {
+it('creates a unique name and handle for the team group', function (): void {
     UserGroups::saveGroup(new UserGroup([
         'name' => 'Team',
         'handle' => 'team',
@@ -132,7 +132,7 @@ it('creates a unique name and handle for the team group', function () {
     expect(UserGroups::getTeamGroup()->handle)->toBe('team2');
 });
 
-it('can get groups by user id', function () {
+it('can get groups by user id', function (): void {
     expect(UserGroups::getGroupsByUserId(User::find()->one()->id))->toBeEmpty();
 
     CraftCms\Cms\User\Models\User::firstOrFail()->userGroups()->attach($this->group->id);
@@ -140,7 +140,7 @@ it('can get groups by user id', function () {
     expect(UserGroups::getGroupsByUserId(User::find()->one()->id))->toHaveCount(1);
 });
 
-it('can delete a group by id', function () {
+it('can delete a group by id', function (): void {
     expect(UserGroupModel::count())->toBe(1);
 
     UserGroups::deleteGroupById($this->group->id);
@@ -148,7 +148,7 @@ it('can delete a group by id', function () {
     expect(UserGroupModel::count())->toBe(0);
 });
 
-it('can delete a group', function () {
+it('can delete a group', function (): void {
     expect(UserGroupModel::count())->toBe(1);
 
     UserGroups::deleteGroup($this->group);
@@ -156,9 +156,9 @@ it('can delete a group', function () {
     expect(UserGroupModel::count())->toBe(0);
 });
 
-it('only queries all groups once', function () {
+it('only queries all groups once', function (): void {
     $queries = 0;
-    DB::listen(function (QueryExecuted $query) use (&$queries) {
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
         if (str_contains($query->sql, Table::USERGROUPS)) {
             $queries++;
         }
@@ -169,11 +169,11 @@ it('only queries all groups once', function () {
         ->and($queries)->toBe(1);
 });
 
-it('gets the current groups after they’re saved and deleted, including in event handlers', function () {
+it('gets the current groups after they’re saved and deleted, including in event handlers', function (): void {
     expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['testGroup']);
 
     $handlesDuringEvents = [];
-    $listener = function () use (&$handlesDuringEvents) {
+    $listener = function () use (&$handlesDuringEvents): void {
         $handlesDuringEvents[] = UserGroups::getAllGroups()->pluck('handle')->all();
     };
     Event::listen(UserGroupSaved::class, $listener);
@@ -195,7 +195,7 @@ it('gets the current groups after they’re saved and deleted, including in even
         ]);
 });
 
-it('gets groups changed by another process in the next operation', function () {
+it('gets groups changed by another process in the next operation', function (): void {
     expect(UserGroups::getAllGroups()->pluck('handle')->all())->toBe(['testGroup']);
 
     DB::table(Table::USERGROUPS)->where('id', $this->group->id)->update(['handle' => 'changedGroup']);

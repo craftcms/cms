@@ -8,11 +8,11 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('returns a requested site by handle when editable', function () {
+it('returns a requested site by handle when editable', function (): void {
     $sites = app(Sites::class);
     $defaultSite = $sites->getCurrentSite();
 
@@ -24,7 +24,7 @@ it('returns a requested site by handle when editable', function () {
         ->and($requestedSite?->id)->toBe($defaultSite->id);
 });
 
-it('returns a site after reset', function () {
+it('returns a site after reset', function (): void {
     $service = app(RequestedSite::class);
 
     expect($service->get())->not->toBeNull();

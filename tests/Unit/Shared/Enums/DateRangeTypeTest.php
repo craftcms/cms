@@ -6,15 +6,15 @@ use CraftCms\Cms\Shared\Enums\DateRangeType;
 use CraftCms\Cms\Support\DateTimeHelper;
 use Illuminate\Support\Facades\Date;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Date::setTestNow(now());
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Date::setTestNow();
 });
 
-test('range returns expected start and end dates', function (DateRangeType $rangeType, Closure $expectedStartDate, Closure $expectedEndDate) {
+test('range returns expected start and end dates', function (DateRangeType $rangeType, Closure $expectedStartDate, Closure $expectedEndDate): void {
     [$startDate, $endDate] = $rangeType->range();
 
     expect($startDate->getTimestamp())->toBe($expectedStartDate()->getTimestamp())
@@ -62,7 +62,7 @@ test('range returns expected start and end dates', function (DateRangeType $rang
     ],
 ]);
 
-test('range throws for non-range-based types', function (DateRangeType $rangeType) {
+test('range throws for non-range-based types', function (DateRangeType $rangeType): void {
     $this->expectException(Exception::class);
     $this->expectExceptionMessage("Invalid range type: {$rangeType->value}");
 

@@ -24,7 +24,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->edition = Edition::get();
@@ -35,12 +35,12 @@ beforeEach(function () {
     ]);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Edition::set($this->edition);
     Cms::config()->assets->tempUploadDisk = $this->tempAssetUploadDisk;
 });
 
-it('returns redirect responses returned by the element request for id routes', function () {
+it('returns redirect responses returned by the element request for id routes', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -53,7 +53,7 @@ it('returns redirect responses returned by the element request for id routes', f
         ->assertRedirect($entry->getCpEditUrl());
 });
 
-it('returns redirect responses returned by the element request for uuid routes', function () {
+it('returns redirect responses returned by the element request for uuid routes', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -66,7 +66,7 @@ it('returns redirect responses returned by the element request for uuid routes',
         ->assertRedirect($entry->getCpEditUrl());
 });
 
-it('redirects to non-standard control panel edit urls', function () {
+it('redirects to non-standard control panel edit urls', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -79,14 +79,14 @@ it('redirects to non-standard control panel edit urls', function () {
         ->assertRedirect($entry->getCpEditUrl());
 });
 
-it('returns not found when the element does not exist', function (string $path) {
+it('returns not found when the element does not exist', function (string $path): void {
     get(cp_url($path))->assertNotFound();
 })->with([
     'id' => 'edit/999999',
     'uid' => 'edit/00000000-0000-0000-0000-000000000000',
 ]);
 
-it('returns not found when the element has no control panel edit url', function () {
+it('returns not found when the element has no control panel edit url', function (): void {
     config()->set('filesystems.disks.element-redirect-temp-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/element-redirect-controller/temp-disk'),
@@ -105,7 +105,7 @@ it('returns not found when the element has no control panel edit url', function 
     get(cp_url("edit/$asset->id-test"))->assertNotFound();
 });
 
-it('renders the entry editor for standard control panel edit urls', function () {
+it('renders the entry editor for standard control panel edit urls', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Inner Text',
         'handle' => 'innerText',

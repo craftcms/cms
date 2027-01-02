@@ -47,7 +47,7 @@ function createResolveInfoForOptionField(string $fieldName): ResolveInfo
     );
 }
 
-it('resolves single option field value', function () {
+it('resolves single option field value', function (): void {
     $source = new stdClass;
     $source->myField = new SingleOptionFieldData(
         label: 'My Label',
@@ -61,7 +61,7 @@ it('resolves single option field value', function () {
     expect($result)->toBe('my_value');
 });
 
-it('resolves single option field label when label argument is true', function () {
+it('resolves single option field label when label argument is true', function (): void {
     $source = new stdClass;
     $source->myField = new SingleOptionFieldData(
         label: 'My Label',
@@ -75,7 +75,7 @@ it('resolves single option field label when label argument is true', function ()
     expect($result)->toBe('My Label');
 });
 
-it('resolves multi option field values', function () {
+it('resolves multi option field values', function (): void {
     $source = new stdClass;
     $source->myField = new MultiOptionsFieldData([
         new OptionData(label: 'Label A', value: 'value_a', selected: true),
@@ -88,7 +88,7 @@ it('resolves multi option field values', function () {
     expect($result)->toBe(['value_a', 'value_b']);
 });
 
-it('resolves multi option field labels when label argument is true', function () {
+it('resolves multi option field labels when label argument is true', function (): void {
     $source = new stdClass;
     $source->myField = new MultiOptionsFieldData([
         new OptionData(label: 'Label A', value: 'value_a', selected: true),
@@ -101,7 +101,7 @@ it('resolves multi option field labels when label argument is true', function ()
     expect($result)->toBe(['Label A', 'Label B']);
 });
 
-it('returns empty string when field data is neither single nor multi option', function () {
+it('returns empty string when field data is neither single nor multi option', function (): void {
     $source = new stdClass;
     $source->myField = 'plain string';
 
@@ -111,7 +111,7 @@ it('returns empty string when field data is neither single nor multi option', fu
     expect($result)->toBe('');
 });
 
-it('returns empty array for empty multi option field', function () {
+it('returns empty array for empty multi option field', function (): void {
     $source = new stdClass;
     $source->myField = new MultiOptionsFieldData([]);
 
@@ -121,7 +121,7 @@ it('returns empty array for empty multi option field', function () {
     expect($result)->toBe([]);
 });
 
-it('resolves single option with null value', function () {
+it('resolves single option with null value', function (): void {
     $source = new stdClass;
     $source->myField = new SingleOptionFieldData(
         label: null,

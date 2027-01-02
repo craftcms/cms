@@ -7,7 +7,7 @@ use Twig\Compiler;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new RequireGuestNode([], [], 1);
     $compiler = new Compiler(new Environment(new ArrayLoader));
 

@@ -15,12 +15,12 @@ use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(Gql::class)->flushCaches();
     Cms::config()->gql->enableCaching = false;
 });
 
-it('checks schema scope awareness and permissions', function () {
+it('checks schema scope awareness and permissions', function (): void {
     app(Gql::class)->setActiveSchema(new GqlSchema([
         'scope' => [
             'sections.news:read',
@@ -35,7 +35,7 @@ it('checks schema scope awareness and permissions', function () {
         ->and(GqlHelper::isSchemaAwareOf('users'))->toBeFalse();
 });
 
-it('extracts allowed entities and entity actions from the schema', function () {
+it('extracts allowed entities and entity actions from the schema', function (): void {
     app(Gql::class)->setActiveSchema(new GqlSchema([
         'scope' => [
             'sections.news:read',
@@ -50,7 +50,7 @@ it('extracts allowed entities and entity actions from the schema', function () {
     ])->and(GqlHelper::extractEntityAllowedActions('sections.news'))->toBe(['read', 'edit']);
 });
 
-it('handles missing active schemas gracefully', function () {
+it('handles missing active schemas gracefully', function (): void {
     app(Gql::class)->setActiveSchema();
 
     expect(GqlHelper::isSchemaAwareOf('sections.news'))->toBeFalse()
@@ -58,7 +58,7 @@ it('handles missing active schemas gracefully', function () {
         ->and(GqlHelper::extractAllowedEntitiesFromSchema())->toBe([]);
 });
 
-it('reports query permissions for common schema scopes', function () {
+it('reports query permissions for common schema scopes', function (): void {
     app(Gql::class)->setActiveSchema(new GqlSchema([
         'scope' => [
             'sections.news:read',
@@ -72,7 +72,7 @@ it('reports query permissions for common schema scopes', function () {
         ->and(GqlHelper::canQueryAssets())->toBeFalse();
 });
 
-it('creates and registers union types that resolve elements by their GraphQL type name', function () {
+it('creates and registers union types that resolve elements by their GraphQL type name', function (): void {
     $entryType = EntryType::factory()->create(['handle' => 'article']);
     $section = Section::factory()->withEntryTypes($entryType)->create();
     EntryTypes::refreshEntryTypes();
@@ -89,7 +89,7 @@ it('creates and registers union types that resolve elements by their GraphQL typ
         ->and(GqlHelper::getUnionType('SomeUnion', [$pageType]))->toBe($unionType);
 });
 
-it('wraps gql types in non-null wrappers', function () {
+it('wraps gql types in non-null wrappers', function (): void {
     $typeDef = [
         'name' => 'mock',
         'type' => Type::listOf(Type::string()),
@@ -105,7 +105,7 @@ it('wraps gql types in non-null wrappers', function () {
         ]);
 });
 
-it('passes variables within list arguments to directives', function (string $definitions, string $allowed, array $variables, string $expected) {
+it('passes variables within list arguments to directives', function (string $definitions, string $allowed, array $variables, string $expected): void {
     $entryType = EntryType::factory()->create(['handle' => 'article']);
     $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'news']);
     EntryTypes::refreshEntryTypes();

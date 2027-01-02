@@ -23,11 +23,11 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('counts every entry in a section, enabled or not, leaving out drafts and trashed entries', function () {
+it('counts every entry in a section, enabled or not, leaving out drafts and trashed entries', function (): void {
     $section = Section::factory()->create();
     $other = Section::factory()->create();
 
@@ -49,7 +49,7 @@ it('counts every entry in a section, enabled or not, leaving out drafts and tras
     ], null))->toBe(2);
 });
 
-it('applies a custom source’s condition when counting', function () {
+it('applies a custom source’s condition when counting', function (): void {
     $section = Section::factory()->create();
     EntryModel::factory()->forSection($section)->createElement(['title' => 'Keep']);
     EntryModel::factory()->forSection($section)->createElement(['title' => 'Skip']);
@@ -68,7 +68,7 @@ it('applies a custom source’s condition when counting', function () {
     ], null))->toBe(1);
 });
 
-it('only offers counts on sources that can have one', function () {
+it('only offers counts on sources that can have one', function (): void {
     expect(Entry::sourceSupportsBadgeCount(['type' => ElementSources::TYPE_NATIVE, 'key' => '*']))->toBeTrue()
         ->and(Entry::sourceSupportsBadgeCount(['type' => ElementSources::TYPE_HEADING, 'heading' => 'Channels']))->toBeFalse()
         ->and(Entry::sourceSupportsBadgeCount(['heading' => 'Channels']))->toBeFalse()
@@ -80,7 +80,7 @@ it('only offers counts on sources that can have one', function () {
         ->and(Element::sourceSupportsBadgeCount(['type' => ElementSources::TYPE_NATIVE, 'key' => '*']))->toBeFalse();
 });
 
-it('shows a count when an admin turns it on, or the source does by default', function () {
+it('shows a count when an admin turns it on, or the source does by default', function (): void {
     $elementSources = app(ElementSources::class);
 
     expect($elementSources->showsBadgeCount(Entry::class, ['type' => ElementSources::TYPE_NATIVE, 'key' => '*']))->toBeFalse()
@@ -95,7 +95,7 @@ it('shows a count when an admin turns it on, or the source does by default', fun
         ->and($elementSources->showsBadgeCount(Element::class, ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'showBadgeCount' => true]))->toBeFalse();
 });
 
-it('leaves entry, asset and user counts off by default, since the nav only checks project config for them', function () {
+it('leaves entry, asset and user counts off by default, since the nav only checks project config for them', function (): void {
     expect(app(ElementSources::class)->showsBadgeCount(Entry::class, [
         'type' => ElementSources::TYPE_NATIVE,
         'key' => '*',
@@ -103,7 +103,7 @@ it('leaves entry, asset and user counts off by default, since the nav only check
     ]))->toBeFalse();
 });
 
-it('keeps the setting when sources are saved', function () {
+it('keeps the setting when sources are saved', function (): void {
     app(ElementSources::class)->saveSources(Entry::class, [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'showBadgeCount' => 'true'],
         ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:1', 'label' => 'Mine', 'showBadgeCount' => false],
@@ -115,7 +115,7 @@ it('keeps the setting when sources are saved', function () {
         ->and($config[1]['showBadgeCount'])->toBeFalse();
 });
 
-it('gives the nav a count for each source that shows one', function () {
+it('gives the nav a count for each source that shows one', function (): void {
     EntryModel::factory()->count(3)->create();
 
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
@@ -130,10 +130,10 @@ it('gives the nav a count for each source that shows one', function () {
         ->and($counts['nav-content-entries-source-_2a'])->toBeGreaterThanOrEqual(3);
 });
 
-it('leaves a source’s own badge count alone, even with “Show count” on', function () {
+it('leaves a source’s own badge count alone, even with “Show count” on', function (): void {
     $section = Section::factory()->create();
 
-    Event::listen(function (ElementSourcesResolving $event) use ($section) {
+    Event::listen(function (ElementSourcesResolving $event) use ($section): void {
         if ($event->elementType !== Entry::class) {
             return;
         }
@@ -153,14 +153,14 @@ it('leaves a source’s own badge count alone, even with “Show count” on', f
     expect(array_keys(app(Navigation::class)->getSourceBadgeCounts()))->toBe(['nav-content-entries-source-_2a']);
 });
 
-it('leaves the nav without counts when no source shows one', function () {
+it('leaves the nav without counts when no source shows one', function (): void {
     $navigation = app(Navigation::class);
 
     expect($navigation->hasSourceBadges())->toBeFalse()
         ->and($navigation->getSourceBadgeCounts())->toBe([]);
 });
 
-it('counts only the entries a user can view in a native source', function () {
+it('counts only the entries a user can view in a native source', function (): void {
     $section = Section::factory()->create();
     $editor = UserModel::factory()
         ->withPermissions(['accessCp', "viewEntries:$section->uid"])
@@ -184,7 +184,7 @@ it('counts only the entries a user can view in a native source', function () {
     expect(Entry::sourceBadgeCount($source, null))->toBe(1);
 });
 
-it('counts a plugin element type’s sources in its own secondary nav', function () {
+it('counts a plugin element type’s sources in its own secondary nav', function (): void {
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, TestBadgeCountElement::class), [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'showBadgeCount' => true],
         ['type' => ElementSources::TYPE_NATIVE, 'key' => 'quiet'],

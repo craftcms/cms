@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Support\Facades\Artisan;
 
-it('labels each applied path with the kind of change', function () {
+it('labels each applied path with the kind of change', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set('applyTestUpdated.value', 'yaml');
     $projectConfig->set('applyTestAdded.value', 'yaml');

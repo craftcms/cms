@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Matrix;
 
-it('resolves inline fragments on entry types whose handle the field overrides', function () {
+it('resolves inline fragments on entry types whose handle the field overrides', function (): void {
     $paragraph = EntryType::factory()->create(['handle' => 'paragraph']);
     $field = new Matrix([
         'handle' => 'myMatrix',

@@ -27,11 +27,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\patchJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     Auth::logout();
 
     get(cp_url('myaccount/permissions'))->assertRedirect();
@@ -40,7 +40,7 @@ it('requires login', function () {
     patchJson(cp_url('users/1/permissions'))->assertUnauthorized();
 });
 
-test('index is forbidden when edition is not above team', function () {
+test('index is forbidden when edition is not above team', function (): void {
     Edition::set(Edition::Solo);
 
     get(cp_url('myaccount/permissions'))->assertForbidden();
@@ -54,7 +54,7 @@ test('index is forbidden when edition is not above team', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.currentUser.showPermissions', true));
 });
 
-it('can store permissions and groups', function () {
+it('can store permissions and groups', function (): void {
     session()->passwordConfirmed();
 
     $this->withoutExceptionHandling();
@@ -80,7 +80,7 @@ it('can store permissions and groups', function () {
     expect(UserGroups::getGroupsByUserId($user->id))->toHaveCount(1);
 });
 
-test('update validates group ids', function () {
+test('update validates group ids', function (): void {
     Edition::set(Edition::Pro);
 
     patchJson(cp_url('myaccount/permissions'), [
@@ -88,7 +88,7 @@ test('update validates group ids', function () {
     ])->assertJsonValidationErrors(['groups.0']);
 });
 
-test('store can assign multiple groups', function () {
+test('store can assign multiple groups', function (): void {
     session()->passwordConfirmed();
     Edition::set(Edition::Pro);
 
@@ -106,7 +106,7 @@ test('store can assign multiple groups', function () {
     expect(UserGroups::getGroupsByUserId($user->id))->toHaveCount(2);
 });
 
-test('store can remove all permissions', function () {
+test('store can remove all permissions', function (): void {
     session()->passwordConfirmed();
     Edition::set(Edition::Pro);
 
@@ -123,7 +123,7 @@ test('store can remove all permissions', function () {
     expect(UserPermissions::doesUserHavePermission($user->id, 'accessCp'))->toBeFalse();
 });
 
-test('store can remove all groups', function () {
+test('store can remove all groups', function (): void {
     session()->passwordConfirmed();
     Edition::set(Edition::Pro);
 
@@ -151,7 +151,7 @@ test('store can remove all groups', function () {
     expect(UserGroups::getGroupsByUserId($user->id))->toHaveCount(0);
 });
 
-test('index shows permissions page for own account', function () {
+test('index shows permissions page for own account', function (): void {
     Edition::set(Edition::Pro);
 
     $user = currentUser();
@@ -193,7 +193,7 @@ test('index shows permissions page for own account', function () {
             ->has('details'));
 });
 
-test('index shows permissions page for other users', function () {
+test('index shows permissions page for other users', function (): void {
     Edition::set(Edition::Pro);
 
     $otherUser = UserModel::factory()->create([
@@ -212,7 +212,7 @@ test('index shows permissions page for other users', function () {
             ->where('can.canSendActivationEmail', true));
 });
 
-test('store returns success message', function () {
+test('store returns success message', function (): void {
     session()->passwordConfirmed();
     Edition::set(Edition::Pro);
 
@@ -223,7 +223,7 @@ test('store returns success message', function () {
         ->assertJsonStructure(['message']);
 });
 
-test('store sends activation email and marks inactive user as pending', function () {
+test('store sends activation email and marks inactive user as pending', function (): void {
     Notification::fake();
     session()->passwordConfirmed();
     Edition::set(Edition::Pro);
@@ -241,7 +241,7 @@ test('store sends activation email and marks inactive user as pending', function
     expect($inactiveUser->fresh()->pending)->toBeTrue();
 });
 
-test('store can send activation email through moderateUsers permission', function () {
+test('store can send activation email through moderateUsers permission', function (): void {
     Notification::fake();
     session()->passwordConfirmed();
     Edition::set(Edition::Pro);
@@ -265,7 +265,7 @@ test('store can send activation email through moderateUsers permission', functio
     Notification::assertSentTimes(ActivationNotification::class, 1);
 });
 
-test('update does not persist inherited group permissions as direct user permissions', function () {
+test('update does not persist inherited group permissions as direct user permissions', function (): void {
     session()->passwordConfirmed();
     Edition::set(Edition::Pro);
 
@@ -290,7 +290,7 @@ test('update does not persist inherited group permissions as direct user permiss
         ->exists())->toBeFalse();
 });
 
-test('denied permission does not change groups', function (bool $removeGroup) {
+test('denied permission does not change groups', function (bool $removeGroup): void {
     Edition::set(Edition::Pro);
     session()->passwordConfirmed();
     $group = UserGroup::factory()->create();
@@ -312,12 +312,12 @@ test('denied permission does not change groups', function (bool $removeGroup) {
     Event::assertNotDispatched(GroupsAndPermissionsAssigned::class);
 })->with([false, true]);
 
-test('group veto reports failure without completing the edit', function () {
+test('group veto reports failure without completing the edit', function (): void {
     Edition::set(Edition::Pro);
     session()->passwordConfirmed();
     $group = UserGroup::factory()->create();
     Event::fake([GroupsAndPermissionsAssigned::class]);
-    Event::listen(UserGroupsAssigning::class, function (UserGroupsAssigning $event) {
+    Event::listen(UserGroupsAssigning::class, function (UserGroupsAssigning $event): void {
         $event->isValid = false;
     });
 
@@ -327,7 +327,7 @@ test('group veto reports failure without completing the edit', function () {
     Event::assertNotDispatched(GroupsAndPermissionsAssigned::class);
 });
 
-it('shows the user’s status and actions in the header, as their profile does', function () {
+it('shows the user’s status and actions in the header, as their profile does', function (): void {
     Edition::set(Edition::Pro);
     $user = UserModel::factory()->createElement(['admin' => false]);
 

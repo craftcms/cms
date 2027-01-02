@@ -16,18 +16,18 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\patchJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     get(cp_url('myaccount/preferences'))->assertRedirect();
     patchJson(cp_url('myaccount/preferences'))->assertUnauthorized();
 });
 
-test('index shows preferences page', function () {
+test('index shows preferences page', function (): void {
     $response = get(cp_url('myaccount/preferences'));
 
     $response
@@ -46,7 +46,7 @@ test('index shows preferences page', function () {
             ->where('metadataHtml', fn (?string $html): bool => filled($html)));
 });
 
-test('index leaves out the development tab for non-admins', function () {
+test('index leaves out the development tab for non-admins', function (): void {
     $user = UserModel::factory()
         ->withPermissions(['accessCp'])
         ->create();
@@ -61,7 +61,7 @@ test('index leaves out the development tab for non-admins', function () {
             ->missing('ui.values.developmentSettings'));
 });
 
-test('index includes preferences hook output and assets', function () {
+test('index includes preferences hook output and assets', function (): void {
     app(TemplateHooks::class)->register('cp.users.edit.prefs', function (array &$context, bool &$handled): string {
         expect($context['user'])->toBeInstanceOf(User::class)
             ->and($context['isNewUser'])->toBeFalse();
@@ -84,7 +84,7 @@ test('index includes preferences hook output and assets', function () {
             )));
 });
 
-test('update saves language', function () {
+test('update saves language', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -97,7 +97,7 @@ test('update saves language', function () {
     expect($user->getPreference('language'))->toBe('de');
 });
 
-test('update saves multiple preferences at once', function () {
+test('update saves multiple preferences at once', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -114,7 +114,7 @@ test('update saves multiple preferences at once', function () {
     expect($user->getPreference('underlineLinks'))->toBeTrue();
 });
 
-test('update handles blank values', function () {
+test('update handles blank values', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -127,7 +127,7 @@ test('update handles blank values', function () {
     expect($user->getPreference('timeZone'))->toBeNull();
 });
 
-test('update saves notification preferences', function () {
+test('update saves notification preferences', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -140,7 +140,7 @@ test('update saves notification preferences', function () {
     expect($user->getPreference('notificationPosition'))->toBe('start-end');
 });
 
-test('update saves slideout position preference', function () {
+test('update saves slideout position preference', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -151,7 +151,7 @@ test('update saves slideout position preference', function () {
     expect($user->getPreference('slideoutPosition'))->toBe('start');
 });
 
-test('update saves admin-only preferences for admin users', function () {
+test('update saves admin-only preferences for admin users', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -166,7 +166,7 @@ test('update saves admin-only preferences for admin users', function () {
     expect($user->getPreference('profileTemplates'))->toBeTrue();
 });
 
-test('update rejects admin-only preferences for non-admin users', function () {
+test('update rejects admin-only preferences for non-admin users', function (): void {
     $user = UserModel::factory()
         ->withPermissions(['accessCp'])
         ->create();
@@ -178,7 +178,7 @@ test('update rejects admin-only preferences for non-admin users', function () {
     ])->assertForbidden();
 });
 
-test('update preserves existing preferences when not provided', function () {
+test('update preserves existing preferences when not provided', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -195,7 +195,7 @@ test('update preserves existing preferences when not provided', function () {
     expect($user->getPreference('weekStartDay'))->toBe(0);
 });
 
-test('update sets the booleans a checkbox list covers', function () {
+test('update sets the booleans a checkbox list covers', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -213,7 +213,7 @@ test('update sets the booleans a checkbox list covers', function () {
         ->and($user->getPreference('showExceptionView'))->toBeFalse();
 });
 
-test('update rejects the development settings list for non-admin users', function () {
+test('update rejects the development settings list for non-admin users', function (): void {
     $user = UserModel::factory()
         ->withPermissions(['accessCp'])
         ->create();
@@ -225,7 +225,7 @@ test('update rejects the development settings list for non-admin users', functio
     ])->assertForbidden();
 });
 
-test('update handles boolean preferences correctly', function () {
+test('update handles boolean preferences correctly', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -240,7 +240,7 @@ test('update handles boolean preferences correctly', function () {
     expect($user->getPreference('disableAutofocus'))->toBeTrue();
 });
 
-test('update validates preference values', function () {
+test('update validates preference values', function (): void {
     patchJson(cp_url('myaccount/preferences'), [
         'preferredLanguage' => 'not-a-locale',
         'weekStartDay' => 8,
@@ -260,7 +260,7 @@ test('update validates preference values', function () {
     ]);
 });
 
-test('update returns success message', function () {
+test('update returns success message', function (): void {
     patchJson(cp_url('myaccount/preferences'), [
         'preferredLanguage' => 'en-US',
     ])
@@ -270,7 +270,7 @@ test('update returns success message', function () {
         ]);
 });
 
-test('the underline links and use shapes preferences are shared with every screen', function () {
+test('the underline links and use shapes preferences are shared with every screen', function (): void {
     get(cp_url('dashboard'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('craft.currentUser.underlineLinks', false)
@@ -289,7 +289,7 @@ test('the underline links and use shapes preferences are shared with every scree
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.currentUser.useShapes', true));
 });
 
-test('update saves the theme', function () {
+test('update saves the theme', function (): void {
     /** @var User $user */
     $user = currentUser();
 
@@ -301,7 +301,7 @@ test('update saves the theme', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('ui.values.theme', 'dark'));
 });
 
-test('the theme is applied to the control panel root, following the system by default', function () {
+test('the theme is applied to the control panel root, following the system by default', function (): void {
     get(cp_url('dashboard'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.theme', 'system'))
         ->assertDontSee('data-theme="dark">', false)
@@ -322,7 +322,7 @@ test('the theme is applied to the control panel root, following the system by de
         ->assertDontSee('prefers-color-scheme', false);
 });
 
-test('logged-out pages follow the system theme, even with a theme cookie from an earlier version', function () {
+test('logged-out pages follow the system theme, even with a theme cookie from an earlier version', function (): void {
     auth()->logout();
 
     $this->withCookie(config('session.cookie').'_theme', 'dark')
@@ -332,7 +332,7 @@ test('logged-out pages follow the system theme, even with a theme cookie from an
         ->assertSee("matchMedia('(prefers-color-scheme: dark)')", false);
 });
 
-test('the theme is applied to legacy control panel pages', function (?string $theme, bool $darkAttribute, bool $systemScript) {
+test('the theme is applied to legacy control panel pages', function (?string $theme, bool $darkAttribute, bool $systemScript): void {
     if ($theme !== null) {
         patchJson(cp_url('myaccount/preferences'), ['theme' => $theme])->assertOk();
     }

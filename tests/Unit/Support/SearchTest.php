@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Support\Search;
 
-test('normalizeKeywords', function (string $expected, array|string $str, array $ignore = [], bool $processCharMap = true, ?string $language = null) {
+test('normalizeKeywords', function (string $expected, array|string $str, array $ignore = [], bool $processCharMap = true, ?string $language = null): void {
     expect(Search::normalizeKeywords($str, $ignore, $processCharMap, $language))->toBe($expected);
 })->with([
     ['test', 'test'],

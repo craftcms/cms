@@ -13,7 +13,7 @@ use GuzzleHttp\Client as GuzzleClient;
 use Twig\Error\RuntimeError;
 use yii\behaviors\AttributeTypecastBehavior;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->pageLifecycle = app(PageLifecycle::class);
     $this->env = app(Twig::class)->create();
 });
@@ -28,8 +28,8 @@ function coreFunctionNames(array $functions): array
     return array_map(fn ($function) => $function->getName(), $functions);
 }
 
-describe('CoreTwigExtension', function () {
-    it('registers expected surfaces', function () {
+describe('CoreTwigExtension', function (): void {
+    it('registers expected surfaces', function (): void {
         $extension = new CoreTwigExtension($this->pageLifecycle, $this->env);
 
         expect(coreFilterNames($extension->getFilters()))->toContain('address', 't', 'json_encode', 'length');
@@ -41,7 +41,7 @@ describe('CoreTwigExtension', function () {
         expect($extension->getGlobals())->toHaveKeys(['craft', 'now']);
     });
 
-    it('blocks disallowed classes from create()', function (bool $allowed, string $class) {
+    it('blocks disallowed classes from create()', function (bool $allowed, string $class): void {
         if (! class_exists($class) && ! interface_exists($class)) {
             $this->markTestSkipped(sprintf('%s isn\'t available in this environment.', $class));
         }
@@ -92,7 +92,7 @@ describe('CoreTwigExtension', function () {
         'ArrayIterator' => [false, ArrayIterator::class],
     ]);
 
-    it('blocks create() in string and object templates', function (Closure $render) {
+    it('blocks create() in string and object templates', function (Closure $render): void {
         expect($render)->toThrow(RuntimeError::class, 'create() cannot be used in string or object templates.');
     })->with([
         'renderString()' => fn () => Template::renderString('{{ create("stdClass") ? "created" }}'),
@@ -106,14 +106,14 @@ describe('CoreTwigExtension', function () {
         ]),
     ]);
 
-    it('converts hexadecimal strings to decimals with |hexdec, also when sandboxed', function (Closure $render) {
+    it('converts hexadecimal strings to decimals with |hexdec, also when sandboxed', function (Closure $render): void {
         expect($render('{% set c = "#1A2b3c" %}{{ c[1:2]|hexdec }},{{ c[3:2]|hexdec }},{{ c[5:2]|hexdec }},{{ "ff"|hexdec + 1 }}'))->toBe('26,43,60,256');
     })->with([
         'renderString()' => fn (string $template) => Template::renderString($template),
         'renderSandboxedString()' => fn (string $template) => Template::renderSandboxedString($template),
     ]);
 
-    it('allows create() again once a string template has finished rendering', function () {
+    it('allows create() again once a string template has finished rendering', function (): void {
         try {
             Template::renderObjectTemplate('{{ create("stdClass") }}', new stdClass);
         } catch (RuntimeError) {

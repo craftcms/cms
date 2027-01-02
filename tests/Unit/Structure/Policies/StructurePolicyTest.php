@@ -9,11 +9,11 @@ use CraftCms\Cms\Structure\Policies\StructurePolicy;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Models\User;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = app(StructurePolicy::class);
 });
 
-it('returns false for structures without ids', function () {
+it('returns false for structures without ids', function (): void {
     $user = createStructurePolicyUser(['saveEntries:section-uid']);
 
     $result = $this->policy->edit($user, new Structure);
@@ -21,7 +21,7 @@ it('returns false for structures without ids', function () {
     expect($result)->toBeFalse();
 });
 
-it('requires save entries permission for the section using the structure', function () {
+it('requires save entries permission for the section using the structure', function (): void {
     $structure = new Structure(['id' => 10]);
     $section = new Section([
         'id' => 1,

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     gqlDisablePublicToken();
 
@@ -40,7 +40,7 @@ beforeEach(function () {
     gqlActivateFullAccessSchema();
 });
 
-it('creates an asset with the save asset mutation', function () {
+it('creates an asset with the save asset mutation', function (): void {
     graphQL(<<<'GRAPHQL'
 mutation {
   save_uploads_Asset(
@@ -67,7 +67,7 @@ GRAPHQL)
         ]);
 });
 
-it('moves an asset to the root folder of the mutation’s volume', function (string $newFolderArgument) {
+it('moves an asset to the root folder of the mutation’s volume', function (string $newFolderArgument): void {
     config()->set('filesystems.disks.graphql-mutation-other-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/graphql-mutations/other-'.bin2hex(random_bytes(4))),

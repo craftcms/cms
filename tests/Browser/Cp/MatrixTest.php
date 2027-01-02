@@ -177,7 +177,7 @@ function liveGroupAndItemTitles(EntryElement $page): array
 
 beforeEach(fn () => actingAs(User::first()));
 
-it('keeps a change to a nested entry’s own nested entry after the nested entry’s slideout was saved twice', function () {
+it('keeps a change to a nested entry’s own nested entry after the nested entry’s slideout was saved twice', function (): void {
     $page = createPageWithNestedMatrix();
 
     renameItemAfterSavingGroupTwice("content/entries/pages/$page->id");
@@ -189,7 +189,7 @@ it('keeps a change to a nested entry’s own nested entry after the nested entry
     expect(liveGroupAndItemTitles($page))->toBe(['A edited again', ['a1 changed']]);
 });
 
-it('applies a change to a nested entry’s own nested entry from a draft after the nested entry’s slideout was saved twice', function () {
+it('applies a change to a nested entry’s own nested entry from a draft after the nested entry’s slideout was saved twice', function (): void {
     $page = createPageWithNestedMatrix();
     $draft = app(Drafts::class)->createDraft($page, auth()->id());
 
@@ -202,7 +202,7 @@ it('applies a change to a nested entry’s own nested entry from a draft after t
     expect(liveGroupAndItemTitles($page))->toBe(['A edited again', ['a1 changed']]);
 });
 
-it('adds nested entries inline in blocks view', function () {
+it('adds nested entries inline in blocks view', function (): void {
     $page = createPageWithMatrix(Matrix::VIEW_MODE_BLOCKS);
 
     visitCp("content/entries/pages/$page->id")
@@ -216,7 +216,7 @@ it('adds nested entries inline in blocks view', function () {
     expect(nestedEntryTitles($page))->toBe(['Intro', 'Outro']);
 });
 
-it('creates nested entries in a slideout in cards view', function () {
+it('creates nested entries in a slideout in cards view', function (): void {
     $page = createPageWithMatrix(Matrix::VIEW_MODE_CARDS);
 
     $editor = visitCp("content/entries/pages/$page->id")
@@ -236,7 +236,7 @@ it('creates nested entries in a slideout in cards view', function () {
     expect(nestedEntryTitles($page))->toBe(['Intro']);
 });
 
-it('identifies the invalid card until its title is corrected in the slideout', function () {
+it('identifies the invalid card until its title is corrected in the slideout', function (): void {
     $page = createPageWithMatrix(Matrix::VIEW_MODE_CARDS);
     $draft = app(Drafts::class)->createDraft($page, auth()->id());
     $draft->setFieldValue('blocks', [
@@ -261,7 +261,7 @@ it('identifies the invalid card until its title is corrected in the slideout', f
 });
 
 // https://github.com/craftcms/cms/issues/22189
-it('keeps a doubly nested entry changed in a saved draft out of the live entry', function () {
+it('keeps a doubly nested entry changed in a saved draft out of the live entry', function (): void {
     $titleLayout = fn () => FieldLayout::factory()->withContentTab([new EntryTitleField]);
 
     $itemType = EntryType::factory()->withFieldLayout($titleLayout())->create(['name' => 'Item', 'handle' => 'item']);
@@ -364,16 +364,16 @@ it('keeps a doubly nested entry changed in a saved draft out of the live entry',
     assertNoJavaScriptErrors($browser);
 });
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders an entry with populated Matrix fields', function () {
+    it('renders an entry with populated Matrix fields', function (): void {
         $entry = EntryElement::find()->section('matrixPlayground')->slug('populated-views')->one();
 
         assertCpPageRenders(cpEditPath($entry), 'Populated views');
     });
 
-    it('keeps inline edits to a nested draft out of the published entry when saving its owner', function () {
+    it('keeps inline edits to a nested draft out of the published entry when saving its owner', function (): void {
         $owner = EntryElement::find()->section('matrixPlayground')->slug('populated-views')->one();
         $entry = $owner->getFieldValue('matrixIndex')->one();
         $original = $entry->getFieldValue('matrixText');
@@ -400,7 +400,7 @@ describe('with the workbench content', function () {
     });
 });
 
-it('offers Duplicate only while the field has room for another entry', function (string $viewMode, string $introMenu, string $outroMenu, string $delete, bool $confirm, string $item) {
+it('offers Duplicate only while the field has room for another entry', function (string $viewMode, string $introMenu, string $outroMenu, string $delete, bool $confirm, string $item): void {
     $page = createPageWithMatrix($viewMode, ['maxEntries' => 2]);
     $page->setFieldValue('blocks', [
         'new1' => ['type' => 'textBlock', 'title' => 'Intro'],
@@ -442,7 +442,7 @@ it('offers Duplicate only while the field has room for another entry', function 
     'element index' => [Matrix::VIEW_MODE_INDEX, 'role=button[name="Actions for Intro"]', 'role=button[name="Actions for Outro"]', 'Delete entry', true, '[data-nested-id]'],
 ]);
 
-it('adds the only entry a blocks field allows on its own, and offers to copy it', function () {
+it('adds the only entry a blocks field allows on its own, and offers to copy it', function (): void {
     $page = createPageWithMatrix(Matrix::VIEW_MODE_BLOCKS, ['minEntries' => 1, 'maxEntries' => 1]);
     $block = 'role=group[name="Blocks"] >> [data-matrix-block]';
 
@@ -454,7 +454,7 @@ it('adds the only entry a blocks field allows on its own, and offers to copy it'
         ->assertMissing('craft-action-item:visible:text-is("Duplicate")');
 });
 
-it('removes a new block when its owner’s changes are discarded', function () {
+it('removes a new block when its owner’s changes are discarded', function (): void {
     $page = createPageWithMatrix(Matrix::VIEW_MODE_BLOCKS);
 
     visitCp("content/entries/pages/$page->id")

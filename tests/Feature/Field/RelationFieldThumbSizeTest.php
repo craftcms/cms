@@ -29,7 +29,7 @@ function thumbSizeSetting(array $settings): ?array
     ];
 }
 
-it('offers the thumb sizes the view mode has', function (array $settings, array $expected) {
+it('offers the thumb sizes the view mode has', function (array $settings, array $expected): void {
     expect(thumbSizeSetting($settings))->toBe($expected);
 })->with([
     'list' => [['viewMode' => 'list'], ['path' => ['thumbSizes', 'list'], 'options' => ['sm', 'md', 'lg'], 'value' => 'sm']],
@@ -38,11 +38,11 @@ it('offers the thumb sizes the view mode has', function (array $settings, array 
     'list ignores a thumbs-only size' => [['viewMode' => 'list', 'thumbSize' => 'xl'], ['path' => ['thumbSizes', 'list'], 'options' => ['sm', 'md', 'lg'], 'value' => 'sm']],
 ]);
 
-it('hides the thumb size for card view modes', function (string $viewMode) {
+it('hides the thumb size for card view modes', function (string $viewMode): void {
     expect(thumbSizeSetting(['viewMode' => $viewMode]))->toBeNull();
 })->with(['cards', 'cards-grid']);
 
-it('saves the thumb size posted for the view mode’s family', function (string $viewMode, ?string $expected) {
+it('saves the thumb size posted for the view mode’s family', function (string $viewMode, ?string $expected): void {
     $field = Fields::createField(['type' => Assets::class, 'settings' => [
         'viewMode' => $viewMode,
         'thumbSizes' => ['list' => 'md', 'thumbs' => '2xl'],

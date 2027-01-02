@@ -25,7 +25,7 @@ use Laravel\Octane\Events\TickReceived;
 
 use function Pest\Laravel\postJson;
 
-it('follows the project config’s status and endpoint between operations', function () {
+it('follows the project config’s status and endpoint between operations', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $graphqlRoutes = fn (): array => collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route) => $route->getName() === 'craft.graphql.api')
@@ -55,7 +55,7 @@ it('follows the project config’s status and endpoint between operations', func
         ->and(collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'craft.graphql.')))->toBeEmpty();
 });
 
-it('moves the OAuth routes with the endpoint in an Octane sandbox', function () {
+it('moves the OAuth routes with the endpoint in an Octane sandbox', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->saveModifiedConfigData();
     $worker = app();
@@ -77,7 +77,7 @@ it('moves the OAuth routes with the endpoint in an Octane sandbox', function () 
         ->and(route('craft.graphql.oauth.register', absolute: false))->toBe('/api/graphql/oauth/register');
 });
 
-it('moves the endpoint and OAuth routes for every later Octane operation', function () {
+it('moves the endpoint and OAuth routes for every later Octane operation', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->saveModifiedConfigData();
     $worker = app();
@@ -113,7 +113,7 @@ it('moves the endpoint and OAuth routes for every later Octane operation', funct
         ->and($operation())->toBe($expected);
 });
 
-it('leaves existing routes at its OAuth paths alone', function (string $method, string $uri) {
+it('leaves existing routes at its OAuth paths alone', function (string $method, string $uri): void {
     Route::match([$method], $uri, fn () => 'custom')->name('custom-oauth');
     enableGql(['route' => '/api']);
 
@@ -136,7 +136,7 @@ it('leaves existing routes at its OAuth paths alone', function (string $method, 
     'metadata' => ['GET', '.well-known/oauth-protected-resource/api'],
 ]);
 
-it('leaves an existing route at its endpoint alone, whichever methods it takes', function (string $method) {
+it('leaves an existing route at its endpoint alone, whichever methods it takes', function (string $method): void {
     Route::match([$method], 'custom-endpoint', fn () => 'custom')->name('custom-endpoint');
     enableGql(['route' => '/custom-endpoint']);
 
@@ -147,7 +147,7 @@ it('leaves an existing route at its endpoint alone, whichever methods it takes',
         ->and(new Settings(['enabled' => false, 'route' => '/custom-endpoint'])->validate())->toBeTrue();
 })->with(['PUT', 'PATCH']);
 
-it('leaves an existing route with an optional parameter at its endpoint alone', function () {
+it('leaves an existing route with an optional parameter at its endpoint alone', function (): void {
     // The separator before an optional parameter is optional too, so this route also matches `/graphql`
     Route::get('graphql.{format?}', fn () => 'custom')->name('custom-endpoint');
     enableGql();
@@ -156,7 +156,7 @@ it('leaves an existing route with an optional parameter at its endpoint alone', 
         ->and(new Settings(['enabled' => true, 'route' => '/graphql'])->validate())->toBeFalse();
 });
 
-it('rejects an endpoint that a control panel route already handles', function () {
+it('rejects an endpoint that a control panel route already handles', function (): void {
     $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
     expect($cpTrigger)->not->toBe('')
@@ -166,7 +166,7 @@ it('rejects an endpoint that a control panel route already handles', function ()
         ->and(new Settings(['enabled' => true, 'route' => "/$cpTrigger/graphql/api-v2"])->validate())->toBeTrue();
 });
 
-it('takes GET requests from the control panel’s GraphQL index at `/graphql` with cached routes', function (string $method) {
+it('takes GET requests from the control panel’s GraphQL index at `/graphql` with cached routes', function (string $method): void {
     Cms::config()->routing->cpTrigger('');
     $router = app(Router::class);
     $router->setRoutes(new RouteCollection);
@@ -181,7 +181,7 @@ it('takes GET requests from the control panel’s GraphQL index at `/graphql` wi
     expect(Route::getRoutes()->match(Request::create('/graphql', $method))->getName())->toBe('craft.graphql.api');
 })->with(['GET', 'HEAD']);
 
-it('takes precedence over Settings → Routes routes at its paths', function (bool $compiled) {
+it('takes precedence over Settings → Routes routes at its paths', function (bool $compiled): void {
     $routes = new RouteCollection;
     foreach (Route::getRoutes()->getRoutes() as $route) {
         if (! str_starts_with((string) $route->getName(), 'craft.graphql.')) {
@@ -211,7 +211,7 @@ it('takes precedence over Settings → Routes routes at its paths', function (bo
     $assertGql();
 })->with(['route collection' => [false], 'compiled route collection' => [true]]);
 
-it('accepts the endpoint of a custom route to the API, which keeps serving it', function () {
+it('accepts the endpoint of a custom route to the API, which keeps serving it', function (): void {
     Route::any('legacy-api', ApiController::class)->name('legacy-api');
     enableGql(['route' => '/legacy-api']);
 
@@ -220,7 +220,7 @@ it('accepts the endpoint of a custom route to the API, which keeps serving it', 
         ->and(Route::getRoutes()->getByName('legacy-api'))->not->toBeNull();
 });
 
-it('registers its routes once an existing route at its endpoint is gone', function () {
+it('registers its routes once an existing route at its endpoint is gone', function (): void {
     Route::post('custom-endpoint', fn () => 'custom')->name('custom-endpoint');
     enableGql(['route' => '/custom-endpoint']);
     expect(Route::getRoutes()->getByName('craft.graphql.api'))->toBeNull();
@@ -239,7 +239,7 @@ it('registers its routes once an existing route at its endpoint is gone', functi
         ->and(Route::getRoutes()->getByName('craft.graphql.oauth.authorize'))->not->toBeNull();
 });
 
-it('only re-registers its routes when the settings change', function () {
+it('only re-registers its routes when the settings change', function (): void {
     $registrar = app(RouteRegistrar::class);
     $route = Route::getRoutes()->getByName('craft.graphql.api');
 
@@ -248,7 +248,7 @@ it('only re-registers its routes when the settings change', function () {
     expect(Route::getRoutes()->getByName('craft.graphql.api'))->toBe($route);
 });
 
-it('creates only the cached routes that could take its paths', function (bool $taken) {
+it('creates only the cached routes that could take its paths', function (bool $taken): void {
     if ($taken) {
         Route::post('graphql', fn () => 'custom');
     }

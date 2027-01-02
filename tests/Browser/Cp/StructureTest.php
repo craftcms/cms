@@ -15,7 +15,7 @@ use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::first());
 
     $structure = Structure::factory()->create();
@@ -34,7 +34,7 @@ beforeEach(function () {
     }
 });
 
-it('rearranges entries from the reorder menu', function () {
+it('rearranges entries from the reorder menu', function (): void {
     $page = assertNoAccessibilityIssues(visitCp('content/entries/pages?viewMode=structure')
         ->click('#main tbody tr:has-text("Bravo") >> role=button[name="Reorder"]')
         ->assertVisible('role=button[name="Indent"]'));
@@ -51,7 +51,7 @@ it('rearranges entries from the reorder menu', function () {
         ->toBe(['1 Charlie', '1 Alpha', '2 Bravo']);
 });
 
-it('nests an entry by dragging it onto another', function () {
+it('nests an entry by dragging it onto another', function (): void {
     visitCp('content/entries/pages?viewMode=structure')
         ->drag('#main tbody tr:has-text("Charlie") >> role=button[name="Reorder"]', '#main tbody tr:has-text("Alpha")')
         ->assertSeeIn('#main tbody tr:has-text("Charlie")', 'Level 2');

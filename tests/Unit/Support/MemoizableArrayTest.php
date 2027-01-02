@@ -26,26 +26,26 @@ function objects(): array
     return array_map(fn (array $item) => (object) $item, items());
 }
 
-describe('construction & basic interface', function () {
-    test('all returns the original elements', function () {
+describe('construction & basic interface', function (): void {
+    test('all returns the original elements', function (): void {
         $array = new MemoizableArray(items());
 
         expect($array->all())->toBe(items());
     });
 
-    test('count returns the number of elements', function () {
+    test('count returns the number of elements', function (): void {
         $array = new MemoizableArray(items());
 
         expect($array)->toHaveCount(4);
     });
 
-    test('count returns zero for empty array', function () {
+    test('count returns zero for empty array', function (): void {
         $array = new MemoizableArray([]);
 
         expect($array)->toHaveCount(0);
     });
 
-    test('it is iterable', function () {
+    test('it is iterable', function (): void {
         $array = new MemoizableArray(items());
         $collected = [];
 
@@ -56,15 +56,15 @@ describe('construction & basic interface', function () {
         expect($collected)->toBe(items());
     });
 
-    test('getIterator returns an ArrayIterator', function () {
+    test('getIterator returns an ArrayIterator', function (): void {
         $array = new MemoizableArray(items());
 
         expect($array->getIterator())->toBeInstanceOf(ArrayIterator::class);
     });
 });
 
-describe('where', function () {
-    test('where filters by key and value', function () {
+describe('where', function (): void {
+    test('where filters by key and value', function (): void {
         $array = new MemoizableArray(items());
 
         $admins = $array->where('role', 'admin');
@@ -74,7 +74,7 @@ describe('where', function () {
         expect(array_column($admins->all(), 'name'))->toBe(['Alice', 'Diana']);
     });
 
-    test('where with default value filters for truthy', function () {
+    test('where with default value filters for truthy', function (): void {
         $array = new MemoizableArray(items());
 
         $active = $array->where('active');
@@ -83,7 +83,7 @@ describe('where', function () {
         expect(array_column($active->all(), 'name'))->toBe(['Alice', 'Bob']);
     });
 
-    test('where with strict comparison', function () {
+    test('where with strict comparison', function (): void {
         $elements = [
             ['id' => 1, 'status' => '1'],
             ['id' => 2, 'status' => 1],
@@ -99,7 +99,7 @@ describe('where', function () {
         expect(array_first($strict->all())['id'])->toBe(2);
     });
 
-    test('where returns empty when no match', function () {
+    test('where returns empty when no match', function (): void {
         $array = new MemoizableArray(items());
 
         $result = $array->where('role', 'superadmin');
@@ -108,7 +108,7 @@ describe('where', function () {
         expect($result)->toHaveCount(0);
     });
 
-    test('where on object properties', function () {
+    test('where on object properties', function (): void {
         $array = new MemoizableArray(objects());
 
         $editors = $array->where('role', 'editor');
@@ -119,8 +119,8 @@ describe('where', function () {
     });
 });
 
-describe('whereIn', function () {
-    test('whereIn filters by multiple values', function () {
+describe('whereIn', function (): void {
+    test('whereIn filters by multiple values', function (): void {
         $array = new MemoizableArray(items());
 
         $result = $array->whereIn('id', [1, 3]);
@@ -130,7 +130,7 @@ describe('whereIn', function () {
         expect(array_column($result->all(), 'name'))->toBe(['Alice', 'Charlie']);
     });
 
-    test('whereIn with strict comparison', function () {
+    test('whereIn with strict comparison', function (): void {
         $elements = [
             ['id' => '1', 'name' => 'string-one'],
             ['id' => 1, 'name' => 'int-one'],
@@ -146,7 +146,7 @@ describe('whereIn', function () {
         expect(array_first($strict->all())['name'])->toBe('int-one');
     });
 
-    test('whereIn returns empty when no values match', function () {
+    test('whereIn returns empty when no values match', function (): void {
         $array = new MemoizableArray(items());
 
         $result = $array->whereIn('id', [99, 100]);
@@ -154,7 +154,7 @@ describe('whereIn', function () {
         expect($result->all())->toBe([]);
     });
 
-    test('whereIn on object properties', function () {
+    test('whereIn on object properties', function (): void {
         $array = new MemoizableArray(objects());
 
         $result = $array->whereIn('name', ['Alice', 'Charlie']);
@@ -165,8 +165,8 @@ describe('whereIn', function () {
     });
 });
 
-describe('firstWhere', function () {
-    test('firstWhere returns the first matching element', function () {
+describe('firstWhere', function (): void {
+    test('firstWhere returns the first matching element', function (): void {
         $array = new MemoizableArray(items());
 
         $editor = $array->firstWhere('role', 'editor');
@@ -174,7 +174,7 @@ describe('firstWhere', function () {
         expect($editor)->toBe(['id' => 2, 'name' => 'Bob', 'role' => 'editor', 'active' => true]);
     });
 
-    test('firstWhere returns null when no match', function () {
+    test('firstWhere returns null when no match', function (): void {
         $array = new MemoizableArray(items());
 
         $result = $array->firstWhere('role', 'superadmin');
@@ -182,7 +182,7 @@ describe('firstWhere', function () {
         expect($result)->toBeNull();
     });
 
-    test('firstWhere with default value filters for truthy', function () {
+    test('firstWhere with default value filters for truthy', function (): void {
         $array = new MemoizableArray(items());
 
         $result = $array->firstWhere('active');
@@ -190,7 +190,7 @@ describe('firstWhere', function () {
         expect($result['name'])->toBe('Alice');
     });
 
-    test('firstWhere with strict comparison', function () {
+    test('firstWhere with strict comparison', function (): void {
         $elements = [
             ['id' => '1', 'name' => 'string-one'],
             ['id' => 1, 'name' => 'int-one'],
@@ -204,7 +204,7 @@ describe('firstWhere', function () {
         expect($strict['name'])->toBe('int-one');
     });
 
-    test('firstWhere on object properties', function () {
+    test('firstWhere on object properties', function (): void {
         $array = new MemoizableArray(objects());
 
         $result = $array->firstWhere('id', 3);
@@ -213,8 +213,8 @@ describe('firstWhere', function () {
     });
 });
 
-describe('memoization', function () {
-    test('where returns the same instance for identical queries', function () {
+describe('memoization', function (): void {
+    test('where returns the same instance for identical queries', function (): void {
         $array = new MemoizableArray(items());
 
         $first = $array->where('role', 'admin');
@@ -223,7 +223,7 @@ describe('memoization', function () {
         expect($first)->toBe($second);
     });
 
-    test('whereIn returns the same instance for identical queries', function () {
+    test('whereIn returns the same instance for identical queries', function (): void {
         $array = new MemoizableArray(items());
 
         $first = $array->whereIn('id', [1, 2]);
@@ -232,7 +232,7 @@ describe('memoization', function () {
         expect($first)->toBe($second);
     });
 
-    test('firstWhere returns the same result for identical queries', function () {
+    test('firstWhere returns the same result for identical queries', function (): void {
         $array = new MemoizableArray(items());
 
         $first = $array->firstWhere('id', 1);
@@ -241,7 +241,7 @@ describe('memoization', function () {
         expect($first)->toBe($second);
     });
 
-    test('firstWhere memoizes null results', function () {
+    test('firstWhere memoizes null results', function (): void {
         $callCount = 0;
         $array = new MemoizableArray(
             [['id' => 1]],
@@ -260,7 +260,7 @@ describe('memoization', function () {
         expect($callCount)->toBe(0);
     });
 
-    test('different queries produce different memoized results', function () {
+    test('different queries produce different memoized results', function (): void {
         $array = new MemoizableArray(items());
 
         $admins = $array->where('role', 'admin');
@@ -271,7 +271,7 @@ describe('memoization', function () {
         expect($editors->all())->toHaveCount(2);
     });
 
-    test('strict and non-strict queries are memoized separately', function () {
+    test('strict and non-strict queries are memoized separately', function (): void {
         $elements = [
             ['id' => '1', 'name' => 'string'],
             ['id' => 1, 'name' => 'int'],
@@ -287,8 +287,8 @@ describe('memoization', function () {
     });
 });
 
-describe('normalizer', function () {
-    test('normalizer is applied when calling all', function () {
+describe('normalizer', function (): void {
+    test('normalizer is applied when calling all', function (): void {
         $array = new MemoizableArray(
             [['name' => 'alice'], ['name' => 'bob']],
             fn (array $element) => array_merge($element, ['normalized' => true]),
@@ -301,7 +301,7 @@ describe('normalizer', function () {
         expect($result[1])->toBe(['name' => 'bob', 'normalized' => true]);
     });
 
-    test('normalizer is applied when iterating', function () {
+    test('normalizer is applied when iterating', function (): void {
         $array = new MemoizableArray(
             [['name' => 'alice']],
             fn (array $element) => array_merge($element, ['normalized' => true]),
@@ -316,7 +316,7 @@ describe('normalizer', function () {
         expect($collected[0])->toBe(['name' => 'alice', 'normalized' => true]);
     });
 
-    test('normalizer is applied to firstWhere results', function () {
+    test('normalizer is applied to firstWhere results', function (): void {
         $array = new MemoizableArray(
             [['id' => 1, 'name' => 'alice'], ['id' => 2, 'name' => 'bob']],
             fn (array $element) => array_merge($element, ['normalized' => true]),
@@ -327,12 +327,12 @@ describe('normalizer', function () {
         expect($result)->toBe(['id' => 1, 'name' => 'alice', 'normalized' => true]);
     });
 
-    test('normalizer is called only once per element', function () {
+    test('normalizer is called only once per element', function (): void {
         $callCounts = [];
 
         $array = new MemoizableArray(
             [['id' => 1], ['id' => 2], ['id' => 3]],
-            function (array $element, int $key) use (&$callCounts) {
+            function (array $element, int $key) use (&$callCounts): array {
                 $callCounts[$key] = ($callCounts[$key] ?? 0) + 1;
 
                 return $element;
@@ -345,7 +345,7 @@ describe('normalizer', function () {
         expect($callCounts)->toBe([0 => 1, 1 => 1, 2 => 1]);
     });
 
-    test('normalizer receives the element and key', function () {
+    test('normalizer receives the element and key', function (): void {
         $receivedArgs = [];
 
         $array = new MemoizableArray(
@@ -363,7 +363,7 @@ describe('normalizer', function () {
         expect($receivedArgs['key'])->toBe(0);
     });
 
-    test('normalizer carries through to where results', function () {
+    test('normalizer carries through to where results', function (): void {
         $normalizeCount = 0;
 
         $array = new MemoizableArray(
@@ -372,7 +372,7 @@ describe('normalizer', function () {
                 ['id' => 2, 'role' => 'editor'],
                 ['id' => 3, 'role' => 'admin'],
             ],
-            function (array $element) use (&$normalizeCount) {
+            function (array $element) use (&$normalizeCount): array {
                 $normalizeCount++;
 
                 return array_merge($element, ['normalized' => true]);
@@ -387,7 +387,7 @@ describe('normalizer', function () {
         expect($result[1]['normalized'])->toBeTrue();
     });
 
-    test('without normalizer all returns elements as-is', function () {
+    test('without normalizer all returns elements as-is', function (): void {
         $original = items();
         $array = new MemoizableArray($original);
 
@@ -395,8 +395,8 @@ describe('normalizer', function () {
     });
 });
 
-describe('chaining', function () {
-    test('where results can be further filtered with where', function () {
+describe('chaining', function (): void {
+    test('where results can be further filtered with where', function (): void {
         $array = new MemoizableArray(items());
 
         $activeAdmins = $array->where('role', 'admin')->where('active', true);
@@ -405,7 +405,7 @@ describe('chaining', function () {
         expect($activeAdmins->all()[0]['name'])->toBe('Alice');
     });
 
-    test('where results can be queried with firstWhere', function () {
+    test('where results can be queried with firstWhere', function (): void {
         $array = new MemoizableArray(items());
 
         $result = $array->where('role', 'editor')->firstWhere('active', false);
@@ -413,7 +413,7 @@ describe('chaining', function () {
         expect($result['name'])->toBe('Charlie');
     });
 
-    test('whereIn results can be further filtered', function () {
+    test('whereIn results can be further filtered', function (): void {
         $array = new MemoizableArray(items());
 
         $result = $array->whereIn('id', [1, 2, 3])->where('active', false);
@@ -423,8 +423,8 @@ describe('chaining', function () {
     });
 });
 
-describe('enum comparison', function () {
-    test('where strict matches enum against raw string value', function () {
+describe('enum comparison', function (): void {
+    test('where strict matches enum against raw string value', function (): void {
         // Simulates the real-world scenario: raw DB results have string 'single',
         // enum_value() unwraps the enum to its backing value before comparison,
         // so strict comparison 'single' === 'single' succeeds.
@@ -436,7 +436,7 @@ describe('enum comparison', function () {
 
         $array = new MemoizableArray(
             $rawResults,
-            function (object $result) {
+            function (object $result): object {
                 $normalized = clone $result;
                 $normalized->type = TestEnum::from($result->type);
 
@@ -451,7 +451,7 @@ describe('enum comparison', function () {
         expect($singles->all()[1]->handle)->toBe('about');
     });
 
-    test('firstWhere strict matches enum against raw string value', function () {
+    test('firstWhere strict matches enum against raw string value', function (): void {
         $rawResults = [
             (object) ['id' => 1, 'type' => 'single', 'handle' => 'homepage'],
             (object) ['id' => 2, 'type' => 'channel', 'handle' => 'news'],
@@ -459,7 +459,7 @@ describe('enum comparison', function () {
 
         $array = new MemoizableArray(
             $rawResults,
-            function (object $result) {
+            function (object $result): object {
                 $normalized = clone $result;
                 $normalized->type = TestEnum::from($result->type);
 
@@ -474,7 +474,7 @@ describe('enum comparison', function () {
         expect($result->type)->toBe(TestEnum::Single);
     });
 
-    test('whereIn strict matches enums against raw string values', function () {
+    test('whereIn strict matches enums against raw string values', function (): void {
         $rawResults = [
             (object) ['id' => 1, 'type' => 'single', 'handle' => 'homepage'],
             (object) ['id' => 2, 'type' => 'channel', 'handle' => 'news'],
@@ -483,7 +483,7 @@ describe('enum comparison', function () {
 
         $array = new MemoizableArray(
             $rawResults,
-            function (object $result) {
+            function (object $result): object {
                 $normalized = clone $result;
                 $normalized->type = TestEnum::from($result->type);
 
@@ -498,7 +498,7 @@ describe('enum comparison', function () {
         expect($result->all()[1]->handle)->toBe('docs');
     });
 
-    test('where non-strict matches enum against raw string value', function () {
+    test('where non-strict matches enum against raw string value', function (): void {
         $rawResults = [
             (object) ['id' => 1, 'type' => 'single', 'handle' => 'homepage'],
             (object) ['id' => 2, 'type' => 'channel', 'handle' => 'news'],
@@ -514,8 +514,8 @@ describe('enum comparison', function () {
     });
 });
 
-describe('edge cases', function () {
-    test('empty array works with all operations', function () {
+describe('edge cases', function (): void {
+    test('empty array works with all operations', function (): void {
         $array = new MemoizableArray([]);
 
         expect($array->all())->toBe([]);
@@ -525,7 +525,7 @@ describe('edge cases', function () {
         expect($array)->toHaveCount(0);
     });
 
-    test('count reflects original elements not filtered results', function () {
+    test('count reflects original elements not filtered results', function (): void {
         $array = new MemoizableArray(items());
 
         $filtered = $array->where('role', 'admin');

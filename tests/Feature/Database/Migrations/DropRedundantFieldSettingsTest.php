@@ -12,7 +12,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Support\Facades\DB;
 
-it('keeps the rest of a packed selection condition when it adds a rule to it', function () {
+it('keeps the rest of a packed selection condition when it adds a rule to it', function (): void {
     $field = Fields::createField(['type' => Entries::class, 'name' => 'Related', 'handle' => 'related']);
     Fields::saveField($field);
 

@@ -42,7 +42,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->summaryField = Field::factory()->create([
@@ -181,7 +181,7 @@ function latestRevision(Entry $entry): Entry
     return Entry::find()->id($id)->revisions(null)->status(null)->one();
 }
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action(CompareFieldChangesController::class), [
@@ -189,7 +189,7 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('returns 400 for canonical elements', function () {
+it('returns 400 for canonical elements', function (): void {
     $entry = comparisonEntry();
 
     postJson(action(CompareFieldChangesController::class), [
@@ -200,7 +200,7 @@ it('returns 400 for canonical elements', function () {
     ])->assertBadRequest();
 });
 
-it('validates the request payload', function () {
+it('validates the request payload', function (): void {
     $draft = draftWithSummary(comparisonEntry(), 'New summary');
 
     postJson(action(CompareFieldChangesController::class), [
@@ -211,7 +211,7 @@ it('validates the request payload', function () {
         ->assertJsonValidationErrors(['layoutElementUid']);
 });
 
-it('returns 400 for invalid layout element uuids', function () {
+it('returns 400 for invalid layout element uuids', function (): void {
     $draft = draftWithSummary(comparisonEntry(), 'New summary');
 
     postJson(action(CompareFieldChangesController::class), [
@@ -222,7 +222,7 @@ it('returns 400 for invalid layout element uuids', function () {
     ])->assertBadRequest();
 });
 
-it('forbids comparing drafts the user cannot view', function () {
+it('forbids comparing drafts the user cannot view', function (): void {
     $draft = draftWithSummary(comparisonEntry(), 'New summary');
 
     actingAs(UserModel::factory()
@@ -242,7 +242,7 @@ it('forbids comparing drafts the user cannot view', function () {
     ])->assertForbidden();
 });
 
-it('compares a draft with the current entry', function () {
+it('compares a draft with the current entry', function (): void {
     $draft = draftWithSummary(comparisonEntry(), 'New summary');
 
     postJson(action(CompareFieldChangesController::class), [
@@ -261,7 +261,7 @@ it('compares a draft with the current entry', function () {
         ]);
 });
 
-it('compares a draft that changed its entry type, by the field’s layout element on each side', function () {
+it('compares a draft that changed its entry type, by the field’s layout element on each side', function (): void {
     $otherType = EntryType::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([
             new CustomField(config: ['fieldUid' => $this->summaryField->uid]),
@@ -288,7 +288,7 @@ it('compares a draft that changed its entry type, by the field’s layout elemen
         ->assertJsonPath('diff', ['current' => 'Old summary', 'proposed' => 'New summary']);
 });
 
-it('calls a provisional draft the user’s changes', function () {
+it('calls a provisional draft the user’s changes', function (): void {
     $draft = draftWithSummary(comparisonEntry(), 'New summary', provisional: true);
 
     postJson(action(CompareFieldChangesController::class), [
@@ -301,7 +301,7 @@ it('calls a provisional draft the user’s changes', function () {
         ->assertJsonPath('diff.proposed', 'New summary');
 });
 
-it('reports values that are the same on both sides', function () {
+it('reports values that are the same on both sides', function (): void {
     $draft = draftWithSummary(comparisonEntry(), 'Old summary');
 
     postJson(action(CompareFieldChangesController::class), [
@@ -313,7 +313,7 @@ it('reports values that are the same on both sides', function () {
         ->assertJsonPath('unchanged', true);
 });
 
-it('compares a revision with the revision before it', function () {
+it('compares a revision with the revision before it', function (): void {
     $entry = comparisonEntry('First summary');
     $first = latestRevision($entry);
 
@@ -338,7 +338,7 @@ it('compares a revision with the revision before it', function () {
         ]);
 });
 
-it('has nothing to compare an entry’s first revision with', function () {
+it('has nothing to compare an entry’s first revision with', function (): void {
     $revision = Entry::find()
         ->revisionOf(comparisonEntry())
         ->status(null)
@@ -357,7 +357,7 @@ it('has nothing to compare an entry’s first revision with', function () {
         ->assertJsonCount(1, 'preview.proposed.nodes');
 });
 
-it('compares a field in a nested entry with the current entry’s', function () {
+it('compares a field in a nested entry with the current entry’s', function (): void {
     [$draft, $draftBlock] = draftWithEditedBlock();
 
     postJson(action(CompareFieldChangesController::class), [
@@ -378,7 +378,7 @@ it('compares a field in a nested entry with the current entry’s', function () 
         ]);
 });
 
-it('previews fields that aren’t text, such as Matrix fields, read-only on both sides', function () {
+it('previews fields that aren’t text, such as Matrix fields, read-only on both sides', function (): void {
     // Inline blocks nest their entries’ fields in the preview.
     $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'viewMode' => Matrix::VIEW_MODE_BLOCKS]]);
     Fields::refreshFields();
@@ -407,7 +407,7 @@ it('previews fields that aren’t text, such as Matrix fields, read-only on both
         ->and($types('proposed'))->toContain(FieldNode::class)->not->toContain(ActionMenu::class);
 });
 
-it('previews Matrix fields as a list of cards, whatever their view mode', function (string $viewMode, string $previewMode) {
+it('previews Matrix fields as a list of cards, whatever their view mode', function (string $viewMode, string $previewMode): void {
     $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'viewMode' => $viewMode]]);
     Fields::refreshFields();
     [$draft] = draftWithEditedBlock();
@@ -428,7 +428,7 @@ it('previews Matrix fields as a list of cards, whatever their view mode', functi
     'index' => [Matrix::VIEW_MODE_INDEX, Matrix::VIEW_MODE_CARDS],
 ]);
 
-it('tells whether a Matrix field’s entries changed, though their cards load their own values', function () {
+it('tells whether a Matrix field’s entries changed, though their cards load their own values', function (): void {
     $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'viewMode' => Matrix::VIEW_MODE_CARDS]]);
     Fields::refreshFields();
     $entry = comparisonEntry();
@@ -488,7 +488,7 @@ function contentBlockDraft(string $heading): array
     return [$entry, Entry::find()->id($draft->id)->drafts(null)->status(null)->one()];
 }
 
-it('previews Matrix fields in Content Blocks as cards, and doesn’t call them unchanged by their form values', function () {
+it('previews Matrix fields in Content Blocks as cards, and doesn’t call them unchanged by their form values', function (): void {
     [, $draft] = contentBlockDraft('New heading');
     expect($draft->getFieldValue('details')->getFieldValue('blocks')->status(null)->one()->getFieldValue('heading'))
         ->toBe('New heading');
@@ -511,7 +511,7 @@ it('previews Matrix fields in Content Blocks as cards, and doesn’t call them u
     }
 });
 
-it('compares Matrix revisions from the nested entry’s Versions panel', function (bool $versioned) {
+it('compares Matrix revisions from the nested entry’s Versions panel', function (bool $versioned): void {
     $enableVersioning = function (): void {
         $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'enableVersioning' => true]]);
         Fields::refreshFields();
@@ -567,7 +567,7 @@ it('compares Matrix revisions from the nested entry’s Versions panel', functio
     }
 })->with(['versioned from the start' => true, 'versioned after owner revisions' => false]);
 
-it('uses the enclosing Matrix revision for a nested entry’s comparison link and label', function () {
+it('uses the enclosing Matrix revision for a nested entry’s comparison link and label', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Items',
         'handle' => 'items',
@@ -602,7 +602,7 @@ it('uses the enclosing Matrix revision for a nested entry’s comparison link an
         ]));
 });
 
-it('compares a field in a nested entry with the owner’s previous revision', function () {
+it('compares a field in a nested entry with the owner’s previous revision', function (): void {
     $entry = comparisonEntry();
     travel(1)->minutes();
     $entry->setFieldValue('blocks', [
@@ -646,7 +646,7 @@ it('compares a field in a nested entry with the owner’s previous revision', fu
         ]);
 });
 
-it('takes a nested entry’s own earlier version as its base, not its owner’s previous revision', function () {
+it('takes a nested entry’s own earlier version as its base, not its owner’s previous revision', function (): void {
     $entry = comparisonEntry();
     travel(1)->minutes();
     $entry->setFieldValue('blocks', [
@@ -679,7 +679,7 @@ it('takes a nested entry’s own earlier version as its base, not its owner’s 
         ->and($base->getFieldValue('heading'))->toBe('Old heading');
 });
 
-it('reports a nested entry shared by its owner’s revisions as unchanged', function () {
+it('reports a nested entry shared by its owner’s revisions as unchanged', function (): void {
     $entry = comparisonEntry();
     travel(1)->minutes();
     $entry->setFieldValue('blocks', [
@@ -712,7 +712,7 @@ it('reports a nested entry shared by its owner’s revisions as unchanged', func
         ->assertJsonPath('unchanged', true);
 });
 
-it('compares a nested entry added since the owner’s previous revision with nothing', function () {
+it('compares a nested entry added since the owner’s previous revision with nothing', function (): void {
     $entry = comparisonEntry();
     $first = latestRevision($entry);
 
@@ -746,7 +746,7 @@ it('compares a nested entry added since the owner’s previous revision with not
         ->assertJsonCount(1, 'preview.proposed.nodes');
 });
 
-it('compares HTML fields by their text, and previews ones that are still HTML or text with tags', function (string $handle, string $old, string $new, ?array $diff) {
+it('compares HTML fields by their text, and previews ones that are still HTML or text with tags', function (string $handle, string $old, string $new, ?array $diff): void {
     $entry = comparisonEntry();
     $entry->setFieldValue($handle, $old);
     expect(Elements::saveElement($entry))->toBeTrue();
@@ -778,7 +778,7 @@ it('compares HTML fields by their text, and previews ones that are still HTML or
     'options field' => ['color', 'red', 'blue', null],
 ]);
 
-it('previews values that are still HTML once reduced to text, instead of diffing them', function () {
+it('previews values that are still HTML once reduced to text, instead of diffing them', function (): void {
     $draft = draftWithSummary(comparisonEntry(), '<p>&lt;img src=x onerror=alert(1)&gt;</p>');
 
     postJson(action(CompareFieldChangesController::class), [
@@ -791,7 +791,7 @@ it('previews values that are still HTML once reduced to text, instead of diffing
         ->assertJsonCount(1, 'preview.proposed.nodes');
 });
 
-it('offers to compare modified fields on drafts', function () {
+it('offers to compare modified fields on drafts', function (): void {
     $entry = comparisonEntry();
     $draft = draftWithSummary($entry, 'New summary');
 
@@ -800,7 +800,7 @@ it('offers to compare modified fields on drafts', function () {
         ->and(comparisonActionLabels($entry, 'summary'))->not->toContain(t('Compare changes'));
 });
 
-it('doesn’t offer to compare outdated fields', function () {
+it('doesn’t offer to compare outdated fields', function (): void {
     $entry = comparisonEntry('Old summary');
     $draft = app(Drafts::class)->createDraft($entry, auth()->id());
 
@@ -814,7 +814,7 @@ it('doesn’t offer to compare outdated fields', function () {
         ->and(comparisonActionLabels($draft, 'summary'))->not->toContain(t('Compare changes'));
 });
 
-it('compares a nested entry removed since the owner revision, from the field action the revision offers', function () {
+it('compares a nested entry removed since the owner revision, from the field action the revision offers', function (): void {
     $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'viewMode' => Matrix::VIEW_MODE_BLOCKS, 'enableVersioning' => true]]);
     Fields::refreshFields();
 

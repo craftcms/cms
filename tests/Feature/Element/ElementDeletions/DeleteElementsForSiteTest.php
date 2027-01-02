@@ -27,13 +27,13 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->deletions = app(ElementDeletions::class);
 });
 
-it('does nothing when no elements are provided', function () {
+it('does nothing when no elements are provided', function (): void {
     $elementSiteCount = DB::table(Table::ELEMENTS_SITES)->count();
 
     $this->deletions->deleteElementsForSite([]);
@@ -41,7 +41,7 @@ it('does nothing when no elements are provided', function () {
     expect(DB::table(Table::ELEMENTS_SITES)->count())->toBe($elementSiteCount);
 });
 
-it('requires all elements to have the same type and site id', function () {
+it('requires all elements to have the same type and site id', function (): void {
     $primarySite = Site::firstOrFail();
     $secondSite = Site::factory()->create();
 
@@ -57,7 +57,7 @@ it('requires all elements to have the same type and site id', function () {
     expect($primarySite->id)->not()->toBe($secondSite->id);
 });
 
-it('soft deletes single-site elements', function () {
+it('soft deletes single-site elements', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Single-site entry']);
 
     $this->deletions->deleteElementsForSite([$entry]);
@@ -68,7 +68,7 @@ it('soft deletes single-site elements', function () {
         ->and(Entry::find()->trashed()->status(null)->id($entry->id)->exists())->toBeTrue();
 });
 
-it('soft deletes elements that only exist in the requested site on multi-site installs', function () {
+it('soft deletes elements that only exist in the requested site on multi-site installs', function (): void {
     [$entry, $secondarySite] = createMultiSiteEntry();
 
     $siteEntry = entryQuery()
@@ -89,7 +89,7 @@ it('soft deletes elements that only exist in the requested site on multi-site in
         ->and(DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $entry->siteId)->exists())->toBeTrue();
 });
 
-it('hard deletes single-site drafts', function () {
+it('hard deletes single-site drafts', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Entry with a draft']);
     $draft = Drafts::createDraft($entry, User::findOne()->id);
 
@@ -99,7 +99,7 @@ it('hard deletes single-site drafts', function () {
         ->and(DB::table(Table::ELEMENTS)->where('id', $entry->id)->value('dateDeleted'))->toBeNull();
 });
 
-it('deletes provisional drafts for a site', function () {
+it('deletes provisional drafts for a site', function (): void {
     [$entry, $secondarySite] = createMultiSiteEntry();
 
     $siteEntry = entryQuery()
@@ -116,7 +116,7 @@ it('deletes provisional drafts for a site', function () {
         ->and(DB::table(Table::ELEMENTS_SITES)->where('elementId', $draft->id)->where('siteId', $entry->siteId)->exists())->toBeTrue();
 });
 
-it('deletes only the requested site for multi-site elements and dispatches events', function () {
+it('deletes only the requested site for multi-site elements and dispatches events', function (): void {
     Event::fake([
         ElementDeletingForSite::class,
         ElementDeletedForSite::class,
@@ -142,7 +142,7 @@ it('deletes only the requested site for multi-site elements and dispatches event
     Event::assertDispatched(fn (ElementDeletedForSite $event): bool => $event->element->id === $entry->id && $event->element->siteId === $secondarySite->id);
 });
 
-it('removes localized relations when deleting an element for a site', function () {
+it('removes localized relations when deleting an element for a site', function (): void {
     $field = Field::factory()->create([
         'handle' => 'relatedEntries',
         'type' => Entries::class,

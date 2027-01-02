@@ -46,7 +46,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->entry = EntryModel::factory()->createElement(['title' => 'Release notes']);
@@ -56,7 +56,7 @@ beforeEach(function () {
     DB::table(Table::ACTIVITYEVENTS)->delete();
 });
 
-it('renders the entry activity page', function () {
+it('renders the entry activity page', function (): void {
     $url = cp_url(sprintf(
         '%s/%d-%s/activity',
         $this->entry->getSection()->getCpIndexUri(),
@@ -76,7 +76,7 @@ it('renders the entry activity page', function () {
         );
 });
 
-it('requires authentication and the subject view permission', function () {
+it('requires authentication and the subject view permission', function (): void {
     Auth::logout();
 
     postJson(action(ActivityTimelineController::class), [
@@ -95,7 +95,7 @@ it('requires authentication and the subject view permission', function () {
     ])->assertForbidden();
 });
 
-it('requires a comment ID for edit and delete requests', function () {
+it('requires a comment ID for edit and delete requests', function (): void {
     $data = [
         'elementType' => Entry::class,
         'elementId' => $this->entry->id,
@@ -108,7 +108,7 @@ it('requires a comment ID for edit and delete requests', function () {
         ->assertUnprocessable();
 });
 
-it('returns the requested site timeline oldest first with safe formatted details', function () {
+it('returns the requested site timeline oldest first with safe formatted details', function (): void {
     $activities = app(Activities::class);
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
@@ -152,7 +152,7 @@ it('returns the requested site timeline oldest first with safe formatted details
             ->etc());
 });
 
-it('includes workflow events that belong to a workflow submission', function () {
+it('includes workflow events that belong to a workflow submission', function (): void {
     $activities = app(Activities::class);
     $submission = $activities->record(new WorkflowActivityEvent(
         subject: $this->entry,
@@ -187,7 +187,7 @@ it('includes workflow events that belong to a workflow submission', function () 
         ->assertJsonPath('events.2.props.noteHtml', "<p>Looks good.</p>\n");
 });
 
-it('returns impersonator details', function () {
+it('returns impersonator details', function (): void {
     $impersonator = UserModel::factory()->admin()->createElement(['fullName' => 'Grace Hopper']);
     $actor = UserModel::factory()->createElement(['fullName' => 'Ada Lovelace']);
     app(Impersonation::class)->setImpersonatorId($impersonator->id);
@@ -205,7 +205,7 @@ it('returns impersonator details', function () {
         ->assertJsonPath('events.0.actor.label', 'Ada Lovelace');
 });
 
-it('formats timeline dates in the viewer preferred timezone', function () {
+it('formats timeline dates in the viewer preferred timezone', function (): void {
     $viewer = User::findOne();
     Users::saveUserPreferences($viewer, ['timeZone' => 'Europe/Brussels']);
     Date::setTestNow(new DateTimeImmutable('2026-08-25 22:30:00', new DateTimeZone('UTC')));
@@ -223,7 +223,7 @@ it('formats timeline dates in the viewer preferred timezone', function () {
         ->assertJsonPath('events.0.formattedOccurredAt.full', 'August 26, 2026 at 12:30:00 AM GMT+2');
 });
 
-it('limits embedded timelines and returns every event for the full timeline', function () {
+it('limits embedded timelines and returns every event for the full timeline', function (): void {
     Date::setTestNow('2026-08-25 10:30:00');
     $events = collect(range(1, 26))
         ->map(fn () => app(Activities::class)->record(new ElementUpdated(subject: $this->entry)));
@@ -250,7 +250,7 @@ it('limits embedded timelines and returns every event for the full timeline', fu
         ->assertJsonPath('events.25.id', (string) $events[25]->id);
 });
 
-it('keeps deleted actors identifiable and sanitizes plugin descriptions', function () {
+it('keeps deleted actors identifiable and sanitizes plugin descriptions', function (): void {
     $activities = app(Activities::class);
     $actor = UserModel::factory()->createElement(['fullName' => 'Deleted editor']);
 
@@ -274,7 +274,7 @@ it('keeps deleted actors identifiable and sanitizes plugin descriptions', functi
             ->etc());
 });
 
-it('shows plugin actors without profile links and allows a default icon', function () {
+it('shows plugin actors without profile links and allows a default icon', function (): void {
     $event = app(Activities::class)->record(new TimelineUniconedActivity(
         subject: $this->entry,
         actor: new ActivityActor('test.webhook', 'Webhook', auth()->id()),
@@ -295,7 +295,7 @@ it('shows plugin actors without profile links and allows a default icon', functi
             ->etc());
 });
 
-it('shows canonical activity for drafts and revisions', function (string $derivative) {
+it('shows canonical activity for drafts and revisions', function (string $derivative): void {
     $activities = app(Activities::class);
     $event = $activities->record(new ElementCreated(subject: $this->entry));
 
@@ -319,7 +319,7 @@ it('shows canonical activity for drafts and revisions', function (string $deriva
     'revision' => 'revisionId',
 ]);
 
-it('lets a collaborator with view access post a safe Markdown comment without save access', function () {
+it('lets a collaborator with view access post a safe Markdown comment without save access', function (): void {
     Edition::set(Edition::Pro);
     Site::factory()->create();
     Sites::refreshSites();
@@ -378,7 +378,7 @@ it('lets a collaborator with view access post a safe Markdown comment without sa
         ->assertJsonPath('events.0.comment.html', $response->json('event.comment.html'));
 });
 
-it('suggests active control panel users who can view the subject', function () {
+it('suggests active control panel users who can view the subject', function (): void {
     Edition::set(Edition::Pro);
     Site::factory()->create();
     Sites::refreshSites();
@@ -424,7 +424,7 @@ it('suggests active control panel users who can view the subject', function () {
         ]]);
 });
 
-it('renders eligible structured mentions as links and other mention syntax as text', function () {
+it('renders eligible structured mentions as links and other mention syntax as text', function (): void {
     Edition::set(Edition::Pro);
     Site::factory()->create();
     Sites::refreshSites();
@@ -490,7 +490,7 @@ it('renders eligible structured mentions as links and other mention syntax as te
         ->and($literalHtml)->not->toContain('<a');
 });
 
-it('keeps mentions readable when users are renamed or deleted', function () {
+it('keeps mentions readable when users are renamed or deleted', function (): void {
     Edition::set(Edition::Pro);
     Site::factory()->create();
     Sites::refreshSites();
@@ -550,7 +550,7 @@ it('keeps mentions readable when users are renamed or deleted', function () {
     expect($deletedUserHtml)->toContain('grace-new')->not->toContain('<a');
 });
 
-it('notifies mentioned users with the comment text', function () {
+it('notifies mentioned users with the comment text', function (): void {
     Notification::fake();
     Edition::set(Edition::Pro);
     Site::factory()->create();
@@ -580,7 +580,7 @@ it('notifies mentioned users with the comment text', function () {
     );
 });
 
-it('notifies users newly mentioned in each comment edit', function () {
+it('notifies users newly mentioned in each comment edit', function (): void {
     Notification::fake();
     Edition::set(Edition::Pro);
     Site::factory()->create();
@@ -631,7 +631,7 @@ it('notifies users newly mentioned in each comment edit', function () {
     );
 });
 
-it('edits and removes a comment in place on the timeline', function () {
+it('edits and removes a comment in place on the timeline', function (): void {
     $author = User::findOne();
     Date::setTestNow('2026-08-25 10:00:00');
 

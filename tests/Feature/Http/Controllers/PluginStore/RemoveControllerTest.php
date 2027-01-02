@@ -17,7 +17,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\swap;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->hashedData = Crypt::encrypt(Json::encode([
@@ -33,18 +33,18 @@ dataset('routes', [
     'finish',
 ]);
 
-test('plugin removals never install Composer packages', function () {
+test('plugin removals never install Composer packages', function (): void {
     postJson(cp_url('pluginstore/remove/'.BaseUpdaterController::ACTION_COMPOSER_INSTALL), [
         'data' => $this->hashedData,
     ])->assertNotFound();
 });
 
-it('uses normal CP routes', function (string $action) {
+it('uses normal CP routes', function (string $action): void {
     expect(parse_url(action([RemoveController::class, $action]), PHP_URL_PATH))
         ->toStartWith(parse_url(cp_url('pluginstore/remove'), PHP_URL_PATH));
 })->with('routes');
 
-it('requires authentication, adminChanges and admin for all routes', function (string $action) {
+it('requires authentication, adminChanges and admin for all routes', function (string $action): void {
     auth()->logout();
 
     postJson(action([RemoveController::class, $action]))->assertUnauthorized();
@@ -62,7 +62,7 @@ it('requires authentication, adminChanges and admin for all routes', function (s
     postJson(action([RemoveController::class, $action]))->assertForbidden();
 })->with('routes');
 
-test('all routes validate data', function (string $action) {
+test('all routes validate data', function (string $action): void {
     if ($action === 'index') {
         postJson(action([RemoveController::class, $action]))
             ->assertJsonValidationErrors([
@@ -79,7 +79,7 @@ test('all routes validate data', function (string $action) {
     ]);
 })->with('routes');
 
-test('index', function () {
+test('index', function (): void {
     postJson(action([RemoveController::class, 'index']), [
         'packageName' => 'craftcms/test-plugin',
     ])
@@ -90,7 +90,7 @@ test('index', function () {
         );
 });
 
-test('composer-remove', function () {
+test('composer-remove', function (): void {
     // Fake the composer uninstall call
     swap(Composer::class, new class extends Composer
     {
@@ -109,7 +109,7 @@ test('composer-remove', function () {
     ]);
 });
 
-test('missing Composer prevents the removal workflow from starting', function () {
+test('missing Composer prevents the removal workflow from starting', function (): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
 
     postJson(action([RemoveController::class, 'index']), [
@@ -119,7 +119,7 @@ test('missing Composer prevents the removal workflow from starting', function ()
         ->missing('initialState.nextUrl'));
 });
 
-test('finish', function () {
+test('finish', function (): void {
     postJson(action([RemoveController::class, 'finish']), [
         'data' => $this->hashedData,
     ])->assertJsonFragment([

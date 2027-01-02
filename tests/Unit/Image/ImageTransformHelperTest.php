@@ -8,14 +8,14 @@ use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\ImageTransformHelper;
 use CraftCms\Cms\Image\ImageTransforms;
 
-describe('getTransformString', function () {
-    test('returns handle-based string when handle is set', function () {
+describe('getTransformString', function (): void {
+    test('returns handle-based string when handle is set', function (): void {
         $transform = new ImageTransform(['handle' => 'thumb']);
 
         expect(ImageTransformHelper::getTransformString($transform))->toBe('_thumb');
     });
 
-    test('returns handle-based string even with dimensions set', function () {
+    test('returns handle-based string even with dimensions set', function (): void {
         $transform = new ImageTransform([
             'handle' => 'thumb',
             'width' => 200,
@@ -25,7 +25,7 @@ describe('getTransformString', function () {
         expect(ImageTransformHelper::getTransformString($transform))->toBe('_thumb');
     });
 
-    test('ignores handle when ignoreHandle is true', function () {
+    test('ignores handle when ignoreHandle is true', function (): void {
         $transform = new ImageTransform([
             'handle' => 'thumb',
             'width' => 200,
@@ -38,7 +38,7 @@ describe('getTransformString', function () {
         expect($result)->toBe('_200x100_crop_center-center_none');
     });
 
-    test('uses AUTO for missing dimensions', function (array $config, string $expected) {
+    test('uses AUTO for missing dimensions', function (array $config, string $expected): void {
         $transform = new ImageTransform($config);
 
         $result = ImageTransformHelper::getTransformString($transform, true);
@@ -55,7 +55,7 @@ describe('getTransformString', function () {
         ],
     ]);
 
-    test('includes quality when set', function () {
+    test('includes quality when set', function (): void {
         $transform = new ImageTransform([
             'width' => 100,
             'height' => 100,
@@ -68,7 +68,7 @@ describe('getTransformString', function () {
         expect($result)->toBe('_100x100_crop_center-center_80_none');
     });
 
-    test('includes fill when set', function () {
+    test('includes fill when set', function (): void {
         $transform = new ImageTransform([
             'width' => 100,
             'height' => 100,
@@ -81,7 +81,7 @@ describe('getTransformString', function () {
         expect($result)->toBe('_100x100_letterbox_center-center_none_ff0000');
     });
 
-    test('appends ns when upscale is false', function () {
+    test('appends ns when upscale is false', function (): void {
         $transform = new ImageTransform([
             'width' => 100,
             'height' => 100,
@@ -94,7 +94,7 @@ describe('getTransformString', function () {
         expect($result)->toBe('_100x100_crop_center-center_none_ns');
     });
 
-    test('builds full string with all options', function () {
+    test('builds full string with all options', function (): void {
         $transform = new ImageTransform([
             'width' => 800,
             'height' => 600,
@@ -111,7 +111,7 @@ describe('getTransformString', function () {
         expect($result)->toBe('_800x600_letterbox_top-left_90_line_aabbcc_ns');
     });
 
-    test('falls back to center-center for invalid position', function () {
+    test('falls back to center-center for invalid position', function (): void {
         $transform = new ImageTransform([
             'width' => 100,
             'height' => 100,
@@ -124,7 +124,7 @@ describe('getTransformString', function () {
         expect($result)->toBe('_100x100_crop_center-center_none');
     });
 
-    test('matches legacy getTransformString provider cases', function (array $config, string $expected) {
+    test('matches legacy getTransformString provider cases', function (array $config, string $expected): void {
         $transform = new ImageTransform($config);
 
         expect(ImageTransformHelper::getTransformString($transform))->toBe($expected);
@@ -213,8 +213,8 @@ describe('getTransformString', function () {
     ]);
 });
 
-describe('parseTransformString', function () {
-    test('parses basic transform string', function (string $transformString) {
+describe('parseTransformString', function (): void {
+    test('parses basic transform string', function (string $transformString): void {
         $result = ImageTransformHelper::parseTransformString($transformString);
 
         expect($result)->toBe([
@@ -232,14 +232,14 @@ describe('parseTransformString', function () {
         'with leading underscore' => ['_800x600_crop_center-center_none'],
     ]);
 
-    test('parses AUTO as null', function () {
+    test('parses AUTO as null', function (): void {
         $result = ImageTransformHelper::parseTransformString('AUTOx600_fit_center-center_none');
 
         expect($result['width'])->toBeNull()
             ->and($result['height'])->toBe(600);
     });
 
-    test('parses option-specific values', function (string $transformString, string $parsedKey, mixed $expected) {
+    test('parses option-specific values', function (string $transformString, string $parsedKey, mixed $expected): void {
         $result = ImageTransformHelper::parseTransformString($transformString);
 
         expect($result[$parsedKey])->toBe($expected);
@@ -250,7 +250,7 @@ describe('parseTransformString', function () {
         'no-upscale' => ['800x600_crop_center-center_none_ns', 'upscale', false],
     ]);
 
-    test('parses all options together', function () {
+    test('parses all options together', function (): void {
         $result = ImageTransformHelper::parseTransformString('800x600_letterbox_top-left_90_line_aabbcc_ns');
 
         expect($result)->toBe([
@@ -265,13 +265,13 @@ describe('parseTransformString', function () {
         ]);
     });
 
-    test('throws on invalid string', function () {
+    test('throws on invalid string', function (): void {
         ImageTransformHelper::parseTransformString('not-a-transform');
     })->throws(InvalidArgumentException::class, 'Invalid transform string');
 });
 
-describe('createTransformFromString', function () {
-    test('creates transform from valid string', function () {
+describe('createTransformFromString', function (): void {
+    test('creates transform from valid string', function (): void {
         $transform = ImageTransformHelper::createTransformFromString('_800x600_crop_center-center_80_none');
 
         expect($transform)->toBeInstanceOf(ImageTransform::class)
@@ -289,7 +289,7 @@ describe('createTransformFromString', function () {
         ?int $expectedWidth,
         ?int $expectedHeight,
         bool $expectedUpscale
-    ) {
+    ): void {
         $transform = ImageTransformHelper::createTransformFromString($transformString);
 
         expect($transform->width)->toBe($expectedWidth)
@@ -303,11 +303,11 @@ describe('createTransformFromString', function () {
         'no-upscale flag' => ['_800x600_crop_center-center_none_ns', 800, 600, false],
     ]);
 
-    test('throws on invalid string', function () {
+    test('throws on invalid string', function (): void {
         ImageTransformHelper::createTransformFromString('invalid');
     })->throws(ImageTransformException::class, 'Cannot create a transform from string');
 
-    test('matches legacy createTransformFromString provider cases', function (string $transformString, array $expected) {
+    test('matches legacy createTransformFromString provider cases', function (string $transformString, array $expected): void {
         $transform = ImageTransformHelper::createTransformFromString($transformString);
 
         foreach ($expected as $property => $value) {
@@ -358,8 +358,8 @@ describe('createTransformFromString', function () {
     ]);
 });
 
-describe('extendTransform', function () {
-    test('overrides specified parameters', function () {
+describe('extendTransform', function (): void {
+    test('overrides specified parameters', function (): void {
         $original = new ImageTransform([
             'width' => 800,
             'height' => 600,
@@ -378,7 +378,7 @@ describe('extendTransform', function () {
             ->and($extended->mode)->toBe('crop');
     });
 
-    test('does not modify original transform', function () {
+    test('does not modify original transform', function (): void {
         $original = new ImageTransform([
             'width' => 800,
             'height' => 600,
@@ -389,7 +389,7 @@ describe('extendTransform', function () {
         expect($original->width)->toBe(800);
     });
 
-    test('nullifies identity fields', function () {
+    test('nullifies identity fields', function (): void {
         $original = new ImageTransform([
             'id' => 1,
             'name' => 'Test',
@@ -407,7 +407,7 @@ describe('extendTransform', function () {
             ->and($extended->parameterChangeTime)->toBeNull();
     });
 
-    test('returns same instance when parameters are empty', function () {
+    test('returns same instance when parameters are empty', function (): void {
         $original = new ImageTransform(['width' => 800]);
 
         $result = ImageTransformHelper::extendTransform($original, []);
@@ -415,7 +415,7 @@ describe('extendTransform', function () {
         expect($result)->toBe($original);
     });
 
-    test('ignores unknown parameters', function () {
+    test('ignores unknown parameters', function (): void {
         $original = new ImageTransform(['width' => 800]);
 
         $extended = ImageTransformHelper::extendTransform($original, [
@@ -426,7 +426,7 @@ describe('extendTransform', function () {
         expect($extended->width)->toBe(400);
     });
 
-    test('matches legacy extendTransform provider cases', function (ImageTransform $transform, array $parameters, array $expected) {
+    test('matches legacy extendTransform provider cases', function (ImageTransform $transform, array $parameters, array $expected): void {
         $extended = ImageTransformHelper::extendTransform($transform, $parameters);
 
         foreach ($expected as $property => $value) {
@@ -476,8 +476,8 @@ describe('extendTransform', function () {
     ]);
 });
 
-describe('normalizeTransform', function () {
-    test('returns null for falsy values', function (mixed $value) {
+describe('normalizeTransform', function (): void {
+    test('returns null for falsy values', function (mixed $value): void {
         expect(ImageTransformHelper::normalizeTransform($value))->toBeNull();
     })->with([
         'null' => [null],
@@ -487,13 +487,13 @@ describe('normalizeTransform', function () {
         'true' => [true],
     ]);
 
-    test('returns same instance for ImageTransform', function () {
+    test('returns same instance for ImageTransform', function (): void {
         $transform = new ImageTransform(['width' => 800]);
 
         expect(ImageTransformHelper::normalizeTransform($transform))->toBe($transform);
     });
 
-    test('creates transform from array', function () {
+    test('creates transform from array', function (): void {
         $result = ImageTransformHelper::normalizeTransform([
             'width' => 800,
             'height' => 600,
@@ -506,7 +506,7 @@ describe('normalizeTransform', function () {
             ->and($result->mode)->toBe('fit');
     });
 
-    test('normalizes non-numeric dimensions to null', function (array $input, ?int $expectedWidth, ?int $expectedHeight) {
+    test('normalizes non-numeric dimensions to null', function (array $input, ?int $expectedWidth, ?int $expectedHeight): void {
         $result = ImageTransformHelper::normalizeTransform($input);
 
         expect($result->width)->toBe($expectedWidth)
@@ -517,7 +517,7 @@ describe('normalizeTransform', function () {
         'list width' => [['width' => [800], 'height' => 600], null, 600],
     ]);
 
-    test('ignores non-numeric quality', function (array $input) {
+    test('ignores non-numeric quality', function (array $input): void {
         $transform = ImageTransformHelper::normalizeTransform($input);
 
         expect($transform->quality)->toBeNull()->and($transform->width)->toBe(300);
@@ -526,7 +526,7 @@ describe('normalizeTransform', function () {
         'override' => [['quality' => 'high', 'transform' => ['width' => 300]]],
     ]);
 
-    test('rejects arrays with a class key', function (array $input) {
+    test('rejects arrays with a class key', function (array $input): void {
         expect(fn () => ImageTransformHelper::normalizeTransform($input))
             ->toThrow(InvalidArgumentException::class, 'Invalid transform config.');
     })->with([
@@ -537,7 +537,7 @@ describe('normalizeTransform', function () {
         'nested transform with __class' => [['width' => 800, 'transform' => ['class' => null, '__class' => stdClass::class]]],
     ]);
 
-    test('drops formats that aren’t image formats', function (mixed $format, ?string $expected) {
+    test('drops formats that aren’t image formats', function (mixed $format, ?string $expected): void {
         $result = ImageTransformHelper::normalizeTransform(['width' => 100, 'format' => $format]);
 
         expect($result->format)->toBe($expected);
@@ -553,7 +553,7 @@ describe('normalizeTransform', function () {
         'zero string' => ['0', null],
     ]);
 
-    test('drops invalid formats on extended transforms', function () {
+    test('drops invalid formats on extended transforms', function (): void {
         $result = ImageTransformHelper::normalizeTransform([
             'format' => 'phtml',
             'transform' => [
@@ -566,7 +566,7 @@ describe('normalizeTransform', function () {
             ->and($result->width)->toBe(300);
     });
 
-    test('creates transform from object', function () {
+    test('creates transform from object', function (): void {
         $obj = (object) [
             'width' => 800,
             'height' => 600,
@@ -578,7 +578,7 @@ describe('normalizeTransform', function () {
             ->and($result->width)->toBe(800);
     });
 
-    test('creates transform from transform string', function () {
+    test('creates transform from transform string', function (): void {
         $result = ImageTransformHelper::normalizeTransform('_800x600_crop_center-center_none');
 
         expect($result)->toBeInstanceOf(ImageTransform::class)
@@ -587,7 +587,7 @@ describe('normalizeTransform', function () {
             ->and($result->mode)->toBe('crop');
     });
 
-    test('extends base transform when array has transform key', function () {
+    test('extends base transform when array has transform key', function (): void {
         $base = new ImageTransform([
             'width' => 800,
             'height' => 600,
@@ -606,8 +606,8 @@ describe('normalizeTransform', function () {
             ->and($result->mode)->toBe('crop');
     });
 
-    test('throws for invalid string handle', function () {
-        $this->mock(ImageTransforms::class, function ($mock) {
+    test('throws for invalid string handle', function (): void {
+        $this->mock(ImageTransforms::class, function ($mock): void {
             $mock->shouldReceive('getTransformByHandle')
                 ->with('nonExistent')
                 ->andReturn(null);
@@ -616,10 +616,10 @@ describe('normalizeTransform', function () {
         ImageTransformHelper::normalizeTransform('nonExistent');
     })->throws(ImageTransformException::class, 'Invalid transform handle');
 
-    test('looks up named transform by handle', function (string $handleInput) {
+    test('looks up named transform by handle', function (string $handleInput): void {
         $transform = new ImageTransform(['handle' => 'myHandle', 'width' => 500]);
 
-        $this->mock(ImageTransforms::class, function ($mock) use ($transform) {
+        $this->mock(ImageTransforms::class, function ($mock) use ($transform): void {
             $mock->shouldReceive('getTransformByHandle')
                 ->with('myHandle')
                 ->andReturn($transform);
@@ -633,7 +633,7 @@ describe('normalizeTransform', function () {
         'handle with underscore' => ['_myHandle'],
     ]);
 
-    test('matches legacy normalizeTransform provider cases', function (mixed $input, ?array $expected) {
+    test('matches legacy normalizeTransform provider cases', function (mixed $input, ?array $expected): void {
         $result = ImageTransformHelper::normalizeTransform($input);
 
         if ($expected === null) {
@@ -751,8 +751,8 @@ describe('normalizeTransform', function () {
     ]);
 });
 
-describe('getTransformString and parseTransformString roundtrip', function () {
-    test('roundtrips through getTransformString and parseTransformString', function (array $config) {
+describe('getTransformString and parseTransformString roundtrip', function (): void {
+    test('roundtrips through getTransformString and parseTransformString', function (array $config): void {
         $transform = new ImageTransform($config);
         $string = ImageTransformHelper::getTransformString($transform, true);
         $parsed = ImageTransformHelper::parseTransformString($string);
@@ -825,8 +825,8 @@ describe('getTransformString and parseTransformString roundtrip', function () {
     ]);
 });
 
-describe('generateTransform', function () {
-    test('rejects transforms with formats that aren’t image formats', function (string $format) {
+describe('generateTransform', function (): void {
+    test('rejects transforms with formats that aren’t image formats', function (string $format): void {
         $asset = new Asset;
         $asset->setFilename('test-image.jpg');
 

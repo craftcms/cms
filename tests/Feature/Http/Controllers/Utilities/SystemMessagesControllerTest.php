@@ -14,7 +14,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->edition = Edition::get();
@@ -22,11 +22,11 @@ beforeEach(function () {
     Edition::set(Edition::Pro);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Edition::set($this->edition);
 });
 
-it('needs authentication for the routes', function (string $method, array $route, array $params = []) {
+it('needs authentication for the routes', function (string $method, array $route, array $params = []): void {
     auth()->logout();
 
     $this->{$method}(action($route, $params))->assertUnauthorized();
@@ -42,7 +42,7 @@ it('needs authentication for the routes', function (string $method, array $route
     ['postJson', [SystemMessagesController::class, 'store'], ['key' => 'account_activation']],
 ]);
 
-it('edits a system message in the language asked for', function () {
+it('edits a system message in the language asked for', function (): void {
     SystemMessage::create([
         'key' => 'account_activation',
         'language' => 'en-US',
@@ -73,11 +73,11 @@ it('edits a system message in the language asked for', function () {
         );
 });
 
-it('404s for an unknown system message', function () {
+it('404s for an unknown system message', function (): void {
     get(action([SystemMessagesController::class, 'show'], ['key' => 'nope']))->assertNotFound();
 });
 
-it('can store a system message', function () {
+it('can store a system message', function (): void {
     expect(SystemMessage::count())->toBe(0);
 
     postJson(action([SystemMessagesController::class, 'store']), [
@@ -90,7 +90,7 @@ it('can store a system message', function () {
     expect(SystemMessage::count())->toBe(1);
 });
 
-it('validates when saving', function (array $data, array $errors) {
+it('validates when saving', function (array $data, array $errors): void {
     postJson(action([SystemMessagesController::class, 'store']), $data)
         ->assertJsonValidationErrors($errors);
 })->with([

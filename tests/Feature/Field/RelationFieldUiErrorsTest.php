@@ -17,7 +17,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-it('shows a selected entry’s validation errors on its own editor, not the owner’s form', function () {
+it('shows a selected entry’s validation errors on its own editor, not the owner’s form', function (): void {
     actingAs(User::findOne());
 
     $body = Field::factory()->create(['name' => 'Body', 'handle' => 'body', 'type' => PlainText::class]);

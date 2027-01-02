@@ -11,7 +11,7 @@ dataset('falsy-query-values', [
     '0',
 ]);
 
-it('can query entries by authors', function () {
+it('can query entries by authors', function (): void {
     $author1 = User::factory()->create();
     $author2 = User::factory()->create();
 
@@ -39,7 +39,7 @@ it('can query entries by authors', function () {
     expect(entryQuery()->authorId('not '.$author1->id)->count())->toBe(1);
 });
 
-it('treats falsy author IDs as explicit filters', function (mixed $authorId) {
+it('treats falsy author IDs as explicit filters', function (mixed $authorId): void {
     $author1 = User::factory()->create();
     $author2 = User::factory()->create();
 
@@ -57,7 +57,7 @@ it('treats falsy author IDs as explicit filters', function (mixed $authorId) {
     expect(entryQuery()->authorId($authorId)->count())->toBe(0);
 })->with('falsy-query-values');
 
-it('can query entries by author groups', function () {
+it('can query entries by author groups', function (): void {
     $author1 = User::factory()
         ->hasAttached(
             $userGroup1 = UserGroup::factory()->create(),
@@ -108,7 +108,7 @@ it('can query entries by author groups', function () {
     expect(entryQuery()->authorGroup('notavalidhandle')->count())->toBe(0);
 });
 
-it('treats falsy author group IDs as explicit filters', function (mixed $groupId) {
+it('treats falsy author group IDs as explicit filters', function (mixed $groupId): void {
     $author1 = User::factory()
         ->hasAttached(
             UserGroup::factory()->create(),

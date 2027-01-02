@@ -26,7 +26,7 @@ use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     config()->set('filesystems.disks.test-disk', [
@@ -54,7 +54,7 @@ function createTestVolume(array $overrides = []): VolumeData
     return app(Volumes::class)->getVolumeByHandle($volume->handle);
 }
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
     $volume = createTestVolume();
 
@@ -66,7 +66,7 @@ it('requires authentication', function () {
     postJson(action([VolumesController::class, 'reorder']))->assertUnauthorized();
 });
 
-it('requires admin changes', function () {
+it('requires admin changes', function (): void {
     $volume = createTestVolume();
 
     Cms::config()->allowAdminChanges = false;
@@ -102,8 +102,8 @@ it('requires admin changes', function () {
     postJson(action([VolumesController::class, 'reorder']), ['ids' => [$volume->id]])->assertForbidden();
 });
 
-describe('index', function () {
-    test('index preserves manual order with edit links, copyable handles, and named deletion', function () {
+describe('index', function (): void {
+    test('index preserves manual order with edit links, copyable handles, and named deletion', function (): void {
         $firstVolume = createTestVolume(['name' => 'Volume B', 'handle' => 'volumeB', 'subpath' => 'b']);
         $secondVolume = createTestVolume(['name' => 'Volume A', 'handle' => 'volumeA', 'subpath' => 'a']);
 
@@ -129,7 +129,7 @@ describe('index', function () {
                 }));
     });
 
-    test('empty index offers volume creation', function () {
+    test('empty index offers volume creation', function (): void {
         get(action([VolumesController::class, 'index']))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Ui')
@@ -140,8 +140,8 @@ describe('index', function () {
     });
 });
 
-describe('create / edit', function () {
-    test('create renders a functional UI', function () {
+describe('create / edit', function (): void {
+    test('create renders a functional UI', function (): void {
         get(action([VolumesController::class, 'create']))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('title', t('Create a new asset volume'))
@@ -173,7 +173,7 @@ describe('create / edit', function () {
                 }));
     });
 
-    test('edit loads existing volume', function () {
+    test('edit loads existing volume', function (): void {
         $volume = createTestVolume();
 
         get(action([VolumesController::class, 'edit'], ['volumeId' => $volume->id]))
@@ -184,7 +184,7 @@ describe('create / edit', function () {
                 ->where('ui.values.handle', $volume->handle));
     });
 
-    test('filesystem options disable targets used by other root volumes', function () {
+    test('filesystem options disable targets used by other root volumes', function (): void {
         $volume = createTestVolume();
         $hasDiskOption = fn (bool $disabled): Closure => fn (Collection $nodes): bool => collect(flattenUiNodes($nodes->toArray()))->contains(
             fn (array $node): bool => ($node['control']['path'] ?? null) === ['disk']
@@ -202,7 +202,7 @@ describe('create / edit', function () {
                 ->where('ui.nodes', $hasDiskOption(false)));
     });
 
-    test('submits slideout saves to the volume endpoint', function () {
+    test('submits slideout saves to the volume endpoint', function (): void {
         get(action([VolumesController::class, 'create']), [
             'Accept' => 'application/json',
             'X-Craft-Container-Id' => 'volume-slideout',
@@ -212,7 +212,7 @@ describe('create / edit', function () {
             ->assertJsonPath('formAttributes.action', Url::cpUrl('settings/assets/volumes'));
     });
 
-    test('preserves entered values when the UI refreshes', function () {
+    test('preserves entered values when the UI refreshes', function (): void {
         postJson(action([VolumesController::class, 'renderUi']), [
             'values' => [
                 'volumeId' => null,
@@ -235,19 +235,19 @@ describe('create / edit', function () {
             ->assertJsonPath('ui.values.hasUrls', true);
     });
 
-    test('edit returns 404 for non-existent volume', function () {
+    test('edit returns 404 for non-existent volume', function (): void {
         get(action([VolumesController::class, 'edit'], ['volumeId' => 999]))
             ->assertNotFound();
     });
 });
 
-describe('store', function () {
-    it('rejects a list of disks', function () {
+describe('store', function (): void {
+    it('rejects a list of disks', function (): void {
         postJson(action([VolumesController::class, 'store']), ['disk' => ['test-disk']])
             ->assertJsonValidationErrors(['disk']);
     });
 
-    test('store creates volume with valid data', function () {
+    test('store creates volume with valid data', function (): void {
         $response = postJson(
             action([VolumesController::class, 'store']),
             [
@@ -267,7 +267,7 @@ describe('store', function () {
         $response->assertRedirect(Url::cpUrl("settings/assets/volumes/{$volume->id}"));
     });
 
-    test('store returns the persisted field layout ID for a new volume', function () {
+    test('store returns the persisted field layout ID for a new volume', function (): void {
         $response = postJson(action([VolumesController::class, 'store']), [
             'name' => 'New Volume',
             'handle' => 'newVolume',
@@ -281,7 +281,7 @@ describe('store', function () {
         $response->assertJsonPath('volume.fieldLayoutId', (int) $fieldLayoutId);
     });
 
-    test('store updates existing volume', function () {
+    test('store updates existing volume', function (): void {
         $volume = createTestVolume();
 
         postJson(action([VolumesController::class, 'store']), [
@@ -296,7 +296,7 @@ describe('store', function () {
         expect($updated->name)->toBe('Updated Volume');
     });
 
-    test('store rejects an invalid title translation method without changing the volume', function () {
+    test('store rejects an invalid title translation method without changing the volume', function (): void {
         $volume = createTestVolume(['titleTranslationMethod' => TranslationMethod::Language]);
 
         postJson(action([VolumesController::class, 'store']), [
@@ -312,7 +312,7 @@ describe('store', function () {
         expect(ProjectConfig::get("volumes.{$volume->uid}.titleTranslationMethod"))->toBe('language');
     });
 
-    test('store saves the asset transformer', function (string $assetTransformer) {
+    test('store saves the asset transformer', function (string $assetTransformer): void {
         postJson(action([VolumesController::class, 'store']), [
             'name' => 'New Volume',
             'handle' => 'newVolume',
@@ -326,7 +326,7 @@ describe('store', function () {
             ->and(ProjectConfig::get("volumes.{$volume->uid}.assetTransformer"))->toBe($assetTransformer);
     })->with(['craft', '$CRAFT_TEST_UNSET_ASSET_TRANSFORMER']);
 
-    test('store rejects unregistered asset transformers', function () {
+    test('store rejects unregistered asset transformers', function (): void {
         postJson(action([VolumesController::class, 'store']), [
             'name' => 'New Volume',
             'handle' => 'newVolume',
@@ -336,7 +336,7 @@ describe('store', function () {
             ->assertJsonValidationErrors('assetTransformer');
     });
 
-    test('store saves the propagation method', function () {
+    test('store saves the propagation method', function (): void {
         postJson(action([VolumesController::class, 'store']), [
             'name' => 'New Volume',
             'handle' => 'newVolume',
@@ -348,7 +348,7 @@ describe('store', function () {
         expect(app(Volumes::class)->getVolumeByHandle('newVolume')->propagationMethod)->toBe(PropagationMethod::All);
     });
 
-    test('store defaults new volumes to custom propagation', function () {
+    test('store defaults new volumes to custom propagation', function (): void {
         postJson(action([VolumesController::class, 'store']), [
             'name' => 'New Volume',
             'handle' => 'newVolume',
@@ -359,7 +359,7 @@ describe('store', function () {
         expect(app(Volumes::class)->getVolumeByHandle('newVolume')->propagationMethod)->toBe(PropagationMethod::Custom);
     });
 
-    test('store rejects unsupported propagation methods', function () {
+    test('store rejects unsupported propagation methods', function (): void {
         postJson(action([VolumesController::class, 'store']), [
             'name' => 'New Volume',
             'handle' => 'newVolume',
@@ -369,7 +369,7 @@ describe('store', function () {
             ->assertJsonValidationErrors('propagationMethod');
     });
 
-    test('store returns validation errors for invalid data', function () {
+    test('store returns validation errors for invalid data', function (): void {
         postJson(action([VolumesController::class, 'store']), [
             'name' => '',
             'handle' => '',
@@ -377,8 +377,8 @@ describe('store', function () {
         ])->assertUnprocessable();
     });
 
-    test('store validates changes made by saving event listeners', function () {
-        Event::listen(VolumeSaving::class, function (VolumeSaving $event) {
+    test('store validates changes made by saving event listeners', function (): void {
+        Event::listen(VolumeSaving::class, function (VolumeSaving $event): void {
             $event->volume->handle = '';
         });
 
@@ -392,8 +392,8 @@ describe('store', function () {
     });
 });
 
-describe('delete', function () {
-    test('delete removes volume', function () {
+describe('delete', function (): void {
+    test('delete removes volume', function (): void {
         $volume = createTestVolume();
 
         deleteJson(action([VolumesController::class, 'destroy'], ['volumeId' => $volume->id]))->assertOk();
@@ -405,8 +405,8 @@ describe('delete', function () {
     });
 });
 
-describe('reorder', function () {
-    test('rejects malformed reorder IDs without changing volume order', function (Closure $ids) {
+describe('reorder', function (): void {
+    test('rejects malformed reorder IDs without changing volume order', function (Closure $ids): void {
         $first = createTestVolume(['name' => 'Volume A', 'handle' => 'volumeA', 'subpath' => 'a']);
         $second = createTestVolume(['name' => 'Volume B', 'handle' => 'volumeB', 'subpath' => 'b']);
         ProjectConfig::rebuild();
@@ -422,7 +422,7 @@ describe('reorder', function () {
         'non-integer ID' => [fn (int $first, int $second): array => [$second, 'invalid', $first]],
     ]);
 
-    test('reorder changes volume order', function () {
+    test('reorder changes volume order', function (): void {
         $volume1 = createTestVolume(['name' => 'Volume A', 'handle' => 'volumeA', 'subpath' => 'a']);
         $volume2 = createTestVolume(['name' => 'Volume B', 'handle' => 'volumeB', 'subpath' => 'b']);
 

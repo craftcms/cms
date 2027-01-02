@@ -45,7 +45,7 @@ use function Pest\Laravel\patchJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(SchedulerHeartbeat::class)->record();
     $this->actor = User::findOne();
     $this->releases = app(Releases::class);
@@ -55,7 +55,7 @@ beforeEach(function () {
 
 afterEach(fn () => Date::setTestNow());
 
-it('is a Craft Pro feature', function () {
+it('is a Craft Pro feature', function (): void {
     Edition::set(Edition::Team);
     config()->set('app.debug', false);
     $release = $this->releases->create('Launch', null, $this->actor);
@@ -71,7 +71,7 @@ it('is a Craft Pro feature', function () {
         ->and(app(UserPermissions::class)->getAllPermissions()->pluck('handle'))->not->toContain('releases');
 });
 
-it('stores a release with its target time in the user’s time zone', function () {
+it('stores a release with its target time in the user’s time zone', function (): void {
     Cms::config()->timezone = 'Asia/Tokyo';
 
     postJson(route('craft.cp.releases.store'), [
@@ -87,7 +87,7 @@ it('stores a release with its target time in the user’s time zone', function (
         ->assertJsonValidationErrorFor('name');
 });
 
-it('updates release details using the resource HTTP methods', function (string $method) {
+it('updates release details using the resource HTTP methods', function (string $method): void {
     $release = $this->releases->create('Original launch', null, $this->actor);
 
     $this->json($method, route('craft.cp.releases.update', $release), [
@@ -101,7 +101,7 @@ it('updates release details using the resource HTTP methods', function (string $
         ->and($release->description)->toBe('Ready for publication.');
 })->with(['PUT', 'PATCH']);
 
-it('returns to the releases index after saving, unless continuing to edit', function () {
+it('returns to the releases index after saving, unless continuing to edit', function (): void {
     $release = $this->releases->create('Launch', null, $this->actor);
     $props = get(route('craft.cp.releases.show', $release), headers: ['X-Inertia' => 'true'])
         ->assertOk()
@@ -119,7 +119,7 @@ it('returns to the releases index after saving, unless continuing to edit', func
     ])->assertJsonPath('redirect', route('craft.cp.releases.show', $release));
 });
 
-it('schedules a release at the submitted time in the user’s time zone and requires a time', function () {
+it('schedules a release at the submitted time in the user’s time zone and requires a time', function (): void {
     Cms::config()->timezone('America/New_York');
     Date::setTestNow('2026-10-01 12:00:00');
 
@@ -180,7 +180,7 @@ it('schedules a release at the submitted time in the user’s time zone and requ
     expect($release->fresh()->status)->toBe(ReleaseStatus::Published);
 });
 
-it('shows release item counts while restricting management to release managers', function () {
+it('shows release item counts while restricting management to release managers', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
     $contributor = UserModel::factory()
@@ -221,7 +221,7 @@ it('shows release item counts while restricting management to release managers',
     getJson(route('craft.cp.releases.scheduleModal', $release))->assertForbidden();
 });
 
-it('searches release names case-insensitively', function () {
+it('searches release names case-insensitively', function (): void {
     $spring = $this->releases->create('Spring launch', null, $this->actor);
     $this->releases->create('Summer launch', null, $this->actor);
 
@@ -232,7 +232,7 @@ it('searches release names case-insensitively', function () {
             ->where('ui.nodes.0.props.rows.0.id', $spring->id));
 });
 
-it('filters, paginates, and sorts release rows through Ui reloads', function () {
+it('filters, paginates, and sorts release rows through Ui reloads', function (): void {
     $alpha = $this->releases->create('Alpha launch', null, $this->actor);
     $beta = $this->releases->create('Beta launch', null, $this->actor);
     $this->releases->create('Other content', null, $this->actor);
@@ -274,7 +274,7 @@ it('filters, paginates, and sorts release rows through Ui reloads', function () 
             ->where('ui.nodes.0.props.rows.0.id', $beta->id));
 });
 
-it('sorts releases by their publication or target date with undated releases last', function () {
+it('sorts releases by their publication or target date with undated releases last', function (): void {
     $undated = $this->releases->create('Undated', null, $this->actor);
     $late = $this->releases->create('Late', Date::parse('2026-12-01 09:00:00'), $this->actor);
     $early = $this->releases->create('Early', Date::parse('2026-11-01 09:00:00'), $this->actor);
@@ -289,7 +289,7 @@ it('sorts releases by their publication or target date with undated releases las
     }
 });
 
-it('shows release dates with the system time zone’s abbreviation', function () {
+it('shows release dates with the system time zone’s abbreviation', function (): void {
     Cms::config()->timezone('America/New_York');
     $release = $this->releases->create('Scheduled', null, $this->actor);
     $release->update(['status' => ReleaseStatus::Scheduled, 'publishedAt' => Date::parse('2026-11-15 14:00:00', 'UTC')]);
@@ -306,7 +306,7 @@ it('shows release dates with the system time zone’s abbreviation', function ()
                 && str_contains($html, ' EST')));
 });
 
-it('shows release dates in the user’s formatting locale', function () {
+it('shows release dates in the user’s formatting locale', function (): void {
     Cms::config()->timezone('UTC');
     $release = $this->releases->create('Scheduled', null, $this->actor);
     $release->update(['status' => ReleaseStatus::Scheduled, 'publishedAt' => Date::parse('2026-11-15 14:00:00', 'UTC')]);
@@ -324,7 +324,7 @@ it('shows release dates in the user’s formatting locale', function () {
     });
 });
 
-it('attaches and edits the same draft, and explicitly removes it from the release', function () {
+it('attaches and edits the same draft, and explicitly removes it from the release', function (): void {
     $draft = releaseControllerDraft($this->actor);
     $release = $this->releases->create('Attach release', null, $this->actor);
 
@@ -386,7 +386,7 @@ it('attaches and edits the same draft, and explicitly removes it from the releas
         ->and(Elements::getElementById($draft->id))->not->toBeNull();
 });
 
-it('sends release errors back to the form for non-JSON requests', function () {
+it('sends release errors back to the form for non-JSON requests', function (): void {
     $release = $this->releases->create('Empty release', null, $this->actor);
 
     post(route('craft.cp.releases.publish', $release), headers: ['referer' => route('craft.cp.releases.show', $release)])
@@ -425,7 +425,7 @@ function releaseControllerDraft(User $actor): EntryElement
     return $draft;
 }
 
-it('shows an entry’s publication warnings in its release row, in an Issues column only then', function () {
+it('shows an entry’s publication warnings in its release row, in an Issues column only then', function (): void {
     $draft = releaseControllerDraft($this->actor);
     $release = $this->releases->create('Warned release', null, $this->actor);
     $this->releases->attach($release, $draft, $this->actor);
@@ -448,7 +448,7 @@ it('shows an entry’s publication warnings in its release row, in an Issues col
     expect($columns())->toBe(['title', 'status', 'issues']);
 });
 
-it('previews every release draft in Live Preview, opening on the requested one', function () {
+it('previews every release draft in Live Preview, opening on the requested one', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
         'previewTargets' => [['label' => 'Entry page', 'urlFormat' => '{url}', 'refresh' => '1']],
@@ -534,7 +534,7 @@ it('previews every release draft in Live Preview, opening on the requested one',
             ->etc());
 });
 
-it('loads the release’s other drafts into each draft’s preview', function () {
+it('loads the release’s other drafts into each draft’s preview', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create([
         'previewTargets' => [['label' => 'Entry page', 'urlFormat' => '{url}', 'refresh' => '1']],
@@ -578,7 +578,7 @@ it('loads the release’s other drafts into each draft’s preview', function ()
         EntryElement::find()->sectionId($section->id)->orderBy('elements.id')->collect()->pluck('title'),
     ));
 
-    Route::get('/release-preview-uris', function () use ($other, $hidden) {
+    Route::get('/release-preview-uris', function () use ($other, $hidden): JsonResponse {
         $otherByUri = Elements::getElementByUri($other->getCanonical()->uri, $other->siteId, true);
 
         return new JsonResponse([
@@ -611,7 +611,7 @@ it('loads the release’s other drafts into each draft’s preview', function ()
         ->assertExactJson(['Previewed changed', 'Other', 'Outside']);
 });
 
-it('has no preview for a release without drafts', function () {
+it('has no preview for a release without drafts', function (): void {
     $release = $this->releases->create('Empty release', null, $this->actor);
 
     get(route('craft.cp.releases.show', $release))
@@ -619,7 +619,7 @@ it('has no preview for a release without drafts', function () {
     get(route('craft.cp.releases.preview', $release))->assertNotFound();
 });
 
-it('offers adding to a release only while editing a draft', function (Closure $editedElement, bool $canAddToRelease) {
+it('offers adding to a release only while editing a draft', function (Closure $editedElement, bool $canAddToRelease): void {
     $draft = releaseControllerDraft($this->actor);
     $this->releases->create('Editor release', null, $this->actor);
 
@@ -638,7 +638,7 @@ it('offers adding to a release only while editing a draft', function (Closure $e
     }, true],
 ]);
 
-it('attaches a non-entry draft through HTTP and displays its release item', function () {
+it('attaches a non-entry draft through HTTP and displays its release item', function (): void {
     $model = Element::factory()->create(['type' => DraftableReleaseElement::class]);
     $canonical = DraftableReleaseElement::find()->id($model->id)->one();
     $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id, 'Prepared content');
@@ -658,7 +658,7 @@ it('attaches a non-entry draft through HTTP and displays its release item', func
                 && str_contains($html, '<span class="context-label">Prepared content</span>')));
 });
 
-it('shows release metadata without content links or removal actions', function () {
+it('shows release metadata without content links or removal actions', function (): void {
     $draft = releaseControllerDraft($this->actor);
     $release = $this->releases->create('Restricted content', null, $this->actor);
     $this->releases->attach($release, $draft, $this->actor);
@@ -685,7 +685,7 @@ it('shows release metadata without content links or removal actions', function (
     expect($this->releases->releaseForDraft($draft)?->id)->toBe($release->id);
 });
 
-it('lists a draft whose section was deleted and lets release managers remove it', function () {
+it('lists a draft whose section was deleted and lets release managers remove it', function (): void {
     $draft = releaseControllerDraft($this->actor);
     $release = $this->releases->create('Deleted section', null, $this->actor);
     $this->releases->attach($release, $draft, $this->actor);
@@ -710,7 +710,7 @@ it('lists a draft whose section was deleted and lets release managers remove it'
     expect($this->releases->releaseForDraft($draft))->toBeNull();
 });
 
-it('lists a release’s drafts for publishing, holding publication until none are blocked', function () {
+it('lists a release’s drafts for publishing, holding publication until none are blocked', function (): void {
     $ready = releaseControllerDraft($this->actor);
     $blocked = releaseControllerDraft($this->actor);
     $release = $this->releases->create('Publish from the palette', null, $this->actor);
@@ -749,7 +749,7 @@ it('lists a release’s drafts for publishing, holding publication until none ar
     getJson(route('craft.cp.releases.publishModal', $release))->assertForbidden();
 });
 
-it('flags blocked drafts on scheduled releases, and blocked releases on the index', function () {
+it('flags blocked drafts on scheduled releases, and blocked releases on the index', function (): void {
     $blocked = releaseControllerDraft($this->actor);
     $release = $this->releases->create('Blocked schedule', null, $this->actor);
     $this->releases->attach($release, $blocked, $this->actor);
@@ -778,7 +778,7 @@ it('flags blocked drafts on scheduled releases, and blocked releases on the inde
             ->where('publishDisabledReason', '1 draft is blocking publication.'));
 });
 
-it('loads the releases index and a release page with the same number of queries however many drafts they have', function () {
+it('loads the releases index and a release page with the same number of queries however many drafts they have', function (): void {
     $release = $this->releases->create('Launch', null, $this->actor);
     $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
     $queryCounts = (fn (): array => array_map(function (string $url): int {
@@ -803,7 +803,7 @@ it('loads the releases index and a release page with the same number of queries 
     expect($queryCounts())->toBe($counts);
 });
 
-it('hides scheduling while Laravel’s scheduler is stopped, and warns those who can see why that scheduled releases won’t publish', function () {
+it('hides scheduling while Laravel’s scheduler is stopped, and warns those who can see why that scheduled releases won’t publish', function (): void {
     $release = $this->releases->create('Launch', null, $this->actor);
     $this->releases->attach($release, releaseControllerDraft($this->actor), $this->actor);
     $page = fn () => get(route('craft.cp.releases.show', $release))->assertOk();
@@ -830,7 +830,7 @@ it('hides scheduling while Laravel’s scheduler is stopped, and warns those who
     $page()->assertInertia(fn (AssertableInertia $page) => $page->where('schedulerWarning', null));
 });
 
-it('deletes a mutable release through its advertised action without deleting its draft', function (string $source, ReleaseStatus $status) {
+it('deletes a mutable release through its advertised action without deleting its draft', function (string $source, ReleaseStatus $status): void {
     $draft = releaseControllerDraft($this->actor);
     $release = $this->releases->create('Delete release', null, $this->actor);
     $this->releases->attach($release, $draft, $this->actor);

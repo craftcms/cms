@@ -32,7 +32,7 @@ use Symfony\Component\Yaml\Yaml;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->updates = app(Updates::class);
 
     Http::fake([
@@ -43,11 +43,11 @@ beforeEach(function () {
     ]);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect($this->updates)->toBe(app(Updates::class));
 });
 
-it('explains why package commands cannot run without Composer', function (string $command, array $arguments) {
+it('explains why package commands cannot run without Composer', function (string $command, array $arguments): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
 
     $this->artisan($command, $arguments)
@@ -58,12 +58,12 @@ it('explains why package commands cannot run without Composer', function (string
     'install' => ['craft:update:composer-install', []],
 ]);
 
-it('does not request a license key for Craft Cloud projects', function () {
-    $this->mock(License::class, function ($mock) {
+it('does not request a license key for Craft Cloud projects', function (): void {
+    $this->mock(License::class, function ($mock): void {
         $mock->shouldReceive('key')->andReturnNull();
         $mock->shouldReceive('environmentKey')->andReturnNull();
     });
-    $this->mock(Api::class, function ($mock) {
+    $this->mock(Api::class, function ($mock): void {
         $mock->shouldNotReceive('getLicenseInfo');
         $mock->shouldReceive('getUpdates')->andReturn(['cms' => ['status' => 'eligible'], 'plugins' => []]);
     });
@@ -78,7 +78,7 @@ it('does not request a license key for Craft Cloud projects', function () {
     }
 });
 
-it('can check if update info is cached', function () {
+it('can check if update info is cached', function (): void {
     expect($this->updates->isUpdateInfoCached())->toBeFalse();
 
     Cache::put(Updates::class, new UpdatesData);
@@ -94,7 +94,7 @@ it('can check if update info is cached', function () {
     expect($this->updates->isUpdateInfoCached())->toBeTrue();
 });
 
-it('can determine the total amount of available updates', function () {
+it('can determine the total amount of available updates', function (): void {
     expect($this->updates->totalAvailableUpdates())->toBe(0);
 
     $this->updates->cacheUpdates(new UpdatesData(
@@ -104,7 +104,7 @@ it('can determine the total amount of available updates', function () {
     expect($this->updates->totalAvailableUpdates())->toBe(1);
 });
 
-it('can determine if a critical update is available', function () {
+it('can determine if a critical update is available', function (): void {
     expect($this->updates->isCriticalUpdateAvailable())->toBeFalse();
 
     $this->updates->cacheUpdates(new UpdatesData(
@@ -120,7 +120,7 @@ it('can determine if a critical update is available', function () {
     expect($this->updates->isCriticalUpdateAvailable())->toBeTrue();
 });
 
-it('can get updates', function () {
+it('can get updates', function (): void {
     $this->updates->cacheUpdates($updatesData = new UpdatesData(
         cms: new Update(releases: [new UpdateRelease('1.0.0')]),
     ));
@@ -132,7 +132,7 @@ it('can get updates', function () {
     expect($this->updates->totalAvailableUpdates())->toBe(0);
 });
 
-it('records when it fetched updates, and passes it to the About Craft CMS widget', function () {
+it('records when it fetched updates, and passes it to the About Craft CMS widget', function (): void {
     actingAs(User::find()->one());
     $this->freezeSecond();
     $this->mock(Api::class)->shouldReceive('getUpdates')->andReturn(['cms' => ['status' => 'eligible'], 'plugins' => []]);
@@ -145,14 +145,14 @@ it('records when it fetched updates, and passes it to the About Craft CMS widget
         ->and(app(AboutCraft::class)->toArray()['updates']['dateFetched'])->toBe(now()->format(DATE_ATOM));
 });
 
-it('leaves out when it fetched updates that it couldn’t fetch', function () {
+it('leaves out when it fetched updates that it couldn’t fetch', function (): void {
     $this->mock(Api::class)->shouldReceive('getUpdates')->andThrow(new RuntimeException('Offline'));
     app()->forgetInstance(Updates::class);
 
     expect(app(Updates::class)->getUpdates(true)->dateFetched)->toBeNull();
 });
 
-it('reports a Craft update when a migration file hasn’t run', function () {
+it('reports a Craft update when a migration file hasn’t run', function (): void {
     expect($this->updates->isCraftUpdatePending())->toBeFalse();
 
     unrunNewestCraftMigration();
@@ -161,7 +161,7 @@ it('reports a Craft update when a migration file hasn’t run', function () {
     expect($this->updates->isUpdatePending())->toBeTrue();
 });
 
-it('stops reporting a Craft update that another process ran when a long-lived process prepares its next operation', function () {
+it('stops reporting a Craft update that another process ran when a long-lived process prepares its next operation', function (): void {
     unrunNewestCraftMigration();
     expect($this->updates->isCraftUpdatePending())->toBeTrue();
     Info::fetch()->update(['migrationsHash' => app(Migrator::class)->track('craft')->getMigrationsHash()]);
@@ -171,7 +171,7 @@ it('stops reporting a Craft update that another process ran when a long-lived pr
     expect($this->updates->isCraftUpdatePending())->toBeFalse();
 });
 
-it('checks the migration files once per request and sees a different deployment on the next one', function () {
+it('checks the migration files once per request and sees a different deployment on the next one', function (): void {
     new ReflectionProperty(app(), 'isRunningInConsole')->setValue(app(), false);
     expect($this->updates->hasCraftVersionChanged())->toBeFalse();
 
@@ -184,14 +184,14 @@ it('checks the migration files once per request and sees a different deployment 
         ->and($this->updates->hasCraftVersionChanged())->toBeTrue();
 });
 
-it('reports no Craft update when the migration files changed but have all run', function () {
+it('reports no Craft update when the migration files changed but have all run', function (): void {
     Info::fetch()->update(['migrationsHash' => sha1('other migrations')]);
     app()->forgetInstance(Updates::class);
 
     expect(app(Updates::class)->isCraftUpdatePending())->toBeFalse();
 });
 
-it('records changed Craft migration files on a request without writing over pending YAML changes', function () {
+it('records changed Craft migration files on a request without writing over pending YAML changes', function (): void {
     $staleHash = sha1('removed migrations');
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set(ProjectConfig::PATH_MIGRATIONS_HASH, $staleHash);
@@ -210,14 +210,14 @@ it('records changed Craft migration files on a request without writing over pend
         ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
 });
 
-it('reports a Craft update for a database that never stored a migrations hash', function () {
+it('reports a Craft update for a database that never stored a migrations hash', function (): void {
     Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
 
     expect(app(Updates::class)->isCraftUpdatePending())->toBeTrue();
 });
 
-it('reports a database that ran newer Craft migrations than the codebase has as incompatible', function (string $newestMigration, bool $compatible) {
+it('reports a database that ran newer Craft migrations than the codebase has as incompatible', function (string $newestMigration, bool $compatible): void {
     expect($this->updates->isCraftDatabaseCompatible())->toBeTrue();
 
     Info::fetch()->update([
@@ -231,7 +231,7 @@ it('reports a database that ran newer Craft migrations than the codebase has as 
     'older migration' => ['2023_06_17_070415_entrify_matrix_blocks', true],
 ]);
 
-it('won’t run migrations for a database that ran newer migrations than the codebase has', function () {
+it('won’t run migrations for a database that ran newer migrations than the codebase has', function (): void {
     unrunNewestCraftMigration();
     Info::fetch()->update(['newestMigration' => '2099_01_01_000000_from_the_future']);
     $staleHash = Info::fetch()->migrationsHash;
@@ -242,7 +242,7 @@ it('won’t run migrations for a database that ran newer migrations than the cod
         ->and($this->updates->isCraftUpdatePending())->toBeTrue();
 });
 
-it('reports a new Craft version to the Craft API once, after the response', function () {
+it('reports a new Craft version to the Craft API once, after the response', function (): void {
     Info::fetch()->update(['version' => '5.0.0']);
 
     get('/');
@@ -254,7 +254,7 @@ it('reports a new Craft version to the Craft API once, after the response', func
     Http::assertSentCount(1);
 });
 
-it('can return if migrations are pending', function () {
+it('can return if migrations are pending', function (): void {
     expect($this->updates->areMigrationsPending())->toBeFalse();
 
     unrunNewestCraftMigration();
@@ -266,7 +266,7 @@ it('can return if migrations are pending', function () {
     expect($this->updates->areMigrationsPending())->toBeFalse();
 });
 
-it('formats CLI updates with the original package and selected version', function (?string $pinned, bool $critical, bool $expired = false, bool $info = false) {
+it('formats CLI updates with the original package and selected version', function (?string $pinned, bool $critical, bool $expired = false, bool $info = false): void {
     $target = $pinned ?? '2.0.0';
     $this->mock(License::class)->shouldReceive('key')->andReturn('test-license');
     $this->mock(Api::class)->shouldReceive('getUpdates')->once()->andReturn([
@@ -284,7 +284,7 @@ it('formats CLI updates with the original package and selected version', functio
     $this->mock(Updates::class)->shouldReceive('getUpdates')->with(true)->andReturn(new UpdatesData);
     Process::fake();
     $seen = [];
-    Event::listen(CriticalUpdateReleased::class, function ($event) use (&$seen, $critical) {
+    Event::listen(CriticalUpdateReleased::class, function ($event) use (&$seen, $critical): void {
         $seen[] = $event->update->packageName;
         $event->isValid = $critical;
     });

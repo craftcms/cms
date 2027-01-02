@@ -25,7 +25,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs($this->user = User::find()->one());
 
     $this->entry = Entry::factory()->create();
@@ -33,7 +33,7 @@ beforeEach(function () {
     SessionAuth::authorize("previewElement:{$this->entry->id}");
 });
 
-it('can create a token', function () {
+it('can create a token', function (): void {
     expect(RouteToken::count())->toBe(0);
 
     postJson(action([PreviewController::class, 'createToken']), [
@@ -45,21 +45,21 @@ it('can create a token', function () {
     expect(RouteToken::count())->toBe(1);
 });
 
-test('elementType is required', function () {
+test('elementType is required', function (): void {
     postJson(action([PreviewController::class, 'createToken']), [
         'siteId' => Site::firstOrFail()->id,
         'canonicalId' => $this->entry->id,
     ])->assertJsonValidationErrorFor('elementType');
 });
 
-test('siteId is required', function () {
+test('siteId is required', function (): void {
     postJson(action([PreviewController::class, 'createToken']), [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'canonicalId' => $this->entry->id,
     ])->assertJsonValidationErrorFor('siteId');
 });
 
-test('canonicalId is required without sourceId', function () {
+test('canonicalId is required without sourceId', function (): void {
     postJson(action([PreviewController::class, 'createToken']), [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
@@ -72,7 +72,7 @@ test('canonicalId is required without sourceId', function () {
     ])->assertOk();
 });
 
-it('redirects to a URL with the pre-generated token', function () {
+it('redirects to a URL with the pre-generated token', function (): void {
     $token = Str::random(32);
     $redirect = "https://headless.test/preview?uri=foo&token=$token";
 
@@ -85,8 +85,8 @@ it('redirects to a URL with the pre-generated token', function () {
     ])->assertRedirect($redirect);
 });
 
-it('redirects from the element editor’s preview links', function () {
-    Event::listen(function (ElementPreviewTargetsResolving $event) {
+it('redirects from the element editor’s preview links', function (): void {
+    Event::listen(function (ElementPreviewTargetsResolving $event): void {
         $event->previewTargets = [['label' => 'Preview', 'url' => 'https://headless.test/preview']];
     });
 
@@ -100,7 +100,7 @@ it('redirects from the element editor’s preview links', function () {
     expect(RouteToken::count())->toBe(1);
 });
 
-it('rejects redirects to URLs without the pre-generated token', function (bool $withToken) {
+it('rejects redirects to URLs without the pre-generated token', function (bool $withToken): void {
     get(action([PreviewController::class, 'createToken'], array_filter([
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
@@ -115,7 +115,7 @@ it('rejects redirects to URLs without the pre-generated token', function (bool $
     'with a pre-generated token' => true,
 ]);
 
-it('rejects pre-generated tokens signed for another user', function () {
+it('rejects pre-generated tokens signed for another user', function (): void {
     postJson(action([PreviewController::class, 'createToken']), [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
@@ -126,7 +126,7 @@ it('rejects pre-generated tokens signed for another user', function () {
     expect(RouteToken::count())->toBe(0);
 });
 
-it('rejects other encrypted values as pre-generated tokens', function () {
+it('rejects other encrypted values as pre-generated tokens', function (): void {
     // Such as a 32-character URL encrypted for a front-end form's redirect input
     $url = 'https://example.test/thanks-done';
 
@@ -141,12 +141,12 @@ it('rejects other encrypted values as pre-generated tokens', function () {
     expect(RouteToken::count())->toBe(0);
 });
 
-test('preview token targets are not directly routable', function () {
+test('preview token targets are not directly routable', function (): void {
     get(ActionRoute::uriForSegments(['preview', 'preview'], false))
         ->assertNotFound();
 });
 
-test('it can preview elements', function () {
+test('it can preview elements', function (): void {
     $token = postJson(action([PreviewController::class, 'createToken']), [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
@@ -154,7 +154,7 @@ test('it can preview elements', function () {
     ])->json('token');
 
     $entryId = $this->entry->id;
-    Route::get('/', function () use ($entryId) {
+    Route::get('/', function () use ($entryId): string {
         $entry = Elements::getElementById($entryId, CraftCms\Cms\Entry\Elements\Entry::class);
 
         return $entry?->previewing ? 'previewing' : 'not previewing';
@@ -166,7 +166,7 @@ test('it can preview elements', function () {
         ->assertDontSee('not previewing');
 });
 
-it('accepts token params from the query string', function () {
+it('accepts token params from the query string', function (): void {
     $token = Str::random(32);
 
     get(action([PreviewController::class, 'createToken'], [
@@ -178,7 +178,7 @@ it('accepts token params from the query string', function () {
     ]))->assertRedirect("https://example.com?token=$token");
 });
 
-it('ignores params that are not part of the token', function () {
+it('ignores params that are not part of the token', function (): void {
     $token = Str::random(32);
 
     get(action([PreviewController::class, 'createToken'], [
@@ -192,7 +192,7 @@ it('ignores params that are not part of the token', function () {
     ]))->assertRedirect("https://example.com?token=$token");
 });
 
-it('reuses a pre-generated token that already exists', function () {
+it('reuses a pre-generated token that already exists', function (): void {
     $params = [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
@@ -210,7 +210,7 @@ it('reuses a pre-generated token that already exists', function () {
     expect(RouteToken::count())->toBe(1);
 });
 
-it('reuses a pre-generated token that another request created after it looked', function () {
+it('reuses a pre-generated token that another request created after it looked', function (): void {
     $params = [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
@@ -224,7 +224,7 @@ it('reuses a pre-generated token that another request created after it looked', 
 
     // Another request creates the token right after this one finds it missing
     $competed = false;
-    DB::listen(function (QueryExecuted $query) use (&$competed, $row) {
+    DB::listen(function (QueryExecuted $query) use (&$competed, $row): void {
         if (! $competed && str_contains($query->sql, 'routetokens') && str_starts_with($query->sql, 'select')) {
             $competed = true;
             DB::table(Table::ROUTETOKENS)->insert(Arr::except($row, 'id'));
@@ -238,7 +238,7 @@ it('reuses a pre-generated token that another request created after it looked', 
     expect(RouteToken::where('token', $token)->count())->toBe(1);
 });
 
-it('keeps a reused token alive, and recreates it once it has expired', function () {
+it('keeps a reused token alive, and recreates it once it has expired', function (): void {
     $params = [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
@@ -262,7 +262,7 @@ it('keeps a reused token alive, and recreates it once it has expired', function 
     expect(RouteToken::where('token', $token)->count())->toBe(1);
 });
 
-it('rejects a pre-generated token that routes somewhere else', function () {
+it('rejects a pre-generated token that routes somewhere else', function (): void {
     $other = Entry::factory()->create();
     SessionAuth::authorize("previewElement:{$other->id}");
 
@@ -278,7 +278,7 @@ it('rejects a pre-generated token that routes somewhere else', function () {
         ->assertBadRequest();
 });
 
-it('treats requests with a preview token as previews, without a preview param', function () {
+it('treats requests with a preview token as previews, without a preview param', function (): void {
     $token = postJson(action([PreviewController::class, 'createToken']), [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,

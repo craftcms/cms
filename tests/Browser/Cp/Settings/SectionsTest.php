@@ -12,12 +12,12 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(fn () => actingAs(User::first()));
 
-it('says when there are no sections', function () {
+it('says when there are no sections', function (): void {
     visitCp('settings/sections')
         ->assertSee('No sections exist yet.');
 });
 
-it('creates a channel with a new entry type', function () {
+it('creates a channel with a new entry type', function (): void {
     $page = visitCp('settings/sections')
         ->click('#cp-content-header >> role=link[name="New section"]')
         ->assertSeeIn('#main h1', 'Create a new section')
@@ -41,7 +41,7 @@ it('creates a channel with a new entry type', function () {
         ->and($section->entryTypes->pluck('handle')->all())->toBe(['channelEntryType']);
 });
 
-it('saves changes to a section', function () {
+it('saves changes to a section', function (): void {
     $section = Section::factory()
         ->withEntryTypes(EntryType::factory()->create())
         ->create(['name' => 'News', 'handle' => 'news']);
@@ -56,7 +56,7 @@ it('saves changes to a section', function () {
     expect($section->fresh()->name)->toBe('Latest News');
 });
 
-it('restores the full-width index after saving a section', function () {
+it('restores the full-width index after saving a section', function (): void {
     Section::factory()
         ->withEntryTypes(EntryType::factory()->create())
         ->create(['name' => 'Daily News', 'handle' => 'dailyNews']);
@@ -72,10 +72,10 @@ it('restores the full-width index after saving a section', function () {
         ->assertScript($tableEdge, $fullWidthEdge);
 });
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders the section pages', function (string $path, string $heading) {
+    it('renders the section pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'sections' => ['settings/sections', 'Sections'],

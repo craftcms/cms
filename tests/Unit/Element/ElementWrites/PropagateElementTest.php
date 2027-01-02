@@ -30,7 +30,7 @@ use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->elements = instantiateWithoutConstructor(TestElements::class);
     $this->sites = instantiateWithoutConstructor(TestSites::class);
     $this->uris = instantiateWithoutConstructor(TestElementUris::class);
@@ -70,14 +70,14 @@ beforeEach(function () {
     ];
 });
 
-it('throws for unsupported sites', function () {
+it('throws for unsupported sites', function (): void {
     $element = testElement();
 
     expect(fn () => $this->executor->propagate($element, [], 99))
         ->toThrow(UnsupportedSiteException::class, 'Attempting to propagate an element to an unsupported site.');
 });
 
-it('clones a new site element and saves it with propagated state', function () {
+it('clones a new site element and saves it with propagated state', function (): void {
     $element = testElement();
     $element->id = 100;
     $element->siteId = 1;
@@ -138,7 +138,7 @@ it('clones a new site element and saves it with propagated state', function () {
         ->and($this->executor->saveCalls[0]['siteSettingsRecord'])->toBe($siteSettingsRecord);
 });
 
-it('preserves an existing site uri when propagateAll is enabled', function () {
+it('preserves an existing site uri when propagateAll is enabled', function (): void {
     $element = testElement();
     $element->id = 101;
     $element->siteId = 1;
@@ -172,7 +172,7 @@ it('preserves an existing site uri when propagateAll is enabled', function () {
         ->and($siteElement->getEnabledForSite())->toBeFalse();
 });
 
-it('copies all field values for newly propagated sites', function () {
+it('copies all field values for newly propagated sites', function (): void {
     $field = new TrackingField([
         'handle' => 'plainText',
         'name' => 'Plain Text',
@@ -192,7 +192,7 @@ it('copies all field values for newly propagated sites', function () {
     expect($siteElement->getFieldValue('plainText'))->toBe('hello world');
 });
 
-it('propagates dirty fields with matching translation keys for existing sites', function () {
+it('propagates dirty fields with matching translation keys for existing sites', function (): void {
     $field = new TrackingField([
         'handle' => 'plainText',
         'name' => 'Plain Text',
@@ -219,7 +219,7 @@ it('propagates dirty fields with matching translation keys for existing sites', 
         ->and($field->propagateCalls)->toHaveCount(1);
 });
 
-it('propagates required empty fields when propagateRequired is enabled', function () {
+it('propagates required empty fields when propagateRequired is enabled', function (): void {
     $field = new TrackingField([
         'handle' => 'plainText',
         'name' => 'Plain Text',
@@ -247,7 +247,7 @@ it('propagates required empty fields when propagateRequired is enabled', functio
         ->and($siteElement->ruleset->getScenario())->toBe(ElementRules::SCENARIO_LIVE);
 });
 
-it('replaces a temporary slug in other sites when propagateRequired is enabled', function (string $siteTitle, string $siteSlug, string $expectedSlug) {
+it('replaces a temporary slug in other sites when propagateRequired is enabled', function (string $siteTitle, string $siteSlug, string $expectedSlug): void {
     $element = new SiteTranslatedTestElement;
     $element->id = 104;
     $element->siteId = 1;
@@ -271,7 +271,7 @@ it('replaces a temporary slug in other sites when propagateRequired is enabled',
     'real slug' => ['Titre secondaire', 'secondary-slug', 'secondary-slug'],
 ]);
 
-it('uses the live scenario when cross-site validation applies to enabled site elements', function () {
+it('uses the live scenario when cross-site validation applies to enabled site elements', function (): void {
     $element = testElement();
     $element->id = 105;
     $element->siteId = 1;
@@ -287,7 +287,7 @@ it('uses the live scenario when cross-site validation applies to enabled site el
     expect($siteElement->ruleset->getScenario())->toBe(ElementRules::SCENARIO_LIVE);
 });
 
-it('continues when uri generation is aborted', function () {
+it('continues when uri generation is aborted', function (): void {
     $this->uris->setElementUriException = new OperationAbortedException;
 
     $element = testElement();
@@ -302,7 +302,7 @@ it('continues when uri generation is aborted', function () {
         ->and($this->uris->setElementUriCalls)->toHaveCount(1);
 });
 
-it('adds a plain validation error when a propagated save fails', function () {
+it('adds a plain validation error when a propagated save fails', function (): void {
     $this->executor->returnValue = false;
 
     $element = testElement();
@@ -321,7 +321,7 @@ it('adds a plain validation error when a propagated save fails', function () {
         ->and($element->errors()->first('global'))->toContain('Validation errors for site: “Secondary”');
 });
 
-it('adds a linked validation error when the current user can fix the propagated site', function () {
+it('adds a linked validation error when the current user can fix the propagated site', function (): void {
     Cms::config()->routing
         ->cpTrigger('admin')
         ->baseCpUrl('https://example.test/admin');
@@ -361,7 +361,7 @@ it('adds a linked validation error when the current user can fix the propagated 
         ->and($message)->toContain('Validation errors for site: “Secondary”');
 });
 
-it('logs site errors and throws when the propagated save fails without validation messages', function () {
+it('logs site errors and throws when the propagated save fails without validation messages', function (): void {
     Log::spy();
 
     $this->executor->returnValue = false;

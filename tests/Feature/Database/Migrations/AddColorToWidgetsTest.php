@@ -8,7 +8,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('adds a color column that keeps existing widgets gray', function () {
+it('adds a color column that keeps existing widgets gray', function (): void {
     Schema::table(Table::WIDGETS, fn (Blueprint $table) => $table->dropColumn('color'));
 
     $id = DB::table(Table::WIDGETS)->insertGetId([

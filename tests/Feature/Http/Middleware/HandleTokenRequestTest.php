@@ -17,15 +17,15 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->middleware = app(HandleTokenRequest::class);
 });
 
-it('does nothing if there is no token or token header', function () {
+it('does nothing if there is no token or token header', function (): void {
     expect($this->middleware->handle(Request::create('foo'), fn () => 'bar'))->toBe('bar');
 });
 
-it('throws if an invalid token is passed', function () {
+it('throws if an invalid token is passed', function (): void {
     $this->expectExceptionMessage('Invalid token');
 
     $this->middleware->handle(Request::create('foo', parameters: [
@@ -33,7 +33,7 @@ it('throws if an invalid token is passed', function () {
     ]), fn () => 'bar');
 });
 
-it('throws if an array token is passed', function () {
+it('throws if an array token is passed', function (): void {
     $this->expectExceptionMessage('Invalid token');
 
     $this->middleware->handle(Request::create('foo', parameters: [
@@ -41,7 +41,7 @@ it('throws if an array token is passed', function () {
     ]), fn () => 'bar');
 });
 
-it('ignores a token field in the request body', function () {
+it('ignores a token field in the request body', function (): void {
     $token = app(RouteTokens::class)->createToken('token/route');
 
     foreach (['header.payload.signature', $token] as $value) {
@@ -55,7 +55,7 @@ it('ignores a token field in the request body', function () {
     expect(Context::getHidden(HandleTokenRequest::TOKEN_KEY))->toBeNull();
 });
 
-it('adds the token to the context', function () {
+it('adds the token to the context', function (): void {
     $token = app(RouteTokens::class)->createToken('token/route');
 
     $this->middleware->handle(Request::create('foo', parameters: [
@@ -69,7 +69,7 @@ it('adds the token to the context', function () {
     expect(Request::create('foo')->getHadToken())->toBeTrue();
 });
 
-it('throws if the token is unknown or expired', function (Closure $token, bool $inHeader) {
+it('throws if the token is unknown or expired', function (Closure $token, bool $inHeader): void {
     $token = $token();
     $request = $inHeader
         ? Request::create('foo', server: ['HTTP_'.str_replace('-', '_', strtoupper(HandleTokenRequest::TOKEN_HEADER)) => $token])
@@ -94,7 +94,7 @@ it('throws if the token is unknown or expired', function (Closure $token, bool $
     },
 ])->with(['query param' => false, 'header' => true]);
 
-it('returns the response of the token route', function () {
+it('returns the response of the token route', function (): void {
     $token = app(RouteTokens::class)->createToken('token/route');
 
     $result = $this->middleware->handle(Request::create('foo', parameters: [
@@ -110,7 +110,7 @@ it('returns the response of the token route', function () {
     expect($result)->toBe('token/route');
 });
 
-it('rebinds the request after resolving a token route', function () {
+it('rebinds the request after resolving a token route', function (): void {
     $token = app(RouteTokens::class)->createToken('token/route');
 
     $rebound = $this->middleware->handle(Request::create('foo', parameters: [
@@ -120,7 +120,7 @@ it('rebinds the request after resolving a token route', function () {
     expect($rebound)->toBeTrue();
 });
 
-it('does not let a hidden action parameter override a resolved token route', function () {
+it('does not let a hidden action parameter override a resolved token route', function (): void {
     $token = app(RouteTokens::class)->createToken('token/route');
 
     $path = $this->middleware->handle(Request::create('foo?'.Cms::config()->routing->tokenParam."=$token", 'POST', [
@@ -133,7 +133,7 @@ it('does not let a hidden action parameter override a resolved token route', fun
     expect($path)->toBe('token/route');
 });
 
-it('resolves the site from the tokenized URL rather than the token route', function () {
+it('resolves the site from the tokenized URL rather than the token route', function (): void {
     Route::get('current-site', fn () => Sites::getCurrentSite()->handle)->middleware(['craft', 'craft.web']);
     $site = Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
     Sites::refreshSites();

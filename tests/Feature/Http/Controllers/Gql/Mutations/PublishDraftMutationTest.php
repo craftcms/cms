@@ -15,7 +15,7 @@ use CraftCms\Cms\User\Elements\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\travel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     gqlDisablePublicToken();
 
@@ -29,7 +29,7 @@ beforeEach(function () {
     gqlActivateFullAccessSchema();
 });
 
-it('publishes a draft with the publish draft mutation', function () {
+it('publishes a draft with the publish draft mutation', function (): void {
     $entry = createGraphqlMutationEntry(
         section: $this->fixture['section'],
         entryType: $this->fixture['entryType'],
@@ -64,7 +64,7 @@ GRAPHQL)
         ->and(EntryElement::find()->status(null)->draftId($draft->draftId)->one())->toBeNull();
 });
 
-it('keeps Matrix entries in order when publishing a nested entry draft', function () {
+it('keeps Matrix entries in order when publishing a nested entry draft', function (): void {
     $block = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
     $owner = Entry::factory()
         ->forSection($this->fixture['section'])

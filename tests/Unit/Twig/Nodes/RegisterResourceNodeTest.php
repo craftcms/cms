@@ -10,7 +10,7 @@ use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\TextNode;
 
-it('compiles with direct value', function () {
+it('compiles with direct value', function (): void {
     $node = new RegisterResourceNode([
         'value' => new ConstantExpression('body { color: red; }', 1),
     ], [
@@ -26,7 +26,7 @@ it('compiles with direct value', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with capture', function () {
+it('compiles with capture', function (): void {
     $node = new RegisterResourceNode([
         'value' => new TextNode('body { color: red; }', 1),
     ], [
@@ -42,7 +42,7 @@ it('compiles with capture', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with position', function () {
+it('compiles with position', function (): void {
     $node = new RegisterResourceNode([
         'value' => new ConstantExpression('alert("hi");', 1),
     ], [
@@ -58,7 +58,7 @@ it('compiles with position', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with options', function () {
+it('compiles with options', function (): void {
     $node = new RegisterResourceNode([
         'value' => new ConstantExpression('app.js', 1),
         'options' => new ContextVariable('jsOptions', 1),
@@ -75,7 +75,7 @@ it('compiles with options', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with position and options merged', function () {
+it('compiles with position and options merged', function (): void {
     $node = new RegisterResourceNode([
         'value' => new ConstantExpression('app.js', 1),
         'options' => new ContextVariable('jsOptions', 1),
@@ -92,7 +92,7 @@ it('compiles with position and options merged', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with position and no options', function () {
+it('compiles with position and no options', function (): void {
     $node = new RegisterResourceNode([
         'value' => new ConstantExpression('app.js', 1),
     ], [
@@ -108,7 +108,7 @@ it('compiles with position and no options', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with default position', function () {
+it('compiles with default position', function (): void {
     $node = new RegisterResourceNode([
         'value' => new ConstantExpression('console.log("hi");', 1),
     ], [

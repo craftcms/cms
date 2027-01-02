@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\artisan;
 
-it('guards convert-charset for non-mysql installs', function () {
+it('guards convert-charset for non-mysql installs', function (): void {
     $exitCode = artisan('craft:db:convert-charset', [
         'charset' => 'utf8mb4',
         'collation' => 'utf8mb4_unicode_ci',

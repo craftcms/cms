@@ -24,14 +24,14 @@ function fieldWithDefaults(): PlainText
     ]);
 }
 
-it('falls back to the field’s default tip and warning', function () {
+it('falls back to the field’s default tip and warning', function (): void {
     $props = customFieldNodeProps(new CustomField(fieldWithDefaults()));
 
     expect($props['tip'])->toBe('Default tip.')
         ->and($props['warning'])->toBe('Default warning.');
 });
 
-it('lets the layout element override the field’s default tip and warning', function () {
+it('lets the layout element override the field’s default tip and warning', function (): void {
     $element = new CustomField(fieldWithDefaults());
     $element->tip = 'Overridden tip.';
     $element->warning = 'Overridden warning.';

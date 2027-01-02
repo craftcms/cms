@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\Storage;
 use League\Flysystem\Filesystem as Flysystem;
 use League\Flysystem\Local\LocalFilesystemAdapter as LocalFlysystemAdapter;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->folders = app(Folders::class);
 
     config()->set('filesystems.disks.test-disk', [
@@ -44,12 +44,12 @@ beforeEach(function () {
     ]);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect(FoldersFacade::getFacadeRoot())->toBe(app(Folders::class));
     expect($this->folders)->toBe(app(Folders::class));
 });
 
-it('can get a folder by id', function () {
+it('can get a folder by id', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $model = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -64,11 +64,11 @@ it('can get a folder by id', function () {
     expect($folder->path)->toBe('test-folder/');
 });
 
-it('returns null for non-existent folder id', function () {
+it('returns null for non-existent folder id', function (): void {
     expect($this->folders->getFolderById(999))->toBeNull();
 });
 
-it('caches folder by id lookups', function () {
+it('caches folder by id lookups', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $model = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -90,7 +90,7 @@ it('caches folder by id lookups', function () {
         ->and($this->folders->getRootFolderByVolumeId($volume->id))->toBe($fresh);
 });
 
-it('can get a folder by uid', function () {
+it('can get a folder by uid', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $model = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -103,11 +103,11 @@ it('can get a folder by uid', function () {
     expect($folder->name)->toBe('UID Folder');
 });
 
-it('returns null for non-existent folder uid', function () {
+it('returns null for non-existent folder uid', function (): void {
     expect($this->folders->getFolderByUid('non-existent-uid'))->toBeNull();
 });
 
-it('can find folders by criteria', function () {
+it('can find folders by criteria', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -126,7 +126,7 @@ it('can find folders by criteria', function () {
     expect($folders->pluck('name')->sort()->values()->all())->toBe(['Folder A', 'Folder B']);
 });
 
-it('can find folders with string order criteria', function () {
+it('can find folders with string order criteria', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -147,7 +147,7 @@ it('can find folders with string order criteria', function () {
     expect($folders->first()->name)->toBe('Alpha');
 });
 
-it('can find folders with descending order', function () {
+it('can find folders with descending order', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -168,7 +168,7 @@ it('can find folders with descending order', function () {
     expect($folders->first()->name)->toBe('Bravo');
 });
 
-it('can find folders with array order criteria', function () {
+it('can find folders with array order criteria', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -189,7 +189,7 @@ it('can find folders with array order criteria', function () {
     expect($folders->first()->name)->toBe('Alpha');
 });
 
-it('can find a single folder', function () {
+it('can find a single folder', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $model = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -202,11 +202,11 @@ it('can find a single folder', function () {
     expect($folder->id)->toBe($model->id);
 });
 
-it('returns null when findFolder matches nothing', function () {
+it('returns null when findFolder matches nothing', function (): void {
     expect($this->folders->findFolder(['name' => 'nonexistent']))->toBeNull();
 });
 
-it('can find folder by path containing a comma', function () {
+it('can find folder by path containing a comma', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -223,7 +223,7 @@ it('can find folder by path containing a comma', function () {
     expect($folder->name)->toBe('my,folder');
 });
 
-it('can get root folder by volume id', function () {
+it('can get root folder by volume id', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
 
     app()->forgetInstance(Folders::class);
@@ -237,7 +237,7 @@ it('can get root folder by volume id', function () {
     expect($rootFolder->path)->toBe('');
 });
 
-it('creates root folder if it does not exist', function () {
+it('creates root folder if it does not exist', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
 
     expect(VolumeFolderModel::where('volumeId', $volume->id)->count())->toBe(0);
@@ -251,18 +251,18 @@ it('creates root folder if it does not exist', function () {
     expect(VolumeFolderModel::where('volumeId', $volume->id)->count())->toBe(1);
 });
 
-it('returns null for root folder of non-existent volume', function () {
+it('returns null for root folder of non-existent volume', function (): void {
     expect($this->folders->getRootFolderByVolumeId(999))->toBeNull();
 });
 
-it('can get total folders', function () {
+it('can get total folders', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     VolumeFolderModel::factory()->count(3)->create(['volumeId' => $volume->id]);
 
     expect($this->folders->getTotalFolders(['volumeId' => $volume->id]))->toBe(3);
 });
 
-it('can check if folders exist', function () {
+it('can check if folders exist', function (): void {
     expect($this->folders->foldersExist(['name' => 'nonexistent']))->toBeFalse();
 
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -271,7 +271,7 @@ it('can check if folders exist', function () {
     expect($this->folders->foldersExist(['volumeId' => $volume->id]))->toBeTrue();
 });
 
-it('can create a folder named 0 alongside another folder', function () {
+it('can create a folder named 0 alongside another folder', function (): void {
     Storage::fake('test-disk');
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
@@ -283,7 +283,7 @@ it('can create a folder named 0 alongside another folder', function () {
     expect($this->folders->findFolder(['parentId' => $root->id, 'name' => '0'])->path)->toBe('0/');
 });
 
-it('deletes nested assets without touching files in similarly named folders', function (string $name, string $sibling) {
+it('deletes nested assets without touching files in similarly named folders', function (string $name, string $sibling): void {
     $disk = Storage::fake('test-disk');
     $model = Volume::factory()->create(['disk' => 'test-disk']);
     $volume = app(Volumes::class)->getVolumeById($model->id);
@@ -308,7 +308,7 @@ it('deletes nested assets without touching files in similarly named folders', fu
         ->and(AssetModel::find($assets[$sibling]->id))->not->toBeNull();
 })->with([['a%', 'abc'], ['a_b', 'axb']]);
 
-it('keeps the folder hierarchy when mirroring paths that differ in case', function () {
+it('keeps the folder hierarchy when mirroring paths that differ in case', function (): void {
     Storage::fake('test-disk');
     $model = Volume::factory()->create(['disk' => 'test-disk']);
     $volume = app(Volumes::class)->getVolumeById($model->id);
@@ -329,7 +329,7 @@ it('keeps the folder hierarchy when mirroring paths that differ in case', functi
         ->and($copy->path)->toBe('destination/photos/trip/');
 });
 
-it('can get all descendant folders', function () {
+it('can get all descendant folders', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -364,7 +364,7 @@ it('can get all descendant folders', function () {
     expect(array_keys($descendants))->toContain($child->id, $grandchild->id);
 });
 
-it('can get descendant folders as tree', function () {
+it('can get descendant folders as tree', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -408,7 +408,7 @@ it('can get descendant folders as tree', function () {
         ->and($childNode->getChildren())->toHaveCount(1);
 });
 
-it('can exclude parent from descendant folders', function () {
+it('can exclude parent from descendant folders', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -445,7 +445,7 @@ it('can exclude parent from descendant folders', function () {
     expect($withoutParent)->toHaveCount(count($withParent) - 1);
 });
 
-it('can store a new folder record', function () {
+it('can store a new folder record', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
 
     $folder = new VolumeFolder;
@@ -464,7 +464,7 @@ it('can store a new folder record', function () {
     expect($model->path)->toBe('new-folder/');
 });
 
-it('refreshes lookups after updating and deleting an existing folder record', function () {
+it('refreshes lookups after updating and deleting an existing folder record', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $model = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -498,7 +498,7 @@ it('refreshes lookups after updating and deleting an existing folder record', fu
         ->and($this->folders->getRootFolderByVolumeId($volume->id)->id)->not->toBe($model->id);
 });
 
-it('renames a folder when only the case of its name changes', function () {
+it('renames a folder when only the case of its name changes', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $disk = Storage::disk('test-disk');
     $disk->deleteDirectory('');
@@ -521,7 +521,7 @@ it('renames a folder when only the case of its name changes', function () {
     }
 });
 
-it('leaves a folder in place when its case-variant name is already taken on disk', function () {
+it('leaves a folder in place when its case-variant name is already taken on disk', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $disk = Storage::disk('test-disk');
     $disk->deleteDirectory('');
@@ -551,7 +551,7 @@ it('leaves a folder in place when its case-variant name is already taken on disk
     }
 });
 
-it('merges a case-only folder rename into an empty directory with the new name', function () {
+it('merges a case-only folder rename into an empty directory with the new name', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $disk = Storage::disk('test-disk');
     $disk->deleteDirectory('');
@@ -581,7 +581,7 @@ it('merges a case-only folder rename into an empty directory with the new name',
     }
 });
 
-it('renames subfolders whose paths differ in case from the renamed folder', function () {
+it('renames subfolders whose paths differ in case from the renamed folder', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
     $disk = Storage::disk('test-disk');
@@ -620,7 +620,7 @@ it('renames subfolders whose paths differ in case from the renamed folder', func
     ];
 
     $renamed = [];
-    Event::listen(FolderRenamed::class, function (FolderRenamed $event) use (&$renamed) {
+    Event::listen(FolderRenamed::class, function (FolderRenamed $event) use (&$renamed): void {
         $renamed[] = $event;
     });
 
@@ -654,9 +654,9 @@ it('renames subfolders whose paths differ in case from the renamed folder', func
     }
 });
 
-it('moves transforms of assets in a renamed folder and its subfolders on remote storage, whichever site it’s renamed from', function () {
+it('moves transforms of assets in a renamed folder and its subfolders on remote storage, whichever site it’s renamed from', function (): void {
     // Only Laravel’s local adapter gets its transforms’ `fileExists` checked against the disk
-    Storage::extend('folders-test-remote', function ($app, array $config) {
+    Storage::extend('folders-test-remote', function ($app, array $config): FilesystemAdapter {
         $adapter = new LocalFlysystemAdapter($config['root']);
 
         return new FilesystemAdapter(new Flysystem($adapter), $adapter, $config);
@@ -740,7 +740,7 @@ it('moves transforms of assets in a renamed folder and its subfolders on remote 
     }
 });
 
-it('clears caches that depend on a renamed folder’s assets, including ones rebuilt during the rename', function () {
+it('clears caches that depend on a renamed folder’s assets, including ones rebuilt during the rename', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
     $folder = VolumeFolderModel::factory()->create([
@@ -780,7 +780,7 @@ it('clears caches that depend on a renamed folder’s assets, including ones reb
 
     // A request made after the files moved but before the folder records change caches the first asset again
     $recached = false;
-    VolumeFolderModel::saving(function () use (&$recached, $cache, $assetIds) {
+    VolumeFolderModel::saving(function () use (&$recached, $cache, $assetIds): void {
         if (! $recached) {
             $recached = true;
             $cache($assetIds[0]);
@@ -801,7 +801,7 @@ it('clears caches that depend on a renamed folder’s assets, including ones reb
     }
 });
 
-it('can ensure folder by full path and volume', function () {
+it('can ensure folder by full path and volume', function (): void {
     $volumeModel = Volume::factory()->create(['disk' => 'test-disk']);
 
     app()->forgetInstance(Folders::class);
@@ -821,7 +821,7 @@ it('can ensure folder by full path and volume', function () {
     expect($allFolders)->toHaveCount(4);
 });
 
-it('reuses existing folders in ensureFolderByFullPathAndVolume', function () {
+it('reuses existing folders in ensureFolderByFullPathAndVolume', function (): void {
     $volumeModel = Volume::factory()->create(['disk' => 'test-disk']);
 
     app()->forgetInstance(Folders::class);
@@ -836,7 +836,7 @@ it('reuses existing folders in ensureFolderByFullPathAndVolume', function () {
     expect($first->id)->toBe($second->id);
 });
 
-it('can apply :empty: criteria for null columns', function () {
+it('can apply :empty: criteria for null columns', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -858,7 +858,7 @@ it('can apply :empty: criteria for null columns', function () {
     expect($rootFolders->first()->name)->toBe('Root');
 });
 
-it('resets caches', function () {
+it('resets caches', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $model = VolumeFolderModel::factory()->create([
         'volumeId' => $volume->id,
@@ -873,20 +873,20 @@ it('resets caches', function () {
     expect($folder->name)->toBe('Cached');
 });
 
-it('creates a folder query builder', function () {
+it('creates a folder query builder', function (): void {
     $query = $this->folders->createFolderQuery();
 
     expect($query)->toBeInstanceOf(Builder::class);
 });
 
-it('dispatches folder events when creating, renaming, and deleting folders', function () {
+it('dispatches folder events when creating, renaming, and deleting folders', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
     $disk = Storage::disk('test-disk');
     $disk->deleteDirectory('');
     $events = [];
     $renamingFrom = null;
-    Event::listen([FolderCreated::class, FolderRenaming::class, FolderRenamed::class, FoldersDeleted::class], function (object $event) use (&$events, &$renamingFrom) {
+    Event::listen([FolderCreated::class, FolderRenaming::class, FolderRenamed::class, FoldersDeleted::class], function (object $event) use (&$events, &$renamingFrom): void {
         $events[] = $event;
         $renamingFrom ??= $event instanceof FolderRenaming ? $event->folder->name : null;
     });
@@ -920,7 +920,7 @@ it('dispatches folder events when creating, renaming, and deleting folders', fun
     }
 });
 
-it('keeps the files of assets it didn’t get to when deleting a folder is interrupted', function (string $exceptionClass) {
+it('keeps the files of assets it didn’t get to when deleting a folder is interrupted', function (string $exceptionClass): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
     $folder = VolumeFolderModel::factory()->create([
@@ -960,7 +960,7 @@ it('keeps the files of assets it didn’t get to when deleting a folder is inter
     }
 })->with([RuntimeException::class, AssetOperationException::class]);
 
-it('lets listeners prevent folders from being created or renamed', function () {
+it('lets listeners prevent folders from being created or renamed', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
     $disk = Storage::disk('test-disk');
@@ -968,7 +968,7 @@ it('lets listeners prevent folders from being created or renamed', function () {
     Event::listen(FolderCreating::class, fn (FolderCreating $event) => $event->isValid = $event->folder->name !== 'Blocked');
     Event::listen(FolderRenaming::class, fn (FolderRenaming $event) => $event->isValid = false);
     $created = [];
-    Event::listen(FolderCreated::class, function (FolderCreated $event) use (&$created) {
+    Event::listen(FolderCreated::class, function (FolderCreated $event) use (&$created): void {
         $created[] = $event->folder->name;
     });
     Event::listen(FolderRenamed::class, fn () => throw new RuntimeException('FolderRenamed was dispatched.'));
@@ -996,15 +996,15 @@ it('lets listeners prevent folders from being created or renamed', function () {
     }
 });
 
-it('gives FolderCreated listeners the folder as it was saved', function () {
+it('gives FolderCreated listeners the folder as it was saved', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $root = $this->folders->getRootFolderByVolumeId($volume->id);
     $names = [];
-    Event::listen(FolderCreated::class, function (FolderCreated $event) use (&$names) {
+    Event::listen(FolderCreated::class, function (FolderCreated $event) use (&$names): void {
         $names[] = $event->folder->name;
     });
 
-    DB::transaction(function () use ($volume, $root) {
+    DB::transaction(function () use ($volume, $root): void {
         $folder = new VolumeFolder([
             'name' => 'Saved',
             'parentId' => $root->id,

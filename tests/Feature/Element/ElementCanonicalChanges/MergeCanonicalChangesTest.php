@@ -108,11 +108,11 @@ class TestMergeCanonicalChangesElement extends Element
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     TestMergeCanonicalChangesElement::$trackChanges = true;
 });
 
-it('throws when the element is canonical', function () {
+it('throws when the element is canonical', function (): void {
     $element = new TestMergeCanonicalChangesElement;
     $element->id = 1;
     $element->siteId = 1;
@@ -121,7 +121,7 @@ it('throws when the element is canonical', function () {
         ->toThrow(InvalidArgumentException::class, 'Only a derivative element can be passed to CraftCms\\Cms\\Element\\Operations\\ElementCanonicalChanges::mergeCanonicalChanges');
 });
 
-it('throws when the element type does not track changes', function () {
+it('throws when the element type does not track changes', function (): void {
     TestMergeCanonicalChangesElement::$trackChanges = false;
 
     $element = new TestMergeCanonicalChangesElement;
@@ -133,7 +133,7 @@ it('throws when the element type does not track changes', function () {
         ->toThrow(InvalidArgumentException::class, TestMergeCanonicalChangesElement::class.' elements don’t track their changes');
 });
 
-it('throws when the derivative site is unsupported', function () {
+it('throws when the derivative site is unsupported', function (): void {
     $element = new TestMergeCanonicalChangesElement;
     $element->id = 1;
     $element->siteId = 99;
@@ -144,7 +144,7 @@ it('throws when the derivative site is unsupported', function () {
         ->toThrow(Exception::class, 'Attempting to merge source changes for a draft in an unsupported site.');
 });
 
-it('merges and saves localized derivatives before the requested site', function () {
+it('merges and saves localized derivatives before the requested site', function (): void {
     Event::fake([
         CanonicalChangesMerged::class,
         ElementLifecyclePropagated::class,
@@ -204,7 +204,7 @@ it('merges and saves localized derivatives before the requested site', function 
     $writes->shouldReceive('afterPropagate')->andReturnUsing(app(ElementWrites::class)->afterPropagate(...));
     $writes->shouldReceive('save')
         ->twice()
-        ->andReturnUsing(function (Entry $element, bool $runValidation, bool $propagate, ?bool $updateSearchIndex = null, ?array $supportedSites = null) use (&$saveCalls) {
+        ->andReturnUsing(function (Entry $element, bool $runValidation, bool $propagate, ?bool $updateSearchIndex = null, ?array $supportedSites = null) use (&$saveCalls): true {
             $saveCalls[] = [
                 'id' => $element->id,
                 'siteId' => $element->siteId,
@@ -252,7 +252,7 @@ it('merges and saves localized derivatives before the requested site', function 
     Event::assertDispatched(fn (ElementLifecyclePropagated $event) => $event->element === $draft && $event->isNew === false);
 });
 
-it('merges localized elements, sets dateLastMerged, and resets the merging flag', function () {
+it('merges localized elements, sets dateLastMerged, and resets the merging flag', function (): void {
     Event::fake([
         CanonicalChangesMerged::class,
         ElementLifecyclePropagated::class,

@@ -9,7 +9,7 @@ use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-it('deletes the assistant’s conversations not continued for 30 days, and those of deleted users, but not other agents’', function () {
+it('deletes the assistant’s conversations not continued for 30 days, and those of deleted users, but not other agents’', function (): void {
     $userId = User::findOne()->id;
     $conversation = function (int $participantId, DateTimeInterface $updatedAt, string $agent = AssistantAgent::class): string {
         $id = (string) Str::uuid();

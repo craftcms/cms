@@ -24,7 +24,7 @@ function thumbnailChoiceHtml(array $options): Crawler
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('renders an option thumbnail into its radio\'s icon slot', function () {
+it('renders an option thumbnail into its radio\'s icon slot', function (): void {
     $crawler = thumbnailChoiceHtml([
         ['label' => 'List', 'value' => 'list', 'thumbnail' => [
             'src' => '/build/images/view-modes/list.svg',
@@ -49,7 +49,7 @@ it('renders an option thumbnail into its radio\'s icon slot', function () {
         ->and($radios->first()->filter('input[slot="input"]')->attr('value'))->toBe('list');
 });
 
-it('renders an aspect ratio only when the thumbnail asks for one', function () {
+it('renders an aspect ratio only when the thumbnail asks for one', function (): void {
     $crawler = thumbnailChoiceHtml([
         ['label' => 'List', 'value' => 'list', 'thumbnail' => [
             'src' => '/build/list.svg',
@@ -66,7 +66,7 @@ it('renders an aspect ratio only when the thumbnail asks for one', function () {
         ->and($images->eq(1)->attr('width'))->toBeNull();
 });
 
-it('marks the group so the options show as cards', function () {
+it('marks the group so the options show as cards', function (): void {
     $withThumbs = thumbnailChoiceHtml([
         ['label' => 'List', 'value' => 'list', 'thumbnail' => ['src' => '/build/list.svg']],
     ]);
@@ -79,7 +79,7 @@ it('marks the group so the options show as cards', function () {
         ->and($without->filter('img[slot="icon"]'))->toHaveCount(0);
 });
 
-it('inlines an SVG thumbnail, hidden from assistive tech', function () {
+it('inlines an SVG thumbnail, hidden from assistive tech', function (): void {
     $crawler = thumbnailChoiceHtml([
         ['label' => 'Cards', 'value' => 'cards', 'thumbnail' => [
             'svg' => '<svg viewBox="0 0 80 60"><rect stroke="#828FA4" width="79" height="59"/></svg>',

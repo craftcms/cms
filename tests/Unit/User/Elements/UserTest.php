@@ -13,7 +13,7 @@ use CraftCms\Cms\User\Elements\User;
  * `User::setEagerLoadedElements()`), property access should always match `getPhoto()`, whether or
  * not the photo has been eager-loaded.
  */
-test('photo property matches getPhoto()', function () {
+test('photo property matches getPhoto()', function (): void {
     // No photo set at all
     $user = new User(['id' => 600]);
     expect($user->getPhoto())->toBeNull()->and($user->photo)->toBe($user->getPhoto());
@@ -40,7 +40,7 @@ test('photo property matches getPhoto()', function () {
  * `_addresses` property rather than the generic eager-loaded elements array, so
  * `hasEagerLoadedElements()`/`getEagerLoadedElements()` don't reflect it.
  */
-test('addresses eager-loading populates the private property directly', function () {
+test('addresses eager-loading populates the private property directly', function (): void {
     $user = new User(['id' => 401]);
     $addressData = [
         [
@@ -92,7 +92,7 @@ test('addresses eager-loading populates the private property directly', function
  * `addresses` is a magic property that resolves to `getAddresses()`. Property access should
  * always match `getAddresses()`, whether or not the addresses have been eager-loaded.
  */
-test('addresses property matches getAddresses()', function () {
+test('addresses property matches getAddresses()', function (): void {
     // No addresses set at all (a user with no ID has none to query for)
     $user = new User;
     expect($user->getAddresses()->all())->toBe([])->and($user->addresses->all())->toBe([]);

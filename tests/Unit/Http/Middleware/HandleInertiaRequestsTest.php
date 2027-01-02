@@ -8,7 +8,7 @@ use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\File;
 use Illuminate\Http\Request;
 
-it('changes its asset version when the control panel\'s or a plugin\'s Vite build is republished', function () {
+it('changes its asset version when the control panel\'s or a plugin\'s Vite build is republished', function (): void {
     $publicPath = storage_path('framework/testing/inertia-assets');
     $originalPublicPath = public_path();
     $version = fn () => app(HandleInertiaRequests::class)->version(Request::create('/admin'));
@@ -42,7 +42,7 @@ it('changes its asset version when the control panel\'s or a plugin\'s Vite buil
     }
 });
 
-it('shares the CP\'s Vue, Inertia and components with plugin bundles through the import map', function () {
+it('shares the CP\'s Vue, Inertia and components with plugin bundles through the import map', function (): void {
     $publicPath = storage_path('framework/testing/inertia-assets');
     $originalPublicPath = public_path();
 

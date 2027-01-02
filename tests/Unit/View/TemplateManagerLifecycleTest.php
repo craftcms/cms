@@ -64,7 +64,7 @@ class TemplateManagerLifecycleTestAsset implements LegacyAssetInterface
     public function register(HtmlStack $htmlStack): void {}
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     TemplateMode::set(TemplateMode::Site);
     app()->forgetScopedInstances();
 
@@ -76,7 +76,7 @@ beforeEach(function () {
     $this->manager->extend('test', static fn () => $renderer);
 });
 
-it('tracks render state and dispatches template events', function () {
+it('tracks render state and dispatches template events', function (): void {
     $wasRendering = null;
     $this->renderer->renderTemplateUsing = function (string $template, array $variables) use (&$wasRendering): string {
         $wasRendering = $this->manager->isRenderingTemplate();
@@ -102,8 +102,8 @@ it('tracks render state and dispatches template events', function () {
         && $event->output === 'example:test');
 });
 
-it('allows template events to mutate input and output', function () {
-    Event::listen(TemplateRendering::class, function (TemplateRendering $event) {
+it('allows template events to mutate input and output', function (): void {
+    Event::listen(TemplateRendering::class, function (TemplateRendering $event): void {
         $event->template = 'mutated';
         $event->variables['value'] = 'changed';
         $event->templateMode = TemplateMode::Cp;
@@ -115,7 +115,7 @@ it('allows template events to mutate input and output', function () {
         ->with('mutated', TemplateMode::Cp, false)
         ->andReturn('/tmp/mutated.test');
 
-    Event::listen(TemplateRendered::class, function (TemplateRendered $event) {
+    Event::listen(TemplateRendered::class, function (TemplateRendered $event): void {
         $event->output = strtoupper($event->output);
     });
 
@@ -123,8 +123,8 @@ it('allows template events to mutate input and output', function () {
         ->toBe('MUTATED:CHANGED');
 });
 
-it('allows before events to cancel before template resolution', function () {
-    Event::listen(TemplateRendering::class, function (TemplateRendering $event) {
+it('allows before events to cancel before template resolution', function (): void {
+    Event::listen(TemplateRendering::class, function (TemplateRendering $event): void {
         $event->isValid = false;
     });
 
@@ -134,7 +134,7 @@ it('allows before events to cancel before template resolution', function () {
         ->toBe('');
 });
 
-it('restores template mode and state when rendering throws', function () {
+it('restores template mode and state when rendering throws', function (): void {
     TemplateMode::set(TemplateMode::Cp);
     $this->renderer->renderTemplateUsing = function (): never {
         expect($this->manager->isRenderingTemplate())->toBeTrue()
@@ -149,7 +149,7 @@ it('restores template mode and state when rendering throws', function () {
         ->and(TemplateMode::get())->toBe(TemplateMode::Cp);
 });
 
-it('tracks nested rendering state without clearing the outer render', function () {
+it('tracks nested rendering state without clearing the outer render', function (): void {
     $states = [];
     $this->renderer->renderStringUsing = function (string $template) use (&$states): string {
         $states[] = $this->manager->isRenderingTemplate();
@@ -169,7 +169,7 @@ it('tracks nested rendering state without clearing the outer render', function (
         ->and($this->manager->isRenderingTemplate())->toBeFalse();
 });
 
-it('reports whether the page template itself is rendering, rather than one it includes', function () {
+it('reports whether the page template itself is rendering, rather than one it includes', function (): void {
     $states = [];
     $this->renderer->renderTemplateUsing = function (string $template) use (&$states): string {
         $states[$template] = $this->manager->isRenderingPageRootTemplate();
@@ -198,7 +198,7 @@ it('reports whether the page template itself is rendering, rather than one it in
     ])->and($this->manager->isRenderingPageRootTemplate())->toBeFalse();
 });
 
-it('wraps page templates in the established lifecycle event order', function () {
+it('wraps page templates in the established lifecycle event order', function (): void {
     $events = [];
     $pageWasRendering = null;
     $this->renderer->renderTemplateUsing = function (string $template, array $variables) use (&$pageWasRendering): string {
@@ -207,23 +207,23 @@ it('wraps page templates in the established lifecycle event order', function () 
         return "{$template}:{$variables['value']}";
     };
 
-    Event::listen(PageTemplateRendering::class, function (PageTemplateRendering $event) use (&$events) {
+    Event::listen(PageTemplateRendering::class, function (PageTemplateRendering $event) use (&$events): void {
         $event->variables['value'] = 'page';
         $events[] = 'PageTemplateRendering';
     });
-    Event::listen(PageStarting::class, function () use (&$events) {
+    Event::listen(PageStarting::class, function () use (&$events): void {
         $events[] = 'PageStarting';
     });
-    Event::listen(TemplateRendering::class, function () use (&$events) {
+    Event::listen(TemplateRendering::class, function () use (&$events): void {
         $events[] = 'TemplateRendering';
     });
-    Event::listen(TemplateRendered::class, function () use (&$events) {
+    Event::listen(TemplateRendered::class, function () use (&$events): void {
         $events[] = 'TemplateRendered';
     });
-    Event::listen(PageEnded::class, function () use (&$events) {
+    Event::listen(PageEnded::class, function () use (&$events): void {
         $events[] = 'PageEnded';
     });
-    Event::listen(PageTemplateRendered::class, function (PageTemplateRendered $event) use (&$events) {
+    Event::listen(PageTemplateRendered::class, function (PageTemplateRendered $event) use (&$events): void {
         expect($event->rendererName)->toBe('test');
         $event->output = "{$event->output}:done";
         $events[] = 'PageTemplateRendered';
@@ -244,8 +244,8 @@ it('wraps page templates in the established lifecycle event order', function () 
         ]);
 });
 
-it('returns empty output when page rendering is cancelled', function () {
-    Event::listen(PageTemplateRendering::class, function (PageTemplateRendering $event) {
+it('returns empty output when page rendering is cancelled', function (): void {
+    Event::listen(PageTemplateRendering::class, function (PageTemplateRendering $event): void {
         $event->isValid = false;
     });
 
@@ -255,12 +255,12 @@ it('returns empty output when page rendering is cancelled', function () {
         ->toBe('');
 });
 
-it('reports the requested renderer when inner template rendering is cancelled', function () {
-    Event::listen(TemplateRendering::class, function (TemplateRendering $event) {
+it('reports the requested renderer when inner template rendering is cancelled', function (): void {
+    Event::listen(TemplateRendering::class, function (TemplateRendering $event): void {
         $event->isValid = false;
     });
 
-    Event::listen(PageTemplateRendered::class, function (PageTemplateRendered $event) {
+    Event::listen(PageTemplateRendered::class, function (PageTemplateRendered $event): void {
         expect($event->rendererName)->toBe('test');
     });
 
@@ -269,19 +269,19 @@ it('reports the requested renderer when inner template rendering is cancelled', 
     expect($this->manager->renderPageTemplate('example', renderer: 'test'))->toBe('');
 });
 
-it('reports the selected renderer when a page template exits early', function () {
+it('reports the selected renderer when a page template exits early', function (): void {
     $this->renderer->renderTemplateUsing = function (): never {
         throw new TemplateExitException;
     };
 
-    Event::listen(PageTemplateRendered::class, function (PageTemplateRendered $event) {
+    Event::listen(PageTemplateRendered::class, function (PageTemplateRendered $event): void {
         expect($event->rendererName)->toBe('test');
     });
 
     expect($this->manager->renderPageTemplate('example', renderer: 'test'))->toBe('');
 });
 
-it('restores page state when page rendering throws', function () {
+it('restores page state when page rendering throws', function (): void {
     $this->renderer->renderTemplateUsing = function (): never {
         expect($this->manager->isRenderingPageTemplate())->toBeTrue();
 
@@ -293,7 +293,7 @@ it('restores page state when page rendering throws', function () {
     expect($this->manager->isRenderingPageTemplate())->toBeFalse();
 });
 
-it('renders inline strings without file lifecycle events', function () {
+it('renders inline strings without file lifecycle events', function (): void {
     Event::fake([
         PageTemplateRendering::class,
         PageTemplateRendered::class,
@@ -323,7 +323,7 @@ it('renders inline strings without file lifecycle events', function () {
     Event::assertNotDispatched(PageTemplateRendered::class);
 });
 
-it('registers Live Preview assets on Live Preview page requests', function (?string $param, bool $hasPreviewToken, TemplateMode $templateMode, bool $expected) {
+it('registers Live Preview assets on Live Preview page requests', function (?string $param, bool $hasPreviewToken, TemplateMode $templateMode, bool $expected): void {
     app()->instance('request', Request::create('/', parameters: array_filter(['x-craft-live-preview' => $param])));
 
     if ($hasPreviewToken) {

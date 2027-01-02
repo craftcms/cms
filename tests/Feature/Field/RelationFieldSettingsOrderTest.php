@@ -51,7 +51,7 @@ function settingsUiOrder(string $type): array
     );
 }
 
-it('orders the Assets field settings the way Craft 5 did', function () {
+it('orders the Assets field settings the way Craft 5 did', function (): void {
     // Mirrors `_components/fieldtypes/Assets/settings.twig` in Craft 5.
     expect(settingsUiOrder(Assets::class))->toBe([
         'restrictLocation',
@@ -83,7 +83,7 @@ it('orders the Assets field settings the way Craft 5 did', function () {
     ]);
 });
 
-it('omits Maintain hierarchy and Branch Limit from the Assets field', function () {
+it('omits Maintain hierarchy and Branch Limit from the Assets field', function (): void {
     // Craft 5 never rendered the `maintainHierarchy` block for Assets, and kept
     // Branch Limit permanently hidden as a result.
     expect(settingsUiOrder(Assets::class))
@@ -91,7 +91,7 @@ it('omits Maintain hierarchy and Branch Limit from the Assets field', function (
         ->not->toContain('branchLimit');
 });
 
-it('leaves the shared relation field settings order untouched', function () {
+it('leaves the shared relation field settings order untouched', function (): void {
     // Entries still appends its own settings after the base UI (and so after
     // the Advanced group) — the same drift Assets had. Recorded as-is so this
     // refactor is provably order-neutral for every other relation field.

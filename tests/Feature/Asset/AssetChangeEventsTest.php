@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('filesystems.disks.change-events-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-change-events'),
@@ -60,13 +60,13 @@ beforeEach(function () {
     ));
 
     $this->events = [];
-    Event::listen([AssetFileChanged::class, DeletingTransformedImage::class, FolderRenamed::class], function (object $e) {
+    Event::listen([AssetFileChanged::class, DeletingTransformedImage::class, FolderRenamed::class], function (object $e): void {
         $this->events[] = $e;
     });
     $this->of = fn (string $class) => array_values(array_filter($this->events, fn ($e) => $e instanceof $class));
 });
 
-it('reports a replaced file with its old URL', function () {
+it('reports a replaced file with its old URL', function (): void {
     $asset = ($this->image)();
     $temp = AssetsHelper::tempFilePath('jpg');
     copy(dirname(__DIR__, 2).'/_data/assets/files/background.jpg', $temp);
@@ -81,7 +81,7 @@ it('reports a replaced file with its old URL', function () {
         ->and($changed[0]->asset->getFilename())->toBe('new-name.jpg');
 });
 
-it('reports a moved file with its old URL, and nothing for new assets', function () {
+it('reports a moved file with its old URL, and nothing for new assets', function (): void {
     $asset = ($this->image)();
     expect(($this->of)(AssetFileChanged::class))->toHaveCount(0);
 
@@ -95,7 +95,7 @@ it('reports a moved file with its old URL, and nothing for new assets', function
         ->and($changed[0]->asset->getPath())->toBe('a-b.jpg');
 });
 
-it('reports the URL each file was served from, as well as its disk URL', function () {
+it('reports the URL each file was served from, as well as its disk URL', function (): void {
     $base = 'https://cdn.example.test/media%20files/My%20Photos/a%20b.jpg';
     $asset = ($this->image)();
     $oldTimestamp = $asset->dateModified->getTimestamp();
@@ -123,7 +123,7 @@ it('reports the URL each file was served from, as well as its disk URL', functio
         ]);
 });
 
-it('reports nothing when a new asset is saved with its folder already set', function () {
+it('reports nothing when a new asset is saved with its folder already set', function (): void {
     $temp = AssetsHelper::tempFilePath('jpg');
     copy(dirname(__DIR__, 2).'/_data/assets/files/background.jpg', $temp);
     $asset = new Asset;
@@ -139,7 +139,7 @@ it('reports nothing when a new asset is saved with its folder already set', func
         ->and(($this->of)(AssetFileChanged::class))->toHaveCount(0);
 });
 
-it('moves the file back without reporting the move when the move is rolled back', function () {
+it('moves the file back without reporting the move when the move is rolled back', function (): void {
     $asset = ($this->image)();
     $root = app(Folders::class)->getFolderById($this->rootId);
 
@@ -153,7 +153,7 @@ it('moves the file back without reporting the move when the move is rolled back'
         ->and($this->disk->exists('a-b.jpg'))->toBeFalse();
 });
 
-it('reports deleted files unless the file is kept', function () {
+it('reports deleted files unless the file is kept', function (): void {
     $kept = ($this->image)('kept.jpg');
     $kept->keepFileOnDelete = true;
     Elements::deleteElement($kept, true);
@@ -167,7 +167,7 @@ it('reports deleted files unless the file is kept', function () {
         ->and($changed[0]->urls())->toBe(['https://cdn.example.test/media%20files/My%20Photos/a%20b.jpg']);
 });
 
-it('reports a file restored from the trash at the URL it was deleted from', function () {
+it('reports a file restored from the trash at the URL it was deleted from', function (): void {
     config()->set('filesystems.disks.change-events-trash', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-change-events-trash'),
@@ -193,7 +193,7 @@ it('reports a file restored from the trash at the URL it was deleted from', func
     }
 });
 
-it('reports deleted transform files with the URLs they were served from', function () {
+it('reports deleted transform files with the URLs they were served from', function (): void {
     $asset = ($this->image)();
     // The URL as Craft serves it, with spaces in the folder and filename encoded
     $url = app(AssetTransformers::class)->withImmediateTransforms(fn () => $asset->getUrl(['width' => 100]));
@@ -217,7 +217,7 @@ it('reports deleted transform files with the URLs they were served from', functi
         ->and($generated[0]->disk)->toBe('change-events-disk');
 });
 
-it('reports a transform file deleted because its transform’s settings changed', function () {
+it('reports a transform file deleted because its transform’s settings changed', function (): void {
     $asset = ($this->image)();
     $transform = new ImageTransform(['id' => 999, 'handle' => 'thumb', 'width' => 100]);
     $url = app(AssetTransformers::class)->withImmediateTransforms(fn () => $asset->getUrl($transform));
@@ -232,7 +232,7 @@ it('reports a transform file deleted because its transform’s settings changed'
         ->and($deleted[0]->urls())->toBe([$url, strtok($url, '?')]);
 });
 
-it('deletes transform files even if a cache invalidation listener throws', function (bool $staleIndex) {
+it('deletes transform files even if a cache invalidation listener throws', function (bool $staleIndex): void {
     $asset = ($this->image)();
     $transform = new ImageTransform(['width' => 100]);
     app(AssetTransformers::class)->withImmediateTransforms(fn () => $asset->getUrl($transform));
@@ -252,7 +252,7 @@ it('deletes transform files even if a cache invalidation listener throws', funct
         ->and($deleted[0]->path)->toBe($path);
 })->with(['asset invalidation' => [false], 'stale index' => [true]]);
 
-it('reports a renamed folder’s old URL prefixes, including its transforms’', function () {
+it('reports a renamed folder’s old URL prefixes, including its transforms’', function (): void {
     // Disks put characters such as parentheses in URLs as they are, and only spaces get encoded
     $this->folderModel->update(['name' => 'My (2026)', 'path' => 'My (2026)/']);
     $this->disk->makeDirectory('My (2026)');

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Markup;
 
-it('accepts markup for html sections', function (string $method, string $property) {
+it('accepts markup for html sections', function (string $method, string $property): void {
     $markup = new Markup('<div>HTML</div>', 'UTF-8');
     $response = new CpModalResponse;
 
@@ -21,7 +21,7 @@ it('accepts markup for html sections', function (string $method, string $propert
     ['errorSummary', 'errorSummary'],
 ]);
 
-it('renders UIs and legacy HTML under the same modal namespace', function () {
+it('renders UIs and legacy HTML under the same modal namespace', function (): void {
     InputNamespace::set('outer');
 
     $response = new CpModalResponse()
@@ -46,9 +46,9 @@ it('renders UIs and legacy HTML under the same modal namespace', function () {
     ])->and(InputNamespace::get())->toBe('outer');
 });
 
-it('allows a UI to be configured during modal preparation', function () {
+it('allows a UI to be configured during modal preparation', function (): void {
     $request = Request::create('/', server: ['HTTP_X_CRAFT_CONTAINER_ID' => 'modal']);
-    $response = new CpModalResponse()->prepareModal(function (CpModalResponse $response) {
+    $response = new CpModalResponse()->prepareModal(function (CpModalResponse $response): void {
         $response->ui(Ui::make([HiddenField::make('token')]), ['token' => 'prepared']);
     });
 

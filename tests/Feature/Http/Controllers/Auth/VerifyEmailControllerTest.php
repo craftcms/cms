@@ -24,14 +24,14 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
-test('show redirects for invalid user uid', function () {
+test('show redirects for invalid user uid', function (): void {
     get(cp_url(CpAuthPath::VerifyEmail->value, [
         'uid' => 'invalid-uuid',
         'code' => 'some-code',
     ]))->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
-test('show rejects array uid and code params', function (string $param) {
+test('show rejects array uid and code params', function (string $param): void {
     $user = User::findOne();
     $params = [
         'uid' => $user->uid,
@@ -43,7 +43,7 @@ test('show rejects array uid and code params', function (string $param) {
         ->assertJsonValidationErrors([$param]);
 })->with(['uid', 'code']);
 
-test('show redirects for invalid code', function () {
+test('show redirects for invalid code', function (): void {
     $user = User::findOne();
 
     get(cp_url(CpAuthPath::VerifyEmail->value, [
@@ -52,7 +52,7 @@ test('show redirects for invalid code', function () {
     ]))->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
-test('show renders the control panel verification form with a control panel action for a valid token', function () {
+test('show renders the control panel verification form with a control panel action for a valid token', function (): void {
     $user = User::findOne();
     $code = Users::setEmailVerificationCodeOnUser($user);
 
@@ -67,7 +67,7 @@ test('show renders the control panel verification form with a control panel acti
             ->where('action', cp_url(CpAuthPath::VerifyEmail->value)));
 });
 
-test('show doesn’t reveal the control panel URL to a signed-in user on the site', function () {
+test('show doesn’t reveal the control panel URL to a signed-in user on the site', function (): void {
     $user = User::findOne();
     $code = Users::setEmailVerificationCodeOnUser($user);
     actingAs($user);
@@ -83,7 +83,7 @@ test('show doesn’t reveal the control panel URL to a signed-in user on the sit
         ->not->toContain('/'.Cms::config()->routing->cpTrigger);
 });
 
-test('fallback template renders verify-email web component', function () {
+test('fallback template renders verify-email web component', function (): void {
     $html = TemplateMode::with(TemplateMode::Cp, fn () => view('craftcms::verify-email', [
         'uid' => 'user-uid',
         'code' => 'token-code',
@@ -94,7 +94,7 @@ test('fallback template renders verify-email web component', function () {
     expect($html)->toContain('initial-error');
 });
 
-test('store validates required fields', function () {
+test('store validates required fields', function (): void {
     postJson(action([VerifyEmailController::class, 'store']), [])
         ->assertJsonValidationErrors(['code', 'uid']);
 
@@ -104,14 +104,14 @@ test('store validates required fields', function () {
     ])->assertJsonValidationErrors(['code', 'uid']);
 });
 
-test('store aborts for invalid user uid', function () {
+test('store aborts for invalid user uid', function (): void {
     postJson(action([VerifyEmailController::class, 'store']), [
         'uid' => 'invalid-uuid',
         'code' => 'some-code',
     ])->assertBadRequest();
 });
 
-test('store returns invalid token response for invalid code', function () {
+test('store returns invalid token response for invalid code', function (): void {
     $user = User::findOne();
 
     postJson(action([VerifyEmailController::class, 'store']), [
@@ -120,7 +120,7 @@ test('store returns invalid token response for invalid code', function () {
     ])->assertBadRequest();
 });
 
-test('store verifies email when user has unverified email and is active', function () {
+test('store verifies email when user has unverified email and is active', function (): void {
     $user = UserModel::factory()->createElement([
         'active' => true,
         'pending' => false,
@@ -152,7 +152,7 @@ test('store verifies email when user has unverified email and is active', functi
     expect($refreshedUser->active)->toBeTrue();
 });
 
-test('store renders the email-taken page when the new email can’t be verified', function () {
+test('store renders the email-taken page when the new email can’t be verified', function (): void {
     $user = User::findOne();
     $code = Users::setEmailVerificationCodeOnUser($user);
 
@@ -172,7 +172,7 @@ test('store renders the email-taken page when the new email can’t be verified'
         ->where('email', 'taken@example.com'));
 });
 
-test('store refuses an email address another account has taken', function () {
+test('store refuses an email address another account has taken', function (): void {
     $other = UserModel::factory()->createElement(['active' => true]);
     $user = UserModel::factory()->createElement(['active' => true, 'pending' => false]);
     $code = Users::setEmailVerificationCodeOnUser($user);
@@ -188,7 +188,7 @@ test('store refuses an email address another account has taken', function () {
     expect(UserModel::whereKey($user->id)->value('email'))->toBe($user->email);
 });
 
-test('store activates user when pending with no unverified email', function () {
+test('store activates user when pending with no unverified email', function (): void {
     $userModel = UserModel::factory()->create([
         'active' => false,
         'pending' => true,
@@ -215,7 +215,7 @@ test('store activates user when pending with no unverified email', function () {
     expect($refreshedUser->pending)->toBeFalse();
 });
 
-test('store doesn’t activate a suspended pending user', function (?string $unverifiedEmail) {
+test('store doesn’t activate a suspended pending user', function (?string $unverifiedEmail): void {
     $user = UserModel::factory()->createElement([
         'active' => false,
         'pending' => true,
@@ -239,7 +239,7 @@ test('store doesn’t activate a suspended pending user', function (?string $unv
     'unverified email' => ['new.suspended@example.com'],
 ]);
 
-test('store redirects user after verification', function () {
+test('store redirects user after verification', function (): void {
     $user = User::findOne();
     $code = Users::setEmailVerificationCodeOnUser($user);
 
@@ -249,7 +249,7 @@ test('store redirects user after verification', function () {
     ])->assertRedirect();
 });
 
-test('store refuses a password reset code', function () {
+test('store refuses a password reset code', function (): void {
     Notification::fake();
     $user = UserModel::factory()->createElement(['active' => true, 'pending' => false]);
     UserModel::whereKey($user->id)->update(['unverifiedEmail' => 'claimed@example.com']);

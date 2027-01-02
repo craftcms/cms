@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-it('rejects an incompatible bulk move before moving any entries', function () {
+it('rejects an incompatible bulk move before moving any entries', function (): void {
     actingAs(User::findOne());
 
     $entryTypeA = EntryType::factory()->create();
@@ -41,7 +41,7 @@ it('rejects an incompatible bulk move before moving any entries', function () {
         ->and($entries->getEntryById($entryB->id)->sectionId)->toBe($sourceSection->id);
 });
 
-it('moves entries to the section the control panel posts as a string', function () {
+it('moves entries to the section the control panel posts as a string', function (): void {
     actingAs(User::findOne());
 
     $entryType = EntryType::factory()->create();
@@ -57,7 +57,7 @@ it('moves entries to the section the control panel posts as a string', function 
     expect(app(Entries::class)->getEntryById($entry->id)->sectionId)->toBe($targetSection->id);
 });
 
-it('moves a multisite entry to a section that only supports one of its other sites', function () {
+it('moves a multisite entry to a section that only supports one of its other sites', function (): void {
     actingAs(User::findOne());
 
     $primarySiteId = Sites::getPrimarySite()->id;
@@ -82,7 +82,7 @@ it('moves a multisite entry to a section that only supports one of its other sit
         ->and(elementUri($entry->id, $otherSiteId))->toBe('target-b/moving');
 });
 
-it('returns the IDs of a section’s entries for moving them all', function () {
+it('returns the IDs of a section’s entries for moving them all', function (): void {
     actingAs(User::findOne());
 
     $entryType = EntryType::factory()->create();
@@ -98,7 +98,7 @@ it('returns the IDs of a section’s entries for moving them all', function () {
     expect($entryIds)->toEqualCanonicalizing($entries->pluck('id')->all());
 });
 
-it('lists the sections every selected entry could move to', function () {
+it('lists the sections every selected entry could move to', function (): void {
     actingAs(User::findOne());
 
     $entryType = EntryType::factory()->create();

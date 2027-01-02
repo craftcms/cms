@@ -8,7 +8,7 @@ use CraftCms\Cms\Image\Images;
 use CraftCms\Cms\Image\Raster;
 use Illuminate\Support\Facades\File;
 
-it('loads and transforms images with each driver', function (ImageDriver $driver) {
+it('loads and transforms images with each driver', function (ImageDriver $driver): void {
     $original = Cms::config()->images->driver;
     Cms::config()->images->driver = $driver->value;
     app()->forgetInstance(Images::class);
@@ -59,7 +59,7 @@ it('loads and transforms images with each driver', function (ImageDriver $driver
     }
 })->with(ImageDriver::cases());
 
-it('cleans uploads and keeps their orientation only when not rotating and preserving EXIF data', function (ImageDriver $driver, bool $rotate, bool $preserveExifData) {
+it('cleans uploads and keeps their orientation only when not rotating and preserving EXIF data', function (ImageDriver $driver, bool $rotate, bool $preserveExifData): void {
     if (! extension_loaded('exif')) {
         $this->markTestSkipped('Need ext-exif to read the orientation.');
     }
@@ -113,7 +113,7 @@ it('cleans uploads and keeps their orientation only when not rotating and preser
     'no rotate, preserve' => [false, true],
 ]);
 
-it('encodes every format reported by each driver', function (ImageDriver $driver, string $format) {
+it('encodes every format reported by each driver', function (ImageDriver $driver, string $format): void {
     $original = Cms::config()->images->driver;
     Cms::config()->images->driver = $driver->value;
     app()->forgetInstance(Images::class);
@@ -161,7 +161,7 @@ it('encodes every format reported by each driver', function (ImageDriver $driver
     'tiff' => ['tiff'],
 ]);
 
-it('converts CMYK without modifying the source', function (ImageDriver $driver) {
+it('converts CMYK without modifying the source', function (ImageDriver $driver): void {
     if (! extension_loaded('imagick')) {
         $this->markTestSkipped('Imagick is required to create the CMYK fixture.');
     }

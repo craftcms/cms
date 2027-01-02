@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cp\LegacyTabsShim;
 
-it('names the tab list it renders for anchored tabs', function () {
+it('names the tab list it renders for anchored tabs', function (): void {
     $html = LegacyTabsShim::apply([
         ['label' => 'API Connection', 'url' => '#api'],
         ['label' => 'Advanced', 'url' => '#advanced'],
@@ -15,7 +15,7 @@ it('names the tab list it renders for anchored tabs', function () {
         ->toContain('controls="advanced"');
 });
 
-it('shows tabs’ icons before their labels', function () {
+it('shows tabs’ icons before their labels', function (): void {
     $html = LegacyTabsShim::apply([
         ['label' => 'Content', 'url' => '#content', 'icon' => 'newspaper'],
         ['label' => 'Meta', 'url' => '#meta'],
@@ -25,7 +25,7 @@ it('shows tabs’ icons before their labels', function () {
         ->and(substr_count($html, '<craft-icon'))->toBe(1);
 });
 
-it('selects the tab the screen says it is on', function () {
+it('selects the tab the screen says it is on', function (): void {
     $html = LegacyTabsShim::apply([
         'api' => ['label' => 'API Connection', 'url' => '#api'],
         'advanced' => ['label' => 'Advanced', 'url' => '#advanced'],
@@ -34,7 +34,7 @@ it('selects the tab the screen says it is on', function () {
     expect($html)->toContain('selected-index="1"');
 });
 
-it('falls back to the first tab given a selection it has no tab for', function () {
+it('falls back to the first tab given a selection it has no tab for', function (): void {
     $html = LegacyTabsShim::apply([
         'api' => ['label' => 'API Connection', 'url' => '#api'],
         'advanced' => ['label' => 'Advanced', 'url' => '#advanced'],
@@ -43,7 +43,7 @@ it('falls back to the first tab given a selection it has no tab for', function (
     expect($html)->toContain('selected-index="0"');
 });
 
-it('renders tabs that are links to other pages as a nav of them', function () {
+it('renders tabs that are links to other pages as a nav of them', function (): void {
     $html = LegacyTabsShim::apply([
         'feeds' => ['label' => 'Feeds', 'url' => 'https://example.test/admin/feed-me/feeds'],
         'logs' => ['label' => 'Logs', 'url' => 'https://example.test/admin/feed-me/logs'],
@@ -57,7 +57,7 @@ it('renders tabs that are links to other pages as a nav of them', function () {
         ->not->toContain('role="tab"');
 });
 
-it('marks only the page the screen is on as current', function () {
+it('marks only the page the screen is on as current', function (): void {
     $html = LegacyTabsShim::apply([
         'feeds' => ['label' => 'Feeds', 'url' => '/admin/feed-me/feeds'],
         'logs' => ['label' => 'Logs', 'url' => '/admin/feed-me/logs'],
@@ -67,7 +67,7 @@ it('marks only the page the screen is on as current', function () {
         ->and($html)->toMatch('/<craft-nav-item[^>]*href="\/admin\/feed-me\/logs"[^>]*current/');
 });
 
-it('names a nav after the pages it moves between when the screen is untitled', function () {
+it('names a nav after the pages it moves between when the screen is untitled', function (): void {
     $html = LegacyTabsShim::apply([
         'feeds' => ['label' => 'Feeds', 'url' => '/admin/feed-me/feeds'],
         'logs' => ['label' => 'Logs', 'url' => '/admin/feed-me/logs'],
@@ -76,7 +76,7 @@ it('names a nav after the pages it moves between when the screen is untitled', f
     expect($html)->toContain('<nav aria-label="Pages">');
 });
 
-it('keeps the legacy strip for tabs that mix panes and pages', function () {
+it('keeps the legacy strip for tabs that mix panes and pages', function (): void {
     $html = LegacyTabsShim::apply([
         ['label' => 'Content', 'url' => '#content'],
         ['label' => 'Logs', 'url' => '/admin/feed-me/logs'],
@@ -85,7 +85,7 @@ it('keeps the legacy strip for tabs that mix panes and pages', function () {
     expect($html)->toBeNull();
 });
 
-it('keeps the legacy strip for a tab with no url to read', function () {
+it('keeps the legacy strip for a tab with no url to read', function (): void {
     $html = LegacyTabsShim::apply([
         ['label' => 'Content'],
         ['label' => 'Logs', 'url' => '/admin/feed-me/logs'],

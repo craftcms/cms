@@ -6,15 +6,15 @@ use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Session;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->auth = app(AuthMethods::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Session::flush();
 });
 
-test('getUser returns session user', function () {
+test('getUser returns session user', function (): void {
     $user = User::factory()->createElement();
     Session::put('user.id', $user->id);
 
@@ -24,13 +24,13 @@ test('getUser returns session user', function () {
     expect($result->id)->toBe($user->id);
 });
 
-test('getUser returns null when no session', function () {
+test('getUser returns null when no session', function (): void {
     $result = $this->auth->getUser();
 
     expect($result)->toBeNull();
 });
 
-test('getUser returns cached user', function () {
+test('getUser returns cached user', function (): void {
     $user = User::factory()->createElement();
     Session::put('user.id', $user->id);
 
@@ -40,7 +40,7 @@ test('getUser returns cached user', function () {
     expect($user1)->toBe($user2);
 });
 
-test('setUser stores user in session', function () {
+test('setUser stores user in session', function (): void {
     $user = User::factory()->createElement();
 
     $this->auth->setUser($user);
@@ -48,7 +48,7 @@ test('setUser stores user in session', function () {
     expect(Session::get('user.id'))->toBe($user->id);
 });
 
-test('setUser with null clears session', function () {
+test('setUser with null clears session', function (): void {
     $user = User::factory()->createElement();
     Session::put('user.id', $user->id);
 
@@ -57,7 +57,7 @@ test('setUser with null clears session', function () {
     expect(Session::get('user.id'))->toBeNull();
 });
 
-test('setUser handles user not found', function () {
+test('setUser handles user not found', function (): void {
     Session::put('user.id', 99999);
 
     $result = $this->auth->getUser();

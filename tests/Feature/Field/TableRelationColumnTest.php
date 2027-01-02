@@ -44,7 +44,7 @@ function relationTable(array $column = []): Table
     ]);
 }
 
-it('normalizes entries cells to queries for the related entries in their order', function () {
+it('normalizes entries cells to queries for the related entries in their order', function (): void {
     $targets = EntryModel::factory(2)->create()->pluck('id')->all();
     $field = relationTable();
 
@@ -56,7 +56,7 @@ it('normalizes entries cells to queries for the related entries in their order',
         ->and($field->serializeValueForDb($rows, new Entry))->toBe([['col1' => [$targets[1], $targets[0]]], ['col1' => []]]);
 });
 
-it('validates the number of related elements in each cell', function () {
+it('validates the number of related elements in each cell', function (): void {
     $targets = EntryModel::factory(3)->create()->pluck('id')->all();
     $field = relationTable(['minRelations' => 2, 'maxRelations' => 2]);
     $errors = [];
@@ -74,7 +74,7 @@ it('validates the number of related elements in each cell', function () {
     ]);
 });
 
-it('applies relation settings stored on the column', function () {
+it('applies relation settings stored on the column', function (): void {
     $cell = app(TableCellTypes::class)->create([
         'heading' => 'Entries',
         'handle' => 'entries',
@@ -94,7 +94,7 @@ it('applies relation settings stored on the column', function () {
         ]);
 });
 
-it('keeps the edited element out of its own entries cells', function () {
+it('keeps the edited element out of its own entries cells', function (): void {
     $source = EntryModel::factory()->createElement();
     $field = relationTable();
 
@@ -105,7 +105,7 @@ it('keeps the edited element out of its own entries cells', function () {
     expect($payload->nodes[0]->control->uis[0]->nodes[0]->control->props['disabledElementIds'] ?? [])->toBe([$source->id]);
 });
 
-it('edits entries cells with the element selector, scoped to the field', function () {
+it('edits entries cells with the element selector, scoped to the field', function (): void {
     $target = EntryModel::factory()->createElement();
     $field = relationTable(['selectionLabel' => 'Pick']);
     $value = $field->normalizeValue([['col1' => [$target->id]]], null);
@@ -119,7 +119,7 @@ it('edits entries cells with the element selector, scoped to the field', functio
         ->and($cellControl->props()['elementType'])->toBe(Entry::class);
 });
 
-it('exposes related entries on entries cell GraphQL types', function () {
+it('exposes related entries on entries cell GraphQL types', function (): void {
     $columns = relationTable()->columns;
 
     expect((string) TableRow::prepareRowFieldDefinition($columns)['entries'])->toBe('[EntryInterface]!')
@@ -147,7 +147,7 @@ function storedRelations(Entry $source): array
         ->all();
 }
 
-it('stores relation cells as the table’s relations, per site, rather than as field references', function () {
+it('stores relation cells as the table’s relations, per site, rather than as field references', function (): void {
     [$a, $b] = EntryModel::factory(2)->create()->pluck('id')->all();
     $source = relationTableSource([['col1' => [$b, $a]], ['col1' => [$a]]]);
 
@@ -160,7 +160,7 @@ it('stores relation cells as the table’s relations, per site, rather than as f
     expect(storedRelations($source))->toBe([[$source->siteId, $b]]);
 });
 
-it('finds elements related through table cells with relatedTo, scoped to the table field', function () {
+it('finds elements related through table cells with relatedTo, scoped to the table field', function (): void {
     [$target, $other] = EntryModel::factory(2)->create()->pluck('id')->all();
     $source = relationTableSource([['col1' => [$target]]]);
 
@@ -172,7 +172,7 @@ it('finds elements related through table cells with relatedTo, scoped to the tab
         ->and(Entry::find()->relatedTo(['sourceElement' => $source->id, 'field' => 'related'])->ids())->toBe([$target]);
 });
 
-it('replaces related elements in table cells when relations are replaced', function (bool $oldTargetDeleted) {
+it('replaces related elements in table cells when relations are replaced', function (bool $oldTargetDeleted): void {
     [$oldTarget, $newTarget, $other] = EntryModel::factory(3)->create()->pluck('id')->all();
     $source = relationTableSource([['col1' => [$oldTarget, $other]], ['col1' => [$other]]]);
 
@@ -196,7 +196,7 @@ it('replaces related elements in table cells when relations are replaced', funct
         ->and(array_column(storedRelations($source), 1))->toBe([$newTarget, $other]);
 })->with(['existing old target' => false, 'deleted old target' => true]);
 
-it('points table cells at the prevailing element when elements are merged', function () {
+it('points table cells at the prevailing element when elements are merged', function (): void {
     $merged = EntryModel::factory()->createElement();
     $prevailing = EntryModel::factory()->createElement();
     $other = EntryModel::factory()->createElement();
@@ -231,7 +231,7 @@ function translatedRelationTarget(): array
     return [$site, $target];
 }
 
-it('queries propagated relation cells in the receiving element’s site, without changing the source value', function () {
+it('queries propagated relation cells in the receiving element’s site, without changing the source value', function (): void {
     [$site, $target] = translatedRelationTarget();
     $source = EntryModel::factory()->createElement();
     $owner = clone $source;
@@ -248,7 +248,7 @@ it('queries propagated relation cells in the receiving element’s site, without
         ->and($original[0]['entries']->one()->title)->toBe('Hello');
 });
 
-it('indexes relation cells with the related elements’ titles in the element’s site', function () {
+it('indexes relation cells with the related elements’ titles in the element’s site', function (): void {
     [$site, $target] = translatedRelationTarget();
     $owner = EntryModel::factory()->createElement();
     $owner->siteId = $site->id;
@@ -259,7 +259,7 @@ it('indexes relation cells with the related elements’ titles in the element’
     expect($field->cellType($field->columns['col1'])->searchKeywords($value[0]['entries']))->toBe('Bonjour');
 });
 
-it('caps related elements in GraphQL at gql.maxResults', function () {
+it('caps related elements in GraphQL at gql.maxResults', function (): void {
     $users = array_map(fn () => UserModel::factory()->createElement(), range(1, 3));
     $field = new Table([
         'handle' => 'related',
@@ -274,7 +274,7 @@ it('caps related elements in GraphQL at gql.maxResults', function () {
         ->toBe([$users[0]->id, $users[1]->id]);
 });
 
-it('applies the GraphQL schema to relations nested in entries cells', function () {
+it('applies the GraphQL schema to relations nested in entries cells', function (): void {
     $related = Field::factory()->create(['handle' => 'relatedEntries', 'type' => EntriesField::class]);
     $cells = Field::factory()->create([
         'handle' => 'cells',
@@ -294,7 +294,7 @@ it('applies the GraphQL schema to relations nested in entries cells', function (
 
     $entry = fn (Section $section, string $title, array $fieldValues = []) => tap(
         EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => $title]),
-        function (Entry $entry) use ($fieldValues) {
+        function (Entry $entry) use ($fieldValues): void {
             $entry->setFieldValues($fieldValues);
             expect(Elements::saveElement($entry))->toBeTrue();
         },
@@ -317,7 +317,7 @@ it('applies the GraphQL schema to relations nested in entries cells', function (
     ]);
 });
 
-it('treats a max relations of zero as unlimited', function (mixed $maxRelations) {
+it('treats a max relations of zero as unlimited', function (mixed $maxRelations): void {
     $target = EntryModel::factory()->createElement();
     $field = relationTable(['maxRelations' => $maxRelations]);
     $cell = $field->cellType($field->columns['col1']);
@@ -327,7 +327,7 @@ it('treats a max relations of zero as unlimited', function (mixed $maxRelations)
         ->and($cell->uiControl(new TableCellContext(['col1'], $value[0]['col1']))->getValue())->toBe([$target->id]);
 })->with([0, '0']);
 
-it('checks related elements for all cells with a fixed number of queries', function () {
+it('checks related elements for all cells with a fixed number of queries', function (): void {
     $targets = EntryModel::factory(3)->create()->pluck('id')->all();
     $field = relationTable(['minRelations' => 1]);
 
@@ -351,7 +351,7 @@ it('checks related elements for all cells with a fixed number of queries', funct
     expect($queryCount(3))->toBe($queryCount(1));
 });
 
-it('serializes relation cells whose queries have other criteria by their results', function (?string $addedAfterNormalizing) {
+it('serializes relation cells whose queries have other criteria by their results', function (?string $addedAfterNormalizing): void {
     $kept = EntryModel::factory()->createElement();
     $filteredOut = EntryModel::factory()->createElement();
     $field = relationTable();
@@ -369,7 +369,7 @@ it('serializes relation cells whose queries have other criteria by their results
     expect($field->serializeValueForDb($value, new Entry))->toBe([['col1' => [$kept->id]]]);
 })->with(['set to a query' => null, 'param added after normalizing' => 'param', 'where clause added after normalizing' => 'where']);
 
-it('leaves relation cells to relation replacement when references are replaced', function () {
+it('leaves relation cells to relation replacement when references are replaced', function (): void {
     $oldTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
     $source = EntryModel::factory()
@@ -391,7 +391,7 @@ it('leaves relation cells to relation replacement when references are replaced',
         ->and($value[0]['entries']->ids())->toBe([$oldTarget->id]);
 });
 
-it('draws the table editor’s relation cells with a fixed number of queries', function () {
+it('draws the table editor’s relation cells with a fixed number of queries', function (): void {
     $targets = array_map(fn (int $i) => EntryModel::factory()->createElement(['title' => "Target $i"]), range(1, 3));
     $field = relationTable();
 

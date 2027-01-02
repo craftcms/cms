@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 
-it('compares plugin editions', function () {
+it('compares plugin editions', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -16,7 +16,7 @@ it('compares plugin editions', function () {
         ->and($plugin->is('pro'))->toBeTrue();
 });
 
-it('rejects unsupported editions', function () {
+it('rejects unsupported editions', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -25,7 +25,7 @@ it('rejects unsupported editions', function () {
     $plugin->is('enterprise');
 })->throws(InvalidArgumentException::class, 'Unsupported edition: enterprise');
 
-it('rejects invalid comparison operators', function () {
+it('rejects invalid comparison operators', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

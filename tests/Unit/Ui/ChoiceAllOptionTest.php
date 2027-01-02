@@ -36,11 +36,11 @@ function sourcesChoice(?callable $configure = null, ?array $value = null): Crawl
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('renders no select-all by default', function () {
+it('renders no select-all by default', function (): void {
     expect(sourcesChoice()->filter('.all'))->toHaveCount(0);
 });
 
-it('renders the options in a checkbox select, after a select-all checkbox', function () {
+it('renders the options in a checkbox select, after a select-all checkbox', function (): void {
     $crawler = sourcesChoice(fn (Choice $choice) => $choice->allOption());
     $all = $crawler->filter('craft-checkbox-select > .cp-checkbox-select__item.all');
 
@@ -52,12 +52,12 @@ it('renders the options in a checkbox select, after a select-all checkbox', func
         ->toBe(['*', 'volume:uploads', 'volume:images']);
 });
 
-it('takes a custom label', function () {
+it('takes a custom label', function (): void {
     expect(sourcesChoice(fn (Choice $choice) => $choice->allOption('All sources'))
         ->filter('.all label[slot="label"]')->text())->toBe('All sources');
 });
 
-it('posts a single token by default, and only that token when checked', function () {
+it('posts a single token by default, and only that token when checked', function (): void {
     $all = sourcesChoice(fn (Choice $choice) => $choice->allOption())
         ->filter('.all input[type="checkbox"]');
 
@@ -81,7 +81,7 @@ it('posts a single token by default, and only that token when checked', function
         ->and($crawler->filter('input[name="sources[]"]')->extract(['value']))->toBe(['*']);
 });
 
-it('carries no value of its own in each-value mode', function () {
+it('carries no value of its own in each-value mode', function (): void {
     $crawler = sourcesChoice(fn (Choice $choice) => $choice->allOption(mode: AllOptionMode::EachValue));
 
     expect($crawler->filter('.all input[type="checkbox"]')->attr('name'))->toBeNull()
@@ -90,14 +90,14 @@ it('carries no value of its own in each-value mode', function () {
         ->toBe(['volume:uploads', 'volume:images']);
 });
 
-it('takes a custom token', function () {
+it('takes a custom token', function (): void {
     expect(sourcesChoice(fn (Choice $choice) => $choice->allOption(value: 'everything'), ['everything'])
         ->filter('.all input[type="checkbox"]')->attr('value'))->toBe('everything');
 });
 
-it('only advertises the label when the option is enabled', function () {
+it('only advertises the label when the option is enabled', function (): void {
     $props = fn (?callable $configure): array => app(UiResolver::class)->resolve(
-        Ui::make([Field::make('Sources', (function () use ($configure) {
+        Ui::make([Field::make('Sources', (function () use ($configure): Choice {
             $c = Choice::make('sources')->multiple()->presentation(ChoicePresentation::Checkboxes)
                 ->options([['label' => 'Uploads', 'value' => 'volume:uploads']]);
             if ($configure) {

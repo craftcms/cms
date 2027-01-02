@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\artisan;
 
-it('creates backups for sqlite file-backed databases', function () {
-    withIsolatedSqliteConnectionForBackupCommand(function () {
+it('creates backups for sqlite file-backed databases', function (): void {
+    withIsolatedSqliteConnectionForBackupCommand(function (): void {
         DB::connection()->statement('create table craft_entries (id integer primary key, title text)');
         DB::connection()->insert('insert into craft_entries (title) values (?)', ['SQLite backup']);
 

@@ -12,7 +12,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->iconDir = storage_path('framework/testing/custom-icons-'.Str::uuid());
     File::ensureDirectoryExists($this->iconDir);
     File::put("$this->iconDir/Arrow Thing.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Arrow</title><path id="arrow-path" d="M0 0h10v10z"/></svg>');
@@ -22,13 +22,13 @@ beforeEach(function () {
     app()->forgetInstance(IconSets::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cms::config()->customIconPath = null;
     app()->forgetInstance(IconSets::class);
     File::deleteDirectory($this->iconDir);
 });
 
-it('parses custom icon set values', function (?array $expected, string $value) {
+it('parses custom icon set values', function (?array $expected, string $value): void {
     expect(IconSets::parse($value))->toBe($expected);
 })->with([
     [['custom', 'Arrow Thing'], 'custom:Arrow Thing'],
@@ -41,7 +41,7 @@ it('parses custom icon set values', function (?array $expected, string $value) {
     [null, '1set:arrow'],
 ]);
 
-it('registers a Custom icon set from customIconPath', function () {
+it('registers a Custom icon set from customIconPath', function (): void {
     $iconSets = app(IconSets::class);
     $iconSet = $iconSets->getIconSetByHandle(IconSets::CUSTOM);
 
@@ -61,7 +61,7 @@ it('registers a Custom icon set from customIconPath', function () {
         ->and(Icons::svg('unknown-set:Arrow Thing'))->toBe('');
 });
 
-it('registers icon sets', function () {
+it('registers icon sets', function (): void {
     app(IconSets::class)->register(new class('my-icons', 'My Icons') extends IconSet
     {
         public function getIcons(): array
@@ -89,7 +89,7 @@ it('registers icon sets', function () {
         ->and(Icons::svg('my-icons:dot'))->toContain('<circle');
 });
 
-it('runs callbacks deferred after the icon sets were first read', function () {
+it('runs callbacks deferred after the icon sets were first read', function (): void {
     $iconSets = app(IconSets::class);
     $iconSets->getIconSets();
 
@@ -114,7 +114,7 @@ it('runs callbacks deferred after the icon sets were first read', function () {
     expect($iconSets->getIconSets())->toHaveKey('late-icons');
 });
 
-it('rejects icon sets with invalid handles', function (string $handle) {
+it('rejects icon sets with invalid handles', function (string $handle): void {
     app(IconSets::class)->register(new class($handle, 'Bad') extends IconSet
     {
         public function getIcons(): array
@@ -129,7 +129,7 @@ it('rejects icon sets with invalid handles', function (string $handle) {
     });
 })->with([IconSets::FONT_AWESOME, '1set', 'bad:handle'])->throws(InvalidArgumentException::class);
 
-it('normalizes and serializes Icon field values', function () {
+it('normalizes and serializes Icon field values', function (): void {
     $field = new Icon;
 
     $value = $field->normalizeValue('custom:Arrow Thing', null);
@@ -144,7 +144,7 @@ it('normalizes and serializes Icon field values', function () {
     expect($field->serializeValue(new IconData('chevron-right', ['solid']), null))->toBe('chevron-right');
 });
 
-it('returns icon SVGs and keywords', function () {
+it('returns icon SVGs and keywords', function (): void {
     $value = new IconData('Arrow Thing', [], 'custom');
 
     expect($value->getSvg())->toContain('d="M0 0h10v10z"')
@@ -153,7 +153,7 @@ it('returns icon SVGs and keywords', function () {
         ->and(new IconData('Arrow Thing', [], 'unknown-set')->getSvg())->toBeNull();
 });
 
-it('validates the Icon field’s icon sets', function () {
+it('validates the Icon field’s icon sets', function (): void {
     $field = new Icon;
 
     expect($field->iconSets)->toBe([IconSets::FONT_AWESOME])

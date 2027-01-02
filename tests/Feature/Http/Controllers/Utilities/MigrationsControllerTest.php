@@ -15,25 +15,25 @@ use function Pest\Laravel\mock;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('unauthorized users cannot access migrations utility', function () {
+test('unauthorized users cannot access migrations utility', function (): void {
     Cms::config()->cp->disabledUtilities = [Migrations::id()];
 
     post(action(MigrationsController::class))
         ->assertForbidden();
 });
 
-test('successful migration', function () {
+test('successful migration', function (): void {
     post(action(MigrationsController::class))
         ->assertRedirect(Url::cpUrl('utilities/migrations'))
         ->assertCpMessage('success', 'Applied new migrations successfully.');
 });
 
-test('migration handles exceptions', function () {
-    mock(Migrator::class, function (MockInterface $migrator) {
+test('migration handles exceptions', function (): void {
+    mock(Migrator::class, function (MockInterface $migrator): void {
         $migrator->expects('track')->with('content')->andReturnSelf();
         $migrator->expects('run')->andThrow(new RuntimeException('Migration failed'));
     });
@@ -44,8 +44,8 @@ test('migration handles exceptions', function () {
         ->assertNoCpMessages('success');
 });
 
-test('a JSON request gets the migration’s outcome in the response', function () {
-    mock(Migrator::class, function (MockInterface $migrator) {
+test('a JSON request gets the migration’s outcome in the response', function (): void {
+    mock(Migrator::class, function (MockInterface $migrator): void {
         $migrator->expects('track')->with('content')->andReturnSelf();
         $migrator->expects('run')->andThrow(new RuntimeException('Migration failed'));
     });

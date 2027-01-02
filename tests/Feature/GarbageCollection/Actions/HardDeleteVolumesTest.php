@@ -7,7 +7,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\GarbageCollection\Actions\HardDeleteVolumes;
 use Illuminate\Support\Facades\DB;
 
-it('deletes trashed volumes and their folders', function () {
+it('deletes trashed volumes and their folders', function (): void {
     createVolume(['dateDeleted' => null]);
     createVolume(['dateDeleted' => now()]);
     createVolume(['dateDeleted' => now()->subSeconds(Cms::config()->garbageCollection->softDeleteDuration + 1)]);

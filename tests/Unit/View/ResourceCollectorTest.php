@@ -7,7 +7,7 @@ use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\Cms\View\Enums\Position;
 use CraftCms\Cms\View\HtmlStack;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetScopedInstances();
 
     $this->collector = app(ResourceCollector::class);
@@ -20,7 +20,7 @@ beforeEach(function () {
     );
 });
 
-it('captures and reapplies buffered html stack resources', function () {
+it('captures and reapplies buffered html stack resources', function (): void {
     $registerResources = function (HtmlStack $htmlStack): void {
         $htmlStack->js('console.log("hello")', Position::Head, 'js-key');
         $htmlStack->script('window.__craft = true', Position::BodyEnd, ['type' => 'module'], 'script-key');
@@ -85,7 +85,7 @@ it('captures and reapplies buffered html stack resources', function () {
         ->and($this->htmlStack->bodyEndHtml())->toBe($expectedBody);
 });
 
-it('returns an empty payload when no resources were buffered', function () {
+it('returns an empty payload when no resources were buffered', function (): void {
     $this->collector->begin($this->context);
 
     expect($this->collector->end($this->context))->toBe([]);

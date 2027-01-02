@@ -31,13 +31,13 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->revisions = app(Revisions::class);
 
     actingAs(User::findOne());
 });
 
-it('can create a revision', function () {
+it('can create a revision', function (): void {
     Event::fake([
         RevisionCreating::class,
         RevisionCreated::class,
@@ -63,7 +63,7 @@ it('can create a revision', function () {
     Event::assertDispatchedOnce(RevisionCreated::class);
 });
 
-it('gives a new revision its nested entries without deleting ownership rows first', function () {
+it('gives a new revision its nested entries without deleting ownership rows first', function (): void {
     $blockType = EntryType::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
     $matrixField = Field::factory()->create([
         'handle' => 'matrixField',
@@ -85,7 +85,7 @@ it('gives a new revision its nested entries without deleting ownership rows firs
     Elements::saveElement($entry);
 
     $ownershipDeletes = [];
-    DB::listen(function ($query) use (&$ownershipDeletes) {
+    DB::listen(function ($query) use (&$ownershipDeletes): void {
         if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').Table::ELEMENTS_OWNERS.'[`"]?\s/i', $query->sql)) {
             $ownershipDeletes[] = $query->sql;
         }
@@ -104,7 +104,7 @@ it('gives a new revision its nested entries without deleting ownership rows firs
             ->all())->toBe(['Second', 'First']);
 });
 
-it('creates a revision of content that doesn’t pass its field rules', function () {
+it('creates a revision of content that doesn’t pass its field rules', function (): void {
     $result = Entry::factory()
         ->withField('amount', Number::class, ['min' => 0])
         ->createElementWithFields(save: false);
@@ -117,7 +117,7 @@ it('creates a revision of content that doesn’t pass its field rules', function
     expect($revision->getFieldValue('amount'))->toEqual(-1);
 });
 
-it('reuses the last revision when the element hasn’t changed since', function () {
+it('reuses the last revision when the element hasn’t changed since', function (): void {
     Entry::factory()->create();
     $element = EntryElement::findOne();
 
@@ -127,7 +127,7 @@ it('reuses the last revision when the element hasn’t changed since', function 
         ->and($this->revisions->createRevision($element, force: true))->not->toBe($revisionId);
 });
 
-it('can revert an element to a revision', function () {
+it('can revert an element to a revision', function (): void {
     Event::fake([
         ElementRevertingToRevision::class,
         RevertedToRevision::class,
@@ -153,7 +153,7 @@ it('can revert an element to a revision', function () {
     Event::assertDispatchedOnce(RevertedToRevision::class);
 });
 
-it('restores the revision’s authors in order', function () {
+it('restores the revision’s authors in order', function (): void {
     $section = Section::factory()->create(['maxAuthors' => 2, 'enableVersioning' => true]);
     $entry = Entry::factory()->forSection($section)->createElement();
     [$first, $second] = UserModel::factory()->count(2)->admin()->create()->pluck('id')->all();
@@ -181,7 +181,7 @@ it('restores the revision’s authors in order', function () {
     expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$second, $first]);
 });
 
-it('keeps live authors when reverting to a revision missing required authors', function () {
+it('keeps live authors when reverting to a revision missing required authors', function (): void {
     $section = Section::factory()->create(['minAuthors' => 1, 'enableVersioning' => true]);
     $entry = Entry::factory()->forSection($section)->createElement();
     $author = UserModel::factory()->admin()->createElement();
@@ -195,7 +195,7 @@ it('keeps live authors when reverting to a revision missing required authors', f
     expect(EntryElement::findOne($entry->id)->getAuthorIds())->toBe([$author->id]);
 });
 
-it('doesn’t revert an element while another process holds its lock', function () {
+it('doesn’t revert an element while another process holds its lock', function (): void {
     Entry::factory()->createElement(['title' => 'Original title']);
     $element = EntryElement::findOne();
     $revision = Elements::getElementById($this->revisions->createRevision($element));
@@ -214,7 +214,7 @@ it('doesn’t revert an element while another process holds its lock', function 
     expect(EntryElement::find()->id($element->id)->one()->title)->toBe('Changed title');
 });
 
-it('saves revisions for any element type that has revisions', function () {
+it('saves revisions for any element type that has revisions', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
     $model = ElementModel::factory()->title('Original title')->create(['type' => TestRevisionableElement::class]);
     $element = TestRevisionableElement::find()->id($model->id)->one();
@@ -235,13 +235,13 @@ it('saves revisions for any element type that has revisions', function () {
         ->and($revisions[1]->title)->toBe('Updated title');
 });
 
-it('doesn’t delete a revision another request created with the same number', function () {
+it('doesn’t delete a revision another request created with the same number', function (): void {
     Entry::factory()->create();
     $element = EntryElement::findOne();
     $competitorId = null;
 
     // Another request takes the same number after this one's lock expired
-    Event::listen(RevisionCreating::class, function () use ($element, &$competitorId) {
+    Event::listen(RevisionCreating::class, function () use ($element, &$competitorId): void {
         Event::forget(RevisionCreating::class);
         Cache::lock('revision:'.$element->id)->forceRelease();
         $competitorId = $this->revisions->createRevision($element, force: true);

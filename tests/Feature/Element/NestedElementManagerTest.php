@@ -45,7 +45,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -167,7 +167,7 @@ function createMatrixQuery(Matrix $field, ?ElementInterface $owner): EntryQuery
     return $query;
 }
 
-it('saves matrix nested entries in collection order and deletes detached entries', function () {
+it('saves matrix nested entries in collection order and deletes detached entries', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'manager' => $manager] = createMatrixOwnerFixture();
 
     $first = createMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
@@ -206,7 +206,7 @@ it('saves matrix nested entries in collection order and deletes detached entries
         ->and(DB::table(Table::ELEMENTS)->where('id', $second->id)->value('dateDeleted'))->toBeNull();
 });
 
-it('duplicates matrix nested entries between owners', function () {
+it('duplicates matrix nested entries between owners', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
 
     $nested = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Canonical block');
@@ -241,7 +241,7 @@ it('duplicates matrix nested entries between owners', function () {
         ->toBe(1);
 });
 
-it('creates matrix nested revisions for a target owner', function () {
+it('creates matrix nested revisions for a target owner', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
 
     $nested = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Revision block');
@@ -291,7 +291,7 @@ function nestedRevisionIds(int $ownerId): array
 // #22349: creating an owner revision called Revisions::createRevision() for every nested element,
 // which took a lock and looked up its latest revision one element at a time, even though nearly
 // all of them hadn't changed since then.
-it('reuses unchanged nested revisions without calling createRevision() for them', function () {
+it('reuses unchanged nested revisions without calling createRevision() for them', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
 
     $nested = [
@@ -341,7 +341,7 @@ it('reuses unchanged nested revisions without calling createRevision() for them'
         ->toBe(['First', 'Second, changed', 'Third']);
 });
 
-it('creates a new nested revision when the latest one is missing data', function () {
+it('creates a new nested revision when the latest one is missing data', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
 
     createMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
@@ -366,7 +366,7 @@ it('creates a new nested revision when the latest one is missing data', function
         ->and($after[0])->not->toBe($revisionId);
 });
 
-it('saves nested provisional draft ownership for derivative and primary owners', function () {
+it('saves nested provisional draft ownership for derivative and primary owners', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
 
     $nested = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Canonical block');
@@ -411,7 +411,7 @@ it('saves nested provisional draft ownership for derivative and primary owners',
         ->not->toBeNull();
 });
 
-it('preserves canonical ancestry when preparing a shared element for a deeply-derived owner', function () {
+it('preserves canonical ancestry when preparing a shared element for a deeply-derived owner', function (): void {
     ['owner' => $canonicalOwner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section] = createMatrixOwnerFixture();
     $nested = createMatrixNestedEntry($canonicalOwner, $field, $entryType, 1, 'Shared block');
     $owners = [$canonicalOwner];
@@ -442,7 +442,7 @@ it('preserves canonical ancestry when preparing a shared element for a deeply-de
         ->and($prepared->getOwnerId())->toBe($derivedOwner->id);
 });
 
-it('opens an owner draft’s copy of a nested entry from its edit URL', function () {
+it('opens an owner draft’s copy of a nested entry from its edit URL', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
     $nested = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Live title');
     $draft = app(Drafts::class)->createDraft($owner, auth()->id());
@@ -462,7 +462,7 @@ it('opens an owner draft’s copy of a nested entry from its edit URL', function
         ->and($props['title'])->toBe('Draft title');
 });
 
-it('provides native index data and authorizes reordering', function () {
+it('provides native index data and authorizes reordering', function (): void {
     $user = UserModel::factory()->createElement();
     $manager = $user->getAddressManager();
 
@@ -479,7 +479,7 @@ it('provides native index data and authorizes reordering', function () {
     expect(SessionAuth::checkAuthorization("reorderNestedElements::{$user->id}::addresses"))->toBeTrue();
 });
 
-it('normalizes creation and paste entry type data for manager data payloads', function (string $method) {
+it('normalizes creation and paste entry type data for manager data payloads', function (string $method): void {
     $user = UserModel::factory()->createElement();
     $manager = $user->getAddressManager();
     $data = $manager->{$method}($user, [
@@ -502,7 +502,7 @@ it('normalizes creation and paste entry type data for manager data payloads', fu
     'index data' => 'getIndexData',
 ]);
 
-it('provides card content and owner-scoped actions for native cards', function () {
+it('provides card content and owner-scoped actions for native cards', function (): void {
     $user = UserModel::factory()->createElement();
     $address = AddressModel::factory()->createElement([
         'primaryOwnerId' => $user->id,
@@ -540,7 +540,7 @@ it('provides card content and owner-scoped actions for native cards', function (
     expect($cardActionsHtml)->toContain('elements/duplicate', 'nested-elements/delete');
 });
 
-it('provides an editor action url for editable nested element cards', function () {
+it('provides an editor action url for editable nested element cards', function (): void {
     $fixture = createMatrixOwnerFixture();
     $entry = createMatrixNestedEntry(
         $fixture['owner'],
@@ -566,7 +566,7 @@ it('provides an editor action url for editable nested element cards', function (
         ]);
 });
 
-it('passes Matrix content to the native control in HTML forms', function (string $viewMode, ControlMode $mode) {
+it('passes Matrix content to the native control in HTML forms', function (string $viewMode, ControlMode $mode): void {
     $fixture = createMatrixOwnerFixture(['viewMode' => $viewMode]);
     $entry = createMatrixNestedEntry($fixture['owner'], $fixture['field'], $fixture['entryType'], 1, 'Nested entry');
     $owner = EntryElement::find()->id($fixture['owner']->id)->one();
@@ -592,7 +592,7 @@ it('passes Matrix content to the native control in HTML forms', function (string
     'index' => Matrix::VIEW_MODE_INDEX,
 ])->with([ControlMode::Editable, ControlMode::ReadOnly]);
 
-it('sends the same card menu each time the card is rendered', function () {
+it('sends the same card menu each time the card is rendered', function (): void {
     $user = UserModel::factory()->createElement();
     $address = AddressModel::factory()->createElement([
         'primaryOwnerId' => $user->id,
@@ -614,7 +614,7 @@ it('sends the same card menu each time the card is rendered', function () {
         ->and($menu())->toBe($first);
 });
 
-it('provides permitted card menu events for the hosting field', function (bool $showInGrid, bool $static, bool $authorized) {
+it('provides permitted card menu events for the hosting field', function (bool $showInGrid, bool $static, bool $authorized): void {
     $user = UserModel::factory()->createElement();
     $address = AddressModel::factory()->createElement([
         'primaryOwnerId' => $user->id,
@@ -693,7 +693,7 @@ it('provides permitted card menu events for the hosting field', function (bool $
     'unauthorized' => [false, false, false],
 ]);
 
-it('builds a shared nested elements control for attribute-backed owners', function (string $viewMode) {
+it('builds a shared nested elements control for attribute-backed owners', function (string $viewMode): void {
     $user = UserModel::factory()->createElement();
 
     $control = $user->getAddressManager()->uiControl('addresses', $user, $viewMode, [
@@ -724,7 +724,7 @@ it('builds a shared nested elements control for attribute-backed owners', functi
     'index' => 'index',
 ]);
 
-it('builds the shared control for plugin nested element types', function () {
+it('builds the shared control for plugin nested element types', function (): void {
     $user = UserModel::factory()->createElement();
     $manager = new NestedElementManager(
         TestPluginNestedElement::class,
@@ -746,7 +746,7 @@ it('builds the shared control for plugin nested element types', function () {
         ]);
 });
 
-it('explains why a nested elements control is unavailable for unsaved owners', function () {
+it('explains why a nested elements control is unavailable for unsaved owners', function (): void {
     $user = UserModel::factory()->createElement();
 
     $props = $user->getAddressManager()->uiControl('addresses', new User, 'cards')->props();
@@ -756,7 +756,7 @@ it('explains why a nested elements control is unavailable for unsaved owners', f
         ->and($props['unavailableMessage'])->toBe('Addresses can only be created after the user has been saved.');
 });
 
-it('returns no index or cards data for unsaved owners', function () {
+it('returns no index or cards data for unsaved owners', function (): void {
     $user = UserModel::factory()->createElement();
 
     expect($user->getAddressManager()->getIndexData(new User))->toBeNull()
@@ -765,7 +765,7 @@ it('returns no index or cards data for unsaved owners', function () {
         ->and($user->getAddressManager()->getCardsData(null))->toBeNull();
 });
 
-it('deletes and restores attribute-backed user addresses with owner state', function () {
+it('deletes and restores attribute-backed user addresses with owner state', function (): void {
     $user = UserModel::factory()->createElement();
     $address = AddressModel::factory()->createElement([
         'primaryOwnerId' => $user->id,
@@ -795,7 +795,7 @@ it('deletes and restores attribute-backed user addresses with owner state', func
         ->and(DB::table(Table::ELEMENTS)->where('id', $address->id)->value('dateDeleted'))->toBeNull();
 });
 
-it('applies draft-owned field addresses to canonical entries', function () {
+it('applies draft-owned field addresses to canonical entries', function (): void {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create();
     $section = SectionModel::factory()->withEntryTypes($entryType)->create();
     $result = EntryModel::factory()
@@ -835,7 +835,7 @@ it('applies draft-owned field addresses to canonical entries', function () {
     expect(AddressElement::find()->id($address->id)->drafts(null)->status(null)->one())->toBeNull();
 });
 
-it('loads field addresses for a revision queried on its own', function () {
+it('loads field addresses for a revision queried on its own', function (): void {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create();
     $section = SectionModel::factory()->withEntryTypes($entryType)->create();
     $result = EntryModel::factory()
@@ -867,7 +867,7 @@ it('loads field addresses for a revision queried on its own', function () {
         ->and($addresses[0]->addressLine1)->toBe('123 Main St');
 });
 
-it('scopes field addresses to their draft owner', function () {
+it('scopes field addresses to their draft owner', function (): void {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create();
     $section = SectionModel::factory()->withEntryTypes($entryType)->create();
     $firstResult = EntryModel::factory()
@@ -906,7 +906,7 @@ it('scopes field addresses to their draft owner', function () {
         ->and($secondAddresses)->toHaveCount(0);
 });
 
-it('returns blank ui labels for titleless nested entries with empty ui label formats', function () {
+it('returns blank ui labels for titleless nested entries with empty ui label formats', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
 
     $entryType->update([
@@ -922,7 +922,7 @@ it('returns blank ui labels for titleless nested entries with empty ui label for
     expect($entry->getUiLabel())->toBe('');
 });
 
-it('eager-loads matrix entries for the requested source owner', function () {
+it('eager-loads matrix entries for the requested source owner', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section] = createMatrixOwnerFixture();
 
     $firstNested = createMatrixNestedEntry($owner, $field, $entryType, 1, 'First owner block');
@@ -941,7 +941,7 @@ it('eager-loads matrix entries for the requested source owner', function () {
         ->and($eagerLoaded[0]->getPrimaryOwnerId())->toBe($owner->id);
 });
 
-it('maps Matrix entries by owner while preserving field boundaries and sort order', function () {
+it('maps Matrix entries by owner while preserving field boundaries and sort order', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section] = createMatrixOwnerFixture();
 
     $last = createMatrixNestedEntry($owner, $field, $entryType, 2, 'Last block');
@@ -974,7 +974,7 @@ it('maps Matrix entries by owner while preserving field boundaries and sort orde
     }
 });
 
-it('creates eager-loaded field addresses with the requested source owner', function () {
+it('creates eager-loaded field addresses with the requested source owner', function (): void {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create();
     $section = SectionModel::factory()->withEntryTypes($entryType)->create();
     $firstResult = EntryModel::factory()
@@ -1020,7 +1020,7 @@ it('creates eager-loaded field addresses with the requested source owner', funct
 // Regression coverage ported from craftcms/cms commit 2df11c4b (NestedElementManager tests).
 // Guards a set of historical bugs; each is annotated with what it exercises in this codebase.
 
-it('reports translatability for Custom propagation without throwing when no key format is set', function () {
+it('reports translatability for Custom propagation without throwing when no key format is set', function (): void {
     $manager = new NestedElementManager(
         AddressElement::class,
         fn () => AddressElement::find(),
@@ -1037,7 +1037,7 @@ it('reports translatability for Custom propagation without throwing when no key 
         ->and($manager->getIsTranslatable())->toBeTrue();
 });
 
-it('includes nested entry field content in search keywords', function () {
+it('includes nested entry field content in search keywords', function (): void {
     $textFieldModel = Field::factory()->create([
         'name' => 'Text',
         'handle' => 'nemText',
@@ -1072,7 +1072,7 @@ it('includes nested entry field content in search keywords', function () {
     expect($keywords)->toContain('FindThisUniqueString');
 });
 
-it('keeps a deleted nested entry deleted after resaving the owner with no changes', function () {
+it('keeps a deleted nested entry deleted after resaving the owner with no changes', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'manager' => $manager] = createMatrixOwnerFixture();
 
     $nested = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Only block');
@@ -1098,7 +1098,7 @@ it('keeps a deleted nested entry deleted after resaving the owner with no change
     expect(DB::table(Table::ELEMENTS)->where('id', $nested->id)->value('dateDeleted'))->not->toBeNull();
 });
 
-it('keeps a newly created unsaved nested draft when the owner is saved with an unchanged value', function () {
+it('keeps a newly created unsaved nested draft when the owner is saved with an unchanged value', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
 
     $nested = new EntryElement([
@@ -1117,7 +1117,7 @@ it('keeps a newly created unsaved nested draft when the owner is saved with an u
         ->and(DB::table(Table::ELEMENTS)->where('id', $nested->id)->exists())->toBeTrue();
 });
 
-it('keeps a new nested entry owned when added while the owner is resaving', function () {
+it('keeps a new nested entry owned when added while the owner is resaving', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'manager' => $manager] = createMatrixOwnerFixture();
 
     $existing = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Original block');
@@ -1154,7 +1154,7 @@ it('keeps a new nested entry owned when added while the owner is resaving', func
 // General coverage for order-preserving duplication (historically fixed by e5d6cd8/3b0ede5).
 // sortOrder is derived from more than one place in this port's duplicateNestedElements(), so
 // blanking the explicit `sortOrder` attribute alone didn't reproduce a failure here.
-it('preserves nested entry sort order across three duplicated entries', function () {
+it('preserves nested entry sort order across three duplicated entries', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
 
     $first = createMatrixNestedEntry($owner, $field, $entryType, 1, 'First');
@@ -1183,7 +1183,7 @@ it('preserves nested entry sort order across three duplicated entries', function
         ->and(array_map(fn (EntryElement $e) => $e->title, $duplicated))->toBe(['First', 'Second', 'Third']);
 });
 
-it('ignores in-memory unsaved elements without an id when duplicating', function () {
+it('ignores in-memory unsaved elements without an id when duplicating', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'ownerType' => $ownerType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture();
 
     $saved = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Saved block');
@@ -1219,7 +1219,7 @@ it('ignores in-memory unsaved elements without an id when duplicating', function
 // draft, churns the nested element's canonical ID" bug class (2-level-nested Matrix, matching the
 // original report). This reproduces the scenario end-to-end; it's general regression coverage for
 // the bug class rather than a proof that reverting any single line breaks it.
-it('keeps the same canonical id after repeatedly editing a nested draft entry then applying it', function () {
+it('keeps the same canonical id after repeatedly editing a nested draft entry then applying it', function (): void {
     // Leaf block entry type (used for the innermost, 2nd-level nested entry).
     $leafEntryType = createMatrixEntryType();
 
@@ -1282,7 +1282,7 @@ it('keeps the same canonical id after repeatedly editing a nested draft entry th
         ->and($finalBlockB->title)->toBe('v3');
 });
 
-it('keeps a Matrix entry in both sites when saved after its owner is archived', function () {
+it('keeps a Matrix entry in both sites when saved after its owner is archived', function (): void {
     ['owner' => $owner, 'section' => $section] = createMatrixOwnerFixture(['propagationMethod' => 'all']);
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
@@ -1314,7 +1314,7 @@ it('keeps a Matrix entry in both sites when saved after its owner is archived', 
     expect($siteIds())->toEqualCanonicalizing([$owner->siteId, $secondSite->id]);
 });
 
-it('duplicates nested entries into a new site without losing existing site content', function () {
+it('duplicates nested entries into a new site without losing existing site content', function (): void {
     // A more restrictive propagation method than the owner's is required to exercise the
     // "other sites" duplication branch in NestedElementManager::saveNestedElements().
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'section' => $section, 'manager' => $manager] = createMatrixOwnerFixture(['propagationMethod' => 'none']);
@@ -1362,7 +1362,7 @@ it('duplicates nested entries into a new site without losing existing site conte
         ->and($newSiteNested[0]->id)->not->toBe($defaultSiteNested[0]->id);
 });
 
-it('keeps other sites’ nested entries in required fields when merging canonical changes and applying a draft', function () {
+it('keeps other sites’ nested entries in required fields when merging canonical changes and applying a draft', function (): void {
     ['owner' => $owner, 'field' => $field, 'section' => $section] = createMatrixOwnerFixture(['propagationMethod' => 'none']);
     $owner->getFieldLayout()->getFieldByHandle($field->handle)->layoutElement->required = true;
 
@@ -1423,7 +1423,7 @@ it('keeps other sites’ nested entries in required fields when merging canonica
         ->and($site2Blocks[0]->title)->toBe('New site 2 block');
 });
 
-it('restores a nested entry when reverting to an old revision without an integrity error', function () {
+it('restores a nested entry when reverting to an old revision without an integrity error', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType, 'manager' => $manager] = createMatrixOwnerFixture();
 
     createMatrixNestedEntry($owner, $field, $entryType, 1, 'Revision 1 content');
@@ -1452,7 +1452,7 @@ it('restores a nested entry when reverting to an old revision without an integri
         ->and($restoredNested[0]->title)->toBe('Revision 1 content');
 });
 
-it('doesn’t add a nested entry restored by a revert to a draft created while it was trashed', function () {
+it('doesn’t add a nested entry restored by a revert to a draft created while it was trashed', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
     $elements = app(Elements::class);
 
@@ -1491,7 +1491,7 @@ it('doesn’t add a nested entry restored by a revert to a draft created while i
         ->toBe(['B draft']);
 });
 
-it('keeps nested entries when saving a draft as a new draft', function () {
+it('keeps nested entries when saving a draft as a new draft', function (): void {
     ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
 
     $canonicalShared = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Shared');
@@ -1543,7 +1543,7 @@ it('keeps nested entries when saving a draft as a new draft', function () {
         ->and($finalNested[1]->id)->toBe($canonicalEdited->id);
 });
 
-it('keeps doubly-nested edits when saving a draft as a new draft', function () {
+it('keeps doubly-nested edits when saving a draft as a new draft', function (): void {
     $leafEntryType = createMatrixEntryType();
     $innerFieldModel = Field::factory()->create([
         'name' => 'Inner Matrix',
@@ -1609,7 +1609,7 @@ it('keeps doubly-nested edits when saving a draft as a new draft', function () {
         ->and($finalInner[0]->id)->toBe($originalInnerId);
 });
 
-it('keeps nested elements added to the canonical owner in the second its draft was created', function (bool $mergeDraft) {
+it('keeps nested elements added to the canonical owner in the second its draft was created', function (bool $mergeDraft): void {
     $this->freezeSecond();
     $usAddress = ['title' => 'Address', 'countryCode' => 'US', 'administrativeArea' => 'NY', 'locality' => 'New York', 'postalCode' => '10001'];
 
@@ -1682,7 +1682,7 @@ it('keeps nested elements added to the canonical owner in the second its draft w
     'draft merged in that second' => [true],
 ]);
 
-it('keeps doubly-nested entries added live in the second a draft was merged', function () {
+it('keeps doubly-nested entries added live in the second a draft was merged', function (): void {
     $this->freezeSecond();
 
     $leafEntryType = createMatrixEntryType();

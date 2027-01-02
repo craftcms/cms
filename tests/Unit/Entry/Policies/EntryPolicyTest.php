@@ -12,7 +12,7 @@ use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Gate;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = app(EntryPolicy::class);
 
     $this->channelSection = new Section([
@@ -43,11 +43,11 @@ beforeEach(function () {
     ]);
 });
 
-it('is registered with the gate', function () {
+it('is registered with the gate', function (): void {
     expect(Gate::getPolicyFor(Entry::class))->toBeInstanceOf(EntryPolicy::class);
 });
 
-it('returns false without section for view', function () {
+it('returns false without section for view', function (): void {
     $user = createEntryTestUser([]);
     $entry = new Entry;
 
@@ -56,7 +56,7 @@ it('returns false without section for view', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns false without view entries permission', function () {
+it('returns false without view entries permission', function (): void {
     $user = createEntryTestUser([]);
     $entry = createEntryTestEntry($this->channelSection);
 
@@ -65,7 +65,7 @@ it('returns false without view entries permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns true for single with view entries permission', function () {
+it('returns true for single with view entries permission', function (): void {
     $user = createEntryTestUser(['viewEntries:single-section-uid']);
     $entry = createEntryTestEntry($this->singleSection);
 
@@ -74,7 +74,7 @@ it('returns true for single with view entries permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns true when user is author', function () {
+it('returns true when user is author', function (): void {
     $user = createEntryTestUser(['viewEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [$user->id]);
 
@@ -83,7 +83,7 @@ it('returns true when user is author', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns true with view peer entries permission', function () {
+it('returns true with view peer entries permission', function (): void {
     $user = createEntryTestUser([
         'viewEntries:channel-section-uid',
         'viewPeerEntries:channel-section-uid',
@@ -95,7 +95,7 @@ it('returns true with view peer entries permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for peer entry without peer permission', function () {
+it('returns false for peer entry without peer permission', function (): void {
     $user = createEntryTestUser(['viewEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [999]);
 
@@ -104,7 +104,7 @@ it('returns false for peer entry without peer permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns true for draft creator', function () {
+it('returns true for draft creator', function (): void {
     $user = createEntryTestUser(['viewEntries:channel-section-uid']);
     $entry = createEntryTestDraft($this->channelSection, draftCreatorId: $user->id);
 
@@ -113,7 +113,7 @@ it('returns true for draft creator', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns true for peer draft with view peer drafts permission', function () {
+it('returns true for peer draft with view peer drafts permission', function (): void {
     $user = createEntryTestUser([
         'viewEntries:channel-section-uid',
         'viewPeerEntryDrafts:channel-section-uid',
@@ -125,7 +125,7 @@ it('returns true for peer draft with view peer drafts permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for peer draft without peer drafts permission', function () {
+it('returns false for peer draft without peer drafts permission', function (): void {
     $user = createEntryTestUser(['viewEntries:channel-section-uid']);
     $entry = createEntryTestDraft($this->channelSection, draftCreatorId: 999);
 
@@ -134,7 +134,7 @@ it('returns false for peer draft without peer drafts permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns false without section for save', function () {
+it('returns false without section for save', function (): void {
     $user = createEntryTestUser([]);
     $entry = new Entry;
 
@@ -143,7 +143,7 @@ it('returns false without section for save', function () {
     expect($result)->toBeFalse();
 });
 
-it('requires create entries permission for new entry', function () {
+it('requires create entries permission for new entry', function (): void {
     $user = createEntryTestUser(['createEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, id: null);
 
@@ -152,7 +152,7 @@ it('requires create entries permission for new entry', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows gate save canonical for unpublished drafts when creating a new entry is allowed', function () {
+it('allows gate save canonical for unpublished drafts when creating a new entry is allowed', function (): void {
     $user = createEntryTestUser(['createEntries:channel-section-uid']);
     $entry = createEntryTestDraft($this->channelSection, draftCreatorId: $user->id, id: null, unpublished: true);
     Gate::policy($entry::class, EntryPolicy::class);
@@ -162,7 +162,7 @@ it('allows gate save canonical for unpublished drafts when creating a new entry 
     expect($result)->toBeTrue();
 });
 
-it('does not allow saving new single entry', function () {
+it('does not allow saving new single entry', function (): void {
     $user = createEntryTestUser(['createEntries:single-section-uid']);
     $entry = createEntryTestEntry($this->singleSection, id: null);
 
@@ -171,7 +171,7 @@ it('does not allow saving new single entry', function () {
     expect($result)->toBeFalse();
 });
 
-it('allows draft creator to save draft', function () {
+it('allows draft creator to save draft', function (): void {
     $user = createEntryTestUser([]);
     $entry = createEntryTestDraft($this->channelSection, draftCreatorId: $user->id);
 
@@ -180,7 +180,7 @@ it('allows draft creator to save draft', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows peer draft with save peer drafts permission', function () {
+it('allows peer draft with save peer drafts permission', function (): void {
     $user = createEntryTestUser(['savePeerEntryDrafts:channel-section-uid']);
     $entry = createEntryTestDraft($this->channelSection, draftCreatorId: 999);
 
@@ -189,7 +189,7 @@ it('allows peer draft with save peer drafts permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('denies peer draft without save peer drafts permission', function () {
+it('denies peer draft without save peer drafts permission', function (): void {
     $user = createEntryTestUser([]);
     $entry = createEntryTestDraft($this->channelSection, draftCreatorId: 999);
 
@@ -198,7 +198,7 @@ it('denies peer draft without save peer drafts permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('allows author to save existing entry', function () {
+it('allows author to save existing entry', function (): void {
     $user = createEntryTestUser(['saveEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [$user->id]);
 
@@ -207,7 +207,7 @@ it('allows author to save existing entry', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows peer entry with save peer entries permission', function () {
+it('allows peer entry with save peer entries permission', function (): void {
     $user = createEntryTestUser([
         'saveEntries:channel-section-uid',
         'savePeerEntries:channel-section-uid',
@@ -219,7 +219,7 @@ it('allows peer entry with save peer entries permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows saving single with save entries permission', function () {
+it('allows saving single with save entries permission', function (): void {
     $user = createEntryTestUser(['saveEntries:single-section-uid']);
     $entry = createEntryTestEntry($this->singleSection);
 
@@ -228,7 +228,7 @@ it('allows saving single with save entries permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false without section for delete', function () {
+it('returns false without section for delete', function (): void {
     $user = createEntryTestUser([]);
     $entry = new Entry;
 
@@ -237,7 +237,7 @@ it('returns false without section for delete', function () {
     expect($result)->toBeFalse();
 });
 
-it('does not allow deleting single entry', function () {
+it('does not allow deleting single entry', function (): void {
     $user = createEntryTestUser([
         'deleteEntries:single-section-uid',
         'deletePeerEntries:single-section-uid',
@@ -249,7 +249,7 @@ it('does not allow deleting single entry', function () {
     expect($result)->toBeFalse();
 });
 
-it('allows deleting single draft by creator', function () {
+it('allows deleting single draft by creator', function (): void {
     $user = createEntryTestUser([]);
     $entry = createEntryTestDraft($this->singleSection, draftCreatorId: $user->id);
 
@@ -258,7 +258,7 @@ it('allows deleting single draft by creator', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows draft creator to delete draft', function () {
+it('allows draft creator to delete draft', function (): void {
     $user = createEntryTestUser([]);
     $entry = createEntryTestDraft($this->channelSection, draftCreatorId: $user->id);
 
@@ -267,7 +267,7 @@ it('allows draft creator to delete draft', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows peer draft with delete peer drafts permission', function () {
+it('allows peer draft with delete peer drafts permission', function (): void {
     $user = createEntryTestUser(['deletePeerEntryDrafts:channel-section-uid']);
     $entry = createEntryTestDraft($this->channelSection, draftCreatorId: 999);
 
@@ -276,7 +276,7 @@ it('allows peer draft with delete peer drafts permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows author to delete entry', function () {
+it('allows author to delete entry', function (): void {
     $user = createEntryTestUser(['deleteEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [$user->id]);
 
@@ -285,7 +285,7 @@ it('allows author to delete entry', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows peer entry with delete peer entries permission', function () {
+it('allows peer entry with delete peer entries permission', function (): void {
     $user = createEntryTestUser([
         'deleteEntries:channel-section-uid',
         'deletePeerEntries:channel-section-uid',
@@ -297,7 +297,7 @@ it('allows peer entry with delete peer entries permission', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for duplicate of singles', function () {
+it('returns false for duplicate of singles', function (): void {
     $user = createEntryTestUser([
         'createEntries:single-section-uid',
         'saveEntries:single-section-uid',
@@ -309,7 +309,7 @@ it('returns false for duplicate of singles', function () {
     expect($result)->toBeFalse();
 });
 
-it('requires create and save permissions for duplicate', function () {
+it('requires create and save permissions for duplicate', function (): void {
     $user = createEntryTestUser([
         'createEntries:channel-section-uid',
         'saveEntries:channel-section-uid',
@@ -321,7 +321,7 @@ it('requires create and save permissions for duplicate', function () {
     expect($result)->toBeTrue();
 });
 
-it('fails duplicate without save permission', function () {
+it('fails duplicate without save permission', function (): void {
     $user = createEntryTestUser(['createEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection);
 
@@ -330,7 +330,7 @@ it('fails duplicate without save permission', function () {
     expect($result)->toBeFalse();
 });
 
-it('requires only create permission for duplicate as draft', function () {
+it('requires only create permission for duplicate as draft', function (): void {
     $user = createEntryTestUser(['createEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection);
 
@@ -339,7 +339,7 @@ it('requires only create permission for duplicate as draft', function () {
     expect($result)->toBeTrue();
 });
 
-it('returns false for duplicate as draft of singles', function () {
+it('returns false for duplicate as draft of singles', function (): void {
     $user = createEntryTestUser(['createEntries:single-section-uid']);
     $entry = createEntryTestEntry($this->singleSection);
 
@@ -348,7 +348,7 @@ it('returns false for duplicate as draft of singles', function () {
     expect($result)->toBeFalse();
 });
 
-it('returns same result for copy as view', function () {
+it('returns same result for copy as view', function (): void {
     $user = createEntryTestUser(['viewEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [$user->id]);
 
@@ -358,21 +358,21 @@ it('returns same result for copy as view', function () {
     expect($copyResult)->toBe($viewResult);
 });
 
-it('allows creating drafts of entries the user can view', function () {
+it('allows creating drafts of entries the user can view', function (): void {
     $user = createEntryTestUser(['viewEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [$user->id]);
 
     expect($this->policy->createDrafts($user, $entry))->toBeTrue();
 });
 
-it('denies creating drafts of entries the user can’t view', function () {
+it('denies creating drafts of entries the user can’t view', function (): void {
     $user = createEntryTestUser(['viewEntries:channel-section-uid', 'saveEntries:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [999]);
 
     expect($this->policy->createDrafts($user, $entry))->toBeFalse();
 });
 
-it('returns false for delete for site with non-custom propagation', function () {
+it('returns false for delete for site with non-custom propagation', function (): void {
     $user = createEntryTestUser(['deleteEntriesForSite:channel-section-uid']);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [$user->id]);
 
@@ -381,7 +381,7 @@ it('returns false for delete for site with non-custom propagation', function () 
     expect($result)->toBeFalse();
 });
 
-it('allows draft creator to delete for site', function () {
+it('allows draft creator to delete for site', function (): void {
     $user = createEntryTestUser([]);
     $entry = createEntryTestDraft($this->customPropagationSection, draftCreatorId: $user->id);
 
@@ -390,7 +390,7 @@ it('allows draft creator to delete for site', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows peer draft with delete peer drafts permission for site', function () {
+it('allows peer draft with delete peer drafts permission for site', function (): void {
     $user = createEntryTestUser(['deletePeerEntryDrafts:custom-propagation-uid']);
     $entry = createEntryTestDraft($this->customPropagationSection, draftCreatorId: 999);
 
@@ -399,7 +399,7 @@ it('allows peer draft with delete peer drafts permission for site', function () 
     expect($result)->toBeTrue();
 });
 
-it('allows author to delete for site', function () {
+it('allows author to delete for site', function (): void {
     $user = createEntryTestUser(['deleteEntriesForSite:custom-propagation-uid']);
     $entry = createEntryTestEntry($this->customPropagationSection, authorIds: [$user->id]);
 
@@ -408,7 +408,7 @@ it('allows author to delete for site', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows peer entry with delete peer entries for site permission', function () {
+it('allows peer entry with delete peer entries for site permission', function (): void {
     $user = createEntryTestUser([
         'deleteEntriesForSite:custom-propagation-uid',
         'deletePeerEntriesForSite:custom-propagation-uid',
@@ -420,7 +420,7 @@ it('allows peer entry with delete peer entries for site permission', function ()
     expect($result)->toBeTrue();
 });
 
-it('allows changing author when the entry has no authors', function () {
+it('allows changing author when the entry has no authors', function (): void {
     $user = createEntryTestUser([]);
     $entry = createEntryTestEntry($this->channelSection);
 
@@ -429,7 +429,7 @@ it('allows changing author when the entry has no authors', function () {
     expect($result)->toBeTrue();
 });
 
-it('allows changing author for current authors', function () {
+it('allows changing author for current authors', function (): void {
     $user = createEntryTestUser([]);
     $entry = createEntryTestEntry($this->channelSection, authorIds: [$user->id]);
 
@@ -438,21 +438,21 @@ it('allows changing author for current authors', function () {
     expect($result)->toBeTrue();
 });
 
-it('requires peer author permission for entries authored by someone else', function () {
+it('requires peer author permission for entries authored by someone else', function (): void {
     $entry = createEntryTestEntry($this->channelSection, authorIds: [999]);
 
     expect($this->policy->changeAuthor(createEntryTestUser([]), $entry))->toBeFalse()
         ->and($this->policy->changeAuthor(createEntryTestUser(['changeAuthorForPeerEntries:channel-section-uid']), $entry))->toBeTrue();
 });
 
-it('allows users with view entry permission to author entries', function () {
+it('allows users with view entry permission to author entries', function (): void {
     $entry = createEntryTestEntry($this->channelSection);
 
     expect($this->policy->author(createEntryTestUser([]), $entry))->toBeFalse()
         ->and($this->policy->author(createEntryTestUser(['viewEntries:channel-section-uid']), $entry))->toBeTrue();
 });
 
-it('allows current authors to move entries when a compatible section exists', function () {
+it('allows current authors to move entries when a compatible section exists', function (): void {
     $entryType = new EntryType(['id' => 7]);
     $compatibleSection = createEntryTestSectionWithEntryTypes(4, 'target-section-uid', [$entryType]);
     SectionsFacade::shouldReceive('getAllSections')->andReturn(collect([$compatibleSection]));
@@ -465,7 +465,7 @@ it('allows current authors to move entries when a compatible section exists', fu
     expect($result)->toBeTrue();
 });
 
-it('requires save peer entries permission to move entries authored by someone else', function () {
+it('requires save peer entries permission to move entries authored by someone else', function (): void {
     $entryType = new EntryType(['id' => 7]);
     $compatibleSection = createEntryTestSectionWithEntryTypes(4, 'target-section-uid', [$entryType]);
     SectionsFacade::shouldReceive('getAllSections')->andReturn(collect([$compatibleSection]));
@@ -480,7 +480,7 @@ it('requires save peer entries permission to move entries authored by someone el
         ]), $entry))->toBeTrue();
 });
 
-it('does not move entries without a compatible section the user can view', function () {
+it('does not move entries without a compatible section the user can view', function (): void {
     $otherSection = createEntryTestSectionWithEntryTypes(4, 'other-section-uid', [new EntryType(['id' => 8])]);
     $hiddenSection = createEntryTestSectionWithEntryTypes(5, 'hidden-section-uid', [new EntryType(['id' => 7])]);
     SectionsFacade::shouldReceive('getAllSections')->andReturn(collect([$otherSection, $hiddenSection]));
@@ -495,7 +495,7 @@ it('does not move entries without a compatible section the user can view', funct
     expect($this->policy->move($user, $entry))->toBeTrue();
 });
 
-it('does not treat a missing user id as the draft creator when moving drafts', function () {
+it('does not treat a missing user id as the draft creator when moving drafts', function (): void {
     $entryType = new EntryType(['id' => 7]);
     $compatibleSection = createEntryTestSectionWithEntryTypes(4, 'target-section-uid', [$entryType]);
     SectionsFacade::shouldReceive('getAllSections')->andReturn(collect([$compatibleSection]));

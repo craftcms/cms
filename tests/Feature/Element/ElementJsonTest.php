@@ -8,7 +8,7 @@ use CraftCms\Cms\Support\Json;
 
 use function CraftCms\Cms\renderString;
 
-test('elements encode their attributes as JSON', function () {
+test('elements encode their attributes as JSON', function (): void {
     $model = EntryModel::factory()->create();
     $model->element->siteSettings()->update(['title' => 'Theories of life']);
     $entry = Entry::find()->id($model->id)->one();

@@ -19,21 +19,21 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->relations = app(ElementRelations::class);
 
     actingAs(User::findOne());
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     $instance1 = app(ElementRelations::class);
     $instance2 = app(ElementRelations::class);
 
     expect($instance1)->toBe($instance2);
 });
 
-describe('updateRelations', function () {
-    beforeEach(function () {
+describe('updateRelations', function (): void {
+    beforeEach(function (): void {
         $this->field = Field::factory()->create([
             'handle' => 'relatedEntries',
             'type' => Entries::class,
@@ -53,7 +53,7 @@ describe('updateRelations', function () {
         app(Fields::class)->refreshFields();
     });
 
-    it('creates relations for a new element', function () {
+    it('creates relations for a new element', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -77,7 +77,7 @@ describe('updateRelations', function () {
         expect($relation->sortOrder)->toBe(1);
     });
 
-    it('creates multiple relations with correct sort order', function () {
+    it('creates multiple relations with correct sort order', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -107,7 +107,7 @@ describe('updateRelations', function () {
         expect($relations[2]->sortOrder)->toBe(3);
     });
 
-    it('updates existing relations when element is resaved', function () {
+    it('updates existing relations when element is resaved', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -133,7 +133,7 @@ describe('updateRelations', function () {
         expect($relations[0]->targetId)->toBe($targetEntries[1]->id);
     });
 
-    it('removes relations when cleared', function () {
+    it('removes relations when cleared', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -155,7 +155,7 @@ describe('updateRelations', function () {
         expect(DB::table(Table::RELATIONS)->where('sourceId', $element->id)->count())->toBe(0);
     });
 
-    it('reorders relations when sort order changes', function () {
+    it('reorders relations when sort order changes', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -185,7 +185,7 @@ describe('updateRelations', function () {
         expect($relations[2]->targetId)->toBe($targetIds[0]);
     });
 
-    it('rolls back relation changes when a write fails', function () {
+    it('rolls back relation changes when a write fails', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -228,7 +228,7 @@ describe('updateRelations', function () {
         expect($relations[0]->targetId)->toBe($targetEntries[0]->id);
     });
 
-    it('does nothing for elements without field layouts', function () {
+    it('does nothing for elements without field layouts', function (): void {
         $entry = EntryModel::factory()->create();
         $entry->element->update(['fieldLayoutId' => null]);
 
@@ -241,7 +241,7 @@ describe('updateRelations', function () {
         expect(DB::table(Table::RELATIONS)->count())->toBe($initialCount);
     });
 
-    it('handles duplicate target ids by using first occurrence', function () {
+    it('handles duplicate target ids by using first occurrence', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -265,8 +265,8 @@ describe('updateRelations', function () {
     });
 });
 
-describe('deleteSiteRelations', function () {
-    beforeEach(function () {
+describe('deleteSiteRelations', function (): void {
+    beforeEach(function (): void {
         $this->field = Field::factory()->create([
             'handle' => 'siteRelatedEntries',
             'type' => Entries::class,
@@ -286,7 +286,7 @@ describe('deleteSiteRelations', function () {
         app(Fields::class)->refreshFields();
     });
 
-    it('deletes site-specific relations', function () {
+    it('deletes site-specific relations', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -315,7 +315,7 @@ describe('deleteSiteRelations', function () {
         expect(DB::table(Table::RELATIONS)->where('sourceId', $element->id)->count())->toBe(0);
     });
 
-    it('only deletes relations for the specific site', function () {
+    it('only deletes relations for the specific site', function (): void {
         $sourceEntry = EntryModel::factory()
             ->forSection($this->section)
             ->forEntryType($this->entryType)
@@ -357,7 +357,7 @@ describe('deleteSiteRelations', function () {
         expect($remainingRelations[0]->sourceSiteId)->toBeNull();
     });
 
-    it('does nothing for elements without field layouts', function () {
+    it('does nothing for elements without field layouts', function (): void {
         $field = Field::factory()->create([
             'handle' => 'noLayoutField',
             'type' => Entries::class,
@@ -389,8 +389,8 @@ describe('deleteSiteRelations', function () {
     });
 });
 
-describe('relationalFields', function () {
-    it('returns empty array for elements without field layouts', function () {
+describe('relationalFields', function (): void {
+    it('returns empty array for elements without field layouts', function (): void {
         $entry = EntryModel::factory()->create();
         $entry->element->update(['fieldLayoutId' => null]);
 
@@ -401,7 +401,7 @@ describe('relationalFields', function () {
         expect($fields)->toBeEmpty();
     });
 
-    it('returns empty array when no relational fields exist', function () {
+    it('returns empty array when no relational fields exist', function (): void {
         $fieldLayout = FieldLayout::factory()->create();
 
         $section = Section::factory()->create([
@@ -425,7 +425,7 @@ describe('relationalFields', function () {
         expect($fields)->toBeEmpty();
     });
 
-    it('returns relational fields grouped by field id', function () {
+    it('returns relational fields grouped by field id', function (): void {
         $field = Field::factory()->create([
             'handle' => 'groupedEntriesField',
             'type' => Entries::class,

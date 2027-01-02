@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 
 // #19950
-it('keeps the file extension when an asset is renamed without one', function (string $filename, string $newFilename, string $expected) {
+it('keeps the file extension when an asset is renamed without one', function (string $filename, string $newFilename, string $expected): void {
     $asset = AssetModel::factory()->createElement(['filename' => $filename]);
     $asset->newFilename = $newFilename;
 

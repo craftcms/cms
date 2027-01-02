@@ -18,11 +18,11 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('unauthorized users cannot access asset indexes utility', function () {
+test('unauthorized users cannot access asset indexes utility', function (): void {
     Cms::config()->cp->disabledUtilities = [AssetIndexes::id()];
 
     postJson(action([AssetIndexesController::class, 'startIndexing']), [
@@ -31,12 +31,12 @@ test('unauthorized users cannot access asset indexes utility', function () {
         ->assertForbidden();
 });
 
-test('start indexing requires volumes parameter', function () {
+test('start indexing requires volumes parameter', function (): void {
     postJson(action([AssetIndexesController::class, 'startIndexing']), [])
         ->assertJsonValidationErrors(['volumes']);
 });
 
-test('start indexing with no allowed volumes returns error', function () {
+test('start indexing with no allowed volumes returns error', function (): void {
     // Pass an invalid volume ID that won't be in the allowed list
     postJson(action([AssetIndexesController::class, 'startIndexing']), [
         'volumes' => [99999],
@@ -44,7 +44,7 @@ test('start indexing with no allowed volumes returns error', function () {
         ->assertJson(['message' => 'No volumes specified.']);
 });
 
-test('start indexing with “*” indexes every volume', function () {
+test('start indexing with “*” indexes every volume', function (): void {
     config()->set('filesystems.disks.asset-indexes', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-indexes'),
@@ -62,12 +62,12 @@ test('start indexing with “*” indexes every volume', function () {
     expect(json_decode($session->indexedVolumes, true))->toHaveKey((string) $volume->id);
 });
 
-test('stop indexing session requires sessionId parameter', function () {
+test('stop indexing session requires sessionId parameter', function (): void {
     postJson(action([AssetIndexesController::class, 'stopIndexingSession']), [])
         ->assertJsonValidationErrors(['sessionId']);
 });
 
-test('stop indexing session returns stop response', function () {
+test('stop indexing session returns stop response', function (): void {
     postJson(action([AssetIndexesController::class, 'stopIndexingSession']), [
         'sessionId' => 999,
     ])
@@ -75,12 +75,12 @@ test('stop indexing session returns stop response', function () {
         ->assertJson(['stop' => 999]);
 });
 
-test('process indexing session requires sessionId parameter', function () {
+test('process indexing session requires sessionId parameter', function (): void {
     postJson(action([AssetIndexesController::class, 'processIndexingSession']), [])
         ->assertJsonValidationErrors(['sessionId']);
 });
 
-test('process indexing session with non-existent session returns stop', function () {
+test('process indexing session with non-existent session returns stop', function (): void {
     postJson(action([AssetIndexesController::class, 'processIndexingSession']), [
         'sessionId' => 999,
     ])
@@ -88,24 +88,24 @@ test('process indexing session with non-existent session returns stop', function
         ->assertJson(['stop' => 999]);
 });
 
-test('indexing session overview requires sessionId parameter', function () {
+test('indexing session overview requires sessionId parameter', function (): void {
     postJson(action([AssetIndexesController::class, 'indexingSessionOverview']), [])
         ->assertJsonValidationErrors(['sessionId']);
 });
 
-test('indexing session overview with non-existent session returns error', function () {
+test('indexing session overview with non-existent session returns error', function (): void {
     postJson(action([AssetIndexesController::class, 'indexingSessionOverview']), [
         'sessionId' => 999,
     ])->assertBadRequest()
         ->assertJson(['message' => 'Cannot find the indexing session, or there’s nothing to review.']);
 });
 
-test('finish indexing session requires sessionId parameter', function () {
+test('finish indexing session requires sessionId parameter', function (): void {
     postJson(action([AssetIndexesController::class, 'finishIndexingSession']), [])
         ->assertJsonValidationErrors(['sessionId']);
 });
 
-test('finish indexing session returns stop response', function () {
+test('finish indexing session returns stop response', function (): void {
     postJson(action([AssetIndexesController::class, 'finishIndexingSession']), [
         'sessionId' => 999,
     ])
@@ -113,7 +113,7 @@ test('finish indexing session returns stop response', function () {
         ->assertJson(['stop' => 999]);
 });
 
-test('finish indexing session deletes the reviewed folders and assets', function (bool $listEmptyFolders) {
+test('finish indexing session deletes the reviewed folders and assets', function (bool $listEmptyFolders): void {
     config()->set('filesystems.disks.asset-indexes', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-indexes'),

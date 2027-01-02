@@ -21,7 +21,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\withHeaders;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     EntryType::factory()->create();
@@ -38,7 +38,7 @@ function editUrl(): string
  * the Vue client sends `X-Inertia` and gets an Inertia page, the legacy jQuery
  * client doesn't and gets the flat HTML payload.
  */
-it('renders a full page when nothing marks the request as a slideout', function () {
+it('renders a full page when nothing marks the request as a slideout', function (): void {
     get(editUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -46,7 +46,7 @@ it('renders a full page when nothing marks the request as a slideout', function 
             ->where('screen.mode', 'page'));
 });
 
-it('loads screen assets with the initial document', function () {
+it('loads screen assets with the initial document', function (): void {
     get(editUrl())
         ->assertOk()
         ->assertSee('/legacy/animationblocker/dist/AnimationBlocker.js', false)
@@ -68,7 +68,7 @@ function slideoutResponse(): TestResponse
     ])->getJson(editUrl());
 }
 
-it('renders an Inertia page for a Vue slideout request', function () {
+it('renders an Inertia page for a Vue slideout request', function (): void {
     $response = slideoutResponse()->assertOk()->assertHeader('X-Inertia', 'true');
 
     expect($response->json())
@@ -83,7 +83,7 @@ it('renders an Inertia page for a Vue slideout request', function () {
         ->and($response->json('props'))->toHaveKeys(['headHtml', 'bodyHtml']);
 });
 
-it('omits full-page chrome from a slideout', function () {
+it('omits full-page chrome from a slideout', function (): void {
     expect(slideoutResponse()->assertOk()->json('props'))
         ->not->toHaveKey('crumbs')
         ->not->toHaveKey('subnav')
@@ -96,7 +96,7 @@ it('omits full-page chrome from a slideout', function () {
  * them is load-bearing for the jQuery slideout stack, so this pins the payload
  * shape rather than just spot-checking it.
  */
-it('still returns the legacy flat payload when the client is not Inertia', function () {
+it('still returns the legacy flat payload when the client is not Inertia', function (): void {
     $response = withHeaders(['X-Craft-Container-Id' => 'slideout-1'])
         ->getJson(editUrl())
         ->assertOk();
@@ -125,9 +125,9 @@ it('still returns the legacy flat payload when the client is not Inertia', funct
     ]);
 });
 
-it('renders the legacy slideout action menu as a craft-action-menu', function () {
+it('renders the legacy slideout action menu as a craft-action-menu', function (): void {
     $screen = new CpScreenResponse;
-    $screen->actionMenuItems(function () {
+    $screen->actionMenuItems(function (): array {
         $id = InputNamespace::namespaceId('action-test');
         HtmlStack::js("document.getElementById('$id').onclick = () => {};");
 
@@ -147,7 +147,7 @@ it('renders the legacy slideout action menu as a craft-action-menu', function ()
         ->and($data['bodyHtml'])->toContain($id);
 });
 
-it('gives each slideout its own input namespace', function () {
+it('gives each slideout its own input namespace', function (): void {
     $namespaceFor = fn (string $containerId) => withHeaders([
         'X-Craft-Container-Id' => $containerId,
     ])->getJson(editUrl())->json('namespace');
@@ -155,15 +155,15 @@ it('gives each slideout its own input namespace', function () {
     expect($namespaceFor('slideout-1'))->not->toBe($namespaceFor('slideout-2'));
 });
 
-it('resolves matching action menu props and HTML once per render', function () {
+it('resolves matching action menu props and HTML once per render', function (): void {
     $calls = 0;
     $prepared = false;
     $screen = new CpScreenResponse;
     $screen->inertiaPage('settings/entry-types/Edit')
-        ->prepareScreen(function () use (&$prepared) {
+        ->prepareScreen(function () use (&$prepared): void {
             $prepared = true;
         })
-        ->actionMenuItems(function () use (&$calls, &$prepared) {
+        ->actionMenuItems(function () use (&$calls, &$prepared): array {
             expect($prepared)->toBeTrue();
             $calls++;
             $id = 'action-'.Str::random(10);
@@ -182,7 +182,7 @@ it('resolves matching action menu props and HTML once per render', function () {
     }
 });
 
-it('sends the primary action to a full page and a slideout alike', function (array $server) {
+it('sends the primary action to a full page and a slideout alike', function (array $server): void {
     $screen = new CpScreenResponse;
     $screen->inertiaPage('settings/entry-types/Edit')
         ->primaryAction(Button::make()->label('Apply')->variant(ButtonVariant::Fill));
@@ -213,27 +213,27 @@ function slideoutEditUrlFor(CpScreenResponse $screen, string $url, string $metho
     return $screen->toResponse($request)->getData(true)['props']['screen']['editUrl'];
 }
 
-it('links a slideout to its own URL when the screen sets no edit URL', function () {
+it('links a slideout to its own URL when the screen sets no edit URL', function (): void {
     $url = Url::cpUrl('settings/things/new', ['foo' => 'bar']);
 
     expect(slideoutEditUrlFor(new CpScreenResponse, $url))->toBe($url);
 });
 
-it('prefers the screen’s own edit URL', function () {
+it('prefers the screen’s own edit URL', function (): void {
     $screen = (new CpScreenResponse)->editUrl('settings/things/5');
 
     expect(slideoutEditUrlFor($screen, Url::cpUrl('settings/things/new')))
         ->toBe(Url::cpUrl('settings/things/5'));
 });
 
-it('gives no edit URL to a slideout that isn’t a standalone page', function (string $url, string $method) {
+it('gives no edit URL to a slideout that isn’t a standalone page', function (string $url, string $method): void {
     expect(slideoutEditUrlFor(new CpScreenResponse, $url, $method))->toBeNull();
 })->with([
     'CP action URL' => [fn () => Url::cpUrl(Cms::config()->routing->actionTrigger.'/elements/edit', ['elementId' => 1]), 'GET'],
     'POST' => [fn () => Url::cpUrl('settings/things/new'), 'POST'],
 ]);
 
-it('gives the legacy slideout the same fallback', function () {
+it('gives the legacy slideout the same fallback', function (): void {
     $url = Url::cpUrl('settings/things/new');
     $request = Request::create($url, server: [
         'HTTP_ACCEPT' => 'application/json',

@@ -9,7 +9,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Support\Facades\Elements;
 use Illuminate\Support\Facades\Event;
 
-it('restores a soft-deleted element', function () {
+it('restores a soft-deleted element', function (): void {
     Event::fake([ElementLifecycleRestoring::class, ElementLifecycleRestored::class]);
 
     $entry = EntryModel::factory()->createElement();
@@ -25,7 +25,7 @@ it('restores a soft-deleted element', function () {
     Event::assertDispatchedOnce(ElementLifecycleRestored::class);
 });
 
-it('fails when the element is already restored', function () {
+it('fails when the element is already restored', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     $this->artisan('craft:elements:restore', ['id' => $entry->id])

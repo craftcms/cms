@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\Cache;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-it('requires login', function () {
+it('requires login', function (): void {
     postJson(action([FeedController::class, 'cacheData']))
         ->assertUnauthorized();
 });
 
-it('caches feed data for the current user and URL', function (int $cacheDuration, ?string $afterTwoDays) {
+it('caches feed data for the current user and URL', function (int $cacheDuration, ?string $afterTwoDays): void {
     Cms::config()->cacheDuration = $cacheDuration;
     $user = User::find()->one();
     actingAs($user);
@@ -38,7 +38,7 @@ it('caches feed data for the current user and URL', function (int $cacheDuration
     'no cache expiry' => [0, 'just some data'],
 ]);
 
-it('requires a valid url', function () {
+it('requires a valid url', function (): void {
     actingAs(User::find()->one());
 
     expect(Cache::has('feed:not-an-url'))->toBeFalse();

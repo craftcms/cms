@@ -31,7 +31,7 @@ use CraftCms\Cms\Field\Time;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\Ui\Contracts\Control;
 
-it('provides a UI Control for every built-in field type', function (string $fieldType) {
+it('provides a UI Control for every built-in field type', function (string $fieldType): void {
     $field = match ($fieldType) {
         Link::class => new Link(['types' => ['url']]),
         Markdown::class => new Markdown(['linkSettingsTypes' => ['url']]),
@@ -68,7 +68,7 @@ it('provides a UI Control for every built-in field type', function (string $fiel
     'users' => Users::class,
 ]);
 
-it('passes element link type settings to the link picker', function () {
+it('passes element link type settings to the link picker', function (): void {
     $field = new Link([
         'types' => ['asset'],
         'typeSettings' => [
@@ -91,7 +91,7 @@ it('passes element link type settings to the link picker', function () {
         ]);
 });
 
-it('gives the link picker every advanced field and the link’s default label', function () {
+it('gives the link picker every advanced field and the link’s default label', function (): void {
     $advancedFields = ['urlSuffix', 'target', 'title', 'class', 'id', 'rel', 'ariaLabel', 'download'];
     $field = new Link(['types' => ['url'], 'advancedFields' => $advancedFields]);
     $value = $field->normalizeValue(['type' => 'url', 'value' => 'https://craftcms.com/', 'target' => '_blank'], null);
@@ -107,7 +107,7 @@ it('gives the link picker every advanced field and the link’s default label', 
         ]);
 });
 
-it('preserves the edited link control value across save round trips', function () {
+it('preserves the edited link control value across save round trips', function (): void {
     $field = new Link(['types' => ['url'], 'showLabelField' => true]);
     $editedValue = [
         'type' => 'url',
@@ -132,7 +132,7 @@ it('preserves the edited link control value across save round trips', function (
     expect($control->getValue())->toEqual($editedValue);
 });
 
-it('passes element link type settings to the Markdown link picker', function () {
+it('passes element link type settings to the Markdown link picker', function (): void {
     $field = new Markdown([
         'linkSettingsTypes' => ['asset'],
         'linkSettingsTypeSettings' => [
@@ -155,7 +155,7 @@ it('passes element link type settings to the Markdown link picker', function () 
         ]);
 });
 
-it('preserves fixed Table column types', function () {
+it('preserves fixed Table column types', function (): void {
     $types = ['checkbox', 'color', 'date', 'select', 'email', 'heading', 'lightswitch', 'multiline', 'number', 'singleline', 'time', 'url'];
     $field = new Table(['columns' => array_combine($types, array_map(
         fn (string $type): array => [

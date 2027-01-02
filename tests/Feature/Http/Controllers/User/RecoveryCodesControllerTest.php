@@ -16,34 +16,34 @@ use Illuminate\Support\Facades\Session;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     Session::passwordConfirmed();
 });
 
-describe('generate', function () {
-    it('requires login', function () {
+describe('generate', function (): void {
+    it('requires login', function (): void {
         auth()->logout();
 
         postJson(action([RecoveryCodesController::class, 'generate']))
             ->assertUnauthorized();
     });
 
-    it('requires password confirmation', function () {
+    it('requires password confirmation', function (): void {
         Session::forget('auth.password_confirmed_at');
 
         postJson(action([RecoveryCodesController::class, 'generate']))
             ->assertStatus(423);
     });
 
-    it('returns success message with codes array', function () {
+    it('returns success message with codes array', function (): void {
         postJson(action([RecoveryCodesController::class, 'generate']))
             ->assertOk()
             ->assertJson(['message' => 'Recovery codes generated.'])
             ->assertJsonStructure(['codes']);
     });
 
-    it('generates 10 recovery codes', function () {
+    it('generates 10 recovery codes', function (): void {
         $response = postJson(action([RecoveryCodesController::class, 'generate']))
             ->assertOk()
             ->json();
@@ -52,7 +52,7 @@ describe('generate', function () {
         expect($response['codes'])->toHaveCount(10);
     });
 
-    it('generates unique codes', function () {
+    it('generates unique codes', function (): void {
         $response = postJson(action([RecoveryCodesController::class, 'generate']))
             ->assertOk()
             ->json();
@@ -63,7 +63,7 @@ describe('generate', function () {
         expect($codes)->toHaveCount(count($uniqueCodes));
     });
 
-    it('encrypts recovery codes at rest', function () {
+    it('encrypts recovery codes at rest', function (): void {
         $user = User::findOne();
         $codes = postJson(action([RecoveryCodesController::class, 'generate']))
             ->assertOk()
@@ -78,26 +78,26 @@ describe('generate', function () {
     });
 });
 
-describe('download', function () {
-    it('requires login', function () {
+describe('download', function (): void {
+    it('requires login', function (): void {
         auth()->logout();
 
         postJson(action([RecoveryCodesController::class, 'download']))
             ->assertUnauthorized();
     });
 
-    it('requires password confirmation', function () {
+    it('requires password confirmation', function (): void {
         Session::forget('auth.password_confirmed_at');
 
         postJson(action([RecoveryCodesController::class, 'download']))
             ->assertStatus(423);
     });
 
-    it('returns 400 when no recovery codes exist', function () {
+    it('returns 400 when no recovery codes exist', function (): void {
         postJson(action([RecoveryCodesController::class, 'download']))->assertBadRequest();
     });
 
-    it('file contains correct headers', function () {
+    it('file contains correct headers', function (): void {
         $auth = app(AuthMethods::class);
         $recoveryCodes = $auth->getMethod(RecoveryCodes::class);
         $recoveryCodes->generateRecoveryCodes();
@@ -110,7 +110,7 @@ describe('download', function () {
         expect($response->headers->get('Content-Disposition'))->toContain('.txt');
     });
 
-    it('file contains the site, account, instructions and every recovery code', function () {
+    it('file contains the site, account, instructions and every recovery code', function (): void {
         $codes = app(AuthMethods::class)->getMethod(RecoveryCodes::class)->generateRecoveryCodes();
         $user = User::findOne();
 

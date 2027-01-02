@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Queue\Job;
 use CraftCms\Cms\Queue\Middleware\ShouldRun;
 
-it('allows job to continue when shouldStillRun returns true', function () {
+it('allows job to continue when shouldStillRun returns true', function (): void {
     $middleware = new ShouldRun;
 
     $job = new class extends Job
@@ -25,14 +25,14 @@ it('allows job to continue when shouldStillRun returns true', function () {
 
     $nextCalled = false;
 
-    $middleware->handle($job, function () use (&$nextCalled) {
+    $middleware->handle($job, function () use (&$nextCalled): void {
         $nextCalled = true;
     });
 
     expect($nextCalled)->toBeTrue();
 });
 
-it('deletes job and stops execution when shouldStillRun returns false', function () {
+it('deletes job and stops execution when shouldStillRun returns false', function (): void {
     $middleware = new ShouldRun;
 
     $mockQueueJob = new class
@@ -66,7 +66,7 @@ it('deletes job and stops execution when shouldStillRun returns false', function
 
     $nextCalled = false;
 
-    $middleware->handle($job, function () use (&$nextCalled) {
+    $middleware->handle($job, function () use (&$nextCalled): void {
         $nextCalled = true;
     });
 
@@ -74,7 +74,7 @@ it('deletes job and stops execution when shouldStillRun returns false', function
     expect($mockQueueJob->deleted)->toBeTrue();
 });
 
-it('passes through non-Job instances', function () {
+it('passes through non-Job instances', function (): void {
     $middleware = new ShouldRun;
 
     $nonJob = new stdClass;
@@ -83,7 +83,7 @@ it('passes through non-Job instances', function () {
     $nextCalled = false;
     $passedJob = null;
 
-    $middleware->handle($nonJob, function ($job) use (&$nextCalled, &$passedJob) {
+    $middleware->handle($nonJob, function ($job) use (&$nextCalled, &$passedJob): void {
         $nextCalled = true;
         $passedJob = $job;
     });
@@ -91,7 +91,7 @@ it('passes through non-Job instances', function () {
     expect($nextCalled)->toBeTrue();
 });
 
-it('handles job with null uuid gracefully', function () {
+it('handles job with null uuid gracefully', function (): void {
     $middleware = new ShouldRun;
 
     $mockQueueJob = new class
@@ -113,7 +113,7 @@ it('handles job with null uuid gracefully', function () {
 
     $nextCalled = false;
 
-    $middleware->handle($job, function () use (&$nextCalled) {
+    $middleware->handle($job, function () use (&$nextCalled): void {
         $nextCalled = true;
     });
 

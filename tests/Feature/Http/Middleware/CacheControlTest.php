@@ -16,16 +16,17 @@ use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 // Freeze time on minute boundaries because Craft rounds element expiry dates down to the minute.
 
-it('keeps the cache headers of site and action responses on Craft’s routes', function (string $uri) {
+it('keeps the cache headers of site and action responses on Craft’s routes', function (string $uri): void {
     $uri = str_replace('{actionTrigger}', Cms::config()->routing->actionTrigger, $uri);
 
-    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function () {
+    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function (): string {
         ResponseHeaders::setCache(3600);
 
         return 'page';
@@ -37,7 +38,7 @@ it('keeps the cache headers of site and action responses on Craft’s routes', f
     'action' => '/{actionTrigger}/test/page',
 ]);
 
-it('keeps control panel responses out of caches unless they set their own cache headers', function (Closure $respond, string $expected) {
+it('keeps control panel responses out of caches unless they set their own cache headers', function (Closure $respond, string $expected): void {
     $uri = Cms::config()->routing->cpTrigger.'/test-page';
     Route::middleware(['web', 'craft', 'craft.cp'])->get($uri, $respond);
 
@@ -45,14 +46,14 @@ it('keeps control panel responses out of caches unless they set their own cache 
 })->with([
     'none set' => [fn () => 'page', 'no-store, private'],
     'private max-age' => [fn () => response('page', headers: ['Cache-Control' => 'private, max-age=3600']), 'max-age=3600, private'],
-    'public default' => [function () {
+    'public default' => [function (): string {
         ResponseHeaders::cacheControl(default: true)->setPublic()->setSharedMaxAge(3600);
 
         return 'page';
     }, 'no-store, public, s-maxage=3600'],
 ]);
 
-it('prevents caching responses on routes that use PreventResponseCachingByDefault unless they set their own cache headers', function (Closure $respond, string $expected) {
+it('prevents caching responses on routes that use PreventResponseCachingByDefault unless they set their own cache headers', function (Closure $respond, string $expected): void {
     Route::middleware(['web', 'craft', PreventResponseCachingByDefault::class])->withLazySession()->get('default-page', $respond);
 
     $this->get('/default-page')->assertOk()->assertHeader('Cache-Control', $expected);
@@ -61,7 +62,7 @@ it('prevents caching responses on routes that use PreventResponseCachingByDefaul
     'own headers' => [fn () => response('page')->setPrivate()->setMaxAge(60), 'max-age=60, private'],
 ]);
 
-it('prevents caching rebrand files, which Symfony would make public', function () {
+it('prevents caching rebrand files, which Symfony would make public', function (): void {
     $this->actingAs(UserFactory::new()->admin()->create());
     Storage::fake('rebrand');
     Storage::disk('rebrand')->put('logo/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
@@ -71,11 +72,11 @@ it('prevents caching rebrand files, which Symfony would make public', function (
         ->assertHeader('Cache-Control', 'no-store, private');
 });
 
-it('caps the lifetimes of control panel responses at the earliest expiry', function () {
+it('caps the lifetimes of control panel responses at the earliest expiry', function (): void {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
     $uri = Cms::config()->routing->cpTrigger.'/test-page';
-    Route::middleware(['web', 'craft', 'craft.cp'])->get($uri, function () use ($entry) {
+    Route::middleware(['web', 'craft', 'craft.cp'])->get($uri, function () use ($entry): Response {
         Entry::find()->id($entry->id)->one();
 
         return response('page')->setPrivate()->setMaxAge(3600);
@@ -84,7 +85,7 @@ it('caps the lifetimes of control panel responses at the earliest expiry', funct
     $this->get("/$uri")->assertOk()->assertHeader('Cache-Control', 'max-age=600, private');
 });
 
-it('prevents caching responses that contain the CSRF token', function (string $template) {
+it('prevents caching responses that contain the CSRF token', function (string $template): void {
     TemplateMode::set(TemplateMode::Site);
 
     Route::middleware(['web', 'craft', 'craft.web'])->get('csrf-page', fn () => app(TemplateManager::class)->renderString($template));
@@ -96,9 +97,9 @@ it('prevents caching responses that contain the CSRF token', function (string $t
     'token in a header' => '{% header "X-CSRF-Token: " ~ csrf_token() %}{% expires in 1 hour %}',
 ]);
 
-it('prevents caching responses that have already expired, whatever cache headers they set', function () {
+it('prevents caching responses that have already expired, whatever cache headers they set', function (): void {
     // Craft's transformer expires the collection when it generates a temporary URL.
-    Route::middleware(['web', 'craft'])->get('expired-page', function () {
+    Route::middleware(['web', 'craft'])->get('expired-page', function (): string {
         app(CacheDependencyCollector::class)->expireNow();
         ResponseHeaders::setCache(3600);
 
@@ -108,7 +109,7 @@ it('prevents caching responses that have already expired, whatever cache headers
     expect($this->get('/expired-page')->assertOk()->headers->get('Cache-Control'))->toBe('no-store, private');
 });
 
-it('keeps cache headers for responses without the CSRF token', function () {
+it('keeps cache headers for responses without the CSRF token', function (): void {
     TemplateMode::set(TemplateMode::Site);
 
     PreventRequestForgery::useOriginOnly();
@@ -124,8 +125,8 @@ it('keeps cache headers for responses without the CSRF token', function () {
     expect($response->headers->get('Cache-Control'))->toBe('max-age=3600, public');
 });
 
-it('prevents caching token, site token and saved session responses on every route', function (string $kind) {
-    Route::middleware('web')->withLazySession()->get('host-page', function () use ($kind) {
+it('prevents caching token, site token and saved session responses on every route', function (string $kind): void {
+    Route::middleware('web')->withLazySession()->get('host-page', function () use ($kind): Response {
         if ($kind === 'saved session') {
             session()->flash('notice', 'Saved');
         }
@@ -144,9 +145,9 @@ it('prevents caching token, site token and saved session responses on every rout
         ->and(app(ResponseCacheability::class)->isCacheable($response->baseResponse))->toBeFalse();
 })->with(['token', 'site token', 'saved session']);
 
-it('treats routes that use the craft group through another group as Craft’s', function () {
+it('treats routes that use the craft group through another group as Craft’s', function (): void {
     Route::middlewareGroup('site-pages', ['web', 'craft']);
-    Route::middleware('site-pages')->get('test-page', function () {
+    Route::middleware('site-pages')->get('test-page', function (): string {
         ResponseHeaders::setCache(3600);
         app(CacheDependencyCollector::class)->expireNow();
 
@@ -157,12 +158,12 @@ it('treats routes that use the craft group through another group as Craft’s', 
         ->toBe('no-store, private');
 });
 
-it('leaves the cache headers of routes outside Craft’s middleware alone', function (string $template, string $query) {
+it('leaves the cache headers of routes outside Craft’s middleware alone', function (string $template, string $query): void {
     $this->travelTo(now()->startOfMinute());
     TemplateMode::set(TemplateMode::Site);
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
-    Route::middleware('web')->get('host-page', function () use ($entry, $template) {
+    Route::middleware('web')->get('host-page', function () use ($entry, $template): Response {
         Entry::find()->id($entry->id)->one();
 
         return response(app(TemplateManager::class)->renderString($template))->setPublic()->setMaxAge(3600);
@@ -174,11 +175,11 @@ it('leaves the cache headers of routes outside Craft’s middleware alone', func
     'CSRF token' => ['{{ csrf_token() }}', ''],
 ]);
 
-it('caps a page’s lifetimes at the earliest element expiry', function () {
+it('caps a page’s lifetimes at the earliest element expiry', function (): void {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
-    Route::middleware(['web', 'craft'])->get('/page', function () use ($entry) {
+    Route::middleware(['web', 'craft'])->get('/page', function () use ($entry): Response {
         Entry::find()->id($entry->id)->one();
 
         return response('ok')->setPublic()->setMaxAge(3600)->setSharedMaxAge(86400)->setExpires(now()->addHour());
@@ -191,11 +192,11 @@ it('caps a page’s lifetimes at the earliest element expiry', function () {
         ->and($response->getExpires()->getTimestamp())->toBe(now()->addMinutes(10)->getTimestamp());
 });
 
-it('keeps a private response private when capping its lifetimes', function () {
+it('keeps a private response private when capping its lifetimes', function (): void {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
-    Route::middleware(['web', 'craft'])->get('/page', function () use ($entry) {
+    Route::middleware(['web', 'craft'])->get('/page', function () use ($entry): Response {
         Entry::find()->id($entry->id)->one();
 
         $response = response('ok')->setPrivate()->setMaxAge(3600);
@@ -212,10 +213,10 @@ it('keeps a private response private when capping its lifetimes', function () {
         ->and($response->headers->getCacheControlDirective('s-maxage'))->toBe('600');
 });
 
-it('caps lifetimes at expiry dates added through CacheDependencyCollector', function () {
+it('caps lifetimes at expiry dates added through CacheDependencyCollector', function (): void {
     $this->travelTo(now()->startOfMinute());
 
-    Route::middleware(['web', 'craft'])->get('/page', function () {
+    Route::middleware(['web', 'craft'])->get('/page', function (): Response {
         app(CacheDependencyCollector::class)->addExpiryDate(now()->addMinutes(5));
 
         return response('ok')->setPublic()->setMaxAge(3600);
@@ -224,7 +225,7 @@ it('caps lifetimes at expiry dates added through CacheDependencyCollector', func
     expect($this->get('/page')->headers->getCacheControlDirective('max-age'))->toBe('300');
 });
 
-it('caps existing lifetimes at the earliest dependency expiry regardless of status', function (Closure $respond, array $headers, int $status, string $maxAge) {
+it('caps existing lifetimes at the earliest dependency expiry regardless of status', function (Closure $respond, array $headers, int $status, string $maxAge): void {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
@@ -239,7 +240,7 @@ it('caps existing lifetimes at the earliest dependency expiry regardless of stat
     expect($response->getStatusCode())->toBe($status)
         ->and($response->headers->getCacheControlDirective('max-age'))->toBe($maxAge);
 })->with([
-    '304' => [function (Request $request) {
+    '304' => [function (Request $request): Response {
         $response = response('ok')->setPublic()->setMaxAge(3600)->setEtag('abc');
         $response->isNotModified($request);
 
@@ -251,11 +252,11 @@ it('caps existing lifetimes at the earliest dependency expiry regardless of stat
     'shorter lifetime' => [fn () => response('ok')->setPublic()->setMaxAge(60), [], 200, '60'],
 ]);
 
-it('sends no-cache headers instead of capping responses that no cache may store', function () {
+it('sends no-cache headers instead of capping responses that no cache may store', function (): void {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
-    Route::middleware(['web', 'craft'])->get('/page', function () use ($entry) {
+    Route::middleware(['web', 'craft'])->get('/page', function () use ($entry): Response {
         Entry::find()->id($entry->id)->one();
 
         return response(csrf_token())->setPublic()->setMaxAge(3600);

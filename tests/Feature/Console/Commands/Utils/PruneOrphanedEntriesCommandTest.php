@@ -11,7 +11,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
 
-it('prunes orphaned nested entries for each site', function () {
+it('prunes orphaned nested entries for each site', function (): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
 

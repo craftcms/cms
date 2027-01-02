@@ -28,7 +28,7 @@ use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     Queue::fake();
 
@@ -64,7 +64,7 @@ beforeEach(function () {
     Elements::saveElement($this->asset);
 });
 
-it('renders the asset edit screen as an Inertia page', function () {
+it('renders the asset edit screen as an Inertia page', function (): void {
     get($this->asset->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -82,11 +82,11 @@ it('renders the asset edit screen as an Inertia page', function () {
         );
 });
 
-it('ends the breadcrumbs with an unlinked chip for the asset', function () {
+it('ends the breadcrumbs with an unlinked chip for the asset', function (): void {
     get($this->asset->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('crumbs', function (Collection $crumbs) {
+            ->where('crumbs', function (Collection $crumbs): bool {
                 $chip = $crumbs->last()['html'] ?? '';
 
                 return str_contains($chip, 'data-id="'.$this->asset->id.'"')
@@ -96,8 +96,8 @@ it('ends the breadcrumbs with an unlinked chip for the asset', function () {
         );
 });
 
-it('lets listeners modify the payload', function () {
-    Event::listen(function (ElementEditorPayloadResolving $event) {
+it('lets listeners modify the payload', function (): void {
+    Event::listen(function (ElementEditorPayloadResolving $event): void {
         $event->data['title'] = "Changed for {$event->element->id} in {$event->containerId}";
     });
 
@@ -108,7 +108,7 @@ it('lets listeners modify the payload', function () {
         );
 });
 
-it('compiles the field layout into a UI payload', function () {
+it('compiles the field layout into a UI payload', function (): void {
     get($this->asset->getCpEditUrl())
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('ui.nodes')
@@ -116,21 +116,21 @@ it('compiles the field layout into a UI payload', function () {
         );
 });
 
-it('renders the filename as a sidebar meta field', function () {
+it('renders the filename as a sidebar meta field', function (): void {
     get($this->asset->getCpEditUrl())
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sidebarUi.values.newFilename', 'current-file.png')
         );
 });
 
-it('posts to the generic element save action', function () {
+it('posts to the generic element save action', function (): void {
     get($this->asset->getCpEditUrl())
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('saveUrl', fn (string $url): bool => str_contains($url, 'elements/save'))
         );
 });
 
-it('does not autosave, since assets have no drafts', function () {
+it('does not autosave, since assets have no drafts', function (): void {
     get($this->asset->getCpEditUrl())
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('canAutosave', false)
@@ -140,7 +140,7 @@ it('does not autosave, since assets have no drafts', function () {
         );
 });
 
-it('offers the asset’s own actions in the action menu', function () {
+it('offers the asset’s own actions in the action menu', function (): void {
     get($this->asset->getCpEditUrl())
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('actionMenu', function (Collection $items): bool {
@@ -152,7 +152,7 @@ it('offers the asset’s own actions in the action menu', function () {
         );
 });
 
-it('re-keys rename errors onto the field that posts them', function () {
+it('re-keys rename errors onto the field that posts them', function (): void {
     $asset = Asset::find()->id($this->asset->id)->one();
     $asset->errors()->add('newLocation', '“exe” is not an allowed file extension.');
 
@@ -161,11 +161,11 @@ it('re-keys rename errors onto the field that posts them', function () {
         ->toHaveKey('newFilename');
 });
 
-it('rejects an id that doesn’t resolve to an asset', function () {
+it('rejects an id that doesn’t resolve to an asset', function (): void {
     get(cp_url('assets/edit/999999999-nope'))->assertBadRequest();
 });
 
-it('shows the image preview’s placeholder over a gradient between the image’s edge colors', function () {
+it('shows the image preview’s placeholder over a gradient between the image’s edge colors', function (): void {
     AssetModel::whereKey($this->asset->id)->update(['analysis' => json_encode(['colors' => [
         'dominant' => '#3a6ea5',
         'grid' => [
@@ -183,7 +183,7 @@ it('shows the image preview’s placeholder over a gradient between the image’
         );
 });
 
-it('leaves the preview background alone without a usable dominant color', function (?string $colors) {
+it('leaves the preview background alone without a usable dominant color', function (?string $colors): void {
     AssetModel::whereKey($this->asset->id)->update(['analysis' => $colors === null ? null : json_encode(['colors' => json_decode($colors, true)])]);
 
     get($this->asset->getCpEditUrl())
@@ -198,7 +198,7 @@ it('leaves the preview background alone without a usable dominant color', functi
     'not a hex color' => ['{"dominant":null,"grid":[["red;x"]]}'],
 ]);
 
-it('shows the uploader as a plain chip in the metadata', function () {
+it('shows the uploader as a plain chip in the metadata', function (): void {
     AssetModel::whereKey($this->asset->id)->update(['uploaderId' => User::findOne()->id]);
 
     get($this->asset->getCpEditUrl())
@@ -209,7 +209,7 @@ it('shows the uploader as a plain chip in the metadata', function () {
         );
 });
 
-it('leaves out the status, since assets have no statuses', function () {
+it('leaves out the status, since assets have no statuses', function (): void {
     get($this->asset->getCpEditUrl())
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('statusLabelHtml', null)
@@ -218,8 +218,8 @@ it('leaves out the status, since assets have no statuses', function () {
         );
 });
 
-describe('image analysis', function () {
-    beforeEach(function () {
+describe('image analysis', function (): void {
+    beforeEach(function (): void {
         AssetModel::whereKey($this->asset->id)->update(['analysis' => json_encode([
             'colors' => ['dominant' => '#c81e28', 'grid' => [['#c81e28']], 'palette' => ['#c81e28', '#1e50c8'], 'luminance' => [[[0.13, 0.13]]], 'weights' => [0.7, 0.3]],
             'metadata' => [
@@ -239,12 +239,12 @@ describe('image analysis', function () {
         $this->asset = Asset::find()->id($this->asset->id)->one();
     });
 
-    it('shows the image type, colors, and embedded metadata in the metadata', function () {
+    it('shows the image type, colors, and embedded metadata in the metadata', function (): void {
         get($this->asset->getCpEditUrl())
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('metadataHtml', function (string $html): bool {
                     $values = [];
-                    new Crawler($html)->filter('.cp-metadata-list__item')->each(function (Crawler $item) use (&$values) {
+                    new Crawler($html)->filter('.cp-metadata-list__item')->each(function (Crawler $item) use (&$values): void {
                         $values[$item->filter('dt')->text()] = $item->filter('dd');
                     });
                     $colors = $values[t('Colors')]->filter('.cp-color-bar');
@@ -301,7 +301,7 @@ describe('image analysis', function () {
             );
     });
 
-    it('offers the image type, colors, and embedded metadata as table columns', function () {
+    it('offers the image type, colors, and embedded metadata as table columns', function (): void {
         expect(Asset::tableAttributes())->toHaveKeys(['imageType', 'colors', 'creator', 'credit', 'copyright', 'dateTaken', 'camera', 'embeddedKeywords'])
             // “Location” is where an image was taken now
             ->and(Asset::tableAttributes()['location']['label'])->toBe(t('Folder'))
@@ -315,7 +315,7 @@ describe('image analysis', function () {
     });
 });
 
-it('tiles colors evenly when it isn’t known how much of the image each covers', function () {
+it('tiles colors evenly when it isn’t known how much of the image each covers', function (): void {
     AssetModel::whereKey($this->asset->id)->update(['analysis' => json_encode([
         'colors' => ['dominant' => '#c81e28', 'grid' => [['#c81e28']], 'palette' => ['#c81e28', '#1e50c8'], 'luminance' => [[[0.13, 0.13]]]],
     ])]);
@@ -328,7 +328,7 @@ it('tiles colors evenly when it isn’t known how much of the image each covers'
         ]);
 });
 
-it('names where an image was taken without repeating its city, state, or country', function (array $place, ?string $expected) {
+it('names where an image was taken without repeating its city, state, or country', function (array $place, ?string $expected): void {
     AssetModel::whereKey($this->asset->id)->update(['analysis' => json_encode(['metadata' => ['latitude' => 48.2, 'longitude' => 16.37, ...$place]])]);
 
     get($this->asset->getCpEditUrl())
@@ -351,7 +351,7 @@ it('names where an image was taken without repeating its city, state, or country
     'none' => [[], null],
 ]);
 
-it('names each of an image’s colors once on hover, while still giving each its share', function () {
+it('names each of an image’s colors once on hover, while still giving each its share', function (): void {
     AssetModel::whereKey($this->asset->id)->update(['analysis' => json_encode([
         'colors' => ['dominant' => '#c81e28', 'grid' => [['#c81e28']], 'palette' => ['#c81e28', '#1e50c8', '#e01818'], 'luminance' => [[[0.13, 0.13]]], 'weights' => [0.5, 0.3, 0.2]],
     ])]);
@@ -361,7 +361,7 @@ it('names each of an image’s colors once on hover, while still giving each its
         ->and($bar->attr('aria-label'))->toBe('Red 50%, Blue 30%, Red 20%');
 });
 
-it('shows a prevalidated asset’s errors on its fields', function () {
+it('shows a prevalidated asset’s errors on its fields', function (): void {
     $caption = Field::factory()->create(['name' => 'Caption', 'handle' => 'caption', 'type' => PlainText::class]);
     $layout = FieldLayoutModel::factory()->forField($caption, required: true)->create(['type' => Asset::class]);
     $volume = Volume::factory()->create(['disk' => 'edit-asset-test', 'fieldLayoutId' => $layout->id]);

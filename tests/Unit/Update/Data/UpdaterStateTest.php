@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Update\Data\UpdaterState;
 
-test('serializes updater state and options', function () {
+test('serializes updater state and options', function (): void {
     $state = [
         'data' => 'encrypted',
         'finishUrl' => 'https://example.test/admin/updates/finish',

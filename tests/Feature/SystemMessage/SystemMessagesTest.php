@@ -20,11 +20,11 @@ use CraftCms\Cms\View\TemplateMode;
 
 use function CraftCms\Cms\t;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->systemMessages = app(SystemMessages::class);
 });
 
-it('requests immediate transforms while rendering system messages', function () {
+it('requests immediate transforms while rendering system messages', function (): void {
     $driver = new SystemMessageAssetTransformDriver;
     app(AssetTransformers::class)->extend('system-message', fn () => $driver);
     useAssetTransformer('system-message');
@@ -43,13 +43,13 @@ it('requests immediate transforms while rendering system messages', function () 
         ->and(array_column($driver->requests, 'immediately'))->each->toBeTrue();
 });
 
-it('resolves registered messages in the site locale', function () {
+it('resolves registered messages in the site locale', function (): void {
     $localeBeforeTest = app()->getLocale();
     $unsupportedLocale = 'zz-ZZ';
     app()->setLocale($unsupportedLocale);
 
     $resolvedLocale = null;
-    app(SystemMessages::class)->register('modern', function () use (&$resolvedLocale) {
+    app(SystemMessages::class)->register('modern', function () use (&$resolvedLocale): SystemMessage {
         $resolvedLocale = app()->getLocale();
 
         return new SystemMessage([
@@ -69,10 +69,10 @@ it('resolves registered messages in the site locale', function () {
     }
 });
 
-it('renders defaults in each recipient’s language within a scope, resolving each language once', function () {
+it('renders defaults in each recipient’s language within a scope, resolving each language once', function (): void {
     Site::factory()->create(['handle' => 'french', 'language' => 'fr', 'baseUrl' => 'https://example.test/fr/']);
     $resolvedLocales = [];
-    $this->systemMessages->register('scoped', function () use (&$resolvedLocales) {
+    $this->systemMessages->register('scoped', function () use (&$resolvedLocales): SystemMessage {
         $resolvedLocales[] = app()->getLocale();
 
         return new SystemMessage([
@@ -90,7 +90,7 @@ it('renders defaults in each recipient’s language within a scope, resolving ea
         ->and($resolvedLocales)->toBe(['en-US', 'fr']);
 });
 
-it('can get messages including overrides', function () {
+it('can get messages including overrides', function (): void {
     $edition = Edition::get();
 
     Edition::set(Edition::Pro);
@@ -134,7 +134,7 @@ class SystemMessageAssetTransformDriver implements AssetTransformDriver
     }
 }
 
-it('keeps each template mode’s Twig environment after rendering for another site', function () {
+it('keeps each template mode’s Twig environment after rendering for another site', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     TemplateMode::set(TemplateMode::Cp);

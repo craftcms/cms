@@ -16,17 +16,17 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-afterEach(function () {
+afterEach(function (): void {
     putenv('GENERAL_SETTINGS_NAME');
     putenv('GENERAL_SETTINGS_TIMEZONE');
     putenv('GENERAL_SETTINGS_MISSING');
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([GeneralSettingsController::class, 'index']))
@@ -36,7 +36,7 @@ it('requires authentication', function () {
         ->assertRedirect();
 });
 
-it('can show the settings screen', function () {
+it('can show the settings screen', function (): void {
     get(action([GeneralSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Ui')
@@ -51,7 +51,7 @@ it('can show the settings screen', function () {
         ->assertOk();
 });
 
-it('shows a readonly settings screen when admin changes is disabled', function () {
+it('shows a readonly settings screen when admin changes is disabled', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([GeneralSettingsController::class, 'index']))
@@ -61,7 +61,7 @@ it('shows a readonly settings screen when admin changes is disabled', function (
         ->assertOk();
 });
 
-it('attaches settings notices to their fields', function () {
+it('attaches settings notices to their fields', function (): void {
     get(action([GeneralSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui.nodes', function ($nodes): bool {
@@ -79,7 +79,7 @@ it('attaches settings notices to their fields', function () {
         ->assertOk();
 });
 
-it('exposes timezone options through the settings UI', function () {
+it('exposes timezone options through the settings UI', function (): void {
     get(action([GeneralSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui.nodes', function ($nodes): bool {
@@ -93,7 +93,7 @@ it('exposes timezone options through the settings UI', function () {
         ->assertOk();
 });
 
-it('can save settings', function () {
+it('can save settings', function (): void {
     Cms::config()->timezone = null;
     date_default_timezone_set('UTC');
 
@@ -124,7 +124,7 @@ it('can save settings', function () {
     expect(date_default_timezone_get())->toBe('America/New_York');
 });
 
-it('validates required fields', function (array $data, array $errors) {
+it('validates required fields', function (array $data, array $errors): void {
     post(action([GeneralSettingsController::class, 'store']), $data)
         ->assertSessionHasErrors($errors);
 })->with([
@@ -159,7 +159,7 @@ it('validates required fields', function (array $data, array $errors) {
     ],
 ]);
 
-it('can save settings with environment variables', function () {
+it('can save settings with environment variables', function (): void {
     putenv('GENERAL_SETTINGS_NAME=Env App');
     putenv('GENERAL_SETTINGS_TIMEZONE=America/New_York');
     Cms::config()->timezone = null;
@@ -177,7 +177,7 @@ it('can save settings with environment variables', function () {
         ->and(date_default_timezone_get())->toBe('America/New_York');
 });
 
-it('validates resolved environment variable timezone values', function () {
+it('validates resolved environment variable timezone values', function (): void {
     putenv('GENERAL_SETTINGS_TIMEZONE=Not/A_Timezone');
 
     post(action([GeneralSettingsController::class, 'store']), [
@@ -187,7 +187,7 @@ it('validates resolved environment variable timezone values', function () {
     ])->assertSessionHasErrors('timeZone');
 });
 
-it('fails required validation for missing environment variables', function () {
+it('fails required validation for missing environment variables', function (): void {
     post(action([GeneralSettingsController::class, 'store']), [
         'maintenanceMode' => false,
         'name' => '$GENERAL_SETTINGS_MISSING',
@@ -195,7 +195,7 @@ it('fails required validation for missing environment variables', function () {
     ])->assertSessionHasErrors('name');
 });
 
-it('toggles maintenance mode when admin changes are disabled', function () {
+it('toggles maintenance mode when admin changes are disabled', function (): void {
     Cms::config()->allowAdminChanges = false;
     ProjectConfig::set('system.retryDuration', 60);
     $systemName = ProjectConfig::get('system.name');
@@ -238,7 +238,7 @@ it('toggles maintenance mode when admin changes are disabled', function () {
         ->assertSeeText('Application is live');
 });
 
-it('updates retry responses without breaking the existing maintenance secret', function () {
+it('updates retry responses without breaking the existing maintenance secret', function (): void {
     Cms::config()->allowAdminChanges = false;
     ProjectConfig::set('system.retryDuration', 60);
     Route::middleware('web')->get('maintenance-retry-status', fn () => 'Application is live');
@@ -262,7 +262,7 @@ it('updates retry responses without breaking the existing maintenance secret', f
         ->assertRedirect('/');
 });
 
-it('removes the retry header when retry duration is cleared', function () {
+it('removes the retry header when retry duration is cleared', function (): void {
     app()->maintenanceMode()->activate(['retry' => 60]);
 
     post(action([GeneralSettingsController::class, 'store']), [
@@ -280,7 +280,7 @@ it('removes the retry header when retry duration is cleared', function () {
         ->assertHeaderMissing('Retry-After');
 });
 
-it('restricts maintenance mode changes to administrators', function (bool $initiallyActive) {
+it('restricts maintenance mode changes to administrators', function (bool $initiallyActive): void {
     Route::middleware('web')->get('maintenance-authorization-status', fn () => 'Application is live');
     actingAs(UserModel::factory()
         ->withPermissions(['accessCp', 'accessCpWhenSystemIsOff'])
@@ -313,7 +313,7 @@ it('restricts maintenance mode changes to administrators', function (bool $initi
     'disable' => [true],
 ]);
 
-it('turns maintenance mode on and off on its own', function () {
+it('turns maintenance mode on and off on its own', function (): void {
     ProjectConfig::set('system.retryDuration', 30);
 
     postJson(action([GeneralSettingsController::class, 'maintenanceMode']), ['enabled' => true])
@@ -330,7 +330,7 @@ it('turns maintenance mode on and off on its own', function () {
     expect(app()->maintenanceMode()->active())->toBeFalse();
 });
 
-it('requires an admin to toggle maintenance mode', function () {
+it('requires an admin to toggle maintenance mode', function (): void {
     actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement(['admin' => false]));
 
     postJson(action([GeneralSettingsController::class, 'maintenanceMode']), ['enabled' => true])

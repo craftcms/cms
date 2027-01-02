@@ -56,7 +56,7 @@ function findNavItem(array $items, string $label): ?NavItem
         ->firstWhere('label', $label);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::setIsInstalled();
 
     Cms::config()->routing->cpTrigger('admin');
@@ -84,7 +84,7 @@ beforeEach(function () {
 
 });
 
-it('selects nav items from paths with the cp trigger', function () {
+it('selects nav items from paths with the cp trigger', function (): void {
     $request = Request::create('/admin/settings/fields');
     $navigation = new Navigation(
         $request,
@@ -105,7 +105,7 @@ it('selects nav items from paths with the cp trigger', function () {
         ->and($settingsItem->linkAttributes['aria']['current'])->toBe('true');
 });
 
-it('selects parent nav items when a subnav item matches the cp path', function () {
+it('selects parent nav items when a subnav item matches the cp path', function (): void {
     $request = Request::create('/admin/graphql/tokens');
     $navigation = new Navigation(
         $request,
@@ -132,7 +132,7 @@ it('selects parent nav items when a subnav item matches the cp path', function (
         ->and($tokensItem->linkAttributes['aria']['current'])->toBe('page');
 });
 
-it('uses the cp navigation service for the twig variable', function () {
+it('uses the cp navigation service for the twig variable', function (): void {
     app()->instance(
         Navigation::class,
         Mockery::mock(Navigation::class, fn ($mock) => $mock
@@ -148,7 +148,7 @@ it('uses the cp navigation service for the twig variable', function () {
     ]);
 });
 
-it('keeps cp destinations for nav listeners on site and cp requests', function () {
+it('keeps cp destinations for nav listeners on site and cp requests', function (): void {
     Cms::config()->routing->cpTrigger('control')->baseCpUrl('https://cp.example.test');
 
     $navigationForRequest = fn (): Navigation => new Navigation(
@@ -165,7 +165,7 @@ it('keeps cp destinations for nav listeners on site and cp requests', function (
     );
     swapUrlRequest('https://site.example.test/');
 
-    Event::listen(CpNavItemsResolving::class, function (CpNavItemsResolving $event) {
+    Event::listen(CpNavItemsResolving::class, function (CpNavItemsResolving $event): void {
         $event->navItems[] = new NavItem()
             ->label('Plugin')
             ->href('my-plugin')
@@ -191,7 +191,7 @@ it('keeps cp destinations for nav listeners on site and cp requests', function (
         ->and($plugin->subnav[2]->href)->toBe('/custom/path');
 });
 
-it('selects navigation independently for each request', function () {
+it('selects navigation independently for each request', function (): void {
     $settings = new Navigation(
         Request::create('/admin/settings/fields'),
         Mockery::mock(Plugins::class, ['getAllPlugins' => []]),
@@ -226,7 +226,7 @@ it('selects navigation independently for each request', function () {
         ->and(findNavItem($items, 'Settings')->selected)->toBeFalse();
 });
 
-it('nests the settings screens under Settings, grouped as the index groups them', function () {
+it('nests the settings screens under Settings, grouped as the index groups them', function (): void {
     $navigation = new Navigation(
         Request::create('/admin/settings'),
         Mockery::mock(Plugins::class, ['getAllPlugins' => []]),
@@ -251,7 +251,7 @@ it('nests the settings screens under Settings, grouped as the index groups them'
         ->and(collect($system->subnav)->pluck('label'))->toContain('General');
 });
 
-it('hands a group\'s children up for the legacy sidebar, which has no groups', function () {
+it('hands a group\'s children up for the legacy sidebar, which has no groups', function (): void {
     $navigation = new Navigation(
         Request::create('/admin/settings'),
         Mockery::mock(Plugins::class, ['getAllPlugins' => []]),
@@ -277,7 +277,7 @@ it('hands a group\'s children up for the legacy sidebar, which has no groups', f
         ->and($children->every(fn ($item) => $item->href !== null))->toBeTrue();
 });
 
-it('lists the administrative nav items under an Administration group', function () {
+it('lists the administrative nav items under an Administration group', function (): void {
     $navigation = new Navigation(
         Request::create('/admin/dashboard'),
         Mockery::mock(Plugins::class, ['getAllPlugins' => []]),
@@ -300,7 +300,7 @@ it('lists the administrative nav items under an Administration group', function 
         ->and($tree->pluck('label'))->not->toContain('GraphQL', 'Settings', 'Plugin Store');
 });
 
-it('lists ungrouped plugin nav items before grouped ones', function () {
+it('lists ungrouped plugin nav items before grouped ones', function (): void {
     $plugin = function (string $handle, NavItem $navItem): Plugin {
         $plugin = new class(app()) extends Plugin
         {
@@ -346,7 +346,7 @@ it('lists ungrouped plugin nav items before grouped ones', function () {
         ->toBe(['Bookings', 'Newsletter', 'Shop']);
 });
 
-it('hangs an element type\'s sources off its nav item, grouped by heading', function () {
+it('hangs an element type\'s sources off its nav item, grouped by heading', function (): void {
     $this->totalEditableSections = 1;
 
     $sources = Mockery::mock(ElementSources::class);
@@ -404,7 +404,7 @@ it('hangs an element type\'s sources off its nav item, grouped by heading', func
         ->toEndWith('/content/entries?source=custom%3A1');
 });
 
-it('drops a heading whose members all turned out to be unusable', function () {
+it('drops a heading whose members all turned out to be unusable', function (): void {
     $this->totalEditableSections = 1;
 
     $sources = Mockery::mock(ElementSources::class);
@@ -435,7 +435,7 @@ it('drops a heading whose members all turned out to be unusable', function () {
     expect($entries->subnav)->toBe([]);
 });
 
-it('carries a plugin’s own icon into its settings nav item', function () {
+it('carries a plugin’s own icon into its settings nav item', function (): void {
     $settings = Mockery::mock(Settings::class, [
         'sectionName' => 'System',
         'all' => [
@@ -479,7 +479,7 @@ it('carries a plugin’s own icon into its settings nav item', function () {
         ->and($plugin->icon)->toBeNull();
 });
 
-it('draws settings nav items with solid icons', function () {
+it('draws settings nav items with solid icons', function (): void {
     $solidIcon = CmsAssets::resourcesPath('icons/solid/navigation-test-solid.svg');
     File::ensureDirectoryExists(dirname($solidIcon));
     File::put($solidIcon, '<svg></svg>');
@@ -523,7 +523,7 @@ it('draws settings nav items with solid icons', function () {
     ]);
 });
 
-it('selects the plugin settings item instead of the Plugins index', function () {
+it('selects the plugin settings item instead of the Plugins index', function (): void {
     $settings = Mockery::mock(Settings::class, [
         'sectionName' => 'System',
         'all' => [
@@ -558,7 +558,7 @@ it('selects the plugin settings item instead of the Plugins index', function () 
         ->and($groups->last()->subnav[0]->selected)->toBeTrue();
 });
 
-it('leaves a source addressed by query to requests that ask for it', function (string $uri, array $selected) {
+it('leaves a source addressed by query to requests that ask for it', function (string $uri, array $selected): void {
     $this->totalEditableSections = 1;
 
     $sources = Mockery::mock(ElementSources::class);
@@ -597,7 +597,7 @@ it('leaves a source addressed by query to requests that ask for it', function (s
     'the query that names it' => ['/admin/content/entries?source=custom:1', ['Recent']],
 ]);
 
-it('links a source the way the nav does, on whichever page it lives', function () {
+it('links a source the way the nav does, on whichever page it lives', function (): void {
     $this->totalEditableSections = 1;
     Cms::config()->routing->baseCpUrl('https://cp.example.test');
     swapUrlRequest('https://site.example.test/');
@@ -640,7 +640,7 @@ it('links a source the way the nav does, on whichever page it lives', function (
         ->and($navigation->sourceUrl(Entry::class, 'nope'))->toBeNull();
 });
 
-it('gives each source its own nav item id, apart from the index it hangs off', function () {
+it('gives each source its own nav item id, apart from the index it hangs off', function (): void {
     $this->totalEditableSections = 1;
 
     $sources = Mockery::mock(ElementSources::class);
@@ -677,7 +677,7 @@ it('gives each source its own nav item id, apart from the index it hangs off', f
         ->and($all->badgeLabel)->toBeNull();
 });
 
-it('badges each utility with a count, as well as the Utilities item', function () {
+it('badges each utility with a count, as well as the Utilities item', function (): void {
     $updates = new class extends Utility
     {
         public static function id(): string
@@ -762,8 +762,8 @@ it('badges each utility with a count, as well as the Utilities item', function (
         ->toBe(['Updates' => 2, 'Messages' => 3, 'Quiet' => 0]);
 });
 
-it('gives every nav item an id of its own, whichever host its URL was built for', function () {
-    Event::listen(CpNavItemsResolving::class, function (CpNavItemsResolving $event) {
+it('gives every nav item an id of its own, whichever host its URL was built for', function (): void {
+    Event::listen(CpNavItemsResolving::class, function (CpNavItemsResolving $event): void {
         $event->navItems[] = new NavItem()->label('Orders')->href('https://cp.example.test/admin/commerce/orders?status=new');
         $event->navItems[] = new NavItem()->label('Elsewhere')->href('https://elsewhere.example.test/admin/commerce/orders');
         $event->navItems[] = new NavItem()->label('Refunds')->href('https://cp.example.test/admin/commerce/refunds?site=fr&status=open');
@@ -798,7 +798,7 @@ it('gives every nav item an id of its own, whichever host its URL was built for'
         ->and(collect($tree)->firstWhere('label', 'Administration')->id)->toBe('nav-group-administration');
 });
 
-it('gives settings sections the same id in every language', function () {
+it('gives settings sections the same id in every language', function (): void {
     $headingIds = function (): array {
         $navigation = new Navigation(
             Request::create('/admin/settings'),
@@ -830,7 +830,7 @@ it('gives settings sections the same id in every language', function () {
     }
 });
 
-it('names source headings by their handle, or else as they were typed, whoever sees them', function () {
+it('names source headings by their handle, or else as they were typed, whoever sees them', function (): void {
     $this->totalEditableSections = 1;
 
     $sources = Mockery::mock(ElementSources::class);

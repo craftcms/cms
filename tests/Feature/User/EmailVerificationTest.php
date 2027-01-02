@@ -19,11 +19,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Notification::fake();
 });
 
-test('sendActivationEmail dispatches ActivationNotification', function () {
+test('sendActivationEmail dispatches ActivationNotification', function (): void {
     $user = UserModel::factory()->createElement([
         'active' => false,
         'pending' => true,
@@ -38,7 +38,7 @@ test('sendActivationEmail dispatches ActivationNotification', function () {
     );
 });
 
-test('sendNewEmailVerifyEmail dispatches VerifyEmailNotification', function () {
+test('sendNewEmailVerifyEmail dispatches VerifyEmailNotification', function (): void {
     $user = UserModel::factory()->createElement();
 
     Users::sendNewEmailVerifyEmail($user);
@@ -50,7 +50,7 @@ test('sendNewEmailVerifyEmail dispatches VerifyEmailNotification', function () {
     );
 });
 
-test('activation notification uses set password link for passwordless users', function () {
+test('activation notification uses set password link for passwordless users', function (): void {
     $user = UserModel::factory()->createElement([
         'active' => false,
         'pending' => true,
@@ -68,7 +68,7 @@ test('activation notification uses set password link for passwordless users', fu
         ->and((string) $mailable->variables['link'])->not->toContain('verifyemail?code=');
 });
 
-test('activation notification uses verify email link for users with passwords', function () {
+test('activation notification uses verify email link for users with passwords', function (): void {
     $user = UserModel::factory()->createElement([
         'active' => false,
         'pending' => true,
@@ -85,7 +85,7 @@ test('activation notification uses verify email link for users with passwords', 
         ->and((string) $mailable->variables['link'])->not->toContain('setpassword?code=');
 });
 
-test('email verification notification uses verify new email message and link', function () {
+test('email verification notification uses verify new email message and link', function (): void {
     $user = UserModel::factory()->createElement();
     $token = Users::setVerificationCodeOnUser($user);
     $mailable = new VerifyEmailNotification($token, $user)->toMail($user);
@@ -98,7 +98,7 @@ test('email verification notification uses verify new email message and link', f
         ]);
 });
 
-test('queued activation and email verification emails keep the front-end site of the request', function (string $notification, bool $admin) {
+test('queued activation and email verification emails keep the front-end site of the request', function (string $notification, bool $admin): void {
     Edition::set(Edition::Pro);
     $siteB = Site::factory()->create(['handle' => 'siteB', 'language' => 'nl', 'baseUrl' => 'https://example.test/b/']);
     $user = ($admin ? UserModel::factory()->admin() : UserModel::factory())->createElement(['pending' => true]);
@@ -125,7 +125,7 @@ test('queued activation and email verification emails keep the front-end site of
     'user with control panel access' => true,
 ]);
 
-test('purgeExpiredPendingUsers deletes users with expired tokens', function () {
+test('purgeExpiredPendingUsers deletes users with expired tokens', function (): void {
     $user = UserModel::factory()->createElement(['pending' => true]);
     $user = User::find()->id($user->id)->one();
 
@@ -143,7 +143,7 @@ test('purgeExpiredPendingUsers deletes users with expired tokens', function () {
     expect($exists)->toBeFalse();
 });
 
-test('purgeExpiredPendingUsers does not delete users with an active token', function () {
+test('purgeExpiredPendingUsers does not delete users with an active token', function (): void {
     $user = UserModel::factory()->createElement(['pending' => true]);
     $user = User::find()->id($user->id)->one();
 

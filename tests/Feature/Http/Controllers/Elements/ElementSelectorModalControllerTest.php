@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Event;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->postBody = fn (array $payload = []) => postJson(
@@ -42,7 +42,7 @@ beforeEach(function () {
     );
 });
 
-it('serves the index props the modal renders from', function () {
+it('serves the index props the modal renders from', function (): void {
     $response = ($this->postBody)();
 
     $response->assertOk();
@@ -54,7 +54,7 @@ it('serves the index props the modal renders from', function () {
     expect($props['sources'])->toBeArray()->not->toBeEmpty();
 });
 
-it('leaves the rows out of a first payload that names no view mode', function () {
+it('leaves the rows out of a first payload that names no view mode', function (): void {
     EntryModel::factory()->createElement();
 
     $props = ($this->postBody)(['viewMode' => null])->assertOk()->json('props');
@@ -64,13 +64,13 @@ it('leaves the rows out of a first payload that names no view mode', function ()
     expect(($this->postBody)()->json('props.data'))->toHaveCount(1);
 });
 
-it('resolves sources in the modal context, not the index context', function () {
+it('resolves sources in the modal context, not the index context', function (): void {
     $props = ($this->postBody)()->json('props');
 
     expect($props['context'])->toBe(ElementSources::CONTEXT_MODAL);
 });
 
-it('uses fit for modal thumbnail presence and list rendering', function (string $supportedMode, bool $hasThumb) {
+it('uses fit for modal thumbnail presence and list rendering', function (string $supportedMode, bool $hasThumb): void {
     $entry = EntryModel::factory()->withField('thumbnail', ModeThumbnailField::class, value: $supportedMode)
         ->createElementWithFields()->element;
     $layout = $entry->getFieldLayout();
@@ -87,7 +87,7 @@ it('uses fit for modal thumbnail presence and list rendering', function (string 
     }
 })->with(['fit provider' => ['fit', true], 'crop-only provider' => ['crop', false]]);
 
-it('narrows the sources to the ones the opener allows', function (?string $source) {
+it('narrows the sources to the ones the opener allows', function (?string $source): void {
     $sourceKeys = fn (array $payload) => collect(
         ($this->postBody)($payload)->json('props.sources')
     )
@@ -120,12 +120,12 @@ it('narrows the sources to the ones the opener allows', function (?string $sourc
 //
 // Users rather than entries throughout: they're the fixture type that actually
 // has rows, and they support all three view modes.
-describe('titles are not links', function () {
+describe('titles are not links', function (): void {
     // Without this the rest would pass for the wrong reason — an element with no
     // edit URL renders unlinked everywhere, modal or not.
     beforeEach(fn () => expect(User::findOne()->getCpEditUrl())->not->toBeNull());
 
-    it('renders table titles as plain chips rather than links', function () {
+    it('renders table titles as plain chips rather than links', function (): void {
         $titles = collect(($this->postBody)(['elementType' => User::class])->json('props.data'))
             ->pluck('title');
 
@@ -135,7 +135,7 @@ describe('titles are not links', function () {
             ->not->toContain('CpLink'));
     });
 
-    it('hands thumbs no url to navigate to', function () {
+    it('hands thumbs no url to navigate to', function (): void {
         $thumbs = collect(($this->postBody)([
             'elementType' => User::class,
             'viewMode' => 'thumbs',
@@ -146,8 +146,8 @@ describe('titles are not links', function () {
     });
 });
 
-describe('asset folders', function () {
-    beforeEach(function () {
+describe('asset folders', function (): void {
+    beforeEach(function (): void {
         config()->set('filesystems.disks.test-disk', [
             'driver' => 'local',
             'root' => storage_path('framework/testing/element-selector-modal-test/test-disk'),
@@ -168,7 +168,7 @@ describe('asset folders', function () {
         ])->assertOk()->json('props');
     });
 
-    it('marks folder rows so they can’t be selected', function () {
+    it('marks folder rows so they can’t be selected', function (): void {
         $first = Folders::ensureFolderByFullPathAndVolume('first', $this->volume)->id;
         $second = Folders::ensureFolderByFullPathAndVolume('second', $this->volume)->id;
 
@@ -179,7 +179,7 @@ describe('asset folders', function () {
             ->toEqualCanonicalizing(["folder:{$first}", "folder:{$second}"]);
     });
 
-    it('links folder titles’ labels to the folder', function () {
+    it('links folder titles’ labels to the folder', function (): void {
         Folders::ensureFolderByFullPathAndVolume('a-subfolder', $this->volume);
 
         $title = ($this->postAssets)()['data'][0]['title'];
@@ -189,7 +189,7 @@ describe('asset folders', function () {
             ->toMatch('/<a class="label-link" href="[^"]*assets\/testvolume\/a-subfolder" data-folder-link>/');
     });
 
-    it('links folder labels in the card and thumb views', function () {
+    it('links folder labels in the card and thumb views', function (): void {
         Folders::ensureFolderByFullPathAndVolume('a-subfolder', $this->volume);
 
         $card = ($this->postAssets)(['viewMode' => 'cards'])['data'][0];
@@ -202,7 +202,7 @@ describe('asset folders', function () {
             ->and($thumb['labelLinkAttributes'])->toBe(['data-folder-link' => '']);
     });
 
-    it('keeps folder links in read-only mode', function () {
+    it('keeps folder links in read-only mode', function (): void {
         Folders::ensureFolderByFullPathAndVolume('a-subfolder', $this->volume);
 
         $title = ($this->postAssets)(['readOnly' => true])['data'][0]['title'];
@@ -210,7 +210,7 @@ describe('asset folders', function () {
         expect($title)->toMatch('/<a class="label-link" href="[^"]*assets\/testvolume\/a-subfolder" data-folder-link>/');
     });
 
-    it('lists the requested subfolder, with a trail back to the volume root', function () {
+    it('lists the requested subfolder, with a trail back to the volume root', function (): void {
         Folders::ensureFolderByFullPathAndVolume('parent/child', $this->volume);
         $parent = Folders::findFolder(['volumeId' => $this->volume->id, 'path' => 'parent/']);
 
@@ -226,11 +226,11 @@ describe('asset folders', function () {
             ]);
     });
 
-    it('lets plugins add buttons for the folder on screen, but not in the folder picker', function () {
+    it('lets plugins add buttons for the folder on screen, but not in the folder picker', function (): void {
         $parent = Folders::ensureFolderByFullPathAndVolume('parent', $this->volume);
         $root = Folders::getRootFolderByVolumeId($this->volume->id);
 
-        Event::listen(function (FolderActionsResolving $event) {
+        Event::listen(function (FolderActionsResolving $event): void {
             $event->actions[] = [
                 'label' => "Generate in {$event->folder->id} ({$event->context})",
                 'action' => ['type' => 'event', 'name' => 'my-plugin:generate'],
@@ -246,7 +246,7 @@ describe('asset folders', function () {
             ->and(($this->postBody)()->json('props.folderActions'))->toBe([]);
     });
 
-    it('searches subfolders when asked to, as the assets index does', function () {
+    it('searches subfolders when asked to, as the assets index does', function (): void {
         $child = Folders::ensureFolderByFullPathAndVolume('parent/child', $this->volume);
         $parent = Folders::findFolder(['volumeId' => $this->volume->id, 'path' => 'parent/']);
         $nestedAsset = AssetModel::factory()->createElement([
@@ -274,7 +274,7 @@ describe('asset folders', function () {
             ->and($ids($props))->not->toContain($nestedAsset->id);
     });
 
-    it('filters subfolders when asked to, listing only the matching files', function () {
+    it('filters subfolders when asked to, listing only the matching files', function (): void {
         $child = Folders::ensureFolderByFullPathAndVolume('parent/child', $this->volume);
         $parent = Folders::findFolder(['volumeId' => $this->volume->id, 'path' => 'parent/']);
         $nestedAsset = AssetModel::factory()->createElement([
@@ -310,7 +310,7 @@ describe('asset folders', function () {
         expect($ids($props))->toBe(["folder:{$child->id}"]);
     });
 
-    it('keeps a subfolder source within that subfolder', function () {
+    it('keeps a subfolder source within that subfolder', function (): void {
         $child = Folders::ensureFolderByFullPathAndVolume('restricted/child', $this->volume);
         Folders::ensureFolderByFullPathAndVolume('outside', $this->volume);
         $restricted = Folders::findFolder(['volumeId' => $this->volume->id, 'path' => 'restricted/']);
@@ -331,7 +331,7 @@ describe('asset folders', function () {
         expect($crumbs($props))->toBe([$restricted->id, $child->id]);
     });
 
-    it('ignores a requested folder outside the current volume', function () {
+    it('ignores a requested folder outside the current volume', function (): void {
         Folders::ensureFolderByFullPathAndVolume('mine', $this->volume);
         $otherVolumeId = Volume::factory()->create(['disk' => 'test-disk'])->id;
         Volumes::reset();
@@ -345,7 +345,7 @@ describe('asset folders', function () {
     });
 });
 
-it('keeps the opener’s selection condition when the user changes the filters', function () {
+it('keeps the opener’s selection condition when the user changes the filters', function (): void {
     EntryModel::factory()->createElement(['title' => 'Allowed']);
     EntryModel::factory()->createElement(['title' => 'Excluded']);
 
@@ -365,7 +365,7 @@ it('keeps the opener’s selection condition when the user changes the filters',
     expect(collect($response->json('props.data'))->pluck('label')->all())->toBe(['Allowed']);
 });
 
-it('excludes the target IDs supplied by replacement modals', function () {
+it('excludes the target IDs supplied by replacement modals', function (): void {
     $first = EntryModel::factory()->createElement();
     $second = EntryModel::factory()->createElement();
     $replacement = EntryModel::factory()->createElement();
@@ -377,8 +377,8 @@ it('excludes the target IDs supplied by replacement modals', function () {
     expect(array_column($response->json('props.data'), 'id'))->toBe([$replacement->id]);
 });
 
-describe('read-only indexes', function () {
-    it('links table titles to their elements', function () {
+describe('read-only indexes', function (): void {
+    it('links table titles to their elements', function (): void {
         $titles = collect(($this->postBody)([
             'elementType' => User::class,
             'readOnly' => true,
@@ -388,7 +388,7 @@ describe('read-only indexes', function () {
         $titles->each(fn (string $title) => expect($title)->toContain('CpLink'));
     });
 
-    it('hands thumbs the url to navigate to', function () {
+    it('hands thumbs the url to navigate to', function (): void {
         $thumbs = collect(($this->postBody)([
             'elementType' => User::class,
             'viewMode' => 'thumbs',
@@ -399,7 +399,7 @@ describe('read-only indexes', function () {
         $thumbs->each(fn (array $thumb) => expect($thumb['url'])->not->toBeNull());
     });
 
-    it('narrows the elements by the requested criteria', function () {
+    it('narrows the elements by the requested criteria', function (): void {
         $user = UserModel::factory()->createElement();
 
         $props = ($this->postBody)([
@@ -412,8 +412,8 @@ describe('read-only indexes', function () {
     });
 });
 
-describe('read-only card view', function () {
-    beforeEach(function () {
+describe('read-only card view', function (): void {
+    beforeEach(function (): void {
         $this->cardContent = fn (bool $readOnly) => ($this->postBody)([
             'elementType' => User::class,
             'viewMode' => 'cards',
@@ -421,16 +421,16 @@ describe('read-only card view', function () {
         ])->json('props.data.0.cardContentHtml');
     });
 
-    it('links card titles to their elements', function () {
+    it('links card titles to their elements', function (): void {
         expect(($this->cardContent)(true))->toContain('href="');
     });
 
-    it('leaves card titles unlinked when selecting', function () {
+    it('leaves card titles unlinked when selecting', function (): void {
         expect(($this->cardContent)(false))->not->toContain('href="');
     });
 });
 
-it('shows entry statuses on cards when their entry type shows the Status field', function (bool $showStatusField) {
+it('shows entry statuses on cards when their entry type shows the Status field', function (bool $showStatusField): void {
     $entryType = EntryType::factory()->create(['showStatusField' => $showStatusField]);
     $section = Section::factory()->withEntryTypes($entryType)->create();
     $entry = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();

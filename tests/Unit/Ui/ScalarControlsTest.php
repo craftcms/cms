@@ -93,7 +93,7 @@ function scalarControlsCrawler(ControlMode $mode = ControlMode::Editable): Crawl
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('resolves and renders scalar and choice Controls with canonical values', function () {
+it('resolves and renders scalar and choice Controls with canonical values', function (): void {
     $crawler = scalarControlsCrawler();
 
     expect($crawler->filter('textarea[name="settings[summary]"]')->text())->toBe('<script>alert(1)</script>')
@@ -121,11 +121,11 @@ it('resolves and renders scalar and choice Controls with canonical values', func
         ->and($crawler->html())->not->toContain('<script>');
 });
 
-it('uses the current formatting locale when money does not declare one', function () {
+it('uses the current formatting locale when money does not declare one', function (): void {
     expect(Money::make('price')->props()['locale'])->toBe(I18N::getFormattingLocale()->id);
 });
 
-it('sizes the range number input to fit its longest value', function (int|float $min, int|float $max, int|float $step, int $size) {
+it('sizes the range number input to fit its longest value', function (int|float $min, int|float $max, int|float $step, int $size): void {
     expect(Range::make('range')->min($min)->max($max)->step($step)->props()['size'])->toBe($size);
 })->with([
     'whole numbers' => [0, 10, 1, 2],
@@ -134,12 +134,12 @@ it('sizes the range number input to fit its longest value', function (int|float 
     'negative decimal minimum' => [-50, 10, 0.25, 6],
 ]);
 
-it('serializes choice presentations', function () {
+it('serializes choice presentations', function (): void {
     expect(Choice::make('choice')->presentation(ChoicePresentation::Buttons)->props()['presentation'])->toBe('buttons')
         ->and(Choice::make('choice')->multiple()->props()['presentation'])->toBe('checkboxes');
 });
 
-it('serializes text input behavior', function () {
+it('serializes text input behavior', function (): void {
     expect(Text::make('name')
         ->autofocus()
         ->selectOnFocus()
@@ -159,7 +159,7 @@ it('serializes text input behavior', function () {
         ]);
 });
 
-it('serializes field notice markdown as HTML', function () {
+it('serializes field notice markdown as HTML', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([
             Field::make('Name', Text::make('name'))
@@ -177,7 +177,7 @@ it('serializes field notice markdown as HTML', function () {
         ->and($warning->filter('strong')->text())->toBe('care');
 });
 
-it('resolves and renders hidden values', function () {
+it('resolves and renders hidden values', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([HiddenField::make('siteId')]),
         new UiContext(values: ['siteId' => 42]),
@@ -188,7 +188,7 @@ it('resolves and renders hidden values', function () {
         ->and($crawler->filter('input[type="hidden"][name="siteId"][value="42"]'))->toHaveCount(1);
 });
 
-it('renders combobox options through the web component', function () {
+it('renders combobox options through the web component', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([Field::make()->control(Combobox::make('path')
             ->limit(10)
@@ -220,7 +220,7 @@ it('renders combobox options through the web component', function () {
         ]);
 });
 
-it('serializes and validates combobox behavior', function () {
+it('serializes and validates combobox behavior', function (): void {
     expect(Combobox::make('path')
         ->limit(25)
         ->clearable()
@@ -237,7 +237,7 @@ it('serializes and validates combobox behavior', function () {
         ->and(fn () => Combobox::make('path')->limit(0))->toThrow(InvalidArgumentException::class);
 });
 
-it('allows selecting more combobox options than its limit lists', function () {
+it('allows selecting more combobox options than its limit lists', function (): void {
     $control = Combobox::make('colors')
         ->multiple()
         ->requireOptionMatch()
@@ -258,7 +258,7 @@ it('allows selecting more combobox options than its limit lists', function () {
     ]);
 });
 
-it('renders a create option in an ordinary combobox', function () {
+it('renders a create option in an ordinary combobox', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([Field::make()->control(Combobox::make('category')->options([
             ['label' => 'Existing', 'value' => 42],
@@ -282,7 +282,7 @@ it('renders a create option in an ordinary combobox', function () {
     ]);
 });
 
-it('renders single-choice buttons as radios, naming an icon-only option by its icon', function () {
+it('renders single-choice buttons as radios, naming an icon-only option by its icon', function (): void {
     $crawler = renderChoice(
         Choice::make('choice')
             ->options([
@@ -304,7 +304,7 @@ it('renders single-choice buttons as radios, naming an icon-only option by its i
         ->and($radios->eq(1)->attr('title'))->toBeNull();
 });
 
-it('renders an icon-only choice button with an accessible name and no label', function () {
+it('renders an icon-only choice button with an accessible name and no label', function (): void {
     $crawler = renderChoice(
         Choice::make('choice')
             ->options([
@@ -327,7 +327,7 @@ it('renders an icon-only choice button with an accessible name and no label', fu
         ->and($buttons->eq(1)->attr('aria-label'))->toBe('Display as cards');
 });
 
-it('renders choice presentations through CP components', function (ChoicePresentation $presentation, bool $multiple, string $group, string $option, int $expectedOptions = 2) {
+it('renders choice presentations through CP components', function (ChoicePresentation $presentation, bool $multiple, string $group, string $option, int $expectedOptions = 2): void {
     $choice = Choice::make('choice')
         ->options([
             ['label' => 'One', 'value' => 'one'],
@@ -363,7 +363,7 @@ function renderChoice(Choice $choice, mixed $value): Crawler
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('only serializes sortable when set', function () {
+it('only serializes sortable when set', function (): void {
     expect(Choice::make('choice')->multiple()->props())
         ->not->toHaveKey('sortable')
         ->and(Choice::make('choice')->sortable()->props())->toMatchArray([
@@ -373,7 +373,7 @@ it('only serializes sortable when set', function () {
         ]);
 });
 
-it('implies a multi-select checkbox list for an All option', function () {
+it('implies a multi-select checkbox list for an All option', function (): void {
     expect(Choice::make('choice')->allOption()->props())->toMatchArray([
         'multiple' => true,
         'presentation' => 'checkboxes',
@@ -381,7 +381,7 @@ it('implies a multi-select checkbox list for an All option', function () {
     ]);
 });
 
-it('allows reordering alongside an All option', function () {
+it('allows reordering alongside an All option', function (): void {
     expect(Choice::make('choice')->allOption()->sortable()->props())->toMatchArray([
         'sortable' => true,
         'allLabel' => 'All',
@@ -389,7 +389,7 @@ it('allows reordering alongside an All option', function () {
     ]);
 });
 
-it('keeps the add-menu presentation when made sortable', function () {
+it('keeps the add-menu presentation when made sortable', function (): void {
     expect(Choice::make('choice')->presentation(ChoicePresentation::AddMenu)->sortable()->props())->toMatchArray([
         'sortable' => true,
         'multiple' => true,
@@ -397,7 +397,7 @@ it('keeps the add-menu presentation when made sortable', function () {
     ]);
 });
 
-it('renders sortable choices selected-first in a checkbox select', function () {
+it('renders sortable choices selected-first in a checkbox select', function (): void {
     $crawler = renderChoice(
         Choice::make('choice')
             ->options([
@@ -414,7 +414,7 @@ it('renders sortable choices selected-first in a checkbox select', function () {
     expect($values)->toBe(['three', 'two', 'one']);
 });
 
-it('uses scalar and choice Controls in built-in field settings', function () {
+it('uses scalar and choice Controls in built-in field settings', function (): void {
     $payload = app(UiResolver::class)->resolve(new PlainText()->settingsUi(), new UiContext(namespace: 'settings'));
     $components = collect($payload->nodes)
         ->flatMap(fn ($node) => $node->children === null ? [$node] : [$node, ...$node->children])
@@ -424,7 +424,7 @@ it('uses scalar and choice Controls in built-in field settings', function () {
     expect($components)->toContain('craft:choice', 'craft:number');
 });
 
-it('displays scalar and choice values without submitting them in non-editable modes', function (ControlMode $mode) {
+it('displays scalar and choice values without submitting them in non-editable modes', function (ControlMode $mode): void {
     $crawler = scalarControlsCrawler($mode);
 
     expect($crawler->filter('[name]'))->toHaveCount(0)
@@ -443,7 +443,7 @@ it('displays scalar and choice values without submitting them in non-editable mo
     'disabled' => ControlMode::Disabled,
 ]);
 
-it('writes Color presets as hex colors, picking a bare one by its value', function () {
+it('writes Color presets as hex colors, picking a bare one by its value', function (): void {
     $control = Color::make('color')
         ->presets(['FF0000', 'f00', '#00ff00ff', 'transparent', 'red', ''])
         ->presetLabels(['FF0000' => 'Red'])

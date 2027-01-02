@@ -14,7 +14,7 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $field = Field::factory()->create(['handle' => 'relatedEntries', 'type' => Entries::class]);
     app(Fields::class)->invalidateCaches();
     app(Fields::class)->refreshFields();
@@ -54,7 +54,7 @@ beforeEach(function () {
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $this->sourceIds[3])->update(['content' => null]);
 });
 
-test('relation field conditions check only the selected instance', function (string $operator, array $expected) {
+test('relation field conditions check only the selected instance', function (string $operator, array $expected): void {
     $field = entryQuery()->id($this->sourceIds[0])->one()->getFieldLayout()->getFieldByHandle('secondEntries');
     $condition = EntryElement::createCondition();
     $condition->setConditionRules([[
@@ -74,7 +74,7 @@ test('relation field conditions check only the selected instance', function (str
     'notempty' => ['notempty', [0, 2]],
 ]);
 
-test('relation field queries match targets only in the queried instance', function (string $handle, Closure $value, array $expected) {
+test('relation field queries match targets only in the queried instance', function (string $handle, Closure $value, array $expected): void {
     $ids = entryQuery()
         ->id($this->sourceIds)
         ->{$handle}($value($this->targetA, $this->targetB))

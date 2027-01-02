@@ -9,7 +9,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('preserves interactive HTML and inline SVG when template content is explicitly trusted', function () {
+it('preserves interactive HTML and inline SVG when template content is explicitly trusted', function (): void {
     $html = '<a href="https://example.test/support">Supporting URL</a>'
         .'<svg role="img" aria-label="SVG preview" viewBox="0 0 10 10"><path d="M0 0h10v10z" /></svg>'
         .'<button type="button" onclick="this.textContent = &quot;Downloaded&quot;">Download SVG</button>';

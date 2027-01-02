@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-template-request-test-'.uniqid();
 
     File::ensureDirectoryExists($this->tempDir);
@@ -24,17 +24,17 @@ beforeEach(function () {
     TemplateMode::set(TemplateMode::Site);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
-it('renders the homepage template through the frontend fallback route', function () {
+it('renders the homepage template through the frontend fallback route', function (): void {
     $this->get('/')
         ->assertOk()
         ->assertSeeText('homepage-template');
 });
 
-it('requires a login before rendering protected Blade templates', function (string $directive) {
+it('requires a login before rendering protected Blade templates', function (string $directive): void {
     view()->addLocation($this->tempDir);
     File::put($this->tempDir.'/_access.blade.php', $directive);
     File::put($this->tempDir.'/members.blade.php', "@include('_access') Members only");
@@ -49,7 +49,7 @@ it('requires a login before rendering protected Blade templates', function (stri
         ->assertSeeText('Members only');
 })->with(['@craftRequireLogin', '@craftRequireAdmin']);
 
-it('requires a login before rendering templates that combine Blade and Twig', function (string $partial, string $partialContents, string $page, string $pageContents) {
+it('requires a login before rendering templates that combine Blade and Twig', function (string $partial, string $partialContents, string $page, string $pageContents): void {
     view()->addLocation($this->tempDir);
     File::put("{$this->tempDir}/{$partial}", $partialContents);
     File::put("{$this->tempDir}/{$page}", $pageContents);
@@ -60,7 +60,7 @@ it('requires a login before rendering templates that combine Blade and Twig', fu
     'Twig rendering Blade' => ['_access.blade.php', '@craftRequireLogin', 'members.twig', "{{ blade('_access') }} Members only"],
 ]);
 
-it('returns the response a Twig partial chooses when a Blade template includes it', function () {
+it('returns the response a Twig partial chooses when a Blade template includes it', function (): void {
     view()->addLocation($this->tempDir);
     File::put($this->tempDir.'/_admin.twig', '{% requireAdmin %}');
     File::put($this->tempDir.'/_redirect.twig', "{% redirect 'elsewhere' %}");
@@ -72,18 +72,18 @@ it('returns the response a Twig partial chooses when a Blade template includes i
     $this->get('/moved')->assertRedirect(Url::url('elsewhere'));
 });
 
-it('returns 500 when a Blade template throws an error caused by an access denial', function () {
+it('returns 500 when a Blade template throws an error caused by an access denial', function (): void {
     File::put($this->tempDir.'/broken.blade.php', '@php throw new RuntimeException("Broken", previous: new Illuminate\Auth\Access\AuthorizationException()); @endphp');
 
     $this->get('/broken')->assertInternalServerError();
 });
 
-it('requires a login before rendering protected Blade views from Laravel routes', function () {
+it('requires a login before rendering protected Blade views from Laravel routes', function (): void {
     view()->addLocation($this->tempDir);
     File::put($this->tempDir.'/_members.blade.php', '@craftRequireLogin Members only');
     Route::view('members-view', '_members')->middleware('web');
     $loggedLevels = [];
-    Log::listen(function (MessageLogged $message) use (&$loggedLevels) {
+    Log::listen(function (MessageLogged $message) use (&$loggedLevels): void {
         $loggedLevels[] = $message->level;
     });
 
@@ -92,20 +92,20 @@ it('requires a login before rendering protected Blade views from Laravel routes'
     expect($loggedLevels)->not->toContain('error');
 });
 
-it('returns 403 when a user lacks the permission required by a Blade template', function () {
+it('returns 403 when a user lacks the permission required by a Blade template', function (): void {
     File::put($this->tempDir.'/members.blade.php', '@craftRequirePermission("editUsers") Members only');
     $user = UserModel::factory()->create(['admin' => false])->asElement();
 
     $this->actingAs($user)->get('/members')->assertForbidden();
 });
 
-it('does not render CP views through the frontend fallback route', function () {
+it('does not render CP views through the frontend fallback route', function (): void {
     $this->get('/'.Cms::config()->routing->cpTrigger.'/mail/system-message-text?textBody=<script>alert(1)</script>')
         ->assertNotFound()
         ->assertDontSee('<script>alert(1)</script>', false);
 });
 
-it('does not replace fixed route 404 responses with public templates', function () {
+it('does not replace fixed route 404 responses with public templates', function (): void {
     File::put($this->tempDir.'/fixed-404.twig', 'public-template');
 
     Route::middleware(['web', 'craft', 'craft.web'])

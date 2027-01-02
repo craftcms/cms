@@ -16,15 +16,15 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     $entryModel = EntryModel::factory()->create();
     $this->entry = Entry::findOne($entryModel->id);
 });
 
-test('beforeSave triggers event', function () {
+test('beforeSave triggers event', function (): void {
     $triggered = false;
-    Event::listen(function (ElementLifecycleSaving $event) use (&$triggered) {
+    Event::listen(function (ElementLifecycleSaving $event) use (&$triggered): void {
         $triggered = true;
     });
 
@@ -33,8 +33,8 @@ test('beforeSave triggers event', function () {
     expect($triggered)->toBeTrue();
 });
 
-test('beforeSave event can prevent save', function () {
-    Event::listen(function (ElementLifecycleSaving $event) {
+test('beforeSave event can prevent save', function (): void {
+    Event::listen(function (ElementLifecycleSaving $event): void {
         $event->isValid = false;
     });
 
@@ -46,9 +46,9 @@ test('beforeSave event can prevent save', function () {
     expect($result)->toBeFalse();
 });
 
-test('beforeSave event receives isNew parameter', function () {
+test('beforeSave event receives isNew parameter', function (): void {
     $receivedIsNew = [];
-    Event::listen(function (ElementLifecycleSaving $event) use (&$receivedIsNew) {
+    Event::listen(function (ElementLifecycleSaving $event) use (&$receivedIsNew): void {
         $receivedIsNew[] = $event->isNew;
     });
 
@@ -57,9 +57,9 @@ test('beforeSave event receives isNew parameter', function () {
     expect(count($receivedIsNew))->toBeGreaterThan(0);
 });
 
-test('afterSave triggers event', function () {
+test('afterSave triggers event', function (): void {
     $triggered = false;
-    Event::listen(function (ElementLifecycleSaved $event) use (&$triggered) {
+    Event::listen(function (ElementLifecycleSaved $event) use (&$triggered): void {
         $triggered = true;
     });
 
@@ -68,9 +68,9 @@ test('afterSave triggers event', function () {
     expect($triggered)->toBeTrue();
 });
 
-test('afterSave event receives isNew parameter', function () {
+test('afterSave event receives isNew parameter', function (): void {
     $receivedIsNew = null;
-    Event::listen(function (ElementLifecycleSaved $event) use (&$receivedIsNew) {
+    Event::listen(function (ElementLifecycleSaved $event) use (&$receivedIsNew): void {
         $receivedIsNew = $event->isNew;
     });
 
@@ -79,9 +79,9 @@ test('afterSave event receives isNew parameter', function () {
     expect($receivedIsNew)->toBeFalse();
 });
 
-test('afterPropagate triggers event', function () {
+test('afterPropagate triggers event', function (): void {
     $triggered = false;
-    Event::listen(function (ElementLifecyclePropagated $event) use (&$triggered) {
+    Event::listen(function (ElementLifecyclePropagated $event) use (&$triggered): void {
         $triggered = true;
     });
 
@@ -90,9 +90,9 @@ test('afterPropagate triggers event', function () {
     expect($triggered)->toBeTrue();
 });
 
-test('afterPropagate event receives isNew parameter', function () {
+test('afterPropagate event receives isNew parameter', function (): void {
     $receivedIsNew = [];
-    Event::listen(function (ElementLifecyclePropagated $event) use (&$receivedIsNew) {
+    Event::listen(function (ElementLifecyclePropagated $event) use (&$receivedIsNew): void {
         $receivedIsNew[] = $event->isNew;
     });
 
@@ -101,9 +101,9 @@ test('afterPropagate event receives isNew parameter', function () {
     expect(count($receivedIsNew))->toBeGreaterThan(0);
 });
 
-test('beforeDelete triggers event', function () {
+test('beforeDelete triggers event', function (): void {
     $triggered = false;
-    Event::listen(function (ElementLifecycleDeleting $event) use (&$triggered) {
+    Event::listen(function (ElementLifecycleDeleting $event) use (&$triggered): void {
         $triggered = true;
     });
 
@@ -112,8 +112,8 @@ test('beforeDelete triggers event', function () {
     expect($triggered)->toBeTrue();
 });
 
-test('beforeDelete event can prevent delete', function () {
-    Event::listen(function (ElementLifecycleDeleting $event) {
+test('beforeDelete event can prevent delete', function (): void {
+    Event::listen(function (ElementLifecycleDeleting $event): void {
         $event->isValid = false;
     });
 
@@ -122,9 +122,9 @@ test('beforeDelete event can prevent delete', function () {
     expect($result)->toBeFalse();
 });
 
-test('afterDelete triggers event', function () {
+test('afterDelete triggers event', function (): void {
     $triggered = false;
-    Event::listen(function (ElementLifecycleDeleted $event) use (&$triggered) {
+    Event::listen(function (ElementLifecycleDeleted $event) use (&$triggered): void {
         $triggered = true;
     });
 
@@ -133,9 +133,9 @@ test('afterDelete triggers event', function () {
     expect($triggered)->toBeTrue();
 });
 
-test('beforeRestore triggers event', function () {
+test('beforeRestore triggers event', function (): void {
     $triggered = false;
-    Event::listen(function (ElementLifecycleRestoring $event) use (&$triggered) {
+    Event::listen(function (ElementLifecycleRestoring $event) use (&$triggered): void {
         $triggered = true;
     });
 
@@ -144,8 +144,8 @@ test('beforeRestore triggers event', function () {
     expect($triggered)->toBeTrue();
 });
 
-test('beforeRestore event can prevent restore', function () {
-    Event::listen(function (ElementLifecycleRestoring $event) {
+test('beforeRestore event can prevent restore', function (): void {
+    Event::listen(function (ElementLifecycleRestoring $event): void {
         $event->isValid = false;
     });
 
@@ -154,9 +154,9 @@ test('beforeRestore event can prevent restore', function () {
     expect($result)->toBeFalse();
 });
 
-test('afterRestore triggers event', function () {
+test('afterRestore triggers event', function (): void {
     $triggered = false;
-    Event::listen(function (ElementLifecycleRestored $event) use (&$triggered) {
+    Event::listen(function (ElementLifecycleRestored $event) use (&$triggered): void {
         $triggered = true;
     });
 

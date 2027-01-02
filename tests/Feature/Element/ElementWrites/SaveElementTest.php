@@ -167,7 +167,7 @@ class TestLocalizedSaveElementActionElement extends TestSaveElementActionElement
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->writes = app(ElementWrites::class);
@@ -187,12 +187,12 @@ function createEntryWithPlainTextField(array $entryAttributes = []): array
     return [$entry, $field, $fieldLayout];
 }
 
-it('returns false when ElementSaving vetoes the save', function () {
+it('returns false when ElementSaving vetoes the save', function (): void {
     $element = new TestSaveElementActionElement;
     $element->siteId = Sites::getPrimarySite()->id;
     $element->title = 'Blocked element';
 
-    Event::listen(function (ElementSaving $event) use ($element) {
+    Event::listen(function (ElementSaving $event) use ($element): void {
         if ($event->element !== $element) {
             return;
         }
@@ -201,7 +201,7 @@ it('returns false when ElementSaving vetoes the save', function () {
     });
 
     $afterSaveTriggered = false;
-    Event::listen(function (ElementSaved $event) use ($element, &$afterSaveTriggered) {
+    Event::listen(function (ElementSaved $event) use ($element, &$afterSaveTriggered): void {
         if ($event->element === $element) {
             $afterSaveTriggered = true;
         }
@@ -214,7 +214,7 @@ it('returns false when ElementSaving vetoes the save', function () {
         ->and(DB::table(Table::ELEMENTS)->count())->toBe(1);
 });
 
-it('returns false when the element beforeSave hook vetoes the save', function () {
+it('returns false when the element beforeSave hook vetoes the save', function (): void {
     $element = new TestSaveElementActionElement;
     $element->siteId = Sites::getPrimarySite()->id;
     $element->title = 'Blocked by hook';
@@ -231,7 +231,7 @@ it('returns false when the element beforeSave hook vetoes the save', function ()
         ->and($element->isNewForSite)->toBeTrue();
 });
 
-it('throws for unsupported sites and resets transient flags', function () {
+it('throws for unsupported sites and resets transient flags', function (): void {
     $element = new TestSaveElementActionElement;
     $element->siteId = Sites::getPrimarySite()->id + 999;
     $element->title = 'Wrong site';
@@ -248,7 +248,7 @@ it('throws for unsupported sites and resets transient flags', function () {
         ->and($element->isNewForSite)->toBeTrue();
 });
 
-it('assigns a default title when validation is skipped and title is invalid', function () {
+it('assigns a default title when validation is skipped and title is invalid', function (): void {
     $entry = EntryModel::factory()->createElement();
     $entry->title = str_repeat('a', 256);
 
@@ -260,12 +260,12 @@ it('assigns a default title when validation is skipped and title is invalid', fu
         ->and($savedEntry->errors()->isEmpty())->toBeTrue();
 });
 
-it('returns false when validation fails and does not dispatch ElementSaved', function () {
+it('returns false when validation fails and does not dispatch ElementSaved', function (): void {
     $entry = EntryModel::factory()->createElement();
     $entry->title = str_repeat('a', 256);
 
     $afterSaveTriggered = false;
-    Event::listen(function (ElementSaved $event) use ($entry, &$afterSaveTriggered) {
+    Event::listen(function (ElementSaved $event) use ($entry, &$afterSaveTriggered): void {
         if ($event->element->id === $entry->id) {
             $afterSaveTriggered = true;
         }
@@ -276,7 +276,7 @@ it('returns false when validation fails and does not dispatch ElementSaved', fun
         ->and($afterSaveTriggered)->toBeFalse();
 });
 
-it('throws when saving an existing element ID that does not exist', function () {
+it('throws when saving an existing element ID that does not exist', function (): void {
     $element = new TestSaveElementActionElement;
     $element->id = 999999;
     $element->siteId = Sites::getPrimarySite()->id;
@@ -286,7 +286,7 @@ it('throws when saving an existing element ID that does not exist', function () 
         ->toThrow(ElementNotFoundException::class, "No element exists with the ID '999999'");
 });
 
-it('persists custom field content and records changed attributes and fields', function () {
+it('persists custom field content and records changed attributes and fields', function (): void {
     [$entry, $field, $fieldLayout] = createEntryWithPlainTextField(['title' => 'Original title']);
 
     $entry->title = 'Updated title';
@@ -316,12 +316,12 @@ it('persists custom field content and records changed attributes and fields', fu
             ->exists())->toBeTrue();
 });
 
-it('only deletes an element’s rows for unsupported sites when there are some', function () {
+it('only deletes an element’s rows for unsupported sites when there are some', function (): void {
     $unsupportedSite = Site::factory()->create();
     $entry = EntryModel::factory()->createElement();
 
     $cleanupDeletes = [];
-    DB::listen(function ($query) use (&$cleanupDeletes) {
+    DB::listen(function ($query) use (&$cleanupDeletes): void {
         if (preg_match('/^\s*delete from [`"]?'.preg_quote(DB::getTablePrefix(), '/').'(elements_sites|searchindex|searchindexqueue)[`"]?\s.*siteId[`"]? not in/i', $query->sql, $match)) {
             $cleanupDeletes[] = $match[1];
         }
@@ -342,7 +342,7 @@ it('only deletes an element’s rows for unsupported sites when there are some',
             ->exists())->toBeFalse();
 });
 
-it('queues search index updates for searchable dirty fields', function () {
+it('queues search index updates for searchable dirty fields', function (): void {
     [$entry, $field] = createEntryWithPlainTextField(['title' => 'Searchable entry']);
 
     $field->update(['searchable' => true]);
@@ -354,7 +354,7 @@ it('queues search index updates for searchable dirty fields', function () {
     $entry->setFieldValue($field->handle, 'Search me');
 
     $beforeUpdateTriggered = false;
-    Event::listen(function (ElementSearchIndexUpdating $event) use ($entry, &$beforeUpdateTriggered) {
+    Event::listen(function (ElementSearchIndexUpdating $event) use ($entry, &$beforeUpdateTriggered): void {
         if ($event->element->id === $entry->id) {
             $beforeUpdateTriggered = true;
         }
@@ -373,11 +373,11 @@ it('queues search index updates for searchable dirty fields', function () {
             ->exists())->toBeTrue();
 });
 
-it('can cancel search index updates with ElementSearchIndexUpdating', function () {
+it('can cancel search index updates with ElementSearchIndexUpdating', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Before search event']);
     $entry->title = 'Changed title';
 
-    Event::listen(function (ElementSearchIndexUpdating $event) use ($entry) {
+    Event::listen(function (ElementSearchIndexUpdating $event) use ($entry): void {
         if ($event->element->id === $entry->id) {
             $event->isValid = false;
         }
@@ -389,7 +389,7 @@ it('can cancel search index updates with ElementSearchIndexUpdating', function (
             ->exists())->toBeFalse();
 });
 
-it('fires ElementSaved and marks the element clean after a successful save', function () {
+it('fires ElementSaved and marks the element clean after a successful save', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Initial title']);
     $entry->title = 'Saved title';
 
@@ -402,7 +402,7 @@ it('fires ElementSaved and marks the element clean after a successful save', fun
     Event::assertDispatched(fn (ElementSaved $event): bool => $event->element->id === $entry->id && $event->isNew === false);
 });
 
-it('preserves the caller scenario after save', function (?string $scenario) {
+it('preserves the caller scenario after save', function (?string $scenario): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Initial title']);
 
     if ($scenario !== null) {
@@ -419,7 +419,7 @@ it('preserves the caller scenario after save', function (?string $scenario) {
     'essentials scenario' => [ElementRules::SCENARIO_ESSENTIALS],
 ]);
 
-it('enables the current site when a single-site element is disabled for that site', function () {
+it('enables the current site when a single-site element is disabled for that site', function (): void {
     $element = new TestSaveElementActionElement;
     $element->siteId = Sites::getPrimarySite()->id;
     $element->title = 'Single-site element';
@@ -431,7 +431,7 @@ it('enables the current site when a single-site element is disabled for that sit
         ->and($element->getEnabledForSite())->toBeTrue();
 });
 
-it('saves a new localized element across all supported sites', function (bool $reentrant) {
+it('saves a new localized element across all supported sites', function (bool $reentrant): void {
     Site::factory()->create();
     Sites::refreshSites();
 
@@ -442,7 +442,7 @@ it('saves a new localized element across all supported sites', function (bool $r
         ['uid' => 'generated', 'handle' => 'siteTitle', 'template' => '{{ object.title }} {{ object.siteId }}'],
     ]);
     if ($reentrant) {
-        $element->beforePropagation = function () use ($element) {
+        $element->beforePropagation = function () use ($element): void {
             $element->beforePropagation = null;
             $this->writes->saveElement($element, propagate: false, updateSearchIndex: false);
         };
@@ -465,7 +465,7 @@ it('saves a new localized element across all supported sites', function (bool $r
         ->each->toBeUuid();
 })->with(['ordinary' => false, 'reentrant' => true]);
 
-it('preserves the save exception when the database has rolled back the entire transaction', function () {
+it('preserves the save exception when the database has rolled back the entire transaction', function (): void {
     $element = new TestSaveElementActionElement;
     $element->siteId = Sites::getPrimarySite()->id;
     $element->title = 'Aborted save';
@@ -488,7 +488,7 @@ it('preserves the save exception when the database has rolled back the entire tr
         ->and(DB::connection()->transactionLevel())->toBe(0);
 });
 
-it('stores generated field values after save', function () {
+it('stores generated field values after save', function (): void {
     $listeners = count(Event::getListeners(ElementLifecyclePropagated::class));
     $element = new TestSaveElementActionElement;
     $element->siteId = Sites::getPrimarySite()->id;
@@ -529,7 +529,7 @@ it('stores generated field values after save', function () {
     $latest->mockFieldLayout->setGeneratedFields([
         ['uid' => 'generated-field-uid', 'handle' => 'latestValue', 'template' => 'Updated {{ object.title }}'],
     ]);
-    Event::listen(ElementLifecyclePropagated::class, function ($event) use ($latest) {
+    Event::listen(ElementLifecyclePropagated::class, function ($event) use ($latest): void {
         expect($event->element)->toBe($latest)
             ->and($latest->getGeneratedFieldValues())->toBe(['latestValue' => 'Updated Generated element']);
     });
@@ -538,7 +538,7 @@ it('stores generated field values after save', function () {
         ->and(Event::getListeners(ElementLifecyclePropagated::class))->toHaveCount($listeners + 1);
 });
 
-it('formats dates that generated fields print in the site’s locale', function () {
+it('formats dates that generated fields print in the site’s locale', function (): void {
     Sites::getPrimarySite()->setLanguage('de');
     $entry = EntryModel::factory()
         ->withField('startDate', Date::class, ['showTime' => true])
@@ -559,7 +559,7 @@ it('formats dates that generated fields print in the site’s locale', function 
         ->toBe('09.10.2026, 10:00 PDT | 28.02.2027 | 04.03.2026, 05:06 | 2026 | []');
 });
 
-it('completes nested generated values across localized saves, duplicates, and merges', function () {
+it('completes nested generated values across localized saves, duplicates, and merges', function (): void {
     $secondary = Site::factory()->create();
     Sites::refreshSites();
     $blockType = EntryType::factory()->create(['hasTitleField' => true]);
@@ -604,7 +604,7 @@ it('completes nested generated values across localized saves, duplicates, and me
     }
 });
 
-it('returns false when an afterValidate hook adds errors during save validation', function () {
+it('returns false when an afterValidate hook adds errors during save validation', function (): void {
     $baseEntry = EntryModel::factory()->createElement(['title' => 'Existing entry']);
 
     $entry = new TestEntryWithAfterValidate;
@@ -628,7 +628,7 @@ it('returns false when an afterValidate hook adds errors during save validation'
         ->and(entryQuery()->id($baseEntry->id)->firstOrFail()->title)->toBe('Existing entry');
 });
 
-it('keeps missing field values on every site when the element is saved', function (bool $saveContent) {
+it('keeps missing field values on every site when the element is saved', function (bool $saveContent): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
 
@@ -676,14 +676,14 @@ it('keeps missing field values on every site when the element is saved', functio
     ]);
 })->with(['changed content only' => false, 'all content' => true]);
 
-it('invalidates each cache tag once per save, including the revisions it creates', function () {
+it('invalidates each cache tag once per save, including the revisions it creates', function (): void {
     actingAs(User::findOne());
 
     $section = Section::factory()->create(['enableVersioning' => true]);
     $entry = Entry::find()->id(EntryModel::factory()->forSection($section)->create()->id)->status(null)->one();
 
     $invalidations = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations): void {
         $invalidations[] = (array) $event->tags;
     });
 
@@ -707,19 +707,19 @@ it('invalidates each cache tag once per save, including the revisions it creates
         ]);
 });
 
-it('invalidates a save’s caches before ElementSaved fires, so its listeners read fresh cached queries', function () {
+it('invalidates a save’s caches before ElementSaved fires, so its listeners read fresh cached queries', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Old title']);
 
     expect(Entry::find()->id($entry->id)->cache()->one()->title)->toBe('Old title');
 
     $invalidated = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated): void {
         array_push($invalidated, ...(array) $event->tags);
     });
 
     $titlesInListener = [];
     $invalidatedInListener = [];
-    Event::listen(function (ElementSaved $event) use ($entry, &$titlesInListener, &$invalidated, &$invalidatedInListener) {
+    Event::listen(function (ElementSaved $event) use ($entry, &$titlesInListener, &$invalidated, &$invalidatedInListener): void {
         if ($event->element->id === $entry->id) {
             $titlesInListener[] = Entry::find()->id($entry->id)->cache()->one()->title;
             $invalidatedInListener[] = in_array("element::$entry->id", $invalidated, true);
@@ -734,12 +734,12 @@ it('invalidates a save’s caches before ElementSaved fires, so its listeners re
         ->and(Entry::find()->id($entry->id)->cache()->one()->title)->toBe('New title');
 });
 
-it('invalidates a save’s caches once an enclosing transaction commits', function () {
+it('invalidates a save’s caches once an enclosing transaction commits', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Old title']);
     $outerLevel = DB::transactionLevel();
 
     $invalidations = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations): void {
         $invalidations[] = ['level' => DB::transactionLevel(), 'tags' => (array) $event->tags];
     });
 
@@ -756,7 +756,7 @@ it('invalidates a save’s caches once an enclosing transaction commits', functi
         ->and($invalidations[0]['tags'])->toContain("element::$entry->id");
 });
 
-it('bypasses queries cached with a composite dependency while any tags are pending', function () {
+it('bypasses queries cached with a composite dependency while any tags are pending', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Old title']);
     $cachedTitle = fn (): string => Entry::find()->id($entry->id)
         ->cache(3600, new AnyDependency([new TagDependency(['element::'.User::class])]))
@@ -773,14 +773,14 @@ it('bypasses queries cached with a composite dependency while any tags are pendi
     DB::rollBack();
 });
 
-it('keeps a save’s caches pending when an enclosing transaction rolls back', function () {
+it('keeps a save’s caches pending when an enclosing transaction rolls back', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Old title']);
     $cachedTitle = fn (): string => Entry::find()->id($entry->id)->cache()->one()->title;
 
     expect($cachedTitle())->toBe('Old title');
 
     $invalidated = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated): void {
         array_push($invalidated, ...(array) $event->tags);
     });
 
@@ -801,7 +801,7 @@ it('keeps a save’s caches pending when an enclosing transaction rolls back', f
     expect($invalidated)->toContain("element::$entry->id");
 });
 
-it('invalidates each element’s caches before its ElementSaved fires during bulk resaves', function () {
+it('invalidates each element’s caches before its ElementSaved fires during bulk resaves', function (): void {
     $entries = [
         EntryModel::factory()->createElement(),
         EntryModel::factory()->createElement(),
@@ -809,12 +809,12 @@ it('invalidates each element’s caches before its ElementSaved fires during bul
     $ids = array_map(fn (Entry $entry) => $entry->id, $entries);
 
     $invalidated = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated): void {
         array_push($invalidated, ...(array) $event->tags);
     });
 
     $invalidatedInListeners = [];
-    Event::listen(function (ElementSaved $event) use ($ids, &$invalidated, &$invalidatedInListeners) {
+    Event::listen(function (ElementSaved $event) use ($ids, &$invalidated, &$invalidatedInListeners): void {
         if (in_array($event->element->id, $ids, true)) {
             $invalidatedInListeners[$event->element->id] = in_array("element::{$event->element->id}", $invalidated, true);
         }
@@ -851,7 +851,7 @@ function createEntryInTwoSites(): array
     return [$entry, $otherSite->id];
 }
 
-it('updates the other site’s copy of an archived or trashed entry', function (Closure $leaveEntry, Closure $updateOtherSite) {
+it('updates the other site’s copy of an archived or trashed entry', function (Closure $leaveEntry, Closure $updateOtherSite): void {
     [$entry, $otherSiteId] = createEntryInTwoSites();
 
     $entry = $leaveEntry($entry);
@@ -869,7 +869,7 @@ it('updates the other site’s copy of an archived or trashed entry', function (
     },
 ]);
 
-it('propagates an archived or trashed entry in bulk', function (Closure $leaveEntry) {
+it('propagates an archived or trashed entry in bulk', function (Closure $leaveEntry): void {
     [$entry, $otherSiteId] = createEntryInTwoSites();
     $siteRows = fn () => DB::table(Table::ELEMENTS_SITES)->where(['elementId' => $entry->id, 'siteId' => $otherSiteId]);
     $siteSettingsId = $siteRows()->value('id');
@@ -887,7 +887,7 @@ it('propagates an archived or trashed entry in bulk', function (Closure $leaveEn
     expect($siteRows()->count())->toBe(1);
 })->with('archived or trashed entries');
 
-it('keeps the other site’s content in revisions of an archived or trashed entry', function (Closure $leaveEntry) {
+it('keeps the other site’s content in revisions of an archived or trashed entry', function (Closure $leaveEntry): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create(['titleTranslationMethod' => TranslationMethod::Site->value]);
@@ -917,7 +917,7 @@ it('keeps the other site’s content in revisions of an archived or trashed entr
         ->toBe('Other site');
 })->with('archived or trashed entries');
 
-it('updates the other site’s copy when it’s disabled for its site', function () {
+it('updates the other site’s copy when it’s disabled for its site', function (): void {
     [$entry, $otherSiteId] = createEntryInTwoSites();
     $entry->setEnabledForSite([Sites::getPrimarySite()->id => true, $otherSiteId => false]);
     expect($this->writes->saveElement($entry))->toBeTrue();
@@ -931,7 +931,7 @@ it('updates the other site’s copy when it’s disabled for its site', function
         ->and((bool) $siteRows[0]->enabled)->toBeFalse();
 });
 
-it('updates the other site’s copy when propagating an entry with an unsaved archived state', function () {
+it('updates the other site’s copy when propagating an entry with an unsaved archived state', function (): void {
     [$entry, $otherSiteId] = createEntryInTwoSites();
 
     $entry->archived = true;

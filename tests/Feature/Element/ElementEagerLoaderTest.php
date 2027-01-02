@@ -22,7 +22,7 @@ use CraftCms\Cms\Tests\TestClasses\Element\ElementEagerLoader\TestElementEagerLo
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TestElementEagerLoaderElement::resetTestState();
     TestElementEagerLoaderQuery::resetTestState();
     TestElementEagerLoaderDraftsState::reset();
@@ -35,7 +35,7 @@ function invokeElementEagerLoaderMethod(ElementEagerLoader $loader, string $meth
     return $reflectionMethod->invoke($loader, ...$arguments);
 }
 
-it('creates eager loading plans from strings arrays aliases and nested paths', function () {
+it('creates eager loading plans from strings arrays aliases and nested paths', function (): void {
     $loader = app(ElementEagerLoader::class);
     $when = fn (ElementInterface $element) => $element->id === 1;
 
@@ -64,7 +64,7 @@ it('creates eager loading plans from strings arrays aliases and nested paths', f
         ->and($plansByAlias['related']->all)->toBeTrue();
 });
 
-it('normalizes eager load plan objects recursively', function () {
+it('normalizes eager load plan objects recursively', function (): void {
     $loader = app(ElementEagerLoader::class);
 
     $plans = $loader->createEagerLoadingPlans([
@@ -85,7 +85,7 @@ it('normalizes eager load plan objects recursively', function () {
         ->and($plans[0]->nested[0]->all)->toBeTrue();
 });
 
-it('eager loads counts without hydrating elements', function () {
+it('eager loads counts without hydrating elements', function (): void {
     $loader = app(ElementEagerLoader::class);
     $sourceA = new TestElementEagerLoaderSourceElement(['id' => 1]);
     $sourceB = new TestElementEagerLoaderSourceElement(['id' => 2]);
@@ -115,14 +115,14 @@ it('eager loads counts without hydrating elements', function () {
         ->and(TestElementEagerLoaderQuery::$afterHydrateCalls)->toBe([]);
 });
 
-it('eager loads nested elements per site and collects cache expiry data', function () {
+it('eager loads nested elements per site and collects cache expiry data', function (): void {
     $loader = app(ElementEagerLoader::class);
     $elementCaches = app(ElementCaches::class);
     $sourceA = new TestElementEagerLoaderSourceElement(['id' => 1, 'siteId' => 1]);
     $sourceB = new TestElementEagerLoaderSourceElement(['id' => 2, 'siteId' => 1]);
     $sourceC = new TestElementEagerLoaderSourceElement(['id' => 3, 'siteId' => 2]);
 
-    TestElementEagerLoaderSourceElement::setTestEagerLoadingMap('related', function (array $sourceElements) {
+    TestElementEagerLoaderSourceElement::setTestEagerLoadingMap('related', function (array $sourceElements): array {
         $map = [];
 
         foreach ($sourceElements as $sourceElement) {
@@ -144,7 +144,7 @@ it('eager loads nested elements per site and collects cache expiry data', functi
         ];
     });
 
-    TestElementEagerLoaderExpirableTargetElement::setTestEagerLoadingMap('child', function (array $sourceElements) {
+    TestElementEagerLoaderExpirableTargetElement::setTestEagerLoadingMap('child', function (array $sourceElements): array {
         $map = [];
 
         foreach ($sourceElements as $sourceElement) {
@@ -224,7 +224,7 @@ it('eager loads nested elements per site and collects cache expiry data', functi
         ->and($duration)->toBeLessThanOrEqual(300);
 });
 
-it('eager loads nested with criteria as nested plans', function (array|string $nestedWith) {
+it('eager loads nested with criteria as nested plans', function (array|string $nestedWith): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1, 'siteId' => 1]);
 
@@ -263,7 +263,7 @@ it('eager loads nested with criteria as nested plans', function (array|string $n
     'string' => ['child'],
 ]);
 
-it('skips plans when their filter removes every source element and when maps resolve to null', function () {
+it('skips plans when their filter removes every source element and when maps resolve to null', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -289,7 +289,7 @@ it('skips plans when their filter removes every source element and when maps res
         ->and($source->getEagerLoadedElements('missing'))->toBeNull();
 });
 
-it('allows before eager load listeners to replace the plans', function () {
+it('allows before eager load listeners to replace the plans', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -304,7 +304,7 @@ it('allows before eager load listeners to replace the plans', function () {
         ['id' => 701, 'siteId' => 1, 'title' => 'Replacement'],
     ]);
 
-    Event::listen(ElementsEagerLoading::class, function (ElementsEagerLoading $event) {
+    Event::listen(ElementsEagerLoading::class, function (ElementsEagerLoading $event): void {
         if ($event->elementType !== TestElementEagerLoaderSourceElement::class) {
             return;
         }
@@ -326,7 +326,7 @@ it('allows before eager load listeners to replace the plans', function () {
         ->and($source->getEagerLoadedElements('ignored'))->toBeNull();
 });
 
-it('applies explicit query ids before where in constraints', function () {
+it('applies explicit query ids before where in constraints', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -353,7 +353,7 @@ it('applies explicit query ids before where in constraints', function () {
         ->and(TestElementEagerLoaderQuery::$whereInCalls[TestElementEagerLoaderTargetElement::class][0])->toBe([501, 502, 503]);
 });
 
-it('lets mapping criteria take precedence except for siteId criteria', function () {
+it('lets mapping criteria take precedence except for siteId criteria', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -379,7 +379,7 @@ it('lets mapping criteria take precedence except for siteId criteria', function 
         ->and(TestElementEagerLoaderQuery::$querySiteIds[TestElementEagerLoaderTargetElement::class][0])->toBe(2);
 });
 
-it('lets non-site mapping criteria take precedence', function () {
+it('lets non-site mapping criteria take precedence', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -405,7 +405,7 @@ it('lets non-site mapping criteria take precedence', function () {
         ->and(TestElementEagerLoaderQuery::$whereInCalls[TestElementEagerLoaderTargetElement::class][0])->toBe([801, 802]);
 });
 
-it('uses custom element factories and provisional drafts when requested', function () {
+it('uses custom element factories and provisional drafts when requested', function (): void {
     $loader = app(ElementEagerLoader::class, ['drafts' => app(TestElementEagerLoaderDrafts::class)]);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -416,7 +416,7 @@ it('uses custom element factories and provisional drafts when requested', functi
             ['source' => 1, 'target' => 602],
         ],
         'criteria' => ['withProvisionalDrafts' => true],
-        'createElement' => function (ElementQuery $query, array $result, ElementInterface $sourceElement) {
+        'createElement' => function (ElementQuery $query, array $result, ElementInterface $sourceElement): object {
             $element = new $query->elementType($result);
             $element->title = $sourceElement->id.'-'.$result['title'];
 
@@ -436,7 +436,7 @@ it('uses custom element factories and provisional drafts when requested', functi
         ->and($source->getEagerLoadedElements('drafty')?->pluck('title')->all())->toBe(['1-Beta', '1-Alpha']);
 });
 
-it('normalizes private eager loading maps and resolves untyped target ids from the database', function () {
+it('normalizes private eager loading maps and resolves untyped target ids from the database', function (): void {
     $loader = app(ElementEagerLoader::class);
     $entry = EntryModel::factory()->create();
     $createElement = static fn () => new TestElementEagerLoaderResolvedTargetElement;
@@ -477,7 +477,7 @@ it('normalizes private eager loading maps and resolves untyped target ids from t
         ->and($nestedMaps)->toBe([$directMap]);
 });
 
-it('combines the results of every map returned for a handle', function (array|Closure $maps) {
+it('combines the results of every map returned for a handle', function (array|Closure $maps): void {
     $loader = app(ElementEagerLoader::class);
     $sourceA = new TestElementEagerLoaderSourceElement(['id' => 1]);
     $sourceB = new TestElementEagerLoaderSourceElement(['id' => 2]);
@@ -526,7 +526,7 @@ it('combines the results of every map returned for a handle', function (array|Cl
     ]],
 ]);
 
-it('keeps each map’s own limit when combining maps, and accepts numeric-string limits', function () {
+it('keeps each map’s own limit when combining maps, and accepts numeric-string limits', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -560,7 +560,7 @@ it('keeps each map’s own limit when combining maps, and accepts numeric-string
         ->and($source->getEagerLoadedElements('limited')?->pluck('id')->all())->toBe([101, 201]);
 });
 
-it('keeps the mapping order across element types, and reverses and paginates the combined elements', function () {
+it('keeps the mapping order across element types, and reverses and paginates the combined elements', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -593,7 +593,7 @@ it('keeps the mapping order across element types, and reverses and paginates the
         ->and($source->getEagerLoadedElements('reversedPage')?->pluck('id')->all())->toBe([101]);
 });
 
-it('keeps a map’s own reversal when combining maps', function () {
+it('keeps a map’s own reversal when combining maps', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -626,7 +626,7 @@ it('keeps a map’s own reversal when combining maps', function () {
         ->and($source->getEagerLoadedElements('first')?->pluck('id')->all())->toBe([102]);
 });
 
-it('ignores nonpositive offsets and limits when combining maps', function () {
+it('ignores nonpositive offsets and limits when combining maps', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 
@@ -657,7 +657,7 @@ it('ignores nonpositive offsets and limits when combining maps', function () {
         ->and($source->getEagerLoadedElements('negativeOffset')?->pluck('id')->all())->toBe([101, 201, 102]);
 });
 
-it('keeps each map’s own order within the mapping order', function () {
+it('keeps each map’s own order within the mapping order', function (): void {
     $loader = app(ElementEagerLoader::class);
     $sourceA = new TestElementEagerLoaderSourceElement(['id' => 1]);
     $sourceB = new TestElementEagerLoaderSourceElement(['id' => 2]);
@@ -722,7 +722,7 @@ it('keeps each map’s own order within the mapping order', function () {
         ->and($source->getEagerLoadedElements('page')?->pluck('id')->all())->toBe([102, 104]);
 });
 
-it('reverses a map split up by element type as a whole', function () {
+it('reverses a map split up by element type as a whole', function (): void {
     $loader = app(ElementEagerLoader::class);
     $source = new TestElementEagerLoaderSourceElement(['id' => 1]);
 

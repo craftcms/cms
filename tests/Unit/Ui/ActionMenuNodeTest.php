@@ -27,7 +27,7 @@ function actionMenuUi(array $items, ?CopyAttribute $chip = null): Ui
     ]);
 }
 
-it('converts menu-item configs into JSON-safe client descriptors', function () {
+it('converts menu-item configs into JSON-safe client descriptors', function (): void {
     $node = ActionMenu::make('menu', [
         [
             'icon' => 'gear',
@@ -55,7 +55,7 @@ it('converts menu-item configs into JSON-safe client descriptors', function () {
         ->and(json_encode($node->props()))->toBeString();
 });
 
-it('converts a string action into an http descriptor', function () {
+it('converts a string action into an http descriptor', function (): void {
     $items = ActionMenu::make('menu', [
         ['label' => 'Delete', 'action' => 'fields/delete', 'params' => ['id' => 3]],
     ])->props()['items'];
@@ -66,7 +66,7 @@ it('converts a string action into an http descriptor', function () {
         ->and($items[0]['action']['body'])->toBe(['id' => 3]);
 });
 
-it('moves destructive items behind a separator and trims stray rules', function () {
+it('moves destructive items behind a separator and trims stray rules', function (): void {
     $items = ActionMenu::make('menu', [
         ['type' => 'hr'],
         ['label' => 'Settings'],
@@ -80,7 +80,7 @@ it('moves destructive items behind a separator and trims stray rules', function 
         ->and($items[2]['variant'])->toBe('danger');
 });
 
-it('resolves into the field’s actions slot as a control-less node', function () {
+it('resolves into the field’s actions slot as a control-less node', function (): void {
     $payload = app(UiResolver::class)->resolve(
         actionMenuUi([['label' => 'Field settings', 'icon' => 'gear']]),
         new UiContext,
@@ -94,7 +94,7 @@ it('resolves into the field’s actions slot as a control-less node', function (
         ->and($field->children[0]->control)->toBeNull();
 });
 
-it('rejects two action menus sharing a UID', function () {
+it('rejects two action menus sharing a UID', function (): void {
     $ui = Ui::make([
         Field::make('One', Text::make('one'))->actions(ActionMenu::make('dupe', [['label' => 'A']])),
         Field::make('Two', Text::make('two'))->actions(ActionMenu::make('dupe', [['label' => 'B']])),
@@ -104,7 +104,7 @@ it('rejects two action menus sharing a UID', function () {
         ->toThrow(InvalidArgumentException::class, 'Duplicate Node UID [dupe]');
 });
 
-it('renders a craft-action-menu with declarative action items in the HTML fallback', function () {
+it('renders a craft-action-menu with declarative action items in the HTML fallback', function (): void {
     $payload = app(UiResolver::class)->resolve(
         actionMenuUi(
             [['label' => 'Copy field handle', 'icon' => 'clone-dashed', 'action' => ['type' => 'clipboard', 'value' => 'body']]],

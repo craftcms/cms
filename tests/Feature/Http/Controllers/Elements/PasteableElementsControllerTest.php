@@ -22,7 +22,7 @@ use CraftCms\Cms\User\Elements\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->pasteable = fn (array $payload) => postJson(action(PasteableElementsController::class), [
@@ -33,13 +33,13 @@ beforeEach(function () {
     $this->entryIn = (fn (Section $section, EntryType $entryType, string $title): Entry => EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(['title' => $title]));
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
 
     postJson(action(PasteableElementsController::class))->assertUnauthorized();
 });
 
-it('returns the copied entries a field’s sources list, in the order they were copied', function () {
+it('returns the copied entries a field’s sources list, in the order they were copied', function (): void {
     $allowed = Section::factory()->withEntryTypes($entryType = EntryType::factory()->create())->create();
     $other = Section::factory()->withEntryTypes($otherType = EntryType::factory()->create())->create();
     Sections::refreshSections();
@@ -59,7 +59,7 @@ it('returns the copied entries a field’s sources list, in the order they were 
         ->toBe([[$second->id, 'Second'], [$first->id, 'First']]);
 });
 
-it('leaves out saved drafts', function () {
+it('leaves out saved drafts', function (): void {
     $section = Section::factory()->withEntryTypes($entryType = EntryType::factory()->create())->create();
     Sections::refreshSections();
     EntryTypes::refreshEntryTypes();
@@ -75,7 +75,7 @@ it('leaves out saved drafts', function () {
     expect(collect($elements)->pluck('id')->all())->toBe([$entry->id]);
 });
 
-it('holds copied elements to the field’s criteria', function () {
+it('holds copied elements to the field’s criteria', function (): void {
     $section = Section::factory()->withEntryTypes($entryType = EntryType::factory()->create())->create();
     Sections::refreshSections();
     EntryTypes::refreshEntryTypes();
@@ -92,7 +92,7 @@ it('holds copied elements to the field’s criteria', function () {
     expect(collect($elements)->pluck('id')->all())->toBe([$kept->id]);
 });
 
-it('shows the user’s unsaved changes', function () {
+it('shows the user’s unsaved changes', function (): void {
     $section = Section::factory()->withEntryTypes($entryType = EntryType::factory()->create())->create();
     Sections::refreshSections();
     EntryTypes::refreshEntryTypes();
@@ -110,7 +110,7 @@ it('shows the user’s unsaved changes', function () {
     expect($elements[0])->toMatchArray(['id' => $entry->id, 'label' => 'Unsaved', 'edited' => true]);
 });
 
-it('finds assets in a volume’s subfolders, which the selector can open', function () {
+it('finds assets in a volume’s subfolders, which the selector can open', function (): void {
     config()->set('filesystems.disks.test-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/pasteable-elements-test/test-disk'),

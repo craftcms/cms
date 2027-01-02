@@ -74,7 +74,7 @@ dataset('editElementEntryRoutes', [
     ],
 ]);
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     config()->set('filesystems.disks.edit-element-controller-test', [
@@ -96,7 +96,7 @@ beforeEach(function () {
     $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
 });
 
-it('requires login for each entry control panel edit route', function (Closure $route) {
+it('requires login for each entry control panel edit route', function (Closure $route): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -110,7 +110,7 @@ it('requires login for each entry control panel edit route', function (Closure $
     get($route($entry))->assertRedirectContains('login');
 })->with('editElementEntryRoutes');
 
-it('requires login for the asset control panel edit route', function () {
+it('requires login for the asset control panel edit route', function (): void {
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,
         'folderId' => $this->folder->id,
@@ -121,7 +121,7 @@ it('requires login for the asset control panel edit route', function () {
     get($asset->getCpEditUrl())->assertRedirectContains('login');
 });
 
-it('requires authentication for the action route', function () {
+it('requires authentication for the action route', function (): void {
     Auth::logout();
 
     postJson(action(EditElementController::class), [
@@ -131,7 +131,7 @@ it('requires authentication for the action route', function () {
     ])->assertUnauthorized();
 });
 
-it('renders the current entry edit screen for each control panel route', function (Closure $route) {
+it('renders the current entry edit screen for each control panel route', function (Closure $route): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -153,7 +153,7 @@ it('renders the current entry edit screen for each control panel route', functio
         );
 })->with('editElementEntryRoutes');
 
-it('renders the asset edit screen', function () {
+it('renders the asset edit screen', function (): void {
     $this->withoutExceptionHandling();
     Queue::fake();
     $asset = AssetModel::factory()->createElement([
@@ -167,7 +167,7 @@ it('renders the asset edit screen', function () {
         ->assertSee(sprintf('"elementId":%d', $asset->id), false);
 });
 
-it('returns responses resolved by the element request', function () {
+it('returns responses resolved by the element request', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -184,7 +184,7 @@ it('returns responses resolved by the element request', function () {
     ])->assertRedirect($entry->getCpEditUrl());
 });
 
-it('returns 400 when no element is identified by the request', function () {
+it('returns 400 when no element is identified by the request', function (): void {
     postJson(action(EditElementController::class), [
         'elementType' => Entry::class,
         'siteId' => Sites::getPrimarySite()->id,
@@ -193,7 +193,7 @@ it('returns 400 when no element is identified by the request', function () {
     ])->assertBadRequest();
 });
 
-it('renders an address through the generic editor without editor registration', function () {
+it('renders an address through the generic editor without editor registration', function (): void {
     $owner = UserModel::factory()->createElement();
     $address = AddressModel::factory()->withOwnedElement($owner, 1)->createElement([
         'countryCode' => 'US',
@@ -213,7 +213,7 @@ it('renders an address through the generic editor without editor registration', 
         ->and($response->json('props.nestedContext.ownerId'))->toBe($owner->id);
 });
 
-it('returns a json editor payload for the current element', function () {
+it('returns a json editor payload for the current element', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -250,7 +250,7 @@ it('returns a json editor payload for the current element', function () {
         );
 });
 
-it('renders the generic asset editor in an Inertia slideout', function () {
+it('renders the generic asset editor in an Inertia slideout', function (): void {
     Queue::fake();
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,
@@ -273,7 +273,7 @@ it('renders the generic asset editor in an Inertia slideout', function () {
         ->and($response->json('props.saveParams.elementId'))->toBe($asset->id);
 });
 
-it('renders the entry editor for an entry opened in an Inertia slideout', function () {
+it('renders the entry editor for an entry opened in an Inertia slideout', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -298,7 +298,7 @@ it('renders the entry editor for an entry opened in an Inertia slideout', functi
         ->and($response->json('props.nestedContext'))->toBeNull();
 });
 
-it('renders a nested entry through the owner it was opened from', function () {
+it('renders a nested entry through the owner it was opened from', function (): void {
     ['field' => $field, 'ownerDraft' => $ownerDraft, 'block' => $block] = createEditElementMatrixFixture();
 
     $response = getJson(action(EditElementController::class, [
@@ -324,7 +324,7 @@ it('renders a nested entry through the owner it was opened from', function () {
         ]);
 });
 
-it('prevalidates enabled live elements and returns an error summary', function () {
+it('prevalidates enabled live elements and returns an error summary', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -352,7 +352,7 @@ it('prevalidates enabled live elements and returns an error summary', function (
         );
 });
 
-it('merges canonical changes into outdated drafts before rendering', function () {
+it('merges canonical changes into outdated drafts before rendering', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -377,14 +377,14 @@ it('merges canonical changes into outdated drafts before rendering', function ()
         ->assertSeeText('Recent changes to the Current revision have been merged into this draft.');
 });
 
-it('uses the editor’s own site crumb rather than the shared one', function () {
+it('uses the editor’s own site crumb rather than the shared one', function (): void {
     $other = Site::factory()->create();
     $section = Section::factory()->withSites($other)->create();
     $entry = EntryModel::factory()->forSection($section)->createElement();
 
     get(cp_url(sprintf('entries/%s/%d-%s', $section->handle, $entry->id, $entry->slug)))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): true {
             $props = $page->toArray()['props'];
 
             // The editor lists only the sites the element propagates to, so it
@@ -397,7 +397,7 @@ it('uses the editor’s own site crumb rather than the shared one', function () 
         });
 });
 
-it('points the return URL at the site being switched to', function () {
+it('points the return URL at the site being switched to', function (): void {
     $other = Site::factory()->create();
     $section = Section::factory()->withSites($other)->create();
     $entry = EntryModel::factory()->forSection($section)->createElement();
@@ -407,7 +407,7 @@ it('points the return URL at the site being switched to', function () {
         'returnUrl' => Crypt::encrypt($indexUrl),
     ]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($other, $indexUrl) {
+        ->assertInertia(function (AssertableInertia $page) use ($other, $indexUrl): true {
             $item = collect($page->toArray()['props']['crumbs'][0]['items'])->firstWhere('label', $other->name);
             parse_str((string) parse_url($item['href'], PHP_URL_QUERY), $query);
             parse_str((string) parse_url(Crypt::decrypt($query['returnUrl']), PHP_URL_QUERY), $returnQuery);
@@ -473,7 +473,7 @@ function createEditElementMatrixFixture(bool $blockHasTitleField = true): array
     ];
 }
 
-it('names the owner’s draft in a nested entry’s owner crumb', function () {
+it('names the owner’s draft in a nested entry’s owner crumb', function (): void {
     ['ownerDraft' => $ownerDraft, 'block' => $block] = createEditElementMatrixFixture();
 
     $block->setOwner($ownerDraft);
@@ -481,7 +481,7 @@ it('names the owner’s draft in a nested entry’s owner crumb', function () {
     expect(last($block->getCrumbs())->html)->toContain('Owner Draft');
 });
 
-it('renders a nested entry’s own edit page with the entry editor', function () {
+it('renders a nested entry’s own edit page with the entry editor', function (): void {
     ['block' => $block] = createEditElementMatrixFixture();
 
     expect($block->getCpEditUrl())->toContain("edit/{$block->id}");
@@ -495,7 +495,7 @@ it('renders a nested entry’s own edit page with the entry editor', function ()
         );
 });
 
-it('titles an untitled nested entry’s edit page “Untitled entry”', function () {
+it('titles an untitled nested entry’s edit page “Untitled entry”', function (): void {
     ['block' => $block] = createEditElementMatrixFixture(blockHasTitleField: false);
 
     expect($block->title)->toBeNull();

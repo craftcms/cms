@@ -78,7 +78,7 @@ class TestFlashController extends Controller
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Route::middleware('web')->post('/test-flash/success', [TestFlashController::class, 'success']);
     Route::middleware('web')->post('/test-flash/failure', [TestFlashController::class, 'failure']);
     Route::middleware('web')->post('/test-flash/failure-without-data', [TestFlashController::class, 'failureWithoutData']);
@@ -90,31 +90,31 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
-it('rejects malformed redirect parameters', function (string $params) {
+it('rejects malformed redirect parameters', function (string $params): void {
     post('/test-flash/success', [
         'redirect' => Crypt::encrypt('/thanks'),
         'redirectParams' => $params,
     ])->assertBadRequest();
 })->with(['5', 'null', 'true', '{"#":["invalid"]}']);
 
-it('asSuccess returns JSON for API request', function () {
+it('asSuccess returns JSON for API request', function (): void {
     postJson('/test-flash/success')
         ->assertOk()
         ->assertJson(['message' => 'Success message', 'key' => 'value']);
 });
 
-it('asFailure returns JSON with 400 for API request', function () {
+it('asFailure returns JSON with 400 for API request', function (): void {
     postJson('/test-flash/failure')->assertBadRequest()
         ->assertJson(['message' => 'Failure message', 'error' => 'details']);
 });
 
-it('asSuccess redirects with flash for HTML request', function () {
+it('asSuccess redirects with flash for HTML request', function (): void {
     post('/test-flash/success')
         ->assertRedirect()
         ->assertSessionHas('success', 'Success message');
 });
 
-it('asFailure redirects with flash for HTML request', function () {
+it('asFailure redirects with flash for HTML request', function (): void {
     post('/test-flash/failure', ['title' => 'Posted title'])
         ->assertRedirect()
         ->assertSessionHas('error', 'Failure message')
@@ -122,19 +122,19 @@ it('asFailure redirects with flash for HTML request', function () {
         ->assertSessionHasInput('title', 'Posted title');
 });
 
-it('asFailure puts validation messages in the error bag and keeps its summary message', function () {
+it('asFailure puts validation messages in the error bag and keeps its summary message', function (): void {
     post('/test-flash/failure-with-errors')
         ->assertRedirect()
         ->assertSessionHasErrors(['name' => 'Name is required'])
         ->assertCpMessage('error', 'Failure message');
 });
 
-it('asSuccess with custom redirect uses the redirect URL', function () {
+it('asSuccess with custom redirect uses the redirect URL', function (): void {
     post('/test-flash/success-redirect')
         ->assertRedirect('/custom-redirect');
 });
 
-it('asSuccess decrypts posted success messages before flashing them', function () {
+it('asSuccess decrypts posted success messages before flashing them', function (): void {
     post('/test-flash/success-redirect', [
         'successMessage' => Crypt::encrypt('Thanks for filling out the survey!'),
     ])
@@ -142,7 +142,7 @@ it('asSuccess decrypts posted success messages before flashing them', function (
         ->assertSessionHas('success', 'Thanks for filling out the survey!');
 });
 
-it('asFailure decrypts posted fail messages before flashing them', function () {
+it('asFailure decrypts posted fail messages before flashing them', function (): void {
     post('/test-flash/failure-without-data', [
         'failMessage' => Crypt::encrypt('Something went wrong.'),
     ])
@@ -150,7 +150,7 @@ it('asFailure decrypts posted fail messages before flashing them', function () {
         ->assertSessionHas('error', 'Something went wrong.');
 });
 
-it('asModelSuccess returns JSON with model data for API request', function () {
+it('asModelSuccess returns JSON with model data for API request', function (): void {
     postJson('/test-flash/model-success')
         ->assertOk()
         ->assertJson([
@@ -159,7 +159,7 @@ it('asModelSuccess returns JSON with model data for API request', function () {
         ]);
 });
 
-it('asModelFailure returns JSON with errors for API request', function () {
+it('asModelFailure returns JSON with errors for API request', function (): void {
     postJson('/test-flash/model-failure')->assertBadRequest()
         ->assertJson([
             'message' => 'Model save failed',
@@ -168,7 +168,7 @@ it('asModelFailure returns JSON with errors for API request', function () {
         ]);
 });
 
-it('returns the message in the body of control panel JSON responses without flashing it', function () {
+it('returns the message in the body of control panel JSON responses without flashing it', function (): void {
     Route::middleware('web')->post('/test-flash/cp-success', function () {
         request()->attributes->set('isCpRequest', true);
 
@@ -184,7 +184,7 @@ it('returns the message in the body of control panel JSON responses without flas
         ->and(session()->get(Flash::SESSION_KEY))->toBeNull();
 });
 
-it('flashes control panel messages to the message list', function () {
+it('flashes control panel messages to the message list', function (): void {
     Route::middleware('web')->post('/test-flash/cp-redirect', function () {
         request()->attributes->set('isCpRequest', true);
 
@@ -197,7 +197,7 @@ it('flashes control panel messages to the message list', function () {
         ->assertCpMessage('success', 'Success message');
 });
 
-it('answers a failure in the body without flashing it when the client asks for that', function () {
+it('answers a failure in the body without flashing it when the client asks for that', function (): void {
     Route::middleware('web')->post('/test-flash/cp-failure', function () {
         request()->attributes->set('isCpRequest', true);
 
@@ -219,7 +219,7 @@ it('answers a failure in the body without flashing it when the client asks for t
         ->and(session()->get(Flash::SESSION_KEY))->toBeNull();
 });
 
-it('applies a signed fail message to a failure answered in the body', function () {
+it('applies a signed fail message to a failure answered in the body', function (): void {
     post('/test-flash/failure-without-data', [
         'failMessage' => Crypt::encrypt('Something went wrong.'),
     ], ['X-Inertia' => 'true', 'X-Craft-Json-Failure' => '1'])
@@ -227,7 +227,7 @@ it('applies a signed fail message to a failure answered in the body', function (
         ->assertJson(['message' => 'Something went wrong.']);
 });
 
-it('answers a failed validation in the body when the client asks for that', function () {
+it('answers a failed validation in the body when the client asks for that', function (): void {
     Route::middleware('web')->post('/test-flash/validate', fn () => request()->validate(['name' => ['required']]));
 
     post('/test-flash/validate', [], ['X-Inertia' => 'true', 'X-Craft-Json-Failure' => '1'])

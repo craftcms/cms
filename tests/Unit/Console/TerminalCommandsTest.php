@@ -6,12 +6,12 @@ use CraftCms\Cms\Console\TerminalCommands;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->isDdevProject = Illuminate\Support\Facades\Request::server('IS_DDEV_PROJECT') ?? null;
     $_SERVER['IS_DDEV_PROJECT'] = 'false';
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if ($this->isDdevProject === null) {
         unset($_SERVER['IS_DDEV_PROJECT']);
     } else {
@@ -19,7 +19,7 @@ afterEach(function () {
     }
 });
 
-it('uses the plain commands outside of local development environments', function () {
+it('uses the plain commands outside of local development environments', function (): void {
     $commands = app(TerminalCommands::class);
 
     expect($commands->craft('update:info'))->toBe('php artisan craft:update:info')
@@ -28,7 +28,7 @@ it('uses the plain commands outside of local development environments', function
         ->and($commands->environment())->toBeNull();
 });
 
-it('uses DDEV’s wrappers in DDEV projects', function (string $value, ?string $environment, string $craft, string $artisan, string $composer) {
+it('uses DDEV’s wrappers in DDEV projects', function (string $value, ?string $environment, string $craft, string $artisan, string $composer): void {
     $_SERVER['IS_DDEV_PROJECT'] = $value;
     $commands = app(TerminalCommands::class);
 
@@ -41,7 +41,7 @@ it('uses DDEV’s wrappers in DDEV projects', function (string $value, ?string $
     'false' => ['false', null, 'php artisan craft:update:info', 'php artisan passport:keys', 'composer install'],
 ]);
 
-it('uses Valet’s wrappers for Valet sites isolated to a PHP version', function () {
+it('uses Valet’s wrappers for Valet sites isolated to a PHP version', function (): void {
     // Valet’s front controller defines VALET_HOME_PATH, so this stays defined for the rest of the process
     $home = sys_get_temp_dir().'/craft-valet-'.uniqid();
     File::ensureDirectoryExists("$home/Nginx");

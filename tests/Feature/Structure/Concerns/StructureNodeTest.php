@@ -7,20 +7,20 @@ use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Structure\Models\StructureElement;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->structure = Structure::factory()->create();
     // Delete the factory created one
     $this->structure->structureElements()->delete();
 });
 
-it('cannot create a model directly', function () {
+it('cannot create a model directly', function (): void {
     $this->expectException(RuntimeException::class);
     $this->expectExceptionMessage('::create is not supported for inserting new nodes.');
 
     StructureElement::create();
 });
 
-it('can create a root node', function () {
+it('can create a root node', function (): void {
     expect(StructureElement::count())->toBe(0);
 
     $model = new StructureElement([
@@ -29,7 +29,7 @@ it('can create a root node', function () {
     $model->makeRoot();
 
     expect(StructureElement::count())->toBe(1);
-    tap($model->refresh(), function (StructureElement $model) {
+    tap($model->refresh(), function (StructureElement $model): void {
         expect($model->root)->toBe($model->id);
         expect($model->lft)->toBe(1);
         expect($model->rgt)->toBe(2);
@@ -37,7 +37,7 @@ it('can create a root node', function () {
     });
 });
 
-it('can append to a node', function () {
+it('can append to a node', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -79,7 +79,7 @@ it('can append to a node', function () {
     expect(StructureElement::query()->leaves()->first()->is($childsChild))->toBeTrue();
 });
 
-it('can check siblings', function () {
+it('can check siblings', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -101,7 +101,7 @@ it('can check siblings', function () {
     expect($child2->prev()->first()?->is($child1))->toBeTrue();
 });
 
-it('clears a failed operation before the next save', function () {
+it('clears a failed operation before the next save', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -114,7 +114,7 @@ it('clears a failed operation before the next save', function () {
     expect($child->save())->toBeTrue();
 });
 
-it('rolls back changes when an operation is cancelled', function () {
+it('rolls back changes when an operation is cancelled', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -126,7 +126,7 @@ it('rolls back changes when an operation is cancelled', function () {
     expect($root->refresh()->rgt)->toBe(2);
 });
 
-it('rejects overlapping operations on the same node', function () {
+it('rejects overlapping operations on the same node', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -138,7 +138,7 @@ it('rejects overlapping operations on the same node', function () {
 
     $attempted = false;
 
-    StructureElement::saved(function (StructureElement $model) use ($firstChild, $secondChild, &$attempted) {
+    StructureElement::saved(function (StructureElement $model) use ($firstChild, $secondChild, &$attempted): void {
         if ($attempted || ! $model->is($firstChild)) {
             return;
         }
@@ -153,7 +153,7 @@ it('rejects overlapping operations on the same node', function () {
     expect($firstChild->save())->toBeTrue();
 });
 
-it('can repeat an operation after it is rolled back', function () {
+it('can repeat an operation after it is rolled back', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -163,7 +163,7 @@ it('can repeat an operation after it is rolled back', function () {
     $secondChild = new StructureElement(['structureId' => $this->structure->id]);
     $secondChild->appendTo($root);
 
-    expect(fn () => DB::transaction(function () use ($firstChild, $secondChild) {
+    expect(fn () => DB::transaction(function () use ($firstChild, $secondChild): never {
         $firstChild->insertAfter($secondChild);
 
         throw new RuntimeException('Roll back the move.');
@@ -176,7 +176,7 @@ it('can repeat an operation after it is rolled back', function () {
     expect($secondChild->lft)->toBe(2);
 });
 
-it('can delete with children', function () {
+it('can delete with children', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -190,7 +190,7 @@ it('can delete with children', function () {
     expect(StructureElement::count())->toBe(0);
 });
 
-it('closes the gap left by deleting a node with children', function () {
+it('closes the gap left by deleting a node with children', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -214,11 +214,11 @@ it('closes the gap left by deleting a node with children', function () {
         ->and($sibling->refresh()->only(['lft', 'rgt']))->toBe(['lft' => 4, 'rgt' => 5]);
 });
 
-it('deletes a node loaded before an earlier deletion shifted it', function (string $method) {
+it('deletes a node loaded before an earlier deletion shifted it', function (string $method): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
-    [$a, $b, $c] = collect(range(1, 3))->map(function () use ($root) {
+    [$a, $b, $c] = collect(range(1, 3))->map(function () use ($root): StructureElement {
         $node = new StructureElement(['structureId' => $this->structure->id]);
         $node->appendTo($root);
 
@@ -236,7 +236,7 @@ it('deletes a node loaded before an earlier deletion shifted it', function (stri
         ->and($root->refresh()->rgt)->toBe(4);
 })->with(['delete', 'deleteWithChildren']);
 
-it('represents direct deletion as a remove operation', function () {
+it('represents direct deletion as a remove operation', function (): void {
     $root = new StructureElement(['structureId' => $this->structure->id]);
     $root->makeRoot();
 
@@ -245,7 +245,7 @@ it('represents direct deletion as a remove operation', function () {
 
     $operation = null;
 
-    StructureElement::deleting(function (StructureElement $model) use ($child, &$operation) {
+    StructureElement::deleting(function (StructureElement $model) use ($child, &$operation): void {
         if ($model->is($child)) {
             $operation = $model->nestedSetOperation?->type;
         }

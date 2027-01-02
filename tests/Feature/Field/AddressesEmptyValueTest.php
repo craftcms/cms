@@ -17,7 +17,7 @@ function addressesEmptyValueField(): array
     return [$field, $result->element];
 }
 
-test('an empty request value clears all addresses', function () {
+test('an empty request value clears all addresses', function (): void {
     [$field, $element] = addressesEmptyValueField();
 
     // An empty POST value arrives as null (Laravel's ConvertEmptyStringsToNull
@@ -28,7 +28,7 @@ test('an empty request value clears all addresses', function () {
         ->and($field->normalizeValue(null, $element)->getResultOverride())->toBeNull();
 });
 
-test('an empty delta value clears all addresses', function () {
+test('an empty delta value clears all addresses', function (): void {
     [$field, $element] = addressesEmptyValueField();
 
     // What the Matrix UI control posts once every address has been removed.
@@ -37,7 +37,7 @@ test('an empty delta value clears all addresses', function () {
     expect($field->normalizeValueFromRequest($value, $element)->getResultOverride())->toBe([]);
 });
 
-test('delta values are keyed by UUID rather than treated as addresses', function () {
+test('delta values are keyed by UUID rather than treated as addresses', function (): void {
     [$field, $element] = addressesEmptyValueField();
 
     $uid = '369f71c3-873f-4842-8fe9-90641773b62b';
@@ -72,7 +72,7 @@ test('delta values are keyed by UUID rather than treated as addresses', function
         ->and($addresses[0]->postalCode)->toBe('60641');
 });
 
-test('the legacy flat value format still creates addresses', function () {
+test('the legacy flat value format still creates addresses', function (): void {
     [$field, $element] = addressesEmptyValueField();
 
     $value = [

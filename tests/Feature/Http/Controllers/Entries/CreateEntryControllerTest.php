@@ -17,21 +17,21 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     Auth::logout();
 
     get(cp_url('entries/pages/new'))->assertRedirect(cp_url('login'));
 });
 
-it('requires a valid section handle', function () {
+it('requires a valid section handle', function (): void {
     get(cp_url('entries/non-existent-handle/new'))->assertBadRequest();
 });
 
-it('requires a valid site when passed', function () {
+it('requires a valid site when passed', function (): void {
     Section::factory()->create([
         'handle' => 'blog',
     ]);
@@ -39,7 +39,7 @@ it('requires a valid site when passed', function () {
     get(cp_url('entries/blog/new').'?siteId=999')->assertBadRequest();
 });
 
-it('creates a draft and redirects to it', function () {
+it('creates a draft and redirects to it', function (): void {
     $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create([
         'handle' => 'blog',
     ]);
@@ -61,7 +61,7 @@ it('creates a draft and redirects to it', function () {
         ->assertJsonMissingPath('message');
 });
 
-it('passes the index it was created from on to the editor', function () {
+it('passes the index it was created from on to the editor', function (): void {
     Section::factory()->withEntryTypes(EntryType::factory()->create())->create([
         'handle' => 'blog',
     ]);
@@ -72,7 +72,7 @@ it('passes the index it was created from on to the editor', function () {
         ->assertRedirectContains(http_build_query(['returnUrl' => $returnUrl]));
 });
 
-it('does not assign authors when the section disallows them', function () {
+it('does not assign authors when the section disallows them', function (): void {
     $section = Section::factory()->withEntryTypes(EntryType::factory()->create())->create([
         'handle' => 'solo',
         'minAuthors' => 0,
@@ -89,7 +89,7 @@ it('does not assign authors when the section disallows them', function () {
         ->and($draft->getAuthors())->toBeEmpty();
 });
 
-it('places the new entry before or after an entry in a structure section', function (string $param, array $expectedOrder) {
+it('places the new entry before or after an entry in a structure section', function (string $param, array $expectedOrder): void {
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
         Sites::getPrimarySite()->id => '{slug}',

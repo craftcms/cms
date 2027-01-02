@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Support\Config;
 
-test('durationInSeconds', function (int $expected, mixed $value) {
+test('durationInSeconds', function (int $expected, mixed $value): void {
     expect(Config::durationInSeconds($value))->toBe($expected);
 })->with([
     [86400, 'P1D'],
@@ -18,7 +18,7 @@ test('durationInSeconds', function (int $expected, mixed $value) {
     [0, '0'],
 ]);
 
-test('localizedValue', function (mixed $expected, mixed $value, ?string $siteHandle = null) {
+test('localizedValue', function (mixed $expected, mixed $value, ?string $siteHandle = null): void {
     expect(Config::localizedValue($value, $siteHandle))->toBe($expected);
 })->with([
     // Ensure if array that it is accessed by the handle and returns the value of the index.

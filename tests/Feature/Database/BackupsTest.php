@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Pdo\Mysql;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::config()->backups->command = null;
     Cms::config()->backups->restoreCommand = null;
     Cms::config()->backups->commandFormat = null;
@@ -31,7 +31,7 @@ beforeEach(function () {
     // and bash-isms like `set -e` / `{ ... } > file`) which don't work under cmd.exe.
     ->skipOnWindows();
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
@@ -108,15 +108,15 @@ function backupsTestSqliteConnection(string $databasePath, array $overrides = []
     );
 }
 
-it('runs configured backup command and dispatches backup events', function () {
+it('runs configured backup command and dispatches backup events', function (): void {
     $beforeEvent = null;
     $afterEvent = null;
 
-    Event::listen(BackupCreating::class, function (BackupCreating $event) use (&$beforeEvent) {
+    Event::listen(BackupCreating::class, function (BackupCreating $event) use (&$beforeEvent): void {
         $beforeEvent = $event;
     });
 
-    Event::listen(BackupCreated::class, function (BackupCreated $event) use (&$afterEvent) {
+    Event::listen(BackupCreated::class, function (BackupCreated $event) use (&$afterEvent): void {
         $afterEvent = $event;
     });
 
@@ -135,7 +135,7 @@ it('runs configured backup command and dispatches backup events', function () {
     expect($afterEvent?->file)->toBe($backupPath);
 });
 
-it('returns a generated backup path and writes the backup file', function () {
+it('returns a generated backup path and writes the backup file', function (): void {
     Cms::config()->backups->command = backupsTestPhpCommand(
         script: 'file_put_contents($argv[1], "generated-backup");',
         args: ['{file}'],
@@ -150,7 +150,7 @@ it('returns a generated backup path and writes the backup file', function () {
     File::delete($backupPath);
 });
 
-it('increments generated backup path names when a collision exists', function () {
+it('increments generated backup path names when a collision exists', function (): void {
     $this->freezeTime();
 
     $backups = app(Backups::class);
@@ -166,7 +166,7 @@ it('increments generated backup path names when a collision exists', function ()
     File::delete($firstPath);
 });
 
-it('increments generated backup path names when a zipped backup has the name', function () {
+it('increments generated backup path names when a zipped backup has the name', function (): void {
     $this->freezeTime();
 
     $backups = app(Backups::class);
@@ -181,22 +181,22 @@ it('increments generated backup path names when a zipped backup has the name', f
     File::delete($backups->zipPath($firstPath));
 });
 
-it('throws when backups are disabled in config', function () {
+it('throws when backups are disabled in config', function (): void {
     Cms::config()->backups->command = false;
 
     expect(fn () => app(Backups::class)->backupTo($this->tempDir.'/disabled.sql'))
         ->toThrow(RuntimeException::class, 'backup command is false');
 });
 
-it('runs configured restore command and dispatches restore events', function () {
+it('runs configured restore command and dispatches restore events', function (): void {
     $beforeEvent = null;
     $afterEvent = null;
 
-    Event::listen(BackupRestoring::class, function (BackupRestoring $event) use (&$beforeEvent) {
+    Event::listen(BackupRestoring::class, function (BackupRestoring $event) use (&$beforeEvent): void {
         $beforeEvent = $event;
     });
 
-    Event::listen(BackupRestored::class, function (BackupRestored $event) use (&$afterEvent) {
+    Event::listen(BackupRestored::class, function (BackupRestored $event) use (&$afterEvent): void {
         $afterEvent = $event;
     });
 
@@ -217,7 +217,7 @@ it('runs configured restore command and dispatches restore events', function () 
     expect($afterEvent?->file)->toBe($sourcePath);
 });
 
-it('only substitutes a PostgreSQL schema in custom backup and restore commands', function (string $driver, array $config, string $expected) {
+it('only substitutes a PostgreSQL schema in custom backup and restore commands', function (string $driver, array $config, string $expected): void {
     $connection = match ($driver) {
         'mysql' => backupsTestMysqlConnection($config),
         'sqlite' => backupsTestSqliteConnection($this->tempDir.'/source.sqlite', $config),
@@ -244,14 +244,14 @@ it('only substitutes a PostgreSQL schema in custom backup and restore commands',
     'PostgreSQL with a configured schema' => ['pgsql', ['schema' => 'site_content'], 'site_content'],
 ]);
 
-it('throws when restore is disabled in config', function () {
+it('throws when restore is disabled in config', function (): void {
     Cms::config()->backups->restoreCommand = false;
 
     expect(fn () => app(Backups::class)->restore($this->tempDir.'/disabled.sql'))
         ->toThrow(RuntimeException::class, 'restore command is false');
 });
 
-it('throws a command failed exception when backup shell command fails', function () {
+it('throws a command failed exception when backup shell command fails', function (): void {
     Cms::config()->backups->command = backupsTestPhpCommand(
         script: 'fwrite(STDERR, "backup-failed"); exit(17);',
     );
@@ -267,7 +267,7 @@ it('throws a command failed exception when backup shell command fails', function
     }
 });
 
-it('redacts the PostgreSQL password when a backup command fails', function (string $backupCommand, string $password, array $secrets) {
+it('redacts the PostgreSQL password when a backup command fails', function (string $backupCommand, string $password, array $secrets): void {
     Cms::config()->backups->command = $backupCommand.' '.backupsTestPhpCommand('exit(1);');
 
     try {
@@ -291,11 +291,11 @@ it('redacts the PostgreSQL password when a backup command fails', function (stri
     'no quotes' => ['PGPASSWORD={password}', 'hunter2-secret', ['hunter2-secret']],
 ]);
 
-it('uses mysql default command generation for closure commands and respects event-mutated ignore tables', function () {
+it('uses mysql default command generation for closure commands and respects event-mutated ignore tables', function (): void {
     $capturedDefaultCommand = null;
     $connection = backupsTestMysqlConnection();
 
-    Event::listen(BackupCreating::class, function (BackupCreating $event) {
+    Event::listen(BackupCreating::class, function (BackupCreating $event): void {
         $event->ignoreTables = ['cache'];
     });
 
@@ -321,7 +321,7 @@ it('uses mysql default command generation for closure commands and respects even
     expect($capturedDefaultCommand)->not->toContain("--ignore-table='craft_test.craft_sessions'");
 });
 
-it('uses postgres backup file extensions based on backup format', function () {
+it('uses postgres backup file extensions based on backup format', function (): void {
     $connection = backupsTestPgsqlConnection();
     Cms::config()->backups->commandFormat = 'custom';
 
@@ -332,7 +332,7 @@ it('uses postgres backup file extensions based on backup format', function () {
     expect($overrideFormatPath)->toEndWith('.tar');
 });
 
-it('uses postgres default restore command variants for closure commands', function () {
+it('uses postgres default restore command variants for closure commands', function (): void {
     $capturedPlainCommand = null;
     $capturedCustomFormatCommand = null;
     $connection = backupsTestPgsqlConnection();
@@ -368,7 +368,7 @@ it('uses postgres default restore command variants for closure commands', functi
     expect($capturedCustomFormatCommand)->toContain('--single-transaction');
 });
 
-it('uses sqlite default backup command generation for closure commands', function () {
+it('uses sqlite default backup command generation for closure commands', function (): void {
     $capturedDefaultCommand = null;
     $connection = backupsTestSqliteConnection($this->tempDir.'/sqlite-closure.sqlite');
     $connection->statement('create table craft_cache (id integer primary key, value text)');
@@ -399,7 +399,7 @@ it('uses sqlite default backup command generation for closure commands', functio
     expect($capturedDefaultCommand)->not->toContain('craft\\\\_cache');
 });
 
-it('creates sqlite backups without data from ignored tables', function () {
+it('creates sqlite backups without data from ignored tables', function (): void {
     $connection = backupsTestSqliteConnection($this->tempDir.'/sqlite-ignore.sqlite');
     $connection->statement('create table craft_cache (id integer primary key, value text)');
     $connection->statement('create table craft_entries (id integer primary key, title text)');
@@ -421,7 +421,7 @@ it('creates sqlite backups without data from ignored tables', function () {
     expect($sql)->not->toContain('INSERT INTO craft_cache');
 });
 
-it('includes data from every table in sqlite backups of databases with many tables', function () {
+it('includes data from every table in sqlite backups of databases with many tables', function (): void {
     $connection = backupsTestSqliteConnection($this->tempDir.'/sqlite-many-tables.sqlite');
     $tables = array_map(fn (int $i) => sprintf('craft_table%02d', $i), range(1, 60));
 
@@ -438,7 +438,7 @@ it('includes data from every table in sqlite backups of databases with many tabl
     expect(array_values(array_unique($matches[1])))->toEqualCanonicalizing($tables);
 });
 
-it('restores sqlite backups of tables whose names match each other as LIKE patterns', function () {
+it('restores sqlite backups of tables whose names match each other as LIKE patterns', function (): void {
     $source = backupsTestSqliteConnection($this->tempDir.'/sqlite-like-source.sqlite');
     $source->statement('create table craft_foo_bar (id integer primary key)');
     $source->statement('create table craft_fooXbar (id integer primary key)');
@@ -455,7 +455,7 @@ it('restores sqlite backups of tables whose names match each other as LIKE patte
     expect(collect($target->select('select id from craft_fooXbar'))->pluck('id')->all())->toBe([2]);
 });
 
-it('restores sqlite backups into a file-backed database', function () {
+it('restores sqlite backups into a file-backed database', function (): void {
     $source = backupsTestSqliteConnection($this->tempDir.'/sqlite-source.sqlite');
     $source->statement('create table craft_cache (id integer primary key, value text)');
     $source->statement('create table craft_entries (id integer primary key, title text)');
@@ -479,7 +479,7 @@ it('restores sqlite backups into a file-backed database', function () {
     expect((int) $target->selectOne('select count(*) as count from craft_cache')->count)->toBe(0);
 });
 
-it('rejects sqlite in-memory databases', function () {
+it('rejects sqlite in-memory databases', function (): void {
     $connection = backupsTestSqliteConnection($this->tempDir.'/unused.sqlite', [
         'database' => ':memory:',
     ]);
@@ -492,7 +492,7 @@ it('rejects sqlite in-memory databases', function () {
         ->toThrow(RuntimeException::class, 'file-backed database connection');
 });
 
-it('writes the connection’s SSL options to the mysql defaults file', function () {
+it('writes the connection’s SSL options to the mysql defaults file', function (): void {
     $connection = backupsTestMysqlConnection([
         'options' => [
             Mysql::ATTR_SSL_CA => '/etc/ssl/ca.pem',
@@ -515,10 +515,10 @@ it('writes the connection’s SSL options to the mysql defaults file', function 
     }
 });
 
-it('carries over SSL/TLS options from the mysql option file chain', function (array $expected, string $output) {
+it('carries over SSL/TLS options from the mysql option file chain', function (array $expected, string $output): void {
     expect(new ReflectionMethod(Backups::class, 'sslDirectivesFromPrintDefaults')->invoke(app(Backups::class), $output))
         ->toBe($expected);
-})->with(function () {
+})->with(function (): array {
     $header = 'mysqldump would have been started with the following arguments:'.PHP_EOL;
 
     return [
@@ -566,7 +566,7 @@ function backupsTestDropPgsqlSchema(PostgresConnection $connection): void
     DB::purge('backups_test_schema');
 }
 
-it('rolls back plain-format PostgreSQL restores when a statement fails', function () {
+it('rolls back plain-format PostgreSQL restores when a statement fails', function (): void {
     $connection = backupsTestPgsqlSchemaConnection();
 
     try {
@@ -586,7 +586,7 @@ it('rolls back plain-format PostgreSQL restores when a statement fails', functio
     }
 })->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
 
-it('restores plain-format PostgreSQL backups over tables they don’t include', function () {
+it('restores plain-format PostgreSQL backups over tables they don’t include', function (): void {
     $connection = backupsTestPgsqlSchemaConnection();
 
     try {
@@ -605,7 +605,7 @@ it('restores plain-format PostgreSQL backups over tables they don’t include', 
     }
 })->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
 
-it('passes plain-format PostgreSQL backups to psql without their schema statements', function (string $backup, string $expected) {
+it('passes plain-format PostgreSQL backups to psql without their schema statements', function (string $backup, string $expected): void {
     $backupPath = $this->tempDir.'/plain.sql';
     file_put_contents($backupPath, $backup);
 
@@ -623,7 +623,7 @@ it('passes plain-format PostgreSQL backups to psql without their schema statemen
     ],
 ]);
 
-it('restores plain-format PostgreSQL backups when the schema doesn’t exist', function () {
+it('restores plain-format PostgreSQL backups when the schema doesn’t exist', function (): void {
     $connection = backupsTestPgsqlSchemaConnection();
 
     try {

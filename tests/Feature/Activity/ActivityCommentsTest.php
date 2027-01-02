@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     Site::factory()->create();
     Sites::refreshSites();
@@ -57,7 +57,7 @@ beforeEach(function () {
     DB::table(Table::ACTIVITYEVENTS)->delete();
 });
 
-it('records immutable comment lifecycle versions', function () {
+it('records immutable comment lifecycle versions', function (): void {
     $created = $this->comments->create($this->entry, $this->author, null, 'First version');
     $edited = $this->comments->edit($created, $this->author, 'Second version', $this->entry);
     $deleted = $this->comments->delete($created, $this->author);
@@ -75,7 +75,7 @@ it('records immutable comment lifecycle versions', function () {
         ->toThrow(ValidationException::class);
 });
 
-it('stores and renders eligible mentions and ignores invalid mentions', function () {
+it('stores and renders eligible mentions and ignores invalid mentions', function (): void {
     $comment = $this->comments->create(
         $this->entry,
         $this->author,
@@ -127,7 +127,7 @@ it('stores and renders eligible mentions and ignores invalid mentions', function
         ))->toThrow(ValidationException::class);
 });
 
-it('normalizes CommonMark mention links in notification comments', function (Closure $mention) {
+it('normalizes CommonMark mention links in notification comments', function (Closure $mention): void {
     $comment = $this->comments->create(
         $this->entry,
         $this->author,
@@ -144,7 +144,7 @@ it('normalizes CommonMark mention links in notification comments', function (Clo
     'destination with title' => fn (int $id): string => "[@grace](craft-user:$id \"Grace Hopper\")",
 ]);
 
-it('rechecks complete mention eligibility before sending', function () {
+it('rechecks complete mention eligibility before sending', function (): void {
     $comment = $this->comments->create(
         $this->entry,
         $this->author,
@@ -174,7 +174,7 @@ it('rechecks complete mention eligibility before sending', function () {
     expect($notification->shouldSend($notifiable, MailChannel::class))->toBeFalse();
 });
 
-it('notifies users added by comment edits', function () {
+it('notifies users added by comment edits', function (): void {
     $added = UserModel::factory()
         ->withPermissions($this->mentionPermissions)
         ->createElement(['admin' => false, 'username' => 'ada']);
@@ -190,7 +190,7 @@ it('notifies users added by comment edits', function () {
     Notification::assertSentTo($added, ActivityMentionNotification::class);
 });
 
-it('delivers queued mention notifications through the configured auth model', function () {
+it('delivers queued mention notifications through the configured auth model', function (): void {
     config()->set('auth.providers.users.model', ActivityCommentNotificationUser::class);
     Auth::forgetGuards();
     Notification::swap(new ChannelManager(app()));
@@ -216,7 +216,7 @@ it('delivers queued mention notifications through the configured auth model', fu
         ->and(app(NotificationCenter::class)->get())->toHaveCount(1);
 });
 
-it('skips mention emails for subjects without a control panel edit URL', function () {
+it('skips mention emails for subjects without a control panel edit URL', function (): void {
     Notification::swap(new ChannelManager(app()));
     Queue::fake();
     Mail::fake();
@@ -253,7 +253,7 @@ it('skips mention emails for subjects without a control panel edit URL', functio
     Mail::assertNothingSent();
 });
 
-it('returns accepted comments when notification dispatch fails after commit', function (bool $editing) {
+it('returns accepted comments when notification dispatch fails after commit', function (bool $editing): void {
     $comment = $editing
         ? $this->comments->create($this->entry, $this->author, $this->site, 'First version')
         : null;
@@ -263,7 +263,7 @@ it('returns accepted comments when notification dispatch fails after commit', fu
     Exceptions::fake();
     Notification::swap(new ChannelManager(app()));
     config()->set('queue.default', 'sync');
-    Queue::before(function () use (&$dispatchDepth, $failure): void {
+    Queue::before(function () use (&$dispatchDepth, $failure): never {
         $dispatchDepth = DB::transactionLevel();
 
         throw $failure;

@@ -11,12 +11,12 @@ use Illuminate\Support\Facades\Notification;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-it('requires login', function () {
+it('requires login', function (): void {
     postJson(action([ActivateController::class, 'activate']))->assertUnauthorized();
     postJson(action([ActivateController::class, 'deactivate']))->assertUnauthorized();
 });
 
-test('activate requires administrateUsers permission and activates users', function () {
+test('activate requires administrateUsers permission and activates users', function (): void {
     Edition::set(Edition::Pro);
 
     $user = User::factory()->create();
@@ -46,7 +46,7 @@ test('activate requires administrateUsers permission and activates users', funct
     expect($user2->fresh()->active)->toBeTrue();
 });
 
-test('deactivate requires administrateUsers permission and deactivates users', function () {
+test('deactivate requires administrateUsers permission and deactivates users', function (): void {
     Edition::set(Edition::Pro);
 
     $user = User::factory()->create();
@@ -78,7 +78,7 @@ test('deactivate requires administrateUsers permission and deactivates users', f
     expect($user2->fresh()->active)->toBeFalse();
 });
 
-test('deactivate prevents non-admin administrators from deactivating admins', function () {
+test('deactivate prevents non-admin administrators from deactivating admins', function (): void {
     Edition::set(Edition::Pro);
 
     $user = User::factory()->create();
@@ -102,11 +102,11 @@ test('deactivate prevents non-admin administrators from deactivating admins', fu
     expect($admin->fresh()->active)->toBeTrue();
 });
 
-it('requires login for sendActivationEmail', function () {
+it('requires login for sendActivationEmail', function (): void {
     postJson(action([ActivateController::class, 'sendActivationEmail']))->assertUnauthorized();
 });
 
-test('sendActivationEmail allows editUsers to email pending users', function () {
+test('sendActivationEmail allows editUsers to email pending users', function (): void {
     Notification::fake();
 
     Edition::set(Edition::Pro);
@@ -140,7 +140,7 @@ test('sendActivationEmail allows editUsers to email pending users', function () 
     Notification::assertSentTimes(ActivationNotification::class, 1);
 });
 
-test('sendActivationEmail requires moderateUsers for inactive (non-pending) users', function () {
+test('sendActivationEmail requires moderateUsers for inactive (non-pending) users', function (): void {
     Notification::fake();
 
     Edition::set(Edition::Pro);
@@ -184,7 +184,7 @@ test('sendActivationEmail requires moderateUsers for inactive (non-pending) user
     expect($inactiveUser->fresh()->pending)->toBeTrue();
 });
 
-it('returns 400 for non-existent user on sendActivationEmail', function () {
+it('returns 400 for non-existent user on sendActivationEmail', function (): void {
     Edition::set(Edition::Pro);
 
     actingAs(UserElement::findOne());
@@ -193,7 +193,7 @@ it('returns 400 for non-existent user on sendActivationEmail', function () {
         ->assertJsonPath('message', 'User not found');
 });
 
-it('validates userId is required for sendActivationEmail', function () {
+it('validates userId is required for sendActivationEmail', function (): void {
     Edition::set(Edition::Pro);
 
     actingAs(UserElement::findOne());
@@ -202,7 +202,7 @@ it('validates userId is required for sendActivationEmail', function () {
         ->assertJsonValidationErrorFor('userId');
 });
 
-it('returns 400 for active users on sendActivationEmail', function () {
+it('returns 400 for active users on sendActivationEmail', function (): void {
     Edition::set(Edition::Pro);
 
     $activeUser = User::factory()->create([

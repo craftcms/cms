@@ -22,12 +22,12 @@ use Illuminate\Support\Facades\Gate;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 });
 
-describe('Safe attribute validation', function () {
-    test('placeInStructure is a safe attribute', function (bool $value) {
+describe('Safe attribute validation', function (): void {
+    test('placeInStructure is a safe attribute', function (bool $value): void {
         $entry = EntryModel::factory()->createElement();
         $entry->placeInStructure = $value;
 
@@ -40,8 +40,8 @@ describe('Safe attribute validation', function () {
     ]);
 });
 
-describe('Required field validation', function () {
-    test('sectionId is required when fieldId is not set', function () {
+describe('Required field validation', function (): void {
+    test('sectionId is required when fieldId is not set', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->sectionId = null;
         $entry->fieldId = null;
@@ -51,7 +51,7 @@ describe('Required field validation', function () {
         expect($entry->errors()->has('sectionId'))->toBeTrue();
     });
 
-    test('sectionId is not required when fieldId is set', function () {
+    test('sectionId is not required when fieldId is set', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->sectionId = null;
         $entry->fieldId = 1;
@@ -61,7 +61,7 @@ describe('Required field validation', function () {
         expect($entry->errors()->has('sectionId'))->toBeFalse();
     });
 
-    test('fieldId and sectionId cannot both be set', function () {
+    test('fieldId and sectionId cannot both be set', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->fieldId = 1;
 
@@ -72,7 +72,7 @@ describe('Required field validation', function () {
         expect($entry->errors()->first('fieldId'))->toContain('fieldId');
     });
 
-    test('custom fields are only validated when listed by name', function () {
+    test('custom fields are only validated when listed by name', function (): void {
         $field = Field::factory()->create(['handle' => 'requiredSummary', 'type' => PlainText::class]);
         $entryType = EntryType::factory()->withField($field, required: true)->create();
         Fields::refreshFields();
@@ -85,7 +85,7 @@ describe('Required field validation', function () {
             ->and($entry->errors()->has('requiredSummary'))->toBeTrue();
     });
 
-    test('typeId is required and cannot be empty', function () {
+    test('typeId is required and cannot be empty', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         $entry->validate(['typeId']);
@@ -94,8 +94,8 @@ describe('Required field validation', function () {
     });
 });
 
-describe('Entry type validation', function () {
-    test('typeId must be in available entry types', function () {
+describe('Entry type validation', function (): void {
+    test('typeId must be in available entry types', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         $entry->validate(['typeId']);
@@ -103,7 +103,7 @@ describe('Entry type validation', function () {
         expect($entry->errors()->has('typeId'))->toBeFalse();
     });
 
-    test('typeId rejects entry type not in section', function () {
+    test('typeId rejects entry type not in section', function (): void {
         $entry = EntryModel::factory()->createElement();
         $otherEntryType = EntryType::factory()->create();
 
@@ -114,8 +114,8 @@ describe('Entry type validation', function () {
     });
 });
 
-describe('DateTime validation', function () {
-    test('date fields accept valid values', function (string $field, mixed $value) {
+describe('DateTime validation', function (): void {
+    test('date fields accept valid values', function (string $field, mixed $value): void {
         $entry = EntryModel::factory()->createElement();
         $entry->{$field} = $value;
 
@@ -128,12 +128,12 @@ describe('DateTime validation', function () {
     ]);
 });
 
-describe('Date comparison validation', function () {
+describe('Date comparison validation', function (): void {
     test('date comparison validation on SCENARIO_LIVE', function (
         ?DateTime $postDate,
         ?DateTime $expiryDate,
         bool $expectError
-    ) {
+    ): void {
         $entry = EntryModel::factory()->createElement();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
         $entry->postDate = $postDate;
@@ -149,7 +149,7 @@ describe('Date comparison validation', function () {
         'only expiryDate set is valid' => [null, new DateTime('2025-01-01'), false],
     ]);
 
-    test('date comparison does not apply on default scenario', function () {
+    test('date comparison does not apply on default scenario', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->postDate = new DateTime('2025-01-01');
         $entry->expiryDate = new DateTime('2024-01-01');
@@ -160,13 +160,13 @@ describe('Date comparison validation', function () {
     });
 });
 
-describe('Author required validation', function () {
+describe('Author required validation', function (): void {
     test('authorIds requirement varies by section type and scenario', function (
         SectionType $sectionType,
         bool $isLiveScenario,
         int $maxAuthors,
         bool $expectError
-    ) {
+    ): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()
             ->withEntryTypes($entryType)
@@ -198,13 +198,13 @@ describe('Author required validation', function () {
     ]);
 });
 
-describe('Author max count validation', function () {
+describe('Author max count validation', function (): void {
     test('authorIds validates author count against maxAuthors', function (
         int $maxAuthors,
         int $authorCount,
         bool $expectError,
         ?string $errorContains = null
-    ) {
+    ): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()
             ->withEntryTypes($entryType)
@@ -238,8 +238,8 @@ describe('Author max count validation', function () {
     ]);
 });
 
-describe('Author permission validation', function () {
-    test('author must have viewEntries permission for the section', function () {
+describe('Author permission validation', function (): void {
+    test('author must have viewEntries permission for the section', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()
             ->withEntryTypes($entryType)
@@ -266,7 +266,7 @@ describe('Author permission validation', function () {
         expect($entry->errors()->first('authorIds'))->toContain('permission');
     });
 
-    test('author with viewEntries permission is valid', function () {
+    test('author with viewEntries permission is valid', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()
             ->withEntryTypes($entryType)
@@ -278,7 +278,7 @@ describe('Author permission validation', function () {
         $initialAuthor = User::factory()->create(['admin' => true]);
         $user = User::factory()->create(['admin' => false]);
 
-        Gate::before(function ($authUser, string $ability) use ($user, $section) {
+        Gate::before(function ($authUser, string $ability) use ($user, $section): ?true {
             if ($authUser->id === $user->id && $ability === "viewEntries:{$section->uid}") {
                 return true;
             }
@@ -300,7 +300,7 @@ describe('Author permission validation', function () {
         expect($entry->errors()->has('authorIds'))->toBeFalse();
     });
 
-    test('admin user can be author without explicit permission', function () {
+    test('admin user can be author without explicit permission', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()
             ->withEntryTypes($entryType)
@@ -327,8 +327,8 @@ describe('Author permission validation', function () {
     });
 });
 
-describe('Scenario-specific validation', function () {
-    test('SCENARIO_LIVE validates date comparison', function () {
+describe('Scenario-specific validation', function (): void {
+    test('SCENARIO_LIVE validates date comparison', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
         $entry->postDate = new DateTime('2025-01-01');
@@ -339,7 +339,7 @@ describe('Scenario-specific validation', function () {
         expect($entry->errors()->has('postDate'))->toBeTrue();
     });
 
-    test('default scenario skips date comparison validation', function () {
+    test('default scenario skips date comparison validation', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->postDate = new DateTime('2025-01-01');
         $entry->expiryDate = new DateTime('2024-01-01');
@@ -349,7 +349,7 @@ describe('Scenario-specific validation', function () {
         expect($entry->errors()->has('postDate'))->toBeFalse();
     });
 
-    test('SCENARIO_LIVE validates author requirement', function () {
+    test('SCENARIO_LIVE validates author requirement', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()
             ->withEntryTypes($entryType)
@@ -370,7 +370,7 @@ describe('Scenario-specific validation', function () {
         expect($entry->errors()->has('authorIds'))->toBeTrue();
     });
 
-    test('default scenario skips author requirement validation', function () {
+    test('default scenario skips author requirement validation', function (): void {
         $entryType = EntryType::factory()->create();
         $section = Section::factory()
             ->withEntryTypes($entryType)
@@ -391,8 +391,8 @@ describe('Scenario-specific validation', function () {
     });
 });
 
-describe('Title validation', function () {
-    test('a required title is only validated when its tab is shown to the user', function (bool $admin, bool $expected) {
+describe('Title validation', function (): void {
+    test('a required title is only validated when its tab is shown to the user', function (bool $admin, bool $expected): void {
         $entryType = EntryType::factory()
             ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField(['required' => true])]))
             ->create();
@@ -415,8 +415,8 @@ describe('Title validation', function () {
     ]);
 });
 
-describe('Edge cases', function () {
-    test('multiple validation errors can be collected', function () {
+describe('Edge cases', function (): void {
+    test('multiple validation errors can be collected', function (): void {
         $entry = EntryModel::factory()->createElement();
         $entry->sectionId = null;
         $entry->fieldId = null;
@@ -426,7 +426,7 @@ describe('Edge cases', function () {
         expect($entry->errors()->has('sectionId'))->toBeTrue();
     });
 
-    test('factory creates valid entry by default', function () {
+    test('factory creates valid entry by default', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         $entry->validate();

@@ -10,7 +10,7 @@ use CraftCms\Cms\Field\LinkTypes\Entry;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Sections;
 
-test('new instances get a default “Viewable” selection condition', function () {
+test('new instances get a default “Viewable” selection condition', function (): void {
     $entry = new Entry;
     $condition = $entry->getSelectionCondition();
 
@@ -24,13 +24,13 @@ test('new instances get a default “Viewable” selection condition', function 
         ->and($rules[0]->value)->toBeTrue();
 });
 
-test('existing instances don’t get a selection condition seeded automatically', function () {
+test('existing instances don’t get a selection condition seeded automatically', function (): void {
     $entry = new Entry(['showUnpermittedSections' => false]);
 
     expect($entry->getSelectionCondition())->toBeNull();
 });
 
-test('an explicit selection condition config is respected', function () {
+test('an explicit selection condition config is respected', function (): void {
     $entry = new Entry([
         'selectionCondition' => [
             'class' => EntryCondition::class,
@@ -48,7 +48,7 @@ test('an explicit selection condition config is respected', function () {
         ->and($rules[0]->value)->toBeFalse();
 });
 
-test('the sources setting uses “All entries” as its All option', function () {
+test('the sources setting uses “All entries” as its All option', function (): void {
     $section = Section::factory()->create();
     $section->siteSettings()->update(['hasUrls' => true]);
     Sections::refreshSections();
@@ -60,7 +60,7 @@ test('the sources setting uses “All entries” as its All option', function ()
         ->and(array_column($props['options'], 'value'))->not->toContain('*');
 });
 
-test('the settings still render when “All entries” is the only source', function () {
+test('the settings still render when “All entries” is the only source', function (): void {
     $section = Section::factory()->create();
     $section->siteSettings()->update(['hasUrls' => false]);
     Sections::refreshSections();
@@ -75,14 +75,14 @@ test('the settings still render when “All entries” is the only source', func
         ->and($props['allLabel'])->toBe('All entries');
 });
 
-test('selection criteria no longer filters out unpermitted entries directly', function () {
+test('selection criteria no longer filters out unpermitted entries directly', function (): void {
     $entry = new Entry;
     $selectionCriteria = fn (): array => $this->selectionCriteria();
 
     expect($selectionCriteria->call($entry))->toBe(['uri' => 'not :empty:']);
 });
 
-test('the picker’s sources stay a list when unpermitted sources are left out', function () {
+test('the picker’s sources stay a list when unpermitted sources are left out', function (): void {
     $entry = new Entry([
         'sources' => ['section:missing', '*'],
         'showUnpermittedSections' => false,

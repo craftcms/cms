@@ -12,7 +12,7 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
-it('provides a description', function () {
+it('provides a description', function (): void {
     $job = new LocalizeRelations(fieldId: 1);
 
     $description = $job->getDescription();
@@ -20,7 +20,7 @@ it('provides a description', function () {
     expect($description)->toContain('Localizing relations');
 });
 
-it('leaves global relations for other fields untouched', function () {
+it('leaves global relations for other fields untouched', function (): void {
     $field = Field::factory()->create();
     $otherField = Field::factory()->create();
     $now = now();
@@ -42,7 +42,7 @@ it('leaves global relations for other fields untouched', function () {
         ->toBe([$otherRelationId => null]);
 });
 
-it('can be retried after localizing a relation fails', function () {
+it('can be retried after localizing a relation fails', function (): void {
     $field = Field::factory()->create();
     $source = Entry::factory()->create();
     $target = Entry::factory()->create();

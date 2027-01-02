@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Console\FallbackPromptLogger;
 use Symfony\Component\Console\Output\BufferedOutput;
 
-it('writes logger messages to fallback output', function () {
+it('writes logger messages to fallback output', function (): void {
     $output = new BufferedOutput;
     $logger = new FallbackPromptLogger($output);
 

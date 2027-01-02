@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\CompiledRouteCollection;
 use Illuminate\Support\Facades\Route;
 
-it('reuses compiled routes without sharing route mutations between applications', function () {
+it('reuses compiled routes without sharing route mutations between applications', function (): void {
     $this->refreshApplication();
 
     expect(Route::getRoutes())->toBeInstanceOf(CompiledRouteCollection::class);

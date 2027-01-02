@@ -13,7 +13,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Laravel\Octane\Events\TickReceived;
 
-it('follows the project config’s servers and endpoints between operations', function () {
+it('follows the project config’s servers and endpoints between operations', function (): void {
     enableMcp();
     $projectConfig = app(ProjectConfig::class);
     $mcpRoutes = fn (): array => collect(Route::getRoutes()->getRoutes())
@@ -50,7 +50,7 @@ it('follows the project config’s servers and endpoints between operations', fu
         ->and(Route::getRoutes()->getByName('craft.mcp.stdio.uploads.status'))->not->toBeNull();
 });
 
-it('moves the endpoints and OAuth routes for every later Octane operation', function () {
+it('moves the endpoints and OAuth routes for every later Octane operation', function (): void {
     enableMcp();
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->saveModifiedConfigData();
@@ -88,7 +88,7 @@ it('moves the endpoints and OAuth routes for every later Octane operation', func
         ->and($operation())->toBe($expected);
 });
 
-it('leaves existing routes at its OAuth paths alone', function (string $method, string $uri) {
+it('leaves existing routes at its OAuth paths alone', function (string $method, string $uri): void {
     Route::match([$method], $uri, fn () => 'custom')->name('custom-oauth');
     enableMcp(['authorizationRoute' => '/api']);
 
@@ -101,7 +101,7 @@ it('leaves existing routes at its OAuth paths alone', function (string $method, 
     'metadata' => ['GET', '.well-known/oauth-protected-resource/api'],
 ]);
 
-it('only re-registers its routes when the endpoints change', function () {
+it('only re-registers its routes when the endpoints change', function (): void {
     enableMcp();
     $route = Route::getRoutes()->getByName('craft.mcp.server');
 
@@ -110,7 +110,7 @@ it('only re-registers its routes when the endpoints change', function () {
     expect(Route::getRoutes()->getByName('craft.mcp.server'))->toBe($route);
 });
 
-it('creates only the cached routes that could take its paths', function (?string $taken) {
+it('creates only the cached routes that could take its paths', function (?string $taken): void {
     enableMcp();
 
     if ($taken !== null) {

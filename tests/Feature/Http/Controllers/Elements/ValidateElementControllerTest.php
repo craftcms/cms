@@ -16,11 +16,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action(ValidateElementController::class), [
@@ -28,7 +28,7 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('returns responses resolved by the element request', function () {
+it('returns responses resolved by the element request', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Canonical Title',
         'slug' => 'canonical-title',
@@ -42,14 +42,14 @@ it('returns responses resolved by the element request', function () {
     ])->assertRedirect($entry->getCpEditUrl());
 });
 
-it('returns 400 when no element is identified by the request', function () {
+it('returns 400 when no element is identified by the request', function (): void {
     postJson(action(ValidateElementController::class), [
         'elementType' => Entry::class,
         'siteId' => 1,
     ])->assertBadRequest();
 });
 
-it('returns 400 for revisions', function () {
+it('returns 400 for revisions', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Canonical Title',
         'slug' => 'canonical-title',
@@ -64,7 +64,7 @@ it('returns 400 for revisions', function () {
     ])->assertBadRequest();
 });
 
-it('returns a failure response for invalid elements', function () {
+it('returns a failure response for invalid elements', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Valid Title',
         'slug' => 'valid-title',
@@ -87,7 +87,7 @@ it('returns a failure response for invalid elements', function () {
     expect($response->json('errorSummary'))->toContain('field-error-key');
 });
 
-it('returns a success response for valid elements', function () {
+it('returns a success response for valid elements', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Valid Title',
         'slug' => 'valid-title',

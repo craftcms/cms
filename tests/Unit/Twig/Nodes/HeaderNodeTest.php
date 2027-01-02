@@ -8,7 +8,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\ConstantExpression;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new HeaderNode(
         ['header' => new ConstantExpression('X-Custom: value', 1)],
         [],

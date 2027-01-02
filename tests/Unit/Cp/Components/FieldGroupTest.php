@@ -6,7 +6,7 @@ use CraftCms\Cms\Cp\Components\Field;
 use CraftCms\Cms\Cp\Components\FieldGroup;
 use Illuminate\Support\HtmlString;
 
-it('renders component children into the default slot', function () {
+it('renders component children into the default slot', function (): void {
     $html = FieldGroup::make()
         ->children([
             Field::make()->label('One'),
@@ -21,7 +21,7 @@ it('renders component children into the default slot', function () {
         ->and($html)->not->toContain('slot=');
 });
 
-it('mixes component, Htmlable, and encoded string children', function () {
+it('mixes component, Htmlable, and encoded string children', function (): void {
     $html = FieldGroup::make()
         ->children([
             Field::make()->label('One'),
@@ -34,7 +34,7 @@ it('mixes component, Htmlable, and encoded string children', function () {
         ->and($html)->toContain('plain &amp; text');
 });
 
-it('sets the gap custom property', function () {
+it('sets the gap custom property', function (): void {
     expect(FieldGroup::make()->gap('var(--c-spacing-xl)')->toHtml())
         ->toContain('style="--gap: var(--c-spacing-xl);"');
 

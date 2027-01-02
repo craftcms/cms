@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->assets = app(Assets::class);
 
     config()->set('filesystems.disks.test-disk', [
@@ -44,12 +44,12 @@ beforeEach(function () {
     ]);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect(AssetsFacade::getFacadeRoot())->toBe(app(Assets::class));
     expect($this->assets)->toBe(app(Assets::class));
 });
 
-it('can get an asset by id', function () {
+it('can get an asset by id', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
     $assetModel = AssetModel::factory()->create([
@@ -62,11 +62,11 @@ it('can get an asset by id', function () {
     expect($asset)->toBeInstanceOf(Asset::class);
 });
 
-it('returns null for non-existent asset id', function () {
+it('returns null for non-existent asset id', function (): void {
     expect($this->assets->getAssetById(999))->toBeNull();
 });
 
-it('can get total assets', function () {
+it('can get total assets', function (): void {
     expect($this->assets->getTotalAssets())->toBe(0);
 
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -79,7 +79,7 @@ it('can get total assets', function () {
     expect($this->assets->getTotalAssets())->toBe(3);
 });
 
-it('resolves thumbnail dimensions for table and card sizes', function (?int $width, ?int $height, int $size, array $expected) {
+it('resolves thumbnail dimensions for table and card sizes', function (?int $width, ?int $height, int $size, array $expected): void {
     $asset = AssetModel::factory()->createElement(['width' => $width, 'height' => $height]);
 
     expect($this->assets->getThumbDimensions($asset, $size))->toBe($expected);
@@ -90,7 +90,7 @@ it('resolves thumbnail dimensions for table and card sizes', function (?int $wid
     'missing dimensions' => [null, null, 30, [30, 30]],
 ]);
 
-it('dispatches ThumbUrlResolving event in getThumbUrl', function () {
+it('dispatches ThumbUrlResolving event in getThumbUrl', function (): void {
     Event::fake([ThumbUrlResolving::class]);
 
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -110,8 +110,8 @@ it('dispatches ThumbUrlResolving event in getThumbUrl', function () {
         && $event->mode === ImageTransformMode::Crop);
 });
 
-it('uses ThumbUrlResolving event url when set', function () {
-    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) {
+it('uses ThumbUrlResolving event url when set', function (): void {
+    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event): void {
         $event->url = 'https://example.com/custom-thumb.jpg';
     });
 
@@ -129,7 +129,7 @@ it('uses ThumbUrlResolving event url when set', function () {
     expect($url)->toBe('https://example.com/custom-thumb.jpg');
 });
 
-it('renders non-image thumbnails and previews through the selected driver', function () {
+it('renders non-image thumbnails and previews through the selected driver', function (): void {
     $driver = new ControlPanelAssetTransformDriver;
     $driver->register();
     useAssetTransformer('test');
@@ -152,7 +152,7 @@ it('renders non-image thumbnails and previews through the selected driver', func
         ]);
 });
 
-it('uses file-kind images only when the selected driver does not support the source', function () {
+it('uses file-kind images only when the selected driver does not support the source', function (): void {
     new ControlPanelAssetTransformDriver(
         new NotSupportedException('unsupported'),
     )->register();
@@ -174,7 +174,7 @@ it('uses file-kind images only when the selected driver does not support the sou
     expect($this->assets->getThumbUrl($asset, 100))->toBe(Url::actionUrl('assets/icon', ['extension' => 'pdf', 'theme' => 'dark']));
 });
 
-it('does not disguise control-panel transform configuration failures as file-kind images', function () {
+it('does not disguise control-panel transform configuration failures as file-kind images', function (): void {
     useAssetTransformer('missing');
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
@@ -191,7 +191,7 @@ it('does not disguise control-panel transform configuration failures as file-kin
         ->toThrow(AssetTransformDriverNotFoundException::class);
 });
 
-it('dispatches PreviewHandlerResolving event', function () {
+it('dispatches PreviewHandlerResolving event', function (): void {
     Event::fake([PreviewHandlerResolving::class]);
 
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -208,7 +208,7 @@ it('dispatches PreviewHandlerResolving event', function () {
     Event::assertDispatched(PreviewHandlerResolving::class);
 });
 
-it('returns default preview handler for known asset kinds', function () {
+it('returns default preview handler for known asset kinds', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
 
@@ -224,7 +224,7 @@ it('returns default preview handler for known asset kinds', function () {
     expect($handler)->toBeInstanceOf(Text::class);
 });
 
-it('marks text previews with the language to highlight them as', function (string $filename, string $kind, string $contents, string $expected) {
+it('marks text previews with the language to highlight them as', function (string $filename, string $kind, string $contents, string $expected): void {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -247,7 +247,7 @@ it('marks text previews with the language to highlight them as', function (strin
     'escaped HTML' => ['page.html', FileKind::Html->value, '<b>hi</b>', '&lt;b&gt;hi&lt;/b&gt;'],
 ]);
 
-it('returns null preview handler for unknown asset kinds', function () {
+it('returns null preview handler for unknown asset kinds', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
 
@@ -263,19 +263,19 @@ it('returns null preview handler for unknown asset kinds', function () {
     expect($handler)->toBeNull();
 });
 
-it('can get the temporary asset upload disk', function () {
+it('can get the temporary asset upload disk', function (): void {
     $disk = $this->assets->getTempAssetUploadDisk();
 
     expect($disk)->toBeInstanceOf(FilesystemAdapter::class);
 });
 
-it('can create a temp asset query', function () {
+it('can create a temp asset query', function (): void {
     $query = $this->assets->createTempAssetQuery();
 
     expect($query)->toBeInstanceOf(AssetQuery::class);
 });
 
-it('can get name replacement in folder when no conflict', function () {
+it('can get name replacement in folder when no conflict', function (): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
 
     app()->forgetInstance(Folders::class);
@@ -287,7 +287,7 @@ it('can get name replacement in folder when no conflict', function () {
     expect($result)->toBe('unique-file.jpg');
 });
 
-it('dispatches AssetReplacing event with filename', function () {
+it('dispatches AssetReplacing event with filename', function (): void {
     Event::fake([AssetReplacing::class]);
 
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -312,7 +312,7 @@ it('dispatches AssetReplacing event with filename', function () {
     File::delete($tempFile);
 });
 
-it('invalidates asset transforms once for each source lifecycle operation', function (Closure $operation) {
+it('invalidates asset transforms once for each source lifecycle operation', function (Closure $operation): void {
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $rootFolder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
     $folder = VolumeFolderModel::factory()->create([
@@ -358,7 +358,7 @@ it('invalidates asset transforms once for each source lifecycle operation', func
     }],
 ]);
 
-it('preserves visibility when renaming an asset within its volume', function (string $subpath) {
+it('preserves visibility when renaming an asset within its volume', function (string $subpath): void {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk', 'subpath' => $subpath]);
@@ -379,7 +379,7 @@ it('preserves visibility when renaming an asset within its volume', function (st
         ->and(Asset::findOne($asset->id)->filename)->toBe('renamed.txt');
 })->with(['root' => '', 'subpath' => 'uploads/']);
 
-it('renames an asset when only the case of its filename changes', function () {
+it('renames an asset when only the case of its filename changes', function (): void {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -405,7 +405,7 @@ it('renames an asset when only the case of its filename changes', function () {
         ->and(Asset::findOne($asset->id)->filename)->toBe('Report.txt');
 });
 
-it('rejects a case-only rename onto another asset’s filename with non-ASCII letters', function () {
+it('rejects a case-only rename onto another asset’s filename with non-ASCII letters', function (): void {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -431,7 +431,7 @@ it('rejects a case-only rename onto another asset’s filename with non-ASCII le
         ->and($disk->get('RÉPORT.txt'))->toBe('other');
 });
 
-it('uses the disk native move when renaming within a volume', function () {
+it('uses the disk native move when renaming within a volume', function (): void {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -452,7 +452,7 @@ it('uses the disk native move when renaming within a volume', function () {
     expect($this->assets->moveAsset($asset, $folder, 'renamed.txt'))->toBeTrue();
 });
 
-it('keeps replacement bytes in a volume with a subpath', function () {
+it('keeps replacement bytes in a volume with a subpath', function (): void {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk', 'subpath' => 'uploads/']);
@@ -473,7 +473,7 @@ it('keeps replacement bytes in a volume with a subpath', function () {
         ->and(Asset::findOne($asset->id)->size)->toBe(11);
 });
 
-it('rejects replacing an asset file under a filename with a disallowed extension', function (string $filename) {
+it('rejects replacing an asset file under a filename with a disallowed extension', function (string $filename): void {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -492,7 +492,7 @@ it('rejects replacing an asset file under a filename with a disallowed extension
     $disk->assertMissing($filename);
 })->with(['document.php', 'document.txt.php', 'document']);
 
-it('moves existing assets between volumes while preserving their contents and metadata', function (bool $sameDisk) {
+it('moves existing assets between volumes while preserving their contents and metadata', function (bool $sameDisk): void {
     config()->set('filesystems.disks.asset-move-destination', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-move-destination'),
@@ -540,21 +540,21 @@ it('moves existing assets between volumes while preserving their contents and me
     'different disks' => [false],
 ]);
 
-it('resets caches', function () {
+it('resets caches', function (): void {
     $this->assets->reset();
 
     // No error means the reset worked
     expect(true)->toBeTrue();
 });
 
-it('passes explicit modes and bounds to the driver without treating event mode as a control', function (ImageTransformMode $mode) {
+it('passes explicit modes and bounds to the driver without treating event mode as a control', function (ImageTransformMode $mode): void {
     $driver = new ControlPanelAssetTransformDriver;
     $driver->register();
     useAssetTransformer('test');
     $volume = Volume::factory()->create(['disk' => 'test-disk']);
     $asset = AssetModel::factory()->createElement(['volumeId' => $volume->id]);
     $requests = [];
-    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) use (&$requests) {
+    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) use (&$requests): void {
         $requests[] = [$event->asset, $event->width, $event->height, $event->mode];
         $event->mode = ImageTransformMode::Crop;
     });
@@ -570,18 +570,18 @@ it('passes explicit modes and bounds to the driver without treating event mode a
     'letterbox' => ImageTransformMode::Letterbox,
 ]);
 
-it('honors empty thumbnail URL overrides without calling the driver', function () {
+it('honors empty thumbnail URL overrides without calling the driver', function (): void {
     useAssetTransformer('missing');
     $asset = AssetModel::factory()->createElement();
-    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) {
+    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event): void {
         $event->url = '';
     });
 
     expect($this->assets->getThumbUrl($asset, 120, mode: ImageTransformMode::Fit))->toBe('');
 });
 
-describe('colors', function () {
-    beforeEach(function () {
+describe('colors', function (): void {
+    beforeEach(function (): void {
         $volume = Volume::factory()->create(['disk' => 'test-disk']);
         $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
         $this->asset = AssetModel::factory()->createElement([
@@ -602,13 +602,13 @@ describe('colors', function () {
         return $path;
     }
 
-    it('are stored when an image file comes in', function () {
+    it('are stored when an image file comes in', function (): void {
         $this->assets->replaceAssetFile($this->asset, colorsImage(), 'photo.png');
 
         expect(Asset::find()->id($this->asset->id)->one()->analysis?->colors?->dominant)->toBe('#c81e28');
     });
 
-    it('are cleared when the file is replaced by one that isn’t an image', function () {
+    it('are cleared when the file is replaced by one that isn’t an image', function (): void {
         $this->assets->replaceAssetFile($this->asset, colorsImage(), 'photo.png');
 
         $replacement = tempnam(sys_get_temp_dir(), 'craft-colors-');
@@ -618,7 +618,7 @@ describe('colors', function () {
         expect(Asset::find()->id($this->asset->id)->one()->analysis)->toBeNull();
     });
 
-    it('are stored as inconclusive when none can be sampled', function () {
+    it('are stored as inconclusive when none can be sampled', function (): void {
         $images = Mockery::mock(ImagesFacade::getFacadeRoot());
         $images->shouldReceive('sample')->andReturn(new ImageSample);
         ImagesFacade::swap($images);
@@ -629,7 +629,7 @@ describe('colors', function () {
             ->and(Asset::find()->id($this->asset->id)->one()->analysis?->colors)->toEqual(new ImageColors);
     });
 
-    it('forgets what was found in the old file when the file is replaced', function () {
+    it('forgets what was found in the old file when the file is replaced', function (): void {
         $this->assets->replaceAssetFile($this->asset, colorsImage(), 'photo.png');
         $asset = Asset::find()->id($this->asset->id)->one();
         $asset->analysis = $asset->analysis->withTags(['harbor'], 'Pier 9');
@@ -643,7 +643,7 @@ describe('colors', function () {
             ->and($analysis?->text)->toBeNull();
     });
 
-    it('can’t be set from a request', function () {
+    it('can’t be set from a request', function (): void {
         $this->asset->setAttributesFromRequest([
             'analysis' => ['colors' => ['dominant' => '#000000'], 'keywords' => ['harbor']],
             'colors' => ['dominant' => '#000000'],
@@ -653,7 +653,7 @@ describe('colors', function () {
     });
 });
 
-it('dates a replaced file by where it was stored, so indexing doesn’t mistake it for a changed file', function () {
+it('dates a replaced file by where it was stored, so indexing doesn’t mistake it for a changed file', function (): void {
     $path = tempnam(sys_get_temp_dir(), 'craft-colors-');
     file_put_contents($path, 'not an image');
     touch($path, time() - 3600);
@@ -671,8 +671,8 @@ it('dates a replaced file by where it was stored, so indexing doesn’t mistake 
         ->toBe(Storage::disk('test-disk')->lastModified($asset->getPath()));
 });
 
-describe('metadata', function () {
-    beforeEach(function () {
+describe('metadata', function (): void {
+    beforeEach(function (): void {
         $volume = Volume::factory()->create(['disk' => 'test-disk']);
         $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
         $this->asset = AssetModel::factory()->createElement([
@@ -683,11 +683,11 @@ describe('metadata', function () {
         ]);
     });
 
-    afterEach(function () {
+    afterEach(function (): void {
         deleteMetadataJpegs();
     });
 
-    it('is read when an image file comes in, before the file is cleaned', function () {
+    it('is read when an image file comes in, before the file is cleaned', function (): void {
         $path = metadataJpeg(xmpPacket(
             '<dc:creator><rdf:Seq><rdf:li>Ada Park</rdf:li></rdf:Seq></dc:creator>',
             'photoshop:DateCreated="2026-05-01T19:42:10"',
@@ -700,7 +700,7 @@ describe('metadata', function () {
             ->dateTaken->toBe('2026-05-01T19:42:10');
     });
 
-    it('fills in missing alt text', function (?string $alt, string $expected) {
+    it('fills in missing alt text', function (?string $alt, string $expected): void {
         $this->asset->alt = $alt;
         $path = metadataJpeg(xmpPacket('<dc:description><rdf:Alt><rdf:li xml:lang="x-default">Boats at dusk</rdf:li></rdf:Alt></dc:description>'));
 
@@ -712,7 +712,7 @@ describe('metadata', function () {
         'already set' => ['A pier', 'A pier'],
     ]);
 
-    it('keeps where an image was taken, even once cleaning strips its GPS coordinates from the file', function (bool $sanitize) {
+    it('keeps where an image was taken, even once cleaning strips its GPS coordinates from the file', function (bool $sanitize): void {
         $this->asset->sanitizeOnUpload = $sanitize;
 
         $this->assets->replaceAssetFile($this->asset, metadataJpeg(exif: ['gps' => [
@@ -729,7 +729,7 @@ describe('metadata', function () {
         'not cleaned' => [false],
     ])->skip(! function_exists('exif_read_data'), 'Needs the exif extension.');
 
-    it('makes images searchable by the keywords they were tagged with', function () {
+    it('makes images searchable by the keywords they were tagged with', function (): void {
         $path = metadataJpeg(iptc: ['2#025' => ['harbor', 'boats']]);
 
         $this->assets->replaceAssetFile($this->asset, $path, 'photo.jpg');
@@ -737,7 +737,7 @@ describe('metadata', function () {
         expect(Asset::find()->id($this->asset->id)->one()->getSearchKeywords('keywords'))->toBe('harbor boats');
     });
 
-    it('makes images searchable by their embedded description, along with their keywords', function () {
+    it('makes images searchable by their embedded description, along with their keywords', function (): void {
         $path = metadataJpeg(iptc: ['2#025' => ['harbor'], '2#120' => 'Boats at dusk']);
 
         $this->assets->replaceAssetFile($this->asset, $path, 'photo.jpg');
@@ -746,17 +746,17 @@ describe('metadata', function () {
     });
 });
 
-describe('titles', function () {
-    beforeEach(function () {
+describe('titles', function (): void {
+    beforeEach(function (): void {
         $this->volume = Volume::factory()->create(['disk' => 'test-disk']);
         $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
     });
 
-    afterEach(function () {
+    afterEach(function (): void {
         deleteMetadataJpegs();
     });
 
-    it('come from the file’s embedded title when it’s uploaded', function (?string $embedded) {
+    it('come from the file’s embedded title when it’s uploaded', function (?string $embedded): void {
         $path = metadataJpeg($embedded === null ? null : xmpPacket("<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">$embedded</rdf:li></rdf:Alt></dc:title>"));
         $asset = new Asset;
         $asset->tempFilePath = $path;
@@ -772,7 +772,7 @@ describe('titles', function () {
         'none' => [null],
     ]);
 
-    it('stay as they are when the file is replaced', function () {
+    it('stay as they are when the file is replaced', function (): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,
@@ -787,7 +787,7 @@ describe('titles', function () {
         expect(Asset::find()->id($asset->id)->one()->title)->toBe('IMG 4759');
     });
 
-    it('come from a replacement file’s embedded title while they’re still the filename one', function () {
+    it('come from a replacement file’s embedded title while they’re still the filename one', function (): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
             'folderId' => $this->folder->id,

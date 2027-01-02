@@ -10,10 +10,10 @@ use function CraftCms\Cms\t;
 
 beforeEach(fn () => app(Settings::class)->remove('Extend', 'mcp', 'graphql'));
 
-it('adds settings lazily for the current mode', function () {
+it('adds settings lazily for the current mode', function (): void {
     $settings = app(Settings::class);
     $resolved = false;
-    $settings->registerSetting('Modules', 'normal', function (Settings $settings) use (&$resolved) {
+    $settings->registerSetting('Modules', 'normal', function (Settings $settings) use (&$resolved): array {
         $resolved = $settings === app(Settings::class);
 
         return ['label' => 'Normal'];
@@ -26,7 +26,7 @@ it('adds settings lazily for the current mode', function () {
         ->and($settings->apply([], true))->toBe(['Modules' => ['readonly' => ['label' => 'Readonly']]]);
 });
 
-it('preserves section and item registration order', function () {
+it('preserves section and item registration order', function (): void {
     $settings = app(Settings::class);
     $settings->registerSetting('Modules', 'first', fn () => ['label' => 'First']);
     $settings->registerSetting('Modules', 'second', fn () => ['label' => 'Second']);
@@ -41,7 +41,7 @@ it('preserves section and item registration order', function () {
     ]);
 });
 
-it('rejects duplicate and invalid settings', function () {
+it('rejects duplicate and invalid settings', function (): void {
     $settings = app(Settings::class);
     $settings->registerSetting('Modules', 'plugin', fn () => ['label' => 'Plugin']);
 
@@ -54,7 +54,7 @@ it('rejects duplicate and invalid settings', function () {
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('rejects settings that overwrite an existing item', function () {
+it('rejects settings that overwrite an existing item', function (): void {
     $settings = app(Settings::class);
     $settings->registerSetting('System', 'general', fn () => ['label' => 'General']);
 
@@ -62,7 +62,7 @@ it('rejects settings that overwrite an existing item', function () {
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('resolves section labels for the current locale', function () {
+it('resolves section labels for the current locale', function (): void {
     $locale = app()->getLocale();
     $settings = app(Settings::class);
     $settings->registerSetting('System', 'plugin', fn () => ['label' => 'Plugin']);
@@ -75,7 +75,7 @@ it('resolves section labels for the current locale', function () {
     }
 });
 
-it('lists sections that plugins register after Craft’s own', function () {
+it('lists sections that plugins register after Craft’s own', function (): void {
     $settings = app(Settings::class);
     $settings->registerSetting('Modules', 'module', fn () => ['label' => 'Module']);
 
@@ -86,7 +86,7 @@ it('lists sections that plugins register after Craft’s own', function () {
     expect(array_keys($settings->all()))->toBe([t('System'), t('Content'), t('Extend'), t('Plugins'), 'Modules']);
 });
 
-it('draws plain icon names in the light style when Craft ships one', function () {
+it('draws plain icon names in the light style when Craft ships one', function (): void {
     $lightIcon = CmsAssets::resourcesPath('icons/light/settings-test-light.svg');
     File::ensureDirectoryExists(dirname($lightIcon));
     File::put($lightIcon, '<svg></svg>');

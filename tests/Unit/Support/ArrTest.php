@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Support\Arr;
 
-test('toArray', function (array $expected, mixed $object) {
+test('toArray', function (array $expected, mixed $object): void {
     expect(Arr::toArray($object))->toBe($expected);
-})->with(function () {
+})->with(function (): array {
     $stdClass2 = new stdClass;
     $stdClass2->subProp = 'value';
 
@@ -23,7 +23,7 @@ test('toArray', function (array $expected, mixed $object) {
     ];
 });
 
-test('merge', function () {
+test('merge', function (): void {
     $a = [
         'name' => 'Yii',
         'version' => '1.0',
@@ -74,7 +74,7 @@ test('merge', function () {
     expect($expected)->toBe($result);
 });
 
-test('whereNotEmpty', function () {
+test('whereNotEmpty', function (): void {
     expect(
         Arr::whereNotEmpty([0 => 1, 1 => 2, 3 => '', 4 => null, 5 => 5]),
     )->toBe(
@@ -82,9 +82,9 @@ test('whereNotEmpty', function () {
     );
 });
 
-test('first', function (mixed $expected, array $array) {
+test('first', function (mixed $expected, array $array): void {
     expect(Arr::first($array))->toBe($expected);
-})->with(function () {
+})->with(function (): array {
     $std = new stdClass;
     $std->a = '22';
 
@@ -95,7 +95,7 @@ test('first', function (mixed $expected, array $array) {
     ];
 });
 
-test('except', function (array $expected, array $array, string $key) {
+test('except', function (array $expected, array $array, string $key): void {
     expect(Arr::except($array, $key))->toBe($expected);
 })->with([
     [[], ['key' => 'value'], 'key'],
@@ -103,7 +103,7 @@ test('except', function (array $expected, array $array, string $key) {
     [['key' => 'value'], ['key' => 'value'], 'notakey'],
 ]);
 
-test('get', function (string $expected, array $array, string $key) {
+test('get', function (string $expected, array $array, string $key): void {
     expect(Arr::get($array, $key))->toBe($expected);
 })->with([
     ['foo', ['foo' => 'foo'], 'foo'],
@@ -115,7 +115,7 @@ test('get', function (string $expected, array $array, string $key) {
     ['foo-bar.baz.qux', ['foo-bar' => ['baz' => ['qux' => 'foo-bar.baz.qux']]], 'foo-bar[baz][qux]'],
 ]);
 
-test('get preserves non string key behavior', function (mixed $expected, mixed $key, mixed $default = null) {
+test('get preserves non string key behavior', function (mixed $expected, mixed $key, mixed $default = null): void {
     $array = [
         'foo' => 'bar',
         0 => 'zero',
@@ -131,7 +131,7 @@ test('get preserves non string key behavior', function (mixed $expected, mixed $
     'missing integer key' => ['fallback', 2, 'fallback'],
 ]);
 
-test('isOrdered', function (bool $expected, array $array) {
+test('isOrdered', function (bool $expected, array $array): void {
     expect(Arr::isOrdered($array))->toBe($expected);
 })->with([
     [true, ['a', 'b', 'c']],
@@ -141,14 +141,14 @@ test('isOrdered', function (bool $expected, array $array) {
     [false, [3 => 'a', 2 => 'b', 1 => 'c']],
 ]);
 
-test('isNumeric', function (bool $expected, array $array) {
+test('isNumeric', function (bool $expected, array $array): void {
     expect(Arr::isNumeric($array))->toBe($expected);
 })->with([
     [true, [0, 1, 2, '3']],
     [false, [0, 1, 2, '3a']],
 ]);
 
-test('isIndexed', function (bool $expected, array $array) {
+test('isIndexed', function (bool $expected, array $array): void {
     expect(Arr::isIndexed($array))->toBe($expected);
 })->with([
     [true, [0, 1, 2]],
@@ -156,7 +156,7 @@ test('isIndexed', function (bool $expected, array $array) {
     [false, [0, 1, 2, '3a']],
 ]);
 
-test('containsRecursive', function (bool $expected, array $array, string $key, mixed $value = true, bool $strict = false) {
+test('containsRecursive', function (bool $expected, array $array, string $key, mixed $value = true, bool $strict = false): void {
     expect(Arr::containsRecursive($array, $key, $value, $strict))->toBe($expected);
 })->with([
     'matches nested key with default value' => [
@@ -208,7 +208,7 @@ test('containsRecursive', function (bool $expected, array $array, string $key, m
     ],
 ]);
 
-test('dotifyKey', function (string|int $expected, string|int $string) {
+test('dotifyKey', function (string|int $expected, string|int $string): void {
     expect(Arr::dotifyKey($string))->toBe($expected);
 })->with([
     ['foo.bar', 'foo[bar]'],

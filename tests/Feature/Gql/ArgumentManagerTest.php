@@ -17,7 +17,7 @@ use CraftCms\Cms\Gql\Handlers\RelationArgumentHandler;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 
-it('supports class and factory handlers registered by argument name', function () {
+it('supports class and factory handlers registered by argument name', function (): void {
     $registry = app(GqlArguments::class);
     $registry->register('initial', MultiplyArgumentHandler::class);
 
@@ -31,7 +31,7 @@ it('supports class and factory handlers registered by argument name', function (
     ]);
 
     $factoryManager = null;
-    $factory = function (ArgumentManager $argumentManager) use (&$factoryManager) {
+    $factory = function (ArgumentManager $argumentManager) use (&$factoryManager): ReplaceArgumentHandler {
         $factoryManager = $argumentManager;
 
         return new ReplaceArgumentHandler;
@@ -49,7 +49,7 @@ it('supports class and factory handlers registered by argument name', function (
     ])->and($factoryManager)->toBe($argumentManager);
 });
 
-it('injects container dependencies into class handlers', function () {
+it('injects container dependencies into class handlers', function (): void {
     $dependency = new ArgumentHandlerDependency;
     app()->instance(ArgumentHandlerDependency::class, $dependency);
     app(GqlArguments::class)->register('containerBuilt', ContainerBuiltArgumentHandler::class);
@@ -58,7 +58,7 @@ it('injects container dependencies into class handlers', function () {
         ->toHaveKey('dependency', $dependency);
 });
 
-it('reuses relation handler memoization within one manager but not across managers', function () {
+it('reuses relation handler memoization within one manager but not across managers', function (): void {
     MemoizedRelationArgumentHandler::$lookups = 0;
     app(GqlArguments::class)->register('memoizedRelation', MemoizedRelationArgumentHandler::class);
 
@@ -71,14 +71,14 @@ it('reuses relation handler memoization within one manager but not across manage
     expect(MemoizedRelationArgumentHandler::$lookups)->toBe(2);
 });
 
-it('binds manager-local handlers when they are set', function () {
+it('binds manager-local handlers when they are set', function (): void {
     $argumentManager = new ArgumentManager;
     $argumentManager->prepareArguments([]);
 
     $argumentManager->setHandler('object', new ManagerLocalArgumentHandler);
     $argumentManager->setHandler('class', ManagerLocalArgumentHandler::class);
     $factoryReceivedManager = false;
-    $argumentManager->setHandler('factory', function (ArgumentManager $manager) use (&$factoryReceivedManager, $argumentManager) {
+    $argumentManager->setHandler('factory', function (ArgumentManager $manager) use (&$factoryReceivedManager, $argumentManager): ManagerLocalArgumentHandler {
         $factoryReceivedManager = $manager === $argumentManager;
 
         return new ManagerLocalArgumentHandler;
@@ -92,7 +92,7 @@ it('binds manager-local handlers when they are set', function () {
         ->and($factoryReceivedManager)->toBeTrue();
 });
 
-it('rejects invalid factory results when handlers are first resolved', function () {
+it('rejects invalid factory results when handlers are first resolved', function (): void {
     app(GqlArguments::class)->register('invalid', fn () => new stdClass);
 
     expect(fn () => new ArgumentManager()->prepareArguments(['invalid' => true]))
@@ -105,7 +105,7 @@ it('rejects invalid factory results when handlers are first resolved', function 
         );
 });
 
-it('prepares relation arguments with the registered handlers', function () {
+it('prepares relation arguments with the registered handlers', function (): void {
     $argumentManager = new ArgumentManager;
 
     $relatedAssets = new class extends RelatedAssets
@@ -143,7 +143,7 @@ it('prepares relation arguments with the registered handlers', function () {
     ]);
 });
 
-it('keeps each relation criterion’s relatedViaField and relatedViaSite', function () {
+it('keeps each relation criterion’s relatedViaField and relatedViaSite', function (): void {
     $argumentManager = new ArgumentManager;
     $argumentManager->setHandler('relatedToEntries', new class extends RelatedEntries
     {
@@ -169,7 +169,7 @@ it('keeps each relation criterion’s relatedViaField and relatedViaSite', funct
     ]);
 });
 
-it('narrows relation criteria to the relatedViaSite sites', function () {
+it('narrows relation criteria to the relatedViaSite sites', function (): void {
     $siteA = Site::factory()->create(['handle' => 'siteA']);
     $siteB = Site::factory()->create(['handle' => 'siteB']);
     Sites::refreshSites();
@@ -193,7 +193,7 @@ it('narrows relation criteria to the relatedViaSite sites', function () {
         ->and(fn () => $relatedTo(['siteA', 'nonexistent']))->toThrow(InvalidArgumentException::class, 'Invalid site: nonexistent');
 });
 
-it('applies orderBy inside relation criteria', function () {
+it('applies orderBy inside relation criteria', function (): void {
     $alpha = EntryModel::factory()->createElement(['title' => 'Alpha']);
     $charlie = EntryModel::factory()->createElement(['title' => 'Charlie']);
     $bravo = EntryModel::factory()->createElement(['title' => 'Bravo']);
@@ -216,7 +216,7 @@ it('applies orderBy inside relation criteria', function () {
     expect($arguments['relatedTo'])->toBe(['and', ['element' => [$charlie->id]]]);
 });
 
-it('ignores query builder keys inside relation criteria', function () {
+it('ignores query builder keys inside relation criteria', function (): void {
     $alpha = EntryModel::factory()->createElement(['title' => 'Alpha']);
     $bravo = EntryModel::factory()->createElement(['title' => 'Bravo']);
     gqlActivateFullAccessSchema();
@@ -236,7 +236,7 @@ it('ignores query builder keys inside relation criteria', function () {
         ->and($arguments['relatedTo'][1]['element'])->toEqualCanonicalizing([$alpha->id, $bravo->id]);
 });
 
-it('only passes resolvers the relation criteria that their input type defines', function (string $argument) {
+it('only passes resolvers the relation criteria that their input type defines', function (string $argument): void {
     Volume::factory()->create();
     gqlActivateFullAccessSchema();
 
@@ -327,7 +327,7 @@ class ManagerLocalArgumentHandler implements ArgumentHandlerInterface
     }
 }
 
-it('parses safe orderBy arguments into column/direction pairs', function (string $orderBy, array $expected) {
+it('parses safe orderBy arguments into column/direction pairs', function (string $orderBy, array $expected): void {
     expect(new ArgumentManager()->prepareArguments(['orderBy' => $orderBy])['orderBy'])->toBe($expected);
 })->with([
     'column' => ['title', [['title', 'asc']]],
@@ -336,7 +336,7 @@ it('parses safe orderBy arguments into column/direction pairs', function (string
     'random' => ['RAND()', [['RAND()', 'asc']]],
 ]);
 
-it('rejects unsafe orderBy arguments', function (string $orderBy) {
+it('rejects unsafe orderBy arguments', function (string $orderBy): void {
     new ArgumentManager()->prepareArguments(['orderBy' => $orderBy]);
 })->with([
     'subquery' => ['title, (select 1)'],

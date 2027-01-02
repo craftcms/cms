@@ -11,7 +11,7 @@ use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedNestedElements;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->action = app(DeleteOrphanedNestedElements::class, [
         'elementType' => TestNestedElement::class,
         'table' => 'test_nested_elements',
@@ -21,7 +21,7 @@ beforeEach(function () {
     setupTestTables();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     tearDownTestTables();
 });
 
@@ -34,7 +34,7 @@ class TestNestedElement
     }
 }
 
-it('deletes elements missing from elements_owners table', function () {
+it('deletes elements missing from elements_owners table', function (): void {
     // Create test data
     $elementId1 = Element::factory()->create()->id;
     $elementId2 = Element::factory()->create()->id;
@@ -63,7 +63,7 @@ it('deletes elements missing from elements_owners table', function () {
     expect(DB::table(Table::ELEMENTS)->where('id', $validElementId)->exists())->toBeTrue();
 });
 
-it('deletes elements with invalid field IDs', function () {
+it('deletes elements with invalid field IDs', function (): void {
     // Create test data
     $elementId1 = Element::factory()->create()->id;
     $elementId2 = Element::factory()->create()->id;
@@ -103,7 +103,7 @@ it('deletes elements with invalid field IDs', function () {
     expect(DB::table(Table::ELEMENTS)->where('id', $validElementId)->exists())->toBeTrue();
 });
 
-it('deletes elements whose field can no longer own them', function (string $fieldType, bool $expectDeleted) {
+it('deletes elements whose field can no longer own them', function (string $fieldType, bool $expectDeleted): void {
     $ownerId = Element::factory()->create()->id;
     $nestedElementId = Element::factory()->create()->id;
     $field = Field::factory()->create(['type' => Matrix::class]);
@@ -127,7 +127,7 @@ it('deletes elements whose field can no longer own them', function (string $fiel
     'missing field type' => ['some\\uninstalled\\plugin\\Field', false],
 ]);
 
-it('does not delete anything when no orphaned elements exist', function () {
+it('does not delete anything when no orphaned elements exist', function (): void {
     // Create valid test data
     $elementId = Element::factory()->create()->id;
     $fieldId = Field::factory()->create(['type' => Matrix::class])->id;
@@ -155,7 +155,7 @@ it('does not delete anything when no orphaned elements exist', function () {
 function setupTestTables(): void
 {
     // Create test nested elements table
-    Schema::create('test_nested_elements', function ($table) {
+    Schema::create('test_nested_elements', function ($table): void {
         $table->id();
         $table->unsignedBigInteger('fieldId')->nullable();
         $table->unsignedBigInteger('customFieldId')->nullable();

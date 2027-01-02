@@ -27,7 +27,7 @@ use GraphQL\Type\Definition\BooleanType;
 use GraphQL\Type\Definition\IntType;
 use GraphQL\Type\Definition\StringType;
 
-it('contains its built-in handlers in order', function () {
+it('contains its built-in handlers in order', function (): void {
     expect(app(GqlArguments::class)->handlers()->all())->toBe([
         'relatedToEntries' => RelatedEntries::class,
         'relatedToAssets' => RelatedAssets::class,
@@ -38,10 +38,10 @@ it('contains its built-in handlers in order', function () {
     ]);
 });
 
-it('updates and removes handlers without changing their position or instantiating them', function () {
+it('updates and removes handlers without changing their position or instantiating them', function (): void {
     RegistryArgumentHandler::$instances = 0;
     $factoryCalls = 0;
-    $factory = function () use (&$factoryCalls) {
+    $factory = function () use (&$factoryCalls): RegistryArgumentHandler {
         $factoryCalls++;
 
         return new RegistryArgumentHandler;
@@ -66,7 +66,7 @@ it('updates and removes handlers without changing their position or instantiatin
         ->and($factoryCalls)->toBe(0);
 });
 
-it('rejects invalid handler registrations', function (string $name, string $handler) {
+it('rejects invalid handler registrations', function (string $name, string $handler): void {
     expect(fn () => app(GqlArguments::class)->register($name, $handler))
         ->toThrow(InvalidArgumentException::class);
 })->with([
@@ -74,12 +74,12 @@ it('rejects invalid handler registrations', function (string $name, string $hand
     'invalid contract' => ['custom', stdClass::class],
 ]);
 
-it('rejects invalid handler removals', function () {
+it('rejects invalid handler removals', function (): void {
     expect(fn () => app(GqlArguments::class)->remove(''))
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('derives transform argument types from the operation catalogue', function () {
+it('derives transform argument types from the operation catalogue', function (): void {
     $arguments = Transform::getArguments();
 
     expect($arguments['fill']['type'])->toBeInstanceOf(StringType::class)
@@ -88,7 +88,7 @@ it('derives transform argument types from the operation catalogue', function () 
         ->and($arguments['immediately']['type'])->toBeInstanceOf(BooleanType::class);
 });
 
-it('adds the query params of an element type that its arguments class names, unless GraphQL excludes them', function () {
+it('adds the query params of an element type that its arguments class names, unless GraphQL excludes them', function (): void {
     $arguments = GqlArgumentsWidgetArguments::getArguments();
 
     expect($arguments['color']['description'])->toBe('Narrows the query results based on the widgets’ colors.')
@@ -101,7 +101,7 @@ it('adds the query params of an element type that its arguments class names, unl
         ->and(GqlArgumentsWidgetArgumentsWithoutElementType::getArguments())->not()->toHaveKey('color');
 });
 
-it('adds the properties of an element type that its mutation arguments class names, unless GraphQL excludes them', function () {
+it('adds the properties of an element type that its mutation arguments class names, unless GraphQL excludes them', function (): void {
     $arguments = GqlArgumentsWidgetMutationArguments::getArguments();
 
     expect($arguments['color']['description'])->toBe('The widget’s color.')
@@ -112,7 +112,7 @@ it('adds the properties of an element type that its mutation arguments class nam
         ->and(GqlArgumentsWidgetMutationArgumentsWithoutElementType::getArguments())->not()->toHaveKey('color');
 });
 
-it('adds the readable properties of an element type that its interface names, unless GraphQL excludes them', function () {
+it('adds the readable properties of an element type that its interface names, unless GraphQL excludes them', function (): void {
     $fields = GqlArgumentsWidgetInterface::getFieldDefinitions();
 
     expect($fields['color']['description'])->toBe('The widget’s color.')

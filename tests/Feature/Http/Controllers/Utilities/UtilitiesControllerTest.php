@@ -18,11 +18,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('gives a utility screen breadcrumbs the Vue breadcrumbs can follow', function () {
+it('gives a utility screen breadcrumbs the Vue breadcrumbs can follow', function (): void {
     // Crumbs are `Cp\Data\ActionItem`s, which spell the link `url`. These
     // were hand-written arrays keyed `url` while the Vue breadcrumbs read
     // `href`, so "Utilities" rendered as plain text and led nowhere.
@@ -38,7 +38,7 @@ it('gives a utility screen breadcrumbs the Vue breadcrumbs can follow', function
         );
 });
 
-it('titles a utility subpage, with a breadcrumb back to the utility', function () {
+it('titles a utility subpage, with a breadcrumb back to the utility', function (): void {
     app(JobProgress::class)->queued('job-1', 'Updating search indexes');
 
     get('/admin/utilities/queue-manager/job-1')
@@ -63,7 +63,7 @@ it('titles a utility subpage, with a breadcrumb back to the utility', function (
         );
 });
 
-it('caps and centers a utility’s content only when the utility asks', function () {
+it('caps and centers a utility’s content only when the utility asks', function (): void {
     get('/admin/utilities/system-messages')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -79,7 +79,7 @@ it('caps and centers a utility’s content only when the utility asks', function
         );
 });
 
-it('renders a utility’s UI nodes in place of its content HTML', function () {
+it('renders a utility’s UI nodes in place of its content HTML', function (): void {
     app(UtilityTypes::class)->register(NodeUtility::class);
 
     get('/admin/utilities/node-utility')
@@ -98,7 +98,7 @@ it('renders a utility’s UI nodes in place of its content HTML', function () {
         );
 });
 
-it('submits a utility’s UI to its form action, from the footer', function () {
+it('submits a utility’s UI to its form action, from the footer', function (): void {
     get('/admin/utilities/find-replace')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -118,7 +118,7 @@ it('submits a utility’s UI to its form action, from the footer', function () {
         );
 });
 
-it('leaves the utilities nav to the main navigation', function () {
+it('leaves the utilities nav to the main navigation', function (): void {
     // The utilities hang off the Utilities item in `Cp\Navigation` now, so the
     // page no longer describes a nav of its own — and without a `subnav` prop
     // the shell draws no secondary sidebar beside the utility.
@@ -130,7 +130,7 @@ it('leaves the utilities nav to the main navigation', function () {
         );
 });
 
-it('returns the nav badge counts for each utility and the Utilities item', function () {
+it('returns the nav badge counts for each utility and the Utilities item', function (): void {
     DB::table('deprecationerrors')->insert([
         'key' => 'test-deprecation',
         'message' => 'Test deprecation message',

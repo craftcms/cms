@@ -8,8 +8,8 @@ use CraftCms\Cms\Cp\Enums\CheckboxSelectPresentation;
 use CraftCms\Cms\Ui\Enums\AllOptionMode;
 use Symfony\Component\DomCrawler\Crawler;
 
-describe('checkbox select', function () {
-    it('renders the element with wrapped items and an empty-value input', function () {
+describe('checkbox select', function (): void {
+    it('renders the element with wrapped items and an empty-value input', function (): void {
         $crawler = new Crawler(CheckboxSelect::make()
             ->id('sources')
             ->name('sources')
@@ -25,13 +25,13 @@ describe('checkbox select', function () {
             ->and($crawler->filter('craft-checkbox-select > div.cp-checkbox-select__item input')->attr('value'))->toBe('a');
     });
 
-    it('skips the empty-value input for array names', function () {
+    it('skips the empty-value input for array names', function (): void {
         expect(CheckboxSelect::make()->id('s')->name('sources[]')->toHtml())
             ->not->toContain('type="hidden"')
             ->toContain('name="sources"');
     });
 
-    it('renders a checked “All” option, posting “*” under the field’s name', function () {
+    it('renders a checked “All” option, posting “*” under the field’s name', function (): void {
         $crawler = new Crawler(CheckboxSelect::make()
             ->id('sources')
             ->name('sources')
@@ -45,7 +45,7 @@ describe('checkbox select', function () {
             ->and($all->attr('checked'))->not->toBeNull();
     });
 
-    it('lets the “All” option keep a scalar name, and carry none in each-value mode', function () {
+    it('lets the “All” option keep a scalar name, and carry none in each-value mode', function (): void {
         $scalar = new Crawler(CheckboxSelect::make()->id('s')->name('sources')
             ->allOption('All', name: 'sources')->toHtml());
         $eachValue = new Crawler(CheckboxSelect::make()->id('s')->name('caches')
@@ -56,7 +56,7 @@ describe('checkbox select', function () {
             ->and($eachValue->filter('craft-checkbox-select')->attr('all-mode'))->toBe('each-value');
     });
 
-    it('renders its sortable, presentation, and disabled options as attributes', function () {
+    it('renders its sortable, presentation, and disabled options as attributes', function (): void {
         $host = new Crawler(CheckboxSelect::make()->id('s')
             ->sortable()
             ->presentation(CheckboxSelectPresentation::AddMenu)

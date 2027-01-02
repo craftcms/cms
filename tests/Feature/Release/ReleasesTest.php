@@ -63,7 +63,7 @@ use Workbench\App\Workflow\AutomaticApprovalStage;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->actor = User::findOne();
     $this->releases = app(Releases::class);
 
@@ -72,7 +72,7 @@ beforeEach(function () {
 
 afterEach(fn () => Date::setTestNow());
 
-it('publishes changed disabled and unpublished entries together and retains immutable history', function () {
+it('publishes changed disabled and unpublished entries together and retains immutable history', function (): void {
     Event::fake([ReleasePublished::class]);
     Date::setTestNow('2026-10-01 12:00:00');
 
@@ -159,7 +159,7 @@ it('publishes changed disabled and unpublished entries together and retains immu
     Event::assertDispatched(fn (ReleasePublished $event): bool => $event->release->is($published));
 });
 
-it('rejects a draft whose other enabled site has an invalid title instead of publishing a placeholder', function (string $title) {
+it('rejects a draft whose other enabled site has an invalid title instead of publishing a placeholder', function (string $title): void {
     if (strlen($title) > 255 && DB::getDriverName() !== 'sqlite') {
         $this->markTestSkipped('Only SQLite stores titles longer than the column allows.');
     }
@@ -201,7 +201,7 @@ it('rejects a draft whose other enabled site has an invalid title instead of pub
     'too long' => str_repeat('a', 256),
 ]);
 
-it('rolls back every member and notifies release managers when a later draft fails during publication', function () {
+it('rolls back every member and notifies release managers when a later draft fails during publication', function (): void {
     Event::fake([ReleasePublished::class]);
     Notification::fake();
     $editor = UserModel::factory()->createElement();
@@ -250,7 +250,7 @@ it('rolls back every member and notifies release managers when a later draft fai
     Notification::assertNotSentTo($editor, ReleaseFailed::class);
 });
 
-it('publishes an approved draft with Matrix content without resetting its approval', function () {
+it('publishes an approved draft with Matrix content without resetting its approval', function (): void {
     Edition::set(Edition::Pro);
 
     $secondSite = Site::factory()->create();
@@ -334,7 +334,7 @@ it('publishes an approved draft with Matrix content without resetting its approv
         ->and($canonical->getFieldValue('blocks')->one()?->getFieldValue('blockText'))->toBe('Doors open at nine.');
 });
 
-it('rejects an unpublished member with a conflicting URI during publication without disabling it', function () {
+it('rejects an unpublished member with a conflicting URI during publication without disabling it', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
     SectionSiteSettings::query()
@@ -389,7 +389,7 @@ it('rejects an unpublished member with a conflicting URI during publication with
 });
 
 // Like applying a draft, publishing only validates what the draft changes on other sites, as in Craft 5.
-it('publishes a draft whose other site misses a required value it leaves unchanged', function () {
+it('publishes a draft whose other site misses a required value it leaves unchanged', function (): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
     $field = Field::factory()->create([
@@ -422,7 +422,7 @@ it('publishes a draft whose other site misses a required value it leaves unchang
         ->and(EntryElement::find()->id($canonical->id)->siteId($secondSite->id)->status(null)->one()->getFieldValue('releaseSummary'))->toBeNull();
 });
 
-it('publishes only due scheduled releases after the scheduling user loses every permission', function () {
+it('publishes only due scheduled releases after the scheduling user loses every permission', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $entryType = EntryType::factory()->create();
@@ -474,7 +474,7 @@ it('publishes only due scheduled releases after the scheduling user loses every 
         ->and(EntryElement::find()->id($unscheduledDraft->getCanonicalId())->status(null)->one()->title)->toBe('Unscheduled original');
 });
 
-it('rejects a status change made from an outdated copy of a release', function () {
+it('rejects a status change made from an outdated copy of a release', function (): void {
     $release = $this->releases->create('Launch', null, $this->actor);
     $outdated = Release::query()->findOrFail($release->id);
 
@@ -487,7 +487,7 @@ it('rejects a status change made from an outdated copy of a release', function (
         ->and($release->refresh()->status)->toBe(ReleaseStatus::Scheduled);
 });
 
-it('requires publication permission to cancel a scheduled release', function () {
+it('requires publication permission to cancel a scheduled release', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $draft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Original']), 'Scheduled change', $this->actor);
@@ -514,7 +514,7 @@ it('requires publication permission to cancel a scheduled release', function () 
         ->and(EntryElement::find()->id($draft->getCanonicalId())->status(null)->one()->title)->toBe('Original');
 });
 
-it('keeps publishing due releases after an earlier one fails', function () {
+it('keeps publishing due releases after an earlier one fails', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $failingDraft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Failing original']), 'Failing change', $this->actor);
@@ -543,7 +543,7 @@ it('keeps publishing due releases after an earlier one fails', function () {
         ->and(EntryElement::find()->id($laterDraft->getCanonicalId())->status(null)->one()->title)->toBe('Later change');
 });
 
-it('drops the missed publication time when a scheduled release fails, so it can be checked and published again', function () {
+it('drops the missed publication time when a scheduled release fails, so it can be checked and published again', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $draft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Original']), 'Scheduled change', $this->actor);
@@ -553,7 +553,7 @@ it('drops the missed publication time when a scheduled release fails, so it can 
     $item = $this->releases->attach($release, $draft, $this->actor);
     $this->releases->schedule($release, now()->addMinute(), $this->actor);
 
-    Event::listen(DraftApplying::class, function (): void {
+    Event::listen(DraftApplying::class, function (): never {
         throw new RuntimeException('The member failed.');
     });
 
@@ -584,7 +584,7 @@ it('drops the missed publication time when a scheduled release fails, so it can 
         ->and(EntryElement::find()->id($draft->getCanonicalId())->status(null)->one()->title)->toBe('Scheduled change');
 });
 
-it('publishes due releases when Laravel’s scheduler runs, but not while a Craft update is pending', function () {
+it('publishes due releases when Laravel’s scheduler runs, but not while a Craft update is pending', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $draft = releaseDraft(EntryModel::factory()->createElement(['title' => 'Original']), 'Scheduled change', $this->actor);
@@ -610,7 +610,7 @@ it('publishes due releases when Laravel’s scheduler runs, but not while a Craf
         ->and(EntryElement::find()->id($draft->getCanonicalId())->status(null)->one()->title)->toBe('Scheduled change');
 });
 
-it('checks readiness without saving the draft or changing its content and dates', function () {
+it('checks readiness without saving the draft or changing its content and dates', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
@@ -641,7 +641,7 @@ it('checks readiness without saving the draft or changing its content and dates'
         ->and($draftAfterReadinessCheck->dateUpdated->equalTo($savedDateUpdated))->toBeTrue();
 });
 
-it('warns about links to disabled content only when it isn’t in the same release', function () {
+it('warns about links to disabled content only when it isn’t in the same release', function (): void {
     $disabledCanonical = EntryModel::factory()->createElement(['title' => 'Disabled original']);
     $disabledCanonical->enabled = false;
     expect(Elements::saveElement($disabledCanonical))->toBeTrue();
@@ -671,7 +671,7 @@ it('warns about links to disabled content only when it isn’t in the same relea
         ->and($warningsFor($otherRelease, $otherReleaseLink))->toContain($warning);
 });
 
-it('checks readiness for drafts in a workflow section with the same number of queries however many there are', function () {
+it('checks readiness for drafts in a workflow section with the same number of queries however many there are', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Automatic approval',
         'uid' => Str::uuid7()->toString(),
@@ -711,7 +711,7 @@ it('checks readiness for drafts in a workflow section with the same number of qu
     expect($queryCount())->toBe($count);
 });
 
-it('reports each readiness issue once for a draft in several sites', function () {
+it('reports each readiness issue once for a draft in several sites', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $secondSite = Site::factory()->create();
@@ -790,7 +790,7 @@ function releaseDraft(EntryElement $canonical, string $title, User $actor): Entr
     return $draft;
 }
 
-it('allows a release publisher without content permissions to publish a saved non-entry draft', function () {
+it('allows a release publisher without content permissions to publish a saved non-entry draft', function (): void {
     $model = Element::factory()->title('Original content')->create(['type' => DraftableReleaseElement::class]);
     $canonical = DraftableReleaseElement::find()->id($model->id)->one();
     $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id, 'Prepared content');
@@ -813,7 +813,7 @@ it('allows a release publisher without content permissions to publish a saved no
         ->and(DraftableReleaseElement::find()->draftId($draft->draftId)->status(null)->one())->toBeNull();
 });
 
-it('records only an approved draft’s changes on the entry and its revision', function () {
+it('records only an approved draft’s changes on the entry and its revision', function (): void {
     $field = Field::factory()->create(['handle' => 'summary', 'type' => PlainText::class]);
     $workflow = Workflow::query()->create([
         'name' => 'Automatic approval',
@@ -845,7 +845,7 @@ it('records only an approved draft’s changes on the entry and its revision', f
         ->and(DB::table(Table::CHANGEDATTRIBUTES)->where('elementId', $canonical->id)->pluck('attribute')->all())->toContain('title');
 });
 
-it('merges live changes into untouched fields while publishing the release draft changes', function () {
+it('merges live changes into untouched fields while publishing the release draft changes', function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $canonical = EntryModel::factory()->createElement(['title' => 'Original title', 'slug' => 'original-slug']);
@@ -871,7 +871,7 @@ it('merges live changes into untouched fields while publishing the release draft
         ->and(EntryElement::find()->draftId($draft->draftId)->status(null)->one())->toBeNull();
 });
 
-it('waits outside the publication transaction for members’ locks, including members attached while it waits', function () {
+it('waits outside the publication transaction for members’ locks, including members attached while it waits', function (): void {
     $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
     $draft = releaseDraft($canonical, 'Release title', $this->actor);
     $release = $this->releases->create('Locked release', null, $this->actor);
@@ -885,7 +885,7 @@ it('waits outside the publication transaction for members’ locks, including me
     $baseTransactionLevel = DB::transactionLevel();
     $transactionLevelsWhileWaiting = [];
     Sleep::fake(syncWithCarbon: true);
-    Sleep::whenFakingSleep(function () use ($lock, $lateLock, $release, $lateDraft, &$transactionLevelsWhileWaiting) {
+    Sleep::whenFakingSleep(function () use ($lock, $lateLock, $release, $lateDraft, &$transactionLevelsWhileWaiting): void {
         $transactionLevelsWhileWaiting[] = DB::transactionLevel();
 
         if ($lock->isOwnedByCurrentProcess()) {
@@ -905,7 +905,7 @@ it('waits outside the publication transaction for members’ locks, including me
         ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel, $baseTransactionLevel]);
 });
 
-it('waits outside the publication transaction for the locks of members’ Matrix entries', function () {
+it('waits outside the publication transaction for the locks of members’ Matrix entries', function (): void {
     Date::setTestNow('2026-12-01 12:00:00');
     $blockText = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class]);
     $blockNote = Field::factory()->create(['handle' => 'blockNote', 'type' => PlainText::class]);
@@ -949,7 +949,7 @@ it('waits outside the publication transaction for the locks of members’ Matrix
     $baseTransactionLevel = DB::transactionLevel();
     $transactionLevelsWhileWaiting = [];
     Sleep::fake(syncWithCarbon: true);
-    Sleep::whenFakingSleep(function () use ($lock, &$transactionLevelsWhileWaiting) {
+    Sleep::whenFakingSleep(function () use ($lock, &$transactionLevelsWhileWaiting): void {
         $transactionLevelsWhileWaiting[] = DB::transactionLevel();
         $lock->release();
     });
@@ -964,7 +964,7 @@ it('waits outside the publication transaction for the locks of members’ Matrix
         ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel]);
 });
 
-it('waits outside the publication transaction for the locks of elements nested in a member while it waits', function () {
+it('waits outside the publication transaction for the locks of elements nested in a member while it waits', function (): void {
     $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
     $draft = releaseDraft($canonical, 'Release title', $this->actor);
     $release = $this->releases->create('Nested release', null, $this->actor);
@@ -977,7 +977,7 @@ it('waits outside the publication transaction for the locks of elements nested i
     $baseTransactionLevel = DB::transactionLevel();
     $transactionLevelsWhileWaiting = [];
     Sleep::fake(syncWithCarbon: true);
-    Sleep::whenFakingSleep(function () use ($lock, $nestedLock, $canonical, $nested, &$transactionLevelsWhileWaiting) {
+    Sleep::whenFakingSleep(function () use ($lock, $nestedLock, $canonical, $nested, &$transactionLevelsWhileWaiting): void {
         $transactionLevelsWhileWaiting[] = DB::transactionLevel();
 
         if ($lock->isOwnedByCurrentProcess()) {
@@ -997,7 +997,7 @@ it('waits outside the publication transaction for the locks of elements nested i
         ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel, $baseTransactionLevel]);
 });
 
-it('doesn’t publish a release when a nested element’s lock expires while publication waits for another lock', function () {
+it('doesn’t publish a release when a nested element’s lock expires while publication waits for another lock', function (): void {
     // Locks are taken in ID order, so the nested element's lock is taken before its owner's
     $nested = EntryModel::factory()->createElement(['title' => 'Nested']);
     $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
@@ -1008,7 +1008,7 @@ it('doesn’t publish a release when a nested element’s lock expires while pub
     $lock = Cache::lock("element:$canonical->id", 15, 'other-process');
     expect($lock->get())->toBeTrue();
     Sleep::fake(syncWithCarbon: true);
-    Sleep::whenFakingSleep(function () use ($lock, $nested) {
+    Sleep::whenFakingSleep(function () use ($lock, $nested): void {
         // The nested element's lock expires, and another process takes it
         $this->travel(61)->seconds();
         expect(Cache::lock("element:$nested->id", 15, 'other-process')->get())->toBeTrue();
@@ -1021,14 +1021,14 @@ it('doesn’t publish a release when a nested element’s lock expires while pub
         ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Original title');
 });
 
-it('rolls back a release publication when a nested element’s lock expires before it commits', function () {
+it('rolls back a release publication when a nested element’s lock expires before it commits', function (): void {
     $nested = EntryModel::factory()->createElement(['title' => 'Nested']);
     $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
     DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nested->id, 'ownerId' => $canonical->id, 'sortOrder' => 1]);
     $release = $this->releases->create('Expiring release', null, $this->actor);
     $this->releases->attach($release, releaseDraft($canonical, 'Release title', $this->actor), $this->actor);
 
-    Event::listen(CraftCms\Cms\Element\Events\DraftApplied::class, function () use ($nested) {
+    Event::listen(CraftCms\Cms\Element\Events\DraftApplied::class, function () use ($nested): void {
         // The nested element's lock expires while the draft is applied, and another process takes it
         $this->travel(61)->seconds();
         expect(Cache::lock("element:$nested->id", 15, 'other-process')->get())->toBeTrue();
@@ -1040,7 +1040,7 @@ it('rolls back a release publication when a nested element’s lock expires befo
         ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Original title');
 });
 
-it('records release publication in the activity of each published entry', function () {
+it('records release publication in the activity of each published entry', function (): void {
     $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
     $draft = releaseDraft($canonical, 'Release title', $this->actor);
     $release = $this->releases->create('Launch <day>', null, $this->actor);
@@ -1063,7 +1063,7 @@ it('records release publication in the activity of each published entry', functi
         ]);
 });
 
-it('requires release publication permission even when a manager can publish the member', function () {
+it('requires release publication permission even when a manager can publish the member', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
     $canonical = EntryModel::factory()->forSection($section)->forEntryType($entryType)

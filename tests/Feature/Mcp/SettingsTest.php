@@ -38,7 +38,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-it('exposes the authenticated MCP connection settings', function () {
+it('exposes the authenticated MCP connection settings', function (): void {
     actingAs(User::find()->one());
 
     get(action(SettingsIndexController::class))

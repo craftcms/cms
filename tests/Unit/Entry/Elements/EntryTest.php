@@ -25,8 +25,8 @@ function entryElementForPostEditUrl(?Section $section): Entry
     return $entry;
 }
 
-describe('getPostEditUrl', function () {
-    test('returns the section page when one is defined', function () {
+describe('getPostEditUrl', function (): void {
+    test('returns the section page when one is defined', function (): void {
         $section = new class extends Section
         {
             public ?string $mockPage = null;
@@ -43,7 +43,7 @@ describe('getPostEditUrl', function () {
         expect($entry->getPostEditUrl())->toBe(Url::cpUrl('content/marketing-pages'));
     });
 
-    test('falls back to the entries page when the section has no page', function () {
+    test('falls back to the entries page when the section has no page', function (): void {
         $entry = entryElementForPostEditUrl(null);
 
         expect($entry->getPostEditUrl())->toBe(Url::cpUrl('content/entries'));
@@ -57,7 +57,7 @@ describe('getPostEditUrl', function () {
  * `NestedElement::setEagerLoadedElements()`), property access should always match the dedicated
  * getters, whether or not the owner has been eager-loaded.
  */
-test('owner and primaryOwner property matches the dedicated getter', function (string $handle) {
+test('owner and primaryOwner property matches the dedicated getter', function (string $handle): void {
     // No owner set at all
     $nested = new Entry(['id' => 1]);
     $getter = $handle === 'owner' ? $nested->getOwner() : $nested->getPrimaryOwner();
@@ -89,7 +89,7 @@ test('owner and primaryOwner property matches the dedicated getter', function (s
  * `Entry::setEagerLoadedElements()`), property access should always match the dedicated getters,
  * whether or not the authors have been eager-loaded.
  */
-test('author and authors property matches the dedicated getters', function () {
+test('author and authors property matches the dedicated getters', function (): void {
     // No authors set at all
     $entry = new Entry(['id' => 4]);
     expect($entry->getAuthor())->toBeNull()

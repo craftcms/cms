@@ -7,7 +7,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\UserPermissions;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 
     $this->editors = UserGroup::factory()->create();
@@ -46,7 +46,7 @@ function groupPermissionsConfig(UserGroup $group): array
     return app(ProjectConfig::class)->get(ProjectConfig::PATH_USER_GROUPS.".$group->uid.permissions");
 }
 
-it('grants existing user groups the MCP and GraphQL permissions', function (array $system) {
+it('grants existing user groups the MCP and GraphQL permissions', function (array $system): void {
     runGrantAccessMcpAndAccessGraphqlPermissionsMigration($system);
 
     expect(groupPermissionsConfig($this->editors))->toBe(['accessCp', 'accessGraphql', 'accessMcp'])
@@ -60,7 +60,7 @@ it('grants existing user groups the MCP and GraphQL permissions', function (arra
     'other migrations recorded' => [['configMigrations' => ['2026_01_01_000000_other_migration']]],
 ]);
 
-it('doesn’t grant them again when the project config already has them', function (array $system) {
+it('doesn’t grant them again when the project config already has them', function (array $system): void {
     runGrantAccessMcpAndAccessGraphqlPermissionsMigration($system);
 
     expect(groupPermissionsConfig($this->editors))->toBe(['accessCp'])

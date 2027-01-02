@@ -38,11 +38,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action([DeleteElementsController::class, 'deletionBlockers']))->assertUnauthorized();
@@ -51,7 +51,7 @@ it('requires authentication', function () {
     postJson(action([DeleteElementsController::class, 'replaceRelations']))->assertUnauthorized();
 });
 
-it('requires element ids for controller actions', function (string $method) {
+it('requires element ids for controller actions', function (string $method): void {
     postJson(action([DeleteElementsController::class, $method]), [
         'elementType' => Entry::class,
     ])->assertUnprocessable()
@@ -63,11 +63,11 @@ it('requires element ids for controller actions', function (string $method) {
     'replaceRelations',
 ]);
 
-describe('deletionBlockers', function () {
-    it('returns only active blockers with element preview assets', function () {
+describe('deletionBlockers', function (): void {
+    it('returns only active blockers with element preview assets', function (): void {
         $entry = EntryModel::factory()->createElement();
 
-        Event::listen(function (DefineDeletionBlockers $event) use ($entry) {
+        Event::listen(function (DefineDeletionBlockers $event) use ($entry): void {
             expect($event->elementType)->toBe(Entry::class)
                 ->and($event->elements->ids()->all())->toBe([$entry->id])
                 ->and($event->hardDelete)->toBeTrue();
@@ -93,12 +93,12 @@ describe('deletionBlockers', function () {
             ->assertJsonStructure(['elementPreview', 'headHtml', 'bodyHtml']);
     });
 
-    it('checks trashed elements before they are deleted permanently', function () {
+    it('checks trashed elements before they are deleted permanently', function (): void {
         $entry = EntryModel::factory()->createElement();
         Elements::deleteElement($entry);
         $checkedIds = null;
 
-        Event::listen(function (DefineDeletionBlockers $event) use (&$checkedIds) {
+        Event::listen(function (DefineDeletionBlockers $event) use (&$checkedIds): void {
             $checkedIds = $event->elements->ids()->all();
         });
 
@@ -112,12 +112,12 @@ describe('deletionBlockers', function () {
         expect($checkedIds)->toBe([$entry->id]);
     });
 
-    it('checks archived elements', function () {
+    it('checks archived elements', function (): void {
         $entry = EntryModel::factory()->createElement();
         DB::table(Table::ELEMENTS)->where('id', $entry->id)->update(['archived' => true]);
         $checkedIds = null;
 
-        Event::listen(function (DefineDeletionBlockers $event) use (&$checkedIds) {
+        Event::listen(function (DefineDeletionBlockers $event) use (&$checkedIds): void {
             $checkedIds = $event->elements->ids()->all();
         });
 
@@ -130,10 +130,10 @@ describe('deletionBlockers', function () {
         expect($checkedIds)->toBe([$entry->id]);
     });
 
-    it('excludes nested elements owned by a non-primary owner from blockers', function () {
+    it('excludes nested elements owned by a non-primary owner from blockers', function (): void {
         $fixture = createDeleteElementsControllerNestedElementFixture();
 
-        Event::listen(function (DefineDeletionBlockers $event) {
+        Event::listen(function (DefineDeletionBlockers $event): void {
             expect($event->elements)->toHaveCount(0);
 
             $event->blockers = [
@@ -150,8 +150,8 @@ describe('deletionBlockers', function () {
     });
 });
 
-describe('destroy', function () {
-    it('soft deletes each selected element', function () {
+describe('destroy', function (): void {
+    it('soft deletes each selected element', function (): void {
         $first = EntryModel::factory()->createElement();
         $second = EntryModel::factory()->createElement();
 
@@ -164,7 +164,7 @@ describe('destroy', function () {
             ->and(Entry::find()->id($second->id)->status(null)->trashed()->one()?->dateDeleted)->not->toBeNull();
     });
 
-    it('soft deletes the canonical element selected through a provisional draft', function () {
+    it('soft deletes the canonical element selected through a provisional draft', function (): void {
         $entry = EntryModel::factory()->createElement();
         $draft = app(Drafts::class)->createDraft($entry, auth()->id(), provisional: true);
 
@@ -176,7 +176,7 @@ describe('destroy', function () {
         expect(Entry::find()->id($entry->id)->status(null)->trashed()->one()?->dateDeleted)->not->toBeNull();
     });
 
-    it('hard deletes selected elements when requested', function () {
+    it('hard deletes selected elements when requested', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         postJson(action([DeleteElementsController::class, 'destroy']), [
@@ -188,7 +188,7 @@ describe('destroy', function () {
         expect(DB::table(Table::ELEMENTS)->where('id', $entry->id)->exists())->toBeFalse();
     });
 
-    it('includes descendants for soft deletes when requested', function () {
+    it('includes descendants for soft deletes when requested', function (): void {
         $hierarchy = createStructureHierarchy();
         $deletedIds = [];
         $descendantIds = collect([$hierarchy['children'], $hierarchy['nested']])
@@ -196,7 +196,7 @@ describe('destroy', function () {
             ->map(fn (Entry $entry) => $entry->id)
             ->all();
 
-        app()->bind(ElementsService::class, function () use (&$deletedIds) {
+        app()->bind(ElementsService::class, function () use (&$deletedIds): ElementsService {
             return new class(app(ElementTypes::class), app(ElementCaches::class), app(Releases::class), app(CacheInvalidator::class), $deletedIds) extends ElementsService
             {
                 public function __construct(
@@ -227,7 +227,7 @@ describe('destroy', function () {
         expect($deletedIds)->toContain($hierarchy['root']->id, ...$descendantIds);
     });
 
-    it('keeps the structure when restoring elements deleted with their descendants', function () {
+    it('keeps the structure when restoring elements deleted with their descendants', function (): void {
         $siteId = Sites::getPrimarySite()->id;
         $entryType = EntryType::factory()->create();
         $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
@@ -258,11 +258,11 @@ describe('destroy', function () {
         ]);
     });
 
-    it('skips elements the user cannot view or delete', function (string $blockedAbility) {
+    it('skips elements the user cannot view or delete', function (string $blockedAbility): void {
         $blocked = EntryModel::factory()->createElement();
         $allowed = EntryModel::factory()->createElement();
 
-        Gate::before(function ($user, string $ability, array $arguments) use ($blocked, $blockedAbility) {
+        Gate::before(function ($user, string $ability, array $arguments) use ($blocked, $blockedAbility): ?false {
             if ($ability === $blockedAbility && ($arguments[0]->id ?? null) === $blocked->id) {
                 return false;
             }
@@ -279,10 +279,10 @@ describe('destroy', function () {
             ->and(Entry::find()->id($allowed->id)->status(null)->trashed()->exists())->toBeTrue();
     })->with(['view', 'delete']);
 
-    it('returns ok when an element deletion is cancelled', function () {
+    it('returns ok when an element deletion is cancelled', function (): void {
         $entry = EntryModel::factory()->createElement();
 
-        Event::listen(ElementDeleting::class, function (ElementDeleting $event) use ($entry) {
+        Event::listen(ElementDeleting::class, function (ElementDeleting $event) use ($entry): void {
             if ($event->element->id === $entry->id) {
                 $event->isValid = false;
             }
@@ -298,8 +298,8 @@ describe('destroy', function () {
 
 });
 
-describe('replaceRelationsModal', function () {
-    it('requires a source element type', function () {
+describe('replaceRelationsModal', function (): void {
+    it('requires a source element type', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         postJson(action([DeleteElementsController::class, 'replaceRelationsModal']), [
@@ -309,7 +309,7 @@ describe('replaceRelationsModal', function () {
             ->assertJsonValidationErrors('sourceElementType');
     });
 
-    it('returns modal content for choosing the replacement target', function () {
+    it('returns modal content for choosing the replacement target', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         $response = post(action([DeleteElementsController::class, 'replaceRelationsModal']), [
@@ -342,8 +342,8 @@ describe('replaceRelationsModal', function () {
     });
 });
 
-describe('replaceReferencesModal', function () {
-    it('returns modal content with the selected target ids', function () {
+describe('replaceReferencesModal', function (): void {
+    it('returns modal content with the selected target ids', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         $response = post(action([DeleteElementsController::class, 'replaceReferencesModal']), [
@@ -363,7 +363,7 @@ describe('replaceReferencesModal', function () {
     });
 });
 
-it('preserves replacement UI settings and hidden values', function (string $method, string $action, bool $hardDelete) {
+it('preserves replacement UI settings and hidden values', function (string $method, string $action, bool $hardDelete): void {
     $first = EntryModel::factory()->createElement();
     $second = EntryModel::factory()->createElement();
     $response = postJson(action([DeleteElementsController::class, $method]), [
@@ -402,8 +402,8 @@ it('preserves replacement UI settings and hidden values', function (string $meth
     ['replaceReferencesModal', 'delete-elements/replace-references'],
 ])->with([false, true]);
 
-describe('replaceRelations', function () {
-    it('requires a source element type and new target id', function () {
+describe('replaceRelations', function (): void {
+    it('requires a source element type and new target id', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         postJson(action([DeleteElementsController::class, 'replaceRelations']), [
@@ -413,7 +413,7 @@ describe('replaceRelations', function () {
             ->assertJsonValidationErrors(['sourceElementType', 'newTargetId']);
     });
 
-    it('returns failure when the replacement target is empty', function () {
+    it('returns failure when the replacement target is empty', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         postJson(action([DeleteElementsController::class, 'replaceRelations']), [
@@ -425,7 +425,7 @@ describe('replaceRelations', function () {
             ->assertJsonPath('message', 'No new entry selected.');
     });
 
-    it('queues relation replacement for all related source elements', function () {
+    it('queues relation replacement for all related source elements', function (): void {
         Queue::fake();
 
         $field = Field::factory()->create([
@@ -476,8 +476,8 @@ describe('replaceRelations', function () {
     });
 });
 
-describe('replaceReferences', function () {
-    it('returns failure when the replacement target does not exist', function () {
+describe('replaceReferences', function (): void {
+    it('returns failure when the replacement target does not exist', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         postJson(action([DeleteElementsController::class, 'replaceReferences']), [

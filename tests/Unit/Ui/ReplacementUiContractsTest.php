@@ -19,7 +19,7 @@ use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 
-it('declares the replacement UI operations on their public contracts', function () {
+it('declares the replacement UI operations on their public contracts', function (): void {
     $settingsUi = new ReflectionMethod(ConfigurableComponentInterface::class, 'settingsUi');
     $uiControl = new ReflectionMethod(FieldInterface::class, 'uiControl');
     $uiNode = new ReflectionMethod(FieldLayoutElement::class, 'uiNode');
@@ -32,7 +32,7 @@ it('declares the replacement UI operations on their public contracts', function 
         ->and((string) $uiNode->getReturnType())->toBe('?'.Node::class);
 });
 
-it('does not expose the replaced HTML rendering contracts', function () {
+it('does not expose the replaced HTML rendering contracts', function (): void {
     expect(method_exists(ConfigurableComponentInterface::class, 'getSettingsHtml'))->toBeFalse()
         ->and(method_exists(Plugin::class, 'settingsHtml'))->toBeFalse()
         ->and(method_exists(FieldInterface::class, 'getInputHtml'))->toBeFalse()
@@ -41,7 +41,7 @@ it('does not expose the replaced HTML rendering contracts', function () {
         ->and(class_exists(FieldLayoutForm::class))->toBeFalse();
 });
 
-it('uses a non-PlainText field settings UI through the public contract', function () {
+it('uses a non-PlainText field settings UI through the public contract', function (): void {
     $field = new class extends Number
     {
         public function settingsUi(UiContext $context = new UiContext): Ui

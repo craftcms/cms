@@ -13,7 +13,7 @@ function runCreateImageHashesTableMigration(): void
     $migration->up();
 }
 
-it('indexes the hashes of images sampled before the index existed', function () {
+it('indexes the hashes of images sampled before the index existed', function (): void {
     $hashed = Asset::factory()->create(['kind' => 'image']);
     $unhashed = Asset::factory()->create(['kind' => 'image']);
     Schema::drop(Table::IMAGEHASHES);

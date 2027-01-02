@@ -36,7 +36,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('filesystems.disks.test-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/transform-controller-test/test-disk'),
@@ -46,8 +46,8 @@ beforeEach(function () {
     $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
 });
 
-describe('generate', function () {
-    it('allows shared caching of private transforms only with a transform token', function () {
+describe('generate', function (): void {
+    it('allows shared caching of private transforms only with a transform token', function (): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => test()->volume->id,
             'folderId' => test()->folder->id,
@@ -100,7 +100,7 @@ describe('generate', function () {
         get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
     });
 
-    it('tags a streamed transform with the index that replaced a stale one and its generation dependencies', function (bool $futureAsset) {
+    it('tags a streamed transform with the index that replaced a stale one and its generation dependencies', function (bool $futureAsset): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => test()->volume->id,
             'folderId' => test()->folder->id,
@@ -145,7 +145,7 @@ describe('generate', function () {
         'asset modified in the future' => true,
     ]);
 
-    it('prevents caching the broken image when a transform fails', function () {
+    it('prevents caching the broken image when a transform fails', function (): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => test()->volume->id,
             'folderId' => test()->folder->id,
@@ -178,7 +178,7 @@ describe('generate', function () {
         }
     });
 
-    it('checks the session CSRF token on transform POSTs', function () {
+    it('checks the session CSRF token on transform POSTs', function (): void {
         $this->app->instance('env', 'local');
         $this->withSession(['_token' => 'session-token']);
         session()->save();
@@ -189,7 +189,7 @@ describe('generate', function () {
         postJson($url, ['_token' => 'session-token'])->assertBadRequest();
     });
 
-    it('serves Craft driver transform results from a configured private output filesystem', function () {
+    it('serves Craft driver transform results from a configured private output filesystem', function (): void {
         config()->set('filesystems.disks.configured-private-source', [
             'driver' => 'local',
             'root' => storage_path('framework/testing/transform-controller-test/configured-private-source'),
@@ -224,11 +224,11 @@ describe('generate', function () {
             ->assertHeader('Content-Type', 'image/jpeg');
     });
 
-    it('rejects invalid private transform tokens', function () {
+    it('rejects invalid private transform tokens', function (): void {
         get(action([TransformController::class, 'generate'], ['transformToken' => 'invalid']))->assertBadRequest();
     });
 
-    it('invalidates cached private URLs without reassigning them when clearing transforms', function (bool $all) {
+    it('invalidates cached private URLs without reassigning them when clearing transforms', function (bool $all): void {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => test()->volume->id,
             'folderId' => test()->folder->id,
@@ -266,7 +266,7 @@ describe('generate', function () {
         expect($templates->getTemplateCache('private-image', true))->toBeNull();
     })->with(['whole index' => true, 'one asset' => false]);
 
-    it('forbids anonymous access', function () {
+    it('forbids anonymous access', function (): void {
         $asset = AssetModel::factory()->create([
             'volumeId' => test()->volume->id,
             'folderId' => test()->folder->id,
@@ -280,7 +280,7 @@ describe('generate', function () {
         ])->assertForbidden();
     });
 
-    it('generates named transforms with the selected transformer', function () {
+    it('generates named transforms with the selected transformer', function (): void {
         $driver = new class implements AssetTransformDriver
         {
             public ?AssetTransformRequest $request = null;
@@ -320,7 +320,7 @@ describe('generate', function () {
         expect($driver->request?->transformer->name)->toBe('controller-test');
     });
 
-    it('returns error for missing asset id', function () {
+    it('returns error for missing asset id', function (): void {
         actingAs(User::findOne());
 
         postJson(action([TransformController::class, 'generate']), [
@@ -328,7 +328,7 @@ describe('generate', function () {
         ])->assertBadRequest();
     });
 
-    it('returns error for missing handle', function () {
+    it('returns error for missing handle', function (): void {
         actingAs(User::findOne());
 
         $asset = AssetModel::factory()->create([

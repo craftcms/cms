@@ -84,7 +84,7 @@ const SLIDEOUT_STATE = <<<'JS'
 
 const CLOSED_SLIDEOUT = ['closeEvents' => 1, 'isOpen' => false, 'panelVisible' => false, 'shadeVisible' => false];
 
-it('completes the close lifecycle once', function () {
+it('completes the close lifecycle once', function (): void {
     $page = openSlideout();
     runSlideoutTimers($page, <<<'JS'
         window.testSlideout.close();
@@ -95,7 +95,7 @@ it('completes the close lifecycle once', function () {
         ->assertScript('window.slideoutCloseEvents', 1);
 });
 
-it('finishes closing when a transition emits no event', function () {
+it('finishes closing when a transition emits no event', function (): void {
     $page = openSlideout('transform 100ms linear');
     runSlideoutTimers($page, 'window.testSlideout.close();');
 
@@ -104,7 +104,7 @@ it('finishes closing when a transition emits no event', function () {
         ->assertScript('window.underlyingClicks', 1);
 });
 
-it('cancels a pending close when the slideout reopens', function () {
+it('cancels a pending close when the slideout reopens', function (): void {
     $page = openSlideout('transform 250ms linear');
     runSlideoutTimers($page, 'window.testSlideout.close(); window.testSlideout.open();');
 

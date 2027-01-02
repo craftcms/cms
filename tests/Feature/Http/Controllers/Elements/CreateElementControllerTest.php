@@ -24,7 +24,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->entryType = EntryType::factory()->create();
@@ -44,7 +44,7 @@ function createElementControllerPayload(object $section, object $entryType, arra
     ], $overrides);
 }
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action(CreateElementController::class), [
@@ -52,13 +52,13 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('requires a valid element type', function () {
+it('requires a valid element type', function (): void {
     postJson(action(CreateElementController::class), [
         'elementType' => stdClass::class,
     ])->assertBadRequest();
 });
 
-it('forbids creating an element when the user cannot save it', function () {
+it('forbids creating an element when the user cannot save it', function (): void {
     $viewer = UserModel::factory()
         ->withPermissions([
             'accessCp',
@@ -72,7 +72,7 @@ it('forbids creating an element when the user cannot save it', function () {
         ->assertForbidden();
 });
 
-it('returns a failure response when saving the draft fails', function () {
+it('returns a failure response when saving the draft fails', function (): void {
     app()->instance(Drafts::class, new readonly class(app(Elements::class), app(DraftActivity::class), app(Workflows::class), app(Releases::class)) extends Drafts
     {
         public function saveElementAsDraft(
@@ -98,7 +98,7 @@ it('returns a failure response when saving the draft fails', function () {
         );
 });
 
-it('creates a draft and returns its control panel edit url for json requests', function () {
+it('creates a draft and returns its control panel edit url for json requests', function (): void {
     $response = postJson(
         cp_url('actions/elements/create'),
         createElementControllerPayload($this->section, $this->entryType),
@@ -128,7 +128,7 @@ it('creates a draft and returns its control panel edit url for json requests', f
         ->and($draft->title)->toBe('New Draft Entry');
 });
 
-it('redirects to the draft edit page for non-json requests', function () {
+it('redirects to the draft edit page for non-json requests', function (): void {
     $draftCount = Entry::find()->drafts()->status(null)->count();
 
     post(cp_url('actions/elements/create'), createElementControllerPayload($this->section, $this->entryType))

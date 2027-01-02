@@ -103,7 +103,7 @@ function matrixControlUiScopes(EntryElement $owner): array
     );
 }
 
-it('keeps Matrix block identities stable when a provisional draft duplicates them', function () {
+it('keeps Matrix block identities stable when a provisional draft duplicates them', function (): void {
     actingAs(User::findOne());
 
     [$entry, $blockUids, $matrixEntryType] = matrixIdentityFixture();
@@ -147,7 +147,7 @@ it('keeps Matrix block identities stable when a provisional draft duplicates the
         ->and(matrixControlUiScopes($reloaded))->toBe($blockUids);
 });
 
-it('returns a save-draft UI that still identifies the posted Matrix blocks', function () {
+it('returns a save-draft UI that still identifies the posted Matrix blocks', function (): void {
     actingAs(User::findOne());
 
     [$entry, $blockUids, $matrixEntryType] = matrixIdentityFixture();
@@ -213,7 +213,7 @@ function matrixNestedUiScopes(array $nodes): array
     return array_column(matrixNestedUis($nodes), 'scope');
 }
 
-it('keeps Matrix block identities stable across repeated provisional draft saves', function () {
+it('keeps Matrix block identities stable across repeated provisional draft saves', function (): void {
     actingAs(User::findOne());
 
     [$entry, $blockUids, $matrixEntryType] = matrixIdentityFixture();
@@ -249,7 +249,7 @@ it('keeps Matrix block identities stable across repeated provisional draft saves
     }
 });
 
-it('keys a failed save’s Matrix entry errors by the controls of the blocks that show them', function () {
+it('keys a failed save’s Matrix entry errors by the controls of the blocks that show them', function (): void {
     actingAs(User::findOne());
 
     [$entry, $blockUids, $matrixEntryType] = matrixIdentityFixture(innerTextRequired: true);
@@ -300,7 +300,7 @@ it('keys a failed save’s Matrix entry errors by the controls of the blocks tha
     ]);
 });
 
-it('leaves out the nested UIs of blocks a save-draft didn’t change when the client keeps them', function (bool $reuse) {
+it('leaves out the nested UIs of blocks a save-draft didn’t change when the client keeps them', function (bool $reuse): void {
     actingAs(User::findOne());
 
     [$entry, $blockUids, $matrixEntryType] = matrixIdentityFixture();
@@ -344,7 +344,7 @@ it('leaves out the nested UIs of blocks a save-draft didn’t change when the cl
         ->and($values[$newUid]['fields']['innerText'])->toBe('New');
 })->with(['with the reuse header' => true, 'without it' => false]);
 
-it('builds the block a refresh asks for even when the request didn’t change it', function () {
+it('builds the block a refresh asks for even when the request didn’t change it', function (): void {
     actingAs(User::findOne());
 
     [$entry, $blockUids] = matrixIdentityFixture();

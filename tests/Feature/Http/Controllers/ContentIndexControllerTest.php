@@ -70,12 +70,12 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
     $this->cpTrigger = Cms::config()->routing->cpTrigger;
 });
 
-it('includes table-row capabilities for page bulk actions', function () {
+it('includes table-row capabilities for page bulk actions', function (): void {
     $section = Section::factory()->create();
     $entry = EntryModel::factory()->forSection($section)->title('Capability boundary')->createElement();
     $url = route('craft.cp.content.index', [
@@ -99,7 +99,7 @@ it('includes table-row capabilities for page bulk actions', function () {
         );
 });
 
-it('checks each row’s capabilities once for the row and its chip or card', function (string $viewMode, string $htmlKey) {
+it('checks each row’s capabilities once for the row and its chip or card', function (string $viewMode, string $htmlKey): void {
     $section = Section::factory()->create();
     $denied = EntryModel::factory()->forSection($section)->title('Denied')->createElement();
     $allowed = EntryModel::factory()->forSection($section)->title('Allowed')->createElement();
@@ -133,7 +133,7 @@ it('checks each row’s capabilities once for the row and its chip or card', fun
     'cards' => ['cards', 'cardAttributes'],
 ]);
 
-it('includes the field layout IDs of table rows that can be compared', function () {
+it('includes the field layout IDs of table rows that can be compared', function (): void {
     $fixture = EntryModel::factory()
         ->withField('compareText', PlainText::class)
         ->createElementWithFields();
@@ -147,7 +147,7 @@ it('includes the field layout IDs of table rows that can be compared', function 
         );
 });
 
-it('leaves the Link column blank for entry types without the field', function () {
+it('leaves the Link column blank for entry types without the field', function (): void {
     $target = EntryModel::factory()->title('Contact us')->createElement();
     $fixture = EntryModel::factory()
         ->withField('contactLink', Link::class, ['types' => ['entry']], value: [
@@ -167,7 +167,7 @@ it('leaves the Link column blank for entry types without the field', function ()
         ->and($rows[$target->id][$column])->toBe('');
 });
 
-it('shows nested entry authors as read-only when editing a custom source inline', function () {
+it('shows nested entry authors as read-only when editing a custom source inline', function (): void {
     $type = EntryType::factory()->create(['hasTitleField' => true]);
     $owner = EntryModel::factory()
         ->withField('blocks', Matrix::class, ['entryTypes' => [$type->id]], value: [
@@ -197,7 +197,7 @@ it('shows nested entry authors as read-only when editing a custom source inline'
         ->and($rows[$owner->id]['inlineInputHtml']['authors'])->toContain('authorIds');
 });
 
-it('renders page inline inputs only for explicitly editable table rows the user can save', function () {
+it('renders page inline inputs only for explicitly editable table rows the user can save', function (): void {
     $fixture = EntryModel::factory()
         ->withField('inlineText', PlainText::class, value: 'Before save')
         ->createElementWithFields();
@@ -257,7 +257,7 @@ it('renders page inline inputs only for explicitly editable table rows the user 
         );
 });
 
-it('namespaces inline input HTML from listeners where the index saves it', function () {
+it('namespaces inline input HTML from listeners where the index saves it', function (): void {
     $entry = EntryModel::factory()->createElement(['slug' => 'before']);
 
     Event::listen(function (ElementInlineAttributeInputHtmlResolving $event): void {
@@ -278,7 +278,7 @@ it('namespaces inline input HTML from listeners where the index saves it', funct
         );
 });
 
-it('selects fit for index tiles and inline cards', function (string $viewMode, string $key, string $mode, int $size) {
+it('selects fit for index tiles and inline cards', function (string $viewMode, string $key, string $mode, int $size): void {
     $entry = EntryModel::factory()->withField('thumbnail', ModeThumbnailField::class, value: $mode)
         ->createElementWithFields()->element;
     $layout = $entry->getFieldLayout();
@@ -289,7 +289,7 @@ it('selects fit for index tiles and inline cards', function (string $viewMode, s
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('data.0.id', $entry->id)
-            ->where("data.0.{$key}", function (string $html) use ($mode, $size) {
+            ->where("data.0.{$key}", function (string $html) use ($mode, $size): true {
                 expect($html)->toContainTag('craft-thumbnail', ['mode' => $mode, 'sizes' => "calc({$size}rem/16)"]);
 
                 return true;
@@ -300,7 +300,7 @@ it('selects fit for index tiles and inline cards', function (string $viewMode, s
     'inline cards' => ['cards', 'cardThumbHtml', 'fit', 120],
 ]);
 
-it('preloads the thumbnail indexes for the images that entries’ thumbnails show', function (string $viewMode, string $cardThumbStyle, int $width, array $transforms, int $expectedQueries) {
+it('preloads the thumbnail indexes for the images that entries’ thumbnails show', function (string $viewMode, string $cardThumbStyle, int $width, array $transforms, int $expectedQueries): void {
     $assetIds = createIndexThumbnailImages($width, $transforms);
 
     $entry = EntryModel::factory()->withField('photo', Assets::class, value: [$assetIds[0]])
@@ -330,7 +330,7 @@ it('preloads the thumbnail indexes for the images that entries’ thumbnails sho
     'cards with the normal style' => ['cards', 'normal', 800, [[120, 120, 'fit'], [240, 240, 'fit']], 2],
 ]);
 
-it('preloads the cropped thumbnail indexes for users’ photos', function () {
+it('preloads the cropped thumbnail indexes for users’ photos', function (): void {
     foreach (createIndexThumbnailImages(800, [[30, 30, 'crop'], [60, 60, 'crop']]) as $photoId) {
         UserModel::factory()->create(['photoId' => $photoId]);
     }
@@ -345,7 +345,7 @@ it('preloads the cropped thumbnail indexes for users’ photos', function () {
         ->and(DB::table(Table::IMAGETRANSFORMINDEX)->count())->toBe(6);
 });
 
-it('preloads the cropped thumbnail indexes for the user photos that entries’ thumbnails show', function () {
+it('preloads the cropped thumbnail indexes for the user photos that entries’ thumbnails show', function (): void {
     $userIds = array_map(
         fn (int $photoId): int => UserModel::factory()->create(['photoId' => $photoId])->id,
         createIndexThumbnailImages(800, [[30, 30, 'crop'], [60, 60, 'crop']]),
@@ -373,7 +373,7 @@ it('preloads the cropped thumbnail indexes for the user photos that entries’ t
         ->and(DB::table(Table::IMAGETRANSFORMINDEX)->count())->toBe(6);
 });
 
-it('tells the placeholders whether the source’s entries have thumbnails', function () {
+it('tells the placeholders whether the source’s entries have thumbnails', function (): void {
     $entry = EntryModel::factory()->withField('thumbnail', ModeThumbnailField::class, value: 'fit')
         ->createElementWithFields()->element;
     $url = "/{$this->cpTrigger}/content/entries?viewMode=table";
@@ -392,7 +392,7 @@ it('tells the placeholders whether the source’s entries have thumbnails', func
         );
 });
 
-it('includes public URLs and only authorized edit URLs in every index view mode', function (string $viewMode, bool $canView) {
+it('includes public URLs and only authorized edit URLs in every index view mode', function (string $viewMode, bool $canView): void {
     $section = Section::factory()->create();
     $section->siteSettings()->update([
         'hasUrls' => true,
@@ -433,7 +433,7 @@ it('includes public URLs and only authorized edit URLs in every index view mode'
     'unauthorized thumbnails' => ['thumbs', false],
 ]);
 
-it('returns an Inertia response with elements and pagination', function () {
+it('returns an Inertia response with elements and pagination', function (): void {
     EntryModel::factory()->count(3)->create();
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
@@ -447,7 +447,7 @@ it('returns an Inertia response with elements and pagination', function () {
         );
 });
 
-it('leaves the rows out of a page load that names no view mode until they are requested', function () {
+it('leaves the rows out of a page load that names no view mode until they are requested', function (): void {
     EntryModel::factory()->count(2)->create();
 
     get("/{$this->cpTrigger}/content/entries")
@@ -471,7 +471,7 @@ it('leaves the rows out of a page load that names no view mode until they are re
         ->assertJsonPath('props.pagination.total', 2);
 });
 
-it('renders a page load that names no view mode for the view state the browser pushed this session', function (array $sourceState, array $expectedQuery, array $requestQuery = []) {
+it('renders a page load that names no view mode for the view state the browser pushed this session', function (array $sourceState, array $expectedQuery, array $requestQuery = []): void {
     EntryModel::factory()->count(2)->create();
     $this->withCredentials()->withCookie(config('session.cookie'), str_repeat('a', 40));
 
@@ -522,7 +522,7 @@ it('renders a page load that names no view mode for the view state the browser p
     ],
 ]);
 
-it('waits for every view state before rendering page loads for them', function () {
+it('waits for every view state before rendering page loads for them', function (): void {
     $this->withCredentials()->withCookie(config('session.cookie'), str_repeat('a', 40));
 
     postJson(action(ElementIndexViewStateController::class), [
@@ -537,7 +537,7 @@ it('waits for every view state before rendering page loads for them', function (
         );
 });
 
-it('keeps rendering page loads for the view states for as long as the session is active', function () {
+it('keeps rendering page loads for the view states for as long as the session is active', function (): void {
     EntryModel::factory()->count(2)->create();
     $this->withCredentials()->withCookie(config('session.cookie'), str_repeat('a', 40));
     $lifetime = (int) config('session.lifetime');
@@ -576,7 +576,7 @@ it('keeps rendering page loads for the view states for as long as the session is
         ->assertInertia(fn (AssertableInertia $page) => $page->where('viewState.mode', 'cards'));
 });
 
-it('includes the active source exporters in the page payload', function () {
+it('includes the active source exporters in the page payload', function (): void {
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -588,7 +588,7 @@ it('includes the active source exporters in the page payload', function () {
         );
 });
 
-it('includes saved unpublished drafts in entry indexes', function () {
+it('includes saved unpublished drafts in entry indexes', function (): void {
     $draft = saveUnpublishedEntryDraft(EntryModel::factory()->createElement());
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
@@ -598,7 +598,7 @@ it('includes saved unpublished drafts in entry indexes', function () {
         );
 });
 
-it('paginates elements via query params', function () {
+it('paginates elements via query params', function (): void {
     EntryModel::factory()->count(5)->create();
 
     get("/{$this->cpTrigger}/content/entries?".http_build_query(['per_page' => 2, 'page' => 1, 'viewMode' => 'table']))
@@ -611,7 +611,7 @@ it('paginates elements via query params', function () {
         );
 });
 
-it('returns page ranges and links without loading entries when only pagination is requested', function () {
+it('returns page ranges and links without loading entries when only pagination is requested', function (): void {
     EntryModel::factory()->count(3)->create();
 
     $entries = [];
@@ -654,7 +654,7 @@ it('returns page ranges and links without loading entries when only pagination i
     expect($entries)->toBeEmpty();
 });
 
-it('only resolves the source layouts when a partial reload needs field metadata', function () {
+it('only resolves the source layouts when a partial reload needs field metadata', function (): void {
     $fixture = EntryModel::factory()
         ->withField('director', PlainText::class, value: 'Bong')
         ->createElementWithFields();
@@ -683,7 +683,7 @@ it('only resolves the source layouts when a partial reload needs field metadata'
     expect($layoutsResolved)->toBeTrue();
 });
 
-it('selects identity presence with users without separate lookups when rendering entry pages', function (bool $showAuthors) {
+it('selects identity presence with users without separate lookups when rendering entry pages', function (bool $showAuthors): void {
     $section = Section::factory()->create();
     $type = EntryType::factory()->create();
     $authors = UserModel::factory()->count(4)->active()->create();
@@ -722,7 +722,7 @@ it('selects identity presence with users without separate lookups when rendering
     }
 })->with(['visible authors' => true, 'hidden authors' => false]);
 
-it('accepts sort parameters', function () {
+it('accepts sort parameters', function (): void {
     EntryModel::factory()->createElement(['title' => 'Zebra']);
     EntryModel::factory()->createElement(['title' => 'Apple']);
 
@@ -736,7 +736,7 @@ it('accepts sort parameters', function () {
         );
 });
 
-it('defaults to the source’s defaultSort', function () {
+it('defaults to the source’s defaultSort', function (): void {
     EntryModel::factory()->create();
 
     // The "All entries" (`*`) source declares `defaultSort: ['postDate', 'desc']`.
@@ -748,7 +748,7 @@ it('defaults to the source’s defaultSort', function () {
         );
 });
 
-it('sorts by a custom field in the requested direction', function () {
+it('sorts by a custom field in the requested direction', function (): void {
     $fixture = EntryModel::factory()
         ->withField('director', PlainText::class, value: 'Bong')
         ->createElementWithFields();
@@ -775,7 +775,7 @@ it('sorts by a custom field in the requested direction', function () {
         ->and($sortedIds('desc'))->toBe([$ids['Coppola'], $ids['Bong'], $ids['Altman']]);
 });
 
-it('clamps per_page to minimum of 1', function () {
+it('clamps per_page to minimum of 1', function (): void {
     EntryModel::factory()->create();
 
     get("/{$this->cpTrigger}/content/entries?per_page=0&viewMode=table")
@@ -785,7 +785,7 @@ it('clamps per_page to minimum of 1', function () {
         );
 });
 
-it('scopes the list to the current page or explicitly selected source', function (string $indexPage, ?string $source, int $total) {
+it('scopes the list to the current page or explicitly selected source', function (string $indexPage, ?string $source, int $total): void {
     $a = Section::factory()->create(['type' => SectionType::Channel]);
     $b = Section::factory()->create(['type' => SectionType::Channel]);
 
@@ -814,7 +814,7 @@ it('scopes the list to the current page or explicitly selected source', function
     'explicit outside page' => ['second', 'first', 1],
 ]);
 
-it('sends a page that names no source to the source it shows', function () {
+it('sends a page that names no source to the source it shows', function (): void {
     $a = Section::factory()->create(['type' => SectionType::Channel]);
     $b = Section::factory()->create(['type' => SectionType::Channel]);
 
@@ -834,7 +834,7 @@ it('sends a page that names no source to the source it shows', function () {
     get("/{$this->cpTrigger}/content/first")->assertOk();
 });
 
-it('sends a page with no source the user can open to the first page', function (?string $pageName, string $pageSlug, array $missingSlugs) {
+it('sends a page with no source the user can open to the first page', function (?string $pageName, string $pageSlug, array $missingSlugs): void {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
 
     if ($pageName !== null) {
@@ -857,7 +857,7 @@ it('sends a page with no source the user can open to the first page', function (
     'numeric page' => ['2026', '2026', ['nope', 'entries', 'second']],
 ]);
 
-it('sends a page to the source it shows, whatever its name', function (string $name) {
+it('sends a page to the source it shows, whatever its name', function (string $name): void {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
 
     app(ProjectConfig::class)->set(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.EntryElement::class, [
@@ -874,7 +874,7 @@ it('sends a page to the source it shows, whatever its name', function (string $n
     'at sign' => ['Q @ A'],
 ]);
 
-it('shows a non-Latin page whose first source shares its URL', function () {
+it('shows a non-Latin page whose first source shares its URL', function (): void {
     app(ProjectConfig::class)->set(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.EntryElement::class, [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Αναρτήσεις'],
     ]);
@@ -900,7 +900,7 @@ function editReturnUrl(string $editUrl): ?string
     return isset($query['returnUrl']) ? Crypt::decrypt($query['returnUrl']) : null;
 }
 
-it('sends the editor back to the source it was opened from', function (Closure $source) {
+it('sends the editor back to the source it was opened from', function (Closure $source): void {
     $section = Section::factory()->create();
     $entry = EntryModel::factory()->forSection($section)->createElement(['title' => 'Hello']);
     [$path, $query] = $source($section);
@@ -916,7 +916,7 @@ it('sends the editor back to the source it was opened from', function (Closure $
         );
 })->with([
     'section' => fn (Section $section) => ["content/entries/{$section->handle}", ['viewMode' => 'table']],
-    'custom source' => function () {
+    'custom source' => function (): array {
         app(ElementSources::class)->saveSources(EntryElement::class, [
             ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
             [
@@ -931,7 +931,7 @@ it('sends the editor back to the source it was opened from', function (Closure $
     },
 ]);
 
-it('orders a structure source by its structure rather than a literal column', function () {
+it('orders a structure source by its structure rather than a literal column', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -972,7 +972,7 @@ it('orders a structure source by its structure rather than a literal column', fu
         );
 });
 
-it('emits a level and descendant flag per row in structure mode', function () {
+it('emits a level and descendant flag per row in structure mode', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -1004,7 +1004,7 @@ it('emits a level and descendant flag per row in structure mode', function () {
         );
 });
 
-it('renders the ancestors and drafts columns in structure mode as in table mode', function (string $viewMode) {
+it('renders the ancestors and drafts columns in structure mode as in table mode', function (string $viewMode): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -1034,7 +1034,7 @@ it('renders the ancestors and drafts columns in structure mode as in table mode'
         );
 })->with(['structure', 'table']);
 
-it('sends a plain-text label for every row in flat table mode', function () {
+it('sends a plain-text label for every row in flat table mode', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Homepage']);
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
@@ -1044,7 +1044,7 @@ it('sends a plain-text label for every row in flat table mode', function () {
         );
 });
 
-it('renders title chips at the requested thumbnail size, in a chip size to suit', function (?string $thumbSize, ?string $expectedThumbSize, string $expectedSize) {
+it('renders title chips at the requested thumbnail size, in a chip size to suit', function (?string $thumbSize, ?string $expectedThumbSize, string $expectedSize): void {
     EntryModel::factory()->createElement(['title' => 'Homepage']);
 
     get(route('craft.cp.content.index', array_filter([
@@ -1054,7 +1054,7 @@ it('renders title chips at the requested thumbnail size, in a chip size to suit'
     ])))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.0.title', function (string $html) use ($expectedThumbSize, $expectedSize) {
+            ->where('data.0.title', function (string $html) use ($expectedThumbSize, $expectedSize): true {
                 $chip = new Crawler($html)->filter('craft-chip');
                 expect([$chip->attr('thumb-size'), $chip->attr('size')])->toBe([$expectedThumbSize, $expectedSize]);
 
@@ -1070,7 +1070,7 @@ it('renders title chips at the requested thumbnail size, in a chip size to suit'
     'unknown' => ['huge', 'sm', 'small'],
 ]);
 
-it('renders tile thumbnails at the requested size', function (?string $thumbSize, int $size) {
+it('renders tile thumbnails at the requested size', function (?string $thumbSize, int $size): void {
     $entry = EntryModel::factory()->withField('thumbnail', ModeThumbnailField::class, value: 'fit')
         ->createElementWithFields()->element;
     $layout = $entry->getFieldLayout();
@@ -1084,7 +1084,7 @@ it('renders tile thumbnails at the requested size', function (?string $thumbSize
     ])))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.0.thumbHtml', function (string $html) use ($size) {
+            ->where('data.0.thumbHtml', function (string $html) use ($size): true {
                 expect($html)->toContainTag('craft-thumbnail', ['sizes' => "calc({$size}rem/16)"]);
 
                 return true;
@@ -1096,7 +1096,7 @@ it('renders tile thumbnails at the requested size', function (?string $thumbSize
     '2xl' => ['2xl', 240],
 ]);
 
-it('sends a plain-text label alongside the card HTML in cards view mode', function () {
+it('sends a plain-text label alongside the card HTML in cards view mode', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Homepage']);
 
     get("/{$this->cpTrigger}/content/entries?viewMode=cards")
@@ -1106,7 +1106,7 @@ it('sends a plain-text label alongside the card HTML in cards view mode', functi
         );
 });
 
-it('sends the Untitled fallback text when an entry has no title', function () {
+it('sends the Untitled fallback text when an entry has no title', function (): void {
     $type = EntryType::factory()->create(['hasTitleField' => false]);
     $entry = EntryModel::factory()->forEntryType($type)->createElement(['title' => '']);
 
@@ -1118,7 +1118,7 @@ it('sends the Untitled fallback text when an entry has no title', function () {
         );
 });
 
-it('authorizes structure moves once the structure index has loaded', function () {
+it('authorizes structure moves once the structure index has loaded', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -1154,7 +1154,7 @@ it('authorizes structure moves once the structure index has loaded', function ()
         ->toBe([$b->id, $a->id]);
 });
 
-it('drops the toggle from a parent once its visible children are gone', function (bool $collapsed) {
+it('drops the toggle from a parent once its visible children are gone', function (bool $collapsed): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -1190,7 +1190,7 @@ it('drops the toggle from a parent once its visible children are gone', function
         );
 })->with(['expanded' => false, 'collapsed' => true]);
 
-it('keeps the toggle on a collapsed parent with visible children', function () {
+it('keeps the toggle on a collapsed parent with visible children', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -1215,7 +1215,7 @@ it('keeps the toggle on a collapsed parent with visible children', function () {
         );
 });
 
-it('excludes the descendants of collapsed elements in structure mode', function () {
+it('excludes the descendants of collapsed elements in structure mode', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -1242,7 +1242,7 @@ it('excludes the descendants of collapsed elements in structure mode', function 
         );
 });
 
-it('keeps a flat table unfiltered when collapsed ids are sent outside structure mode', function () {
+it('keeps a flat table unfiltered when collapsed ids are sent outside structure mode', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -1267,7 +1267,7 @@ it('keeps a flat table unfiltered when collapsed ids are sent outside structure 
         );
 });
 
-it('shows disabled entries by default, matching Craft 5 status handling', function () {
+it('shows disabled entries by default, matching Craft 5 status handling', function (): void {
     // The index must default to *all* statuses (Craft 5 seeds
     // baseCriteria.status = null on every load), so a disabled entry still
     // shows up — otherwise a disabled Single vanishes from its source.
@@ -1288,7 +1288,7 @@ it('shows disabled entries by default, matching Craft 5 status handling', functi
         );
 });
 
-it('narrows to a specific status when one is requested', function () {
+it('narrows to a specific status when one is requested', function (): void {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
 
     EntryModel::factory()->forSection($section)->create();
@@ -1307,7 +1307,7 @@ it('narrows to a specific status when one is requested', function () {
         );
 });
 
-it('leaves unpublished drafts out of a specific status', function () {
+it('leaves unpublished drafts out of a specific status', function (): void {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
     $entry = EntryModel::factory()->forSection($section)->createElement();
     saveUnpublishedEntryDraft($entry);
@@ -1324,7 +1324,7 @@ it('leaves unpublished drafts out of a specific status', function () {
         );
 });
 
-it('lists trashed entries, unlinked, with only Restore and Delete permanently on offer', function () {
+it('lists trashed entries, unlinked, with only Restore and Delete permanently on offer', function (): void {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
     EntryModel::factory()->forSection($section)->create();
     $trashed = EntryModel::factory()->forSection($section)->createElement();
@@ -1348,7 +1348,7 @@ it('lists trashed entries, unlinked, with only Restore and Delete permanently on
         );
 });
 
-it('lists drafts of published entries when Drafts is selected', function () {
+it('lists drafts of published entries when Drafts is selected', function (): void {
     $section = Section::factory()->create(['type' => SectionType::Channel]);
     $entry = EntryModel::factory()->forSection($section)->createElement();
     $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Rework');
@@ -1366,7 +1366,7 @@ it('lists drafts of published entries when Drafts is selected', function () {
         );
 });
 
-it('falls back from structure view while listing drafts or trashed entries', function () {
+it('falls back from structure view while listing drafts or trashed entries', function (): void {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -1387,7 +1387,7 @@ it('falls back from structure view while listing drafts or trashed entries', fun
         );
 });
 
-it('shows a single that was auto-created on section save', function () {
+it('shows a single that was auto-created on section save', function (): void {
     // Save a Single section through the service, which auto-creates its lone
     // entry via ensureSingleEntry() — the real path a single goes through.
     SectionsFacade::saveSection($section = new SectionData([
@@ -1412,7 +1412,7 @@ it('shows a single that was auto-created on section save', function () {
         );
 });
 
-it('narrows results with a search term', function () {
+it('narrows results with a search term', function (): void {
     $section = Section::factory()->create();
     EntryModel::factory()->forSection($section)->indexed()->createElement(['title' => 'Needle entry']);
     EntryModel::factory()->forSection($section)->indexed()->createElement(['title' => 'Haystack entry']);
@@ -1428,7 +1428,7 @@ it('narrows results with a search term', function () {
         );
 });
 
-it('clamps out-of-range page numbers to the last page', function () {
+it('clamps out-of-range page numbers to the last page', function (): void {
     EntryModel::factory()->count(3)->create();
 
     get("/{$this->cpTrigger}/content/entries?".http_build_query([
@@ -1444,7 +1444,7 @@ it('clamps out-of-range page numbers to the last page', function () {
         );
 });
 
-it('serializes bulk action items for the active source', function () {
+it('serializes bulk action items for the active source', function (): void {
     $section = Section::factory()->create();
     EntryModel::factory()->forSection($section)->create();
 
@@ -1455,7 +1455,7 @@ it('serializes bulk action items for the active source', function () {
         );
 });
 
-it('offers Move to as the section picker on a section source', function () {
+it('offers Move to as the section picker on a section source', function (): void {
     $entryType = EntryType::factory()->create();
     $section = Section::factory()->withEntryTypes($entryType)->create();
     Section::factory()->withEntryTypes($entryType)->create();
@@ -1483,7 +1483,7 @@ it('offers Move to as the section picker on a section source', function () {
         );
 });
 
-it('selects the source for a section-handle URL', function () {
+it('selects the source for a section-handle URL', function (): void {
     $section = Section::factory()->create(['handle' => 'blog']);
 
     get("/{$this->cpTrigger}/content/entries/blog")
@@ -1493,7 +1493,7 @@ it('selects the source for a section-handle URL', function () {
         );
 });
 
-it('renders only the default columns unless specific columns are requested', function () {
+it('renders only the default columns unless specific columns are requested', function (): void {
     EntryModel::factory()->create();
 
     // `slug` is a valid column but not among the entry defaults.
@@ -1513,7 +1513,7 @@ it('renders only the default columns unless specific columns are requested', fun
         );
 });
 
-it('ignores unknown requested columns', function () {
+it('ignores unknown requested columns', function (): void {
     EntryModel::factory()->create();
 
     get("/{$this->cpTrigger}/content/entries?".http_build_query([
@@ -1527,7 +1527,7 @@ it('ignores unknown requested columns', function () {
         );
 });
 
-it('serializes sort options with string values and default directions', function () {
+it('serializes sort options with string values and default directions', function (): void {
     get("/{$this->cpTrigger}/content/entries")
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('sortOptions')
@@ -1542,7 +1542,7 @@ it('serializes sort options with string values and default directions', function
         );
 });
 
-it('offers only the fields of the sections All entries lists', function () {
+it('offers only the fields of the sections All entries lists', function (): void {
     $field = fn (string $handle) => FieldModel::factory()->create(['name' => Str::title($handle), 'handle' => $handle, 'type' => PlainText::class]);
     $layout = fn (FieldModel $field, array ...$instances) => FieldLayout::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $field->uid]),
@@ -1598,7 +1598,7 @@ it('offers only the fields of the sections All entries lists', function () {
         );
 });
 
-it('offers a renamed field instance column on All entries when a listed section shares it', function () {
+it('offers a renamed field instance column on All entries when a listed section shares it', function (): void {
     $field = FieldModel::factory()->create(['name' => 'Shared', 'handle' => 'shared', 'type' => PlainText::class]);
     $section = fn () => Section::factory()->withEntryTypes(EntryType::factory()->withFieldLayout(FieldLayout::factory()->withContentTab([
         new CustomField(config: ['fieldUid' => $field->uid, 'handle' => 'sharedText', 'label' => 'Shared text']),
@@ -1621,7 +1621,7 @@ it('offers a renamed field instance column on All entries when a listed section 
         );
 });
 
-it('labels a field with its own name where a layout hides its label', function () {
+it('labels a field with its own name where a layout hides its label', function (): void {
     $field = FieldModel::factory()->create(['name' => 'Plain Text', 'handle' => 'plainText', 'type' => PlainText::class]);
     $section = fn (?string $label) => Section::factory()->withEntryTypes(EntryType::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([
@@ -1647,7 +1647,7 @@ it('labels a field with its own name where a layout hides its label', function (
         );
 });
 
-it('serializes tableColumns as a list, unpolluted by the legacy context shape', function () {
+it('serializes tableColumns as a list, unpolluted by the legacy context shape', function (): void {
     // PrepareElementSourcesVariables puts an assoc-keyed `tableColumns` into
     // the hook context; a recursive merge with the view model's list would
     // interleave them into a JSON object and break the Vue column controls.
@@ -1656,7 +1656,7 @@ it('serializes tableColumns as a list, unpolluted by the legacy context shape', 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tableColumns', function ($columns) {
+            ->where('tableColumns', function ($columns): bool {
                 $columns = collect($columns)->all();
 
                 return array_is_list($columns)
@@ -1665,7 +1665,7 @@ it('serializes tableColumns as a list, unpolluted by the legacy context shape', 
         );
 });
 
-it('renders title cells as element chips carrying the CP element metadata', function () {
+it('renders title cells as element chips carrying the CP element metadata', function (): void {
     // The Vue index identifies an element from the DOM by the `element` class
     // and these `data-` attributes — double-click-to-edit reads `data-cp-url`
     // and gates on `data-editable`/`data-trashed`. Only `elementChipHtml()`
@@ -1676,7 +1676,7 @@ it('renders title cells as element chips carrying the CP element metadata', func
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data', function ($rows) {
+            ->where('data', function ($rows): bool {
                 $title = (string) (collect($rows)->first()['title'] ?? '');
 
                 return preg_match('/class="[^"]*\belement\b/', $title) === 1
@@ -1686,13 +1686,13 @@ it('renders title cells as element chips carrying the CP element metadata', func
         );
 });
 
-it('links only the title chip’s label, not the whole chip', function () {
+it('links only the title chip’s label, not the whole chip', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Hello']);
 
     get("/{$this->cpTrigger}/content/entries?viewMode=table")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data', function ($rows) use ($entry) {
+            ->where('data', function ($rows) use ($entry): bool {
                 $title = trim((string) (collect($rows)->first()['title'] ?? ''));
 
                 return str_starts_with($title, '<craft-chip')
@@ -1702,7 +1702,7 @@ it('links only the title chip’s label, not the whole chip', function () {
         );
 });
 
-it('crumbs the “all entries” source by name on the bare index', function () {
+it('crumbs the “all entries” source by name on the bare index', function (): void {
     // The bare index opens on the “all entries” source, which gets a crumb of
     // its own — and, being what the index itself shows, is addressed by the
     // index's own URL rather than a `?source=*` query. A section gives the
@@ -1720,7 +1720,7 @@ it('crumbs the “all entries” source by name on the bare index', function () 
         );
 });
 
-it('leaves out the source crumb on a page with only one source', function () {
+it('leaves out the source crumb on a page with only one source', function (): void {
     $section = Section::factory()->create(['name' => 'Team', 'handle' => 'team']);
     app(ProjectConfig::class)->set(ProjectConfig::PATH_ELEMENT_SOURCES.'.'.EntryElement::class, [
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
@@ -1739,7 +1739,7 @@ it('leaves out the source crumb on a page with only one source', function () {
     expect(array_map(fn (ActionItem|array $crumb) => $crumb['label'], EntryElement::find()->id($entry->id)->one()->getCrumbs()))->toBe(['Team']);
 });
 
-it('adds an unlinked section crumb whose switcher links the section’s own index URL', function () {
+it('adds an unlinked section crumb whose switcher links the section’s own index URL', function (): void {
     $section = Section::factory()->create(['name' => 'Blog', 'handle' => 'blog']);
     Section::factory()->create(['name' => 'News', 'handle' => 'news']);
 
@@ -1762,7 +1762,7 @@ it('adds an unlinked section crumb whose switcher links the section’s own inde
         );
 });
 
-it('resolves the section crumb from a ?source= query too', function () {
+it('resolves the section crumb from a ?source= query too', function (): void {
     // How the sidebar navigates: same screen, source in the query rather than
     // the path.
     $section = Section::factory()->create(['name' => 'Blog', 'handle' => 'blog']);
@@ -1777,14 +1777,14 @@ it('resolves the section crumb from a ?source= query too', function () {
         );
 });
 
-it('hangs a source switcher off the section crumb', function () {
+it('hangs a source switcher off the section crumb', function (): void {
     Section::factory()->create(['name' => 'Blog', 'handle' => 'blog']);
     Section::factory()->create(['name' => 'News', 'handle' => 'news']);
 
     get("/{$this->cpTrigger}/content/entries/blog")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('crumbs.1.items', function ($actions) {
+            ->where('crumbs.1.items', function ($actions): bool {
                 $actions = collect($actions);
 
                 $choices = $actions->flatMap(
@@ -1803,13 +1803,13 @@ it('hangs a source switcher off the section crumb', function () {
         );
 });
 
-it('gives the source crumb the same list the sources sidebar shows', function () {
+it('gives the source crumb the same list the sources sidebar shows', function (): void {
     Section::factory()->create(['name' => 'Blog', 'handle' => 'blog']);
     Section::factory()->create(['name' => 'News', 'handle' => 'news']);
 
     get("/{$this->cpTrigger}/content/entries/blog")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             /** @var array<int, array<string, mixed>> $sources */
             $sources = $page->toArray()['props']['sources'];
             /** @var array<int, array<string, mixed>> $actions */
@@ -1836,7 +1836,7 @@ it('gives the source crumb the same list the sources sidebar shows', function ()
         });
 });
 
-it('titles the screen after the selected source', function () {
+it('titles the screen after the selected source', function (): void {
     $section = Section::factory()->create(['name' => 'Blog', 'handle' => 'blog']);
 
     // The bare index is showing “all entries”, and says so.
@@ -1854,7 +1854,7 @@ it('titles the screen after the selected source', function () {
         );
 });
 
-it('scopes the index to the primary site by default', function () {
+it('scopes the index to the primary site by default', function (): void {
     $primary = Sites::getCurrentSite();
     $other = Site::factory()->create();
 
@@ -1876,7 +1876,7 @@ it('scopes the index to the primary site by default', function () {
         );
 });
 
-it('scopes the index to the site named in the query', function () {
+it('scopes the index to the site named in the query', function (): void {
     $other = Site::factory()->create();
 
     $primaryOnly = Section::factory()->create(['type' => SectionType::Channel]);
@@ -1904,7 +1904,7 @@ it('scopes the index to the site named in the query', function () {
         );
 });
 
-it('falls back off a source that the requested site hides', function () {
+it('falls back off a source that the requested site hides', function (): void {
     $other = Site::factory()->create();
     $primaryOnly = Section::factory()->create(['type' => SectionType::Channel]);
     Section::factory()->withSites($other)->create(['type' => SectionType::Channel]);
@@ -1921,7 +1921,7 @@ it('falls back off a source that the requested site hides', function () {
         );
 });
 
-it('leads the crumbs with a shared site switcher on a multi-site install', function () {
+it('leads the crumbs with a shared site switcher on a multi-site install', function (): void {
     $primary = Sites::getCurrentSite();
     // Same group as the primary site, so the switcher lists the sites flat
     // rather than grouped, and sorted after it.
@@ -1961,7 +1961,7 @@ it('leads the crumbs with a shared site switcher on a multi-site install', funct
         );
 });
 
-it('points each site switcher option at the page you are on', function () {
+it('points each site switcher option at the page you are on', function (): void {
     // Same group as the primary site, so the switcher lists the sites flat
     // rather than grouped, and sorted after it.
     $other = Site::factory()->create([
@@ -1973,7 +1973,7 @@ it('points each site switcher option at the page you are on', function () {
     get("/{$this->cpTrigger}/content/entries/{$section->handle}")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('craft.siteCrumb.items', function ($items) use ($other) {
+            ->where('craft.siteCrumb.items', function ($items) use ($other): true {
                 $hrefs = collect($items)->pluck('href');
 
                 // Switching sites stays put rather than dropping you back on
@@ -1986,7 +1986,7 @@ it('points each site switcher option at the page you are on', function () {
         );
 });
 
-it('offers no site switcher on a screen no site scopes', function () {
+it('offers no site switcher on a screen no site scopes', function (): void {
     Site::factory()->create();
 
     // Craft 5 draws its site crumb on element index, element edit and globals
@@ -1996,7 +1996,7 @@ it('offers no site switcher on a screen no site scopes', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.siteCrumb', null));
 });
 
-it('offers no site switcher on an index whose elements are not localized', function () {
+it('offers no site switcher on an index whose elements are not localized', function (): void {
     Site::factory()->create();
 
     // Users aren't localized, so there is no site to scope the index to.
@@ -2006,7 +2006,7 @@ it('offers no site switcher on an index whose elements are not localized', funct
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.siteCrumb', null));
 });
 
-it('leaves the crumbs alone on a single-site install', function () {
+it('leaves the crumbs alone on a single-site install', function (): void {
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -2015,7 +2015,7 @@ it('leaves the crumbs alone on a single-site install', function () {
         );
 });
 
-it('lists only the new site’s sources in the navigation after a switch', function () {
+it('lists only the new site’s sources in the navigation after a switch', function (): void {
     $other = Site::factory()->create();
 
     $primaryOnly = Section::factory()->create(['name' => 'Primary only', 'handle' => 'primary-only']);
@@ -2023,7 +2023,7 @@ it('lists only the new site’s sources in the navigation after a switch', funct
 
     get("/{$this->cpTrigger}/content/entries?site={$other->handle}")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($primaryOnly, $bothSites) {
+        ->assertInertia(function (AssertableInertia $page) use ($primaryOnly, $bothSites): true {
             $entries = collect($page->toArray()['props']['craft']['nav'])
                 ->flatMap(fn (array $item): array => $item['group'] ? $item['subnav'] : [$item])
                 ->firstWhere('label', 'Entries');
@@ -2042,12 +2042,12 @@ it('lists only the new site’s sources in the navigation after a switch', funct
         });
 });
 
-it('keeps every source in the navigation on a single-site install', function () {
+it('keeps every source in the navigation on a single-site install', function (): void {
     $section = Section::factory()->create(['name' => 'Blog', 'handle' => 'blog']);
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($section) {
+        ->assertInertia(function (AssertableInertia $page) use ($section): true {
             $entries = collect($page->toArray()['props']['craft']['nav'])
                 ->flatMap(fn (array $item): array => $item['group'] ? $item['subnav'] : [$item])
                 ->firstWhere('label', 'Entries');
@@ -2063,7 +2063,7 @@ it('keeps every source in the navigation on a single-site install', function () 
         });
 });
 
-it('links a custom source limited to one section by its key, not the section’s URL', function () {
+it('links a custom source limited to one section by its key, not the section’s URL', function (): void {
     Section::factory()->create(['type' => SectionType::Single, 'handle' => 'home']);
     $siteSettings = Section::factory()->create(['type' => SectionType::Single, 'handle' => 'siteSettings']);
 
@@ -2087,7 +2087,7 @@ it('links a custom source limited to one section by its key, not the section’s
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($expected) {
+        ->assertInertia(function (AssertableInertia $page) use ($expected): true {
             $props = $page->toArray()['props'];
             $sidebar = collect($props['craft']['nav'])
                 ->flatMap(fn (array $item): array => $item['group'] ? $item['subnav'] : [$item])
@@ -2105,10 +2105,10 @@ it('links a custom source limited to one section by its key, not the section’s
         });
 });
 
-it('carries a source’s status and badge count into its navigation entry', function () {
+it('carries a source’s status and badge count into its navigation entry', function (): void {
     $section = Section::factory()->create(['name' => 'Blog', 'handle' => 'blog']);
 
-    Event::listen(function (ElementSourcesResolving $event) use ($section) {
+    Event::listen(function (ElementSourcesResolving $event) use ($section): void {
         if ($event->elementType !== EntryElement::class) {
             return;
         }
@@ -2122,7 +2122,7 @@ it('carries a source’s status and badge count into its navigation entry', func
 
     get("/{$this->cpTrigger}/content/entries")
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): true {
             $items = collect($page->toArray()['props']['sourceNavItems'])
                 ->flatMap(fn (array $item): array => $item['group'] ? $item['subnav'] : [$item])
                 ->keyBy('label');

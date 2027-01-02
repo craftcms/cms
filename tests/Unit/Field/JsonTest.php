@@ -6,7 +6,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Json;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('shows JSON as text in its preview', function (mixed $value, string $json) {
+it('shows JSON as text in its preview', function (mixed $value, string $json): void {
     $field = new Json;
     $code = new Crawler($field->getPreviewHtml($field->normalizeValueFromRequest($value, null), new Entry))->filter('code');
 

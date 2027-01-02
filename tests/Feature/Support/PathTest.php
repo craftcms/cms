@@ -10,7 +10,7 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\File;
 use Illuminate\Support\Facades\Facade;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->sandboxPath = File::normalizePath(storage_path('framework/testing/path-service/'.uniqid('', true)));
     $ds = DIRECTORY_SEPARATOR;
     $this->aliases = [
@@ -46,7 +46,7 @@ beforeEach(function () {
     };
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app(ProjectConfig::class)->folderName = $this->originalProjectConfigFolderName;
     app(GeneralConfig::class)->templates->compiledPath = $this->originalCompiledTemplatesPath;
 
@@ -58,7 +58,7 @@ afterEach(function () {
     File::deleteDirectory(config_path('craft/__path-test__'));
 });
 
-test('base getters resolve expected alias-backed and fixed paths', function () {
+test('base getters resolve expected alias-backed and fixed paths', function (): void {
     $path = ($this->laravelPath)();
 
     expect($path->config())->toBe(File::normalizePath(config_path('craft')))
@@ -72,7 +72,7 @@ test('base getters resolve expected alias-backed and fixed paths', function () {
         ->and($path->projectConfigFile())->toBe(File::normalizePath(config_path('craft/project/'.ProjectConfig::CONFIG_FILENAME)));
 });
 
-test('project config path respects folder name and create flag', function () {
+test('project config path respects folder name and create flag', function (): void {
     $path = ($this->laravelPath)();
     $config = app(ProjectConfig::class);
     $config->folderName = '__path-test__';
@@ -90,7 +90,7 @@ test('directory getters return the expected path and creation side effects', fun
     string $method,
     string $relativePath,
     bool $writesGitignore,
-) {
+): void {
     $path = ($this->laravelPath)();
     $expectedPath = $this->sandboxPath.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
 
@@ -125,7 +125,7 @@ test('directory getters return the expected path and creation side effects', fun
     'cache path' => ['cache', 'storage/runtime/cache', false],
 ]);
 
-test('compiled templates path can be configured', function () {
+test('compiled templates path can be configured', function (): void {
     app(GeneralConfig::class)->templates->compiledPath = '@storage/custom-compiled-templates';
 
     $path = ($this->laravelPath)();
@@ -141,7 +141,7 @@ test('compiled templates path can be configured', function () {
         ->and($path->compiledTemplates('foo.php'))->toBe($expectedPath.DIRECTORY_SEPARATOR.'foo.php');
 });
 
-test('system paths return the expected ordered list', function () {
+test('system paths return the expected ordered list', function (): void {
     $path = ($this->laravelPath)();
     $storagePath = $this->aliases['@storage'];
     $ds = DIRECTORY_SEPARATOR;
@@ -163,7 +163,7 @@ test('system paths return the expected ordered list', function () {
     ]);
 });
 
-test('laravel path service falls back to application paths when aliases are unavailable', function () {
+test('laravel path service falls back to application paths when aliases are unavailable', function (): void {
     Aliases::remove('@storage');
     Aliases::remove('@tests');
     Aliases::remove('@vendor');
@@ -181,7 +181,7 @@ test('laravel path service falls back to application paths when aliases are unav
         ->and($path->system()[1])->toBe(File::normalizePath(app()->basePath('yii2-adapter/lib')));
 });
 
-test('laravel path service accepts subpaths for representative roots', function () {
+test('laravel path service accepts subpaths for representative roots', function (): void {
     $path = ($this->laravelPath)();
     $ds = DIRECTORY_SEPARATOR;
 
@@ -191,7 +191,7 @@ test('laravel path service accepts subpaths for representative roots', function 
         ->and($path->projectConfig('foo/bar.yaml', create: false))->toBe(File::normalizePath(config_path('craft/project/foo/bar.yaml')));
 });
 
-test('laravel path service only creates the base directory when a subpath is provided', function () {
+test('laravel path service only creates the base directory when a subpath is provided', function (): void {
     $path = ($this->laravelPath)();
     $ds = DIRECTORY_SEPARATOR;
 
@@ -207,7 +207,7 @@ test('laravel path service only creates the base directory when a subpath is pro
         ->and(File::exists(dirname((string) $composerBackupPath).$ds.'.gitignore'))->toBeTrue();
 });
 
-test('ensurePathIsContained', function (bool $expected, string $path) {
+test('ensurePathIsContained', function (bool $expected, string $path): void {
     expect(Path::ensurePathIsContained($path))->toBe($expected);
 })->with([
     [true, '/'],

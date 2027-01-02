@@ -101,7 +101,7 @@ class TestParseRefsRefQuery extends TestParseRefsQuery
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->elements = $this->getMockBuilder(Elements::class)
         ->disableOriginalConstructor()
         ->onlyMethods(['createElementQuery', 'getElementTypeByRefHandle'])
@@ -150,7 +150,7 @@ function expectParseRefsQueries(TestParseRefsQuery ...$queries): void
         ->willReturnOnConsecutiveCalls(...$queries);
 }
 
-it('returns the original string when it does not contain reference syntax', function () {
+it('returns the original string when it does not contain reference syntax', function (): void {
     $this->elements->expects(test()->never())
         ->method('createElementQuery');
 
@@ -160,7 +160,7 @@ it('returns the original string when it does not contain reference syntax', func
     expect($this->action->parseRefs('Plain text only'))->toBe('Plain text only');
 });
 
-it('returns the original string when it contains braces but no ref tags', function () {
+it('returns the original string when it contains braces but no ref tags', function (): void {
     $this->elements->expects(test()->never())
         ->method('createElementQuery');
 
@@ -170,7 +170,7 @@ it('returns the original string when it contains braces but no ref tags', functi
     expect($this->action->parseRefs('Before {not-a-ref} after'))->toBe('Before {not-a-ref} after');
 });
 
-it('uses an explicit fallback when the element type is unknown', function () {
+it('uses an explicit fallback when the element type is unknown', function (): void {
     $this->elements->expects(test()->once())
         ->method('getElementTypeByRefHandle')
         ->with('unknown')
@@ -183,7 +183,7 @@ it('uses an explicit fallback when the element type is unknown', function () {
         ->toBe('Before fallback text after');
 });
 
-it('uses the original tag as the fallback when a site handle cannot be resolved', function () {
+it('uses the original tag as the fallback when a site handle cannot be resolved', function (): void {
     expectParseRefsElementType();
 
     $this->sites->expects(test()->once())
@@ -198,7 +198,7 @@ it('uses the original tag as the fallback when a site handle cannot be resolved'
         ->toBe('Before {test:entry@missing} after');
 });
 
-it('uses the default site id and resolves numeric id refs to urls', function () {
+it('uses the default site id and resolves numeric id refs to urls', function (): void {
     $query = new TestParseRefsQuery([
         createParseRefsElement(id: 1, url: 'https://example.test/id-1'),
     ]);
@@ -213,7 +213,7 @@ it('uses the default site id and resolves numeric id refs to urls', function () 
         ->and($query->recordedId)->toBe([1]);
 });
 
-it('resolves site handles before querying elements', function () {
+it('resolves site handles before querying elements', function (): void {
     $query = new TestParseRefsRefQuery([
         createParseRefsElement(ref: 'entry', url: 'https://example.test/handle-site'),
     ]);
@@ -221,7 +221,7 @@ it('resolves site handles before querying elements', function () {
     $this->sites->expects(test()->once())
         ->method('getSiteByHandle')
         ->with('secondary')
-        ->willReturn(tap(new Site, function (Site $site) {
+        ->willReturn(tap(new Site, function (Site $site): void {
             $site->id = 2;
             $site->handle = 'secondary';
             $site->uid = 'site-2';
@@ -239,7 +239,7 @@ it('resolves site handles before querying elements', function () {
         ->and($query->recordedRef)->toBe(['entry']);
 });
 
-it('resolves numeric site ids without looking up a site record', function () {
+it('resolves numeric site ids without looking up a site record', function (): void {
     $query = new TestParseRefsRefQuery([
         createParseRefsElement(ref: 'entry', url: 'https://example.test/numeric-site'),
     ]);
@@ -260,7 +260,7 @@ it('resolves numeric site ids without looking up a site record', function () {
         ->and($query->recordedRef)->toBe(['entry']);
 });
 
-it('falls back when resolving a site uid throws an exception', function () {
+it('falls back when resolving a site uid throws an exception', function (): void {
     $uuid = '550e8400-e29b-41d4-a716-446655440000';
 
     expectParseRefsElementType();
@@ -277,7 +277,7 @@ it('falls back when resolving a site uid throws an exception', function () {
         ->toBe('fallback');
 });
 
-it('looks up decimal refs by ref instead of by id', function () {
+it('looks up decimal refs by ref instead of by id', function (): void {
     $query = new TestParseRefsRefQuery([]);
 
     expectParseRefsElementType();
@@ -289,7 +289,7 @@ it('looks up decimal refs by ref instead of by id', function () {
         ->and($query->recordedRef)->toBe(['1.5']);
 });
 
-it('resolves suffix refs even when the query does not support ref lookups', function () {
+it('resolves suffix refs even when the query does not support ref lookups', function (): void {
     $query = new TestParseRefsQuery([
         createParseRefsElement(ref: 'section/slug', url: 'https://example.test/slug-match'),
     ]);
@@ -304,7 +304,7 @@ it('resolves suffix refs even when the query does not support ref lookups', func
         ->and($query->recordedId)->toBe('__not_called__');
 });
 
-it('parses referenced attributes recursively', function () {
+it('parses referenced attributes recursively', function (): void {
     $primaryQuery = new TestParseRefsRefQuery([
         createParseRefsElement(ref: 'primary-ref', body: 'See {test:nested-ref:title}'),
     ]);
@@ -322,7 +322,7 @@ it('parses referenced attributes recursively', function () {
         ->and($nestedQuery->recordedRef)->toBe(['nested-ref']);
 });
 
-it('does not use a null array offset when a ref tag has no site', function () {
+it('does not use a null array offset when a ref tag has no site', function (): void {
     $query = new TestParseRefsRefQuery([
         createParseRefsElement(ref: 'entry', title: 'Entry title'),
     ]);
@@ -348,7 +348,7 @@ it('does not use a null array offset when a ref tag has no site', function () {
         ->and($query->recordedSiteId)->toBeNull();
 });
 
-it('uses the fallback when an attribute references itself', function () {
+it('uses the fallback when an attribute references itself', function (): void {
     $query = new TestParseRefsRefQuery([
         createParseRefsElement(id: 1, ref: 'self', body: 'Self: {test:self:body}'),
     ]);
@@ -360,7 +360,7 @@ it('uses the fallback when an attribute references itself', function () {
         ->toBe('Self: {test:self:body}');
 });
 
-it('uses the fallback when attributes reference each other', function () {
+it('uses the fallback when attributes reference each other', function (): void {
     $query = new TestParseRefsRefQuery([
         createParseRefsElement(id: 1, ref: 'loop', title: 'B {test:loop:body || loop}', body: 'A {test:loop:title}'),
     ]);
@@ -372,7 +372,7 @@ it('uses the fallback when attributes reference each other', function () {
         ->toBe('A B loop / A B loop');
 });
 
-it('resolves null attributes to an empty string instead of the url', function () {
+it('resolves null attributes to an empty string instead of the url', function (): void {
     $query = new TestParseRefsRefQuery([
         createParseRefsElement(ref: 'entry', url: 'https://example.test/entry'),
     ]);
@@ -384,7 +384,7 @@ it('resolves null attributes to an empty string instead of the url', function ()
         ->toBe('alt="" href="https://example.test/entry"');
 });
 
-it('uses the fallback when no matching element is found', function () {
+it('uses the fallback when no matching element is found', function (): void {
     $query = new TestParseRefsRefQuery([]);
 
     expectParseRefsElementType();
@@ -395,7 +395,7 @@ it('uses the fallback when no matching element is found', function () {
         ->and($query->recordedRef)->toBe(['missing']);
 });
 
-it('logs and falls back when a referenced attribute cannot be converted to a string', function () {
+it('logs and falls back when a referenced attribute cannot be converted to a string', function (): void {
     $query = new TestParseRefsRefQuery([
         createParseRefsElement(ref: 'error', problem: new stdClass),
     ]);
@@ -414,7 +414,7 @@ it('logs and falls back when a referenced attribute cannot be converted to a str
         ->and($query->recordedRef)->toBe(['error']);
 });
 
-it('returns target ids for numeric id refs', function () {
+it('returns target ids for numeric id refs', function (): void {
     $query = new TestParseRefsQuery([
         createParseRefsElement(id: 3),
     ]);
@@ -429,7 +429,7 @@ it('returns target ids for numeric id refs', function () {
         ->and($query->recordedId)->toBe([3, 999]);
 });
 
-it('returns target ids for named refs and suffix refs', function () {
+it('returns target ids for named refs and suffix refs', function (): void {
     $suffixQuery = new TestParseRefsRefQuery([createParseRefsElement(id: 4, ref: 'section/slug')]);
     $directQuery = new TestParseRefsRefQuery([createParseRefsElement(id: 5, ref: 'direct-ref')]);
     $missingQuery = new TestParseRefsRefQuery([]);
@@ -450,7 +450,7 @@ it('returns target ids for named refs and suffix refs', function () {
         ->and($missingQuery->recordedRef)->toBe('missing');
 });
 
-it('returns no target ids when the site cannot be resolved', function () {
+it('returns no target ids when the site cannot be resolved', function (): void {
     expectParseRefsElementType();
 
     $this->sites->expects(test()->once())
@@ -464,7 +464,7 @@ it('returns no target ids when the site cannot be resolved', function () {
     expect($this->action->targetIds('{test:entry@missing}'))->toBe([]);
 });
 
-it('replaces numeric and named refs that resolve to old targets', function () {
+it('replaces numeric and named refs that resolve to old targets', function (): void {
     $numericQuery = new TestParseRefsQuery([createParseRefsElement(id: 1)]);
     $matchingRefQuery = new TestParseRefsRefQuery([createParseRefsElement(id: 4, ref: 'section/slug')]);
     $keptRefQuery = new TestParseRefsRefQuery([createParseRefsElement(id: 5, ref: 'kept-ref')]);

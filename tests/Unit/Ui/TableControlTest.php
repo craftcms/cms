@@ -13,7 +13,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('resolves table cells at concrete paths while keeping row templates outside values and errors', function () {
+it('resolves table cells at concrete paths while keeping row templates outside values and errors', function (): void {
     $ui = Ui::make([
         Field::make('Rows', Table::make('rows')->columns([
             'name' => ['heading' => 'Name', 'control' => Text::make('ignored')->placeholder('Enter name')],
@@ -38,7 +38,7 @@ it('resolves table cells at concrete paths while keeping row templates outside v
         ]);
 });
 
-it('resolves money columns in reusable tables with their row input paths', function () {
+it('resolves money columns in reusable tables with their row input paths', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Prices', Table::make('prices')->columns([
             'amount' => ['heading' => 'Amount', 'type' => 'money', 'currency' => 'EUR', 'locale' => 'nl-BE', 'showCurrency' => false],
@@ -52,7 +52,7 @@ it('resolves money columns in reusable tables with their row input paths', funct
         ->and($payload->nodes[0]->control->props['rowTemplate']['nodes'][0]['control']['component'])->toBe('craft:money');
 });
 
-it('preserves nested and flat groups in reusable table select columns', function () {
+it('preserves nested and flat groups in reusable table select columns', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Rows', Table::make('rows')->columns([
             'status' => ['heading' => 'Status', 'type' => 'select', 'options' => [
@@ -75,7 +75,7 @@ it('preserves nested and flat groups in reusable table select columns', function
         ->and($crawler->filter('optgroup[label="Public"] option')->attr('value'))->toBe('published');
 });
 
-it('resolves implicit option groups for reusable table combobox columns', function () {
+it('resolves implicit option groups for reusable table combobox columns', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Rows', Table::make('rows')->columns([
             'address' => ['heading' => 'Address', 'type' => 'autosuggest', 'options' => [
@@ -94,7 +94,7 @@ it('resolves implicit option groups for reusable table combobox columns', functi
     ]);
 });
 
-it('gives single-line columns a one-row textarea that keeps its value on one line', function () {
+it('gives single-line columns a one-row textarea that keeps its value on one line', function (): void {
     $ui = Ui::make([
         Field::make('Rows', Table::make('rows')->columns([
             'name' => ['heading' => 'Name', 'type' => 'singleline', 'code' => true],
@@ -106,7 +106,7 @@ it('gives single-line columns a one-row textarea that keeps its value on one lin
         ->and($control->props)->toBe(['rows' => 1, 'monospace' => true, 'singleLine' => true]);
 });
 
-it('sends the row order of keyed tables whose keys JSON objects would reorder', function () {
+it('sends the row order of keyed tables whose keys JSON objects would reorder', function (): void {
     $resolve = fn (array $value) => app(UiResolver::class)->resolve(Ui::make([
         Field::make('Rows', Table::make('rows')->keyed()->columns([
             'name' => ['heading' => 'Name', 'type' => 'singleline'],
@@ -118,7 +118,7 @@ it('sends the row order of keyed tables whose keys JSON objects would reorder', 
         ->and($resolve(['row7' => ['name' => 'Ada']]))->not->toHaveKey('rowOrder');
 });
 
-it('applies table modes to concrete cells and reusable row templates', function (ControlMode $mode) {
+it('applies table modes to concrete cells and reusable row templates', function (ControlMode $mode): void {
     $ui = Ui::make([
         Field::make('Rows', Table::make('rows')->columns([
             'name' => ['heading' => 'Name', 'type' => 'singleline'],
@@ -130,7 +130,7 @@ it('applies table modes to concrete cells and reusable row templates', function 
         ->and($table->props['rowTemplate']['nodes'][0]['control']['mode'])->toBe($mode->value);
 })->with([ControlMode::ReadOnly, ControlMode::Disabled]);
 
-it('resolves column controls for an empty editor without adding a column to submitted values', function () {
+it('resolves column controls for an empty editor without adding a column to submitted values', function (): void {
     $ui = Ui::make([
         Field::make('Columns', TableColumns::make('columns')
             ->cellTypes([['label' => 'Text', 'value' => 'singleline']])
@@ -145,7 +145,7 @@ it('resolves column controls for an empty editor without adding a column to subm
         ->and($control->props['rowTemplate']['nodes'][0]['control']['mode'])->toBe(ControlMode::ReadOnly->value);
 });
 
-it('rejects unregistered controls in an empty table row template', function () {
+it('rejects unregistered controls in an empty table row template', function (): void {
     $ui = Ui::make([
         Field::make('Rows', Table::make('rows')->columns([
             'name' => ['control' => TableUnregisteredControl::make('name')],

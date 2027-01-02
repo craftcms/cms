@@ -9,17 +9,17 @@ use Illuminate\Support\Facades\Gate;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     postJson(action(UnlockController::class))->assertUnauthorized();
 });
 
-test('it unlocks a user', function () {
+test('it unlocks a user', function (): void {
     DB::table(Table::USERS)->update(['locked' => true]);
 
     expect((bool) DB::table(Table::USERS)->first()->locked)->toBeTrue();
@@ -31,8 +31,8 @@ test('it unlocks a user', function () {
     expect((bool) DB::table(Table::USERS)->first()->locked)->toBeFalse();
 });
 
-it('requires moderateUsers permission', function () {
-    Gate::before(function ($user, $ability) {
+it('requires moderateUsers permission', function (): void {
+    Gate::before(function ($user, $ability): ?false {
         if ($ability === 'moderateUsers') {
             return false;
         }

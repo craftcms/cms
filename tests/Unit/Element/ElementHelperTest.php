@@ -23,14 +23,14 @@ class TestElementHelperElement extends Element
     }
 }
 
-test('generates temporary slug', function () {
+test('generates temporary slug', function (): void {
     $slug = ElementHelper::tempSlug();
 
     expect($slug)->toStartWith('__temp_')
         ->and(ElementHelper::isTempSlug($slug))->toBeTrue();
 });
 
-test('detects temporary slugs', function (bool $expected, ?string $slug) {
+test('detects temporary slugs', function (bool $expected, ?string $slug): void {
     expect(ElementHelper::isTempSlug($slug))->toBe($expected);
 })->with([
     [false, null],
@@ -42,7 +42,7 @@ test('detects temporary slugs', function (bool $expected, ?string $slug) {
     [true, '__temp_foo'],
 ]);
 
-test('generate slug', function (string $expected, string $input, ?bool $ascii = null, ?string $language = null) {
+test('generate slug', function (string $expected, string $input, ?bool $ascii = null, ?string $language = null): void {
     $expected = str_replace('[separator-here]', Cms::config()->slugs->wordSeparator, $expected);
 
     expect(ElementHelper::generateSlug($input, $ascii, $language))->toBe($expected);
@@ -61,7 +61,7 @@ test('generate slug', function (string $expected, string $input, ?bool $ascii = 
     ['сертификация', 'Сертификация', false, null],
 ]);
 
-test('normalize slug', function (string $expected, string $slug) {
+test('normalize slug', function (string $expected, string $slug): void {
     $expected = str_replace('[separator-here]', Cms::config()->slugs->wordSeparator, $expected);
 
     expect(ElementHelper::normalizeSlug($slug))->toBe($expected);
@@ -81,14 +81,14 @@ test('normalize slug', function (string $expected, string $slug) {
     ['сертификация', 'Сертификация'],
 ]);
 
-test('normalizes slug using lowercase when uppercase is disallowed', function () {
+test('normalizes slug using lowercase when uppercase is disallowed', function (): void {
     Cms::config()->slugs->allowUppercase = false;
 
     expect(ElementHelper::normalizeSlug('word WORD'))
         ->toBe('word'.Cms::config()->slugs->wordSeparator.'word');
 });
 
-test('normalize slug respects language', function (string $expected, string $slug, ?string $language) {
+test('normalize slug respects language', function (string $expected, string $slug, ?string $language): void {
     // The slug can only get lowercased if uppercase characters aren't allowed
     Cms::config()->slugs->allowUppercase = false;
 
@@ -100,7 +100,7 @@ test('normalize slug respects language', function (string $expected, string $slu
     ['istanbul', 'Istanbul', null],
 ]);
 
-test('detects slug tags in uri formats', function (bool $expected, string $uriFormat) {
+test('detects slug tags in uri formats', function (bool $expected, string $uriFormat): void {
     expect(ElementHelper::doesUriFormatHaveSlugTag($uriFormat))->toBe($expected);
 })->with([
     [false, ''],
@@ -112,7 +112,7 @@ test('detects slug tags in uri formats', function (bool $expected, string $uriFo
     [false, 'entry/data'],
 ]);
 
-test('cleanses query criteria', function () {
+test('cleanses query criteria', function (): void {
     $criteria = [
         'where' => ['id' => 1],
         'orderBy' => 'id',
@@ -130,14 +130,14 @@ test('cleanses query criteria', function () {
     ]);
 });
 
-test('strips a non-string search criterion', function (mixed $search) {
+test('strips a non-string search criterion', function (mixed $search): void {
     expect(ElementHelper::cleanseQueryCriteria(['search' => $search]))->not()->toHaveKey('search');
 })->with([
     'array' => [['query' => 'foo']],
     'object' => [(object) ['query' => 'foo']],
 ]);
 
-test('sets next and previous elements', function () {
+test('sets next and previous elements', function (): void {
     $elements = [
         $one = new TestElementHelperElement(['id' => 1]),
         $two = new TestElementHelperElement(['id' => 2]),

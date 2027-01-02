@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     foreach (['asset-trash-source', 'asset-trash-volume', 'asset-trash-trash'] as $disk) {
         config()->set("filesystems.disks.$disk", [
             'driver' => 'local',
@@ -60,11 +60,11 @@ beforeEach(function () {
     $this->findTrashed = fn (int $id): Asset => Asset::find()->id($id)->trashed()->one();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cms::config()->assets->trashDisk(null);
 });
 
-it('moves a soft-deleted asset’s file to the trashed asset disk', function () {
+it('moves a soft-deleted asset’s file to the trashed asset disk', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 
     Elements::deleteElement($asset);
@@ -74,14 +74,14 @@ it('moves a soft-deleted asset’s file to the trashed asset disk', function () 
         ->and(($this->findTrashed)($asset->id)->trashedFileExists)->toBeTrue();
 });
 
-it('names trashed files without an extension after just their asset’s ID', function () {
+it('names trashed files without an extension after just their asset’s ID', function (): void {
     $asset = new Asset(['id' => 5]);
     $asset->setFilename('LICENSE');
 
     expect($asset->getTrashedFilePath())->toBe('5');
 });
 
-it('moves a restored asset’s file back into its volume', function () {
+it('moves a restored asset’s file back into its volume', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 
     Elements::deleteElement($asset);
@@ -92,7 +92,7 @@ it('moves a restored asset’s file back into its volume', function () {
         ->and(Asset::findOne($asset->id)->trashedFileExists)->toBeFalse();
 });
 
-it('deletes a soft-deleted asset’s file when there’s no trashed asset disk, and can’t restore it', function () {
+it('deletes a soft-deleted asset’s file when there’s no trashed asset disk, and can’t restore it', function (): void {
     Cms::config()->assets->trashDisk(null);
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 
@@ -103,7 +103,7 @@ it('deletes a soft-deleted asset’s file when there’s no trashed asset disk, 
         ->and(Elements::restoreElement(($this->findTrashed)($asset->id)))->toBeFalse();
 });
 
-it('can’t restore an asset once the trashed asset disk is no longer set', function () {
+it('can’t restore an asset once the trashed asset disk is no longer set', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 
     Elements::deleteElement($asset);
@@ -112,7 +112,7 @@ it('can’t restore an asset once the trashed asset disk is no longer set', func
     expect(Elements::restoreElement(($this->findTrashed)($asset->id)))->toBeFalse();
 });
 
-it('won’t restore an asset over a file that has taken its place', function () {
+it('won’t restore an asset over a file that has taken its place', function (): void {
     actingAs(User::findOne());
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 
@@ -139,7 +139,7 @@ it('won’t restore an asset over a file that has taken its place', function () 
         ->and(($this->findTrashed)($asset->id))->not->toBeNull();
 });
 
-it('deletes a trashed file when its asset is hard-deleted', function () {
+it('deletes a trashed file when its asset is hard-deleted', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 
     Elements::deleteElement($asset);
@@ -149,7 +149,7 @@ it('deletes a trashed file when its asset is hard-deleted', function () {
         ->and(AssetModel::find($asset->id))->toBeNull();
 });
 
-it('leaves a file that has taken a trashed asset’s place when the asset is hard-deleted', function (bool $useTrashDisk) {
+it('leaves a file that has taken a trashed asset’s place when the asset is hard-deleted', function (bool $useTrashDisk): void {
     if (! $useTrashDisk) {
         Cms::config()->assets->trashDisk(null);
     }
@@ -167,7 +167,7 @@ it('leaves a file that has taken a trashed asset’s place when the asset is har
     'without a trashed asset disk' => false,
 ]);
 
-it('deletes the file of an asset deleted with its volume when the asset is hard-deleted', function () {
+it('deletes the file of an asset deleted with its volume when the asset is hard-deleted', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
     $asset->deletedWithVolume = true;
     $asset->keepFileOnDelete = true;
@@ -178,7 +178,7 @@ it('deletes the file of an asset deleted with its volume when the asset is hard-
     expect($this->volumeDisk->exists('report.pdf'))->toBeFalse();
 });
 
-it('doesn’t move files to the trashed asset disk when an asset is hard-deleted', function () {
+it('doesn’t move files to the trashed asset disk when an asset is hard-deleted', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
 
     Elements::deleteElement($asset, hardDelete: true);
@@ -187,7 +187,7 @@ it('doesn’t move files to the trashed asset disk when an asset is hard-deleted
         ->and($this->trashDisk->allFiles())->toBe([]);
 });
 
-it('leaves the files of assets deleted with their volume in place, and restores them', function () {
+it('leaves the files of assets deleted with their volume in place, and restores them', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
     $asset->deletedWithVolume = true;
     $asset->keepFileOnDelete = true;
@@ -199,7 +199,7 @@ it('leaves the files of assets deleted with their volume in place, and restores 
         ->and(Elements::restoreElement(($this->findTrashed)($asset->id)))->toBeTrue();
 });
 
-it('leaves a file in its volume if trashing its asset is rolled back', function () {
+it('leaves a file in its volume if trashing its asset is rolled back', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
     Event::listen(ElementLifecycleDeleted::class, fn () => throw new RuntimeException('Nope'));
 
@@ -209,7 +209,7 @@ it('leaves a file in its volume if trashing its asset is rolled back', function 
         ->and(Asset::findOne($asset->id)->trashedFileExists)->toBeFalse();
 });
 
-it('leaves a file in the trash if restoring its asset is rolled back', function () {
+it('leaves a file in the trash if restoring its asset is rolled back', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
     Elements::deleteElement($asset);
     Event::listen(ElementRestored::class, fn () => throw new RuntimeException('Nope'));
@@ -220,7 +220,7 @@ it('leaves a file in the trash if restoring its asset is rolled back', function 
         ->and(($this->findTrashed)($asset->id)->trashedFileExists)->toBeTrue();
 });
 
-it('keeps a trashed file if hard-deleting its asset is rolled back', function () {
+it('keeps a trashed file if hard-deleting its asset is rolled back', function (): void {
     $asset = ($this->upload)('report.pdf', 'pdf bytes');
     Elements::deleteElement($asset);
     Event::listen(ElementLifecycleDeleted::class, fn () => throw new RuntimeException('Nope'));

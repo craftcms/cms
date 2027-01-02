@@ -11,11 +11,11 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('lists jobs with links to their pages and the actions their status allows', function () {
+it('lists jobs with links to their pages and the actions their status allows', function (): void {
     $progress = app(JobProgress::class);
     $progress->queued('pending', 'Pending Job');
     $progress->failed('failed', 'Failed Job', 'Out of memory');
@@ -48,7 +48,7 @@ it('lists jobs with links to their pages and the actions their status allows', f
             ->etc());
 });
 
-it('links its pages with the page trigger, keeping the page size', function () {
+it('links its pages with the page trigger, keeping the page size', function (): void {
     Cms::config()->routing->pageTrigger('?p=');
     $progress = app(JobProgress::class);
     $progress->queued('first', 'First Job');
@@ -66,7 +66,7 @@ it('links its pages with the page trigger, keeping the page size', function () {
             ->etc());
 });
 
-it('shows a job’s attributes and data, with its own toolbar', function () {
+it('shows a job’s attributes and data, with its own toolbar', function (): void {
     app(JobProgress::class)->failed('job-1', 'Failed Job', 'Out of memory');
 
     get('/admin/utilities/queue-manager/job-1')
@@ -80,7 +80,7 @@ it('shows a job’s attributes and data, with its own toolbar', function () {
             ->etc());
 });
 
-it('changes the job toolbar with the job’s status, not its progress', function () {
+it('changes the job toolbar with the job’s status, not its progress', function (): void {
     $progress = app(JobProgress::class);
     $progress->setProgress('job-1', 'Running Job', 10);
     $toolbar = fn (): string => get('/admin/utilities/queue-manager/job-1')->viewData('page')['props']['toolbarHtml'];

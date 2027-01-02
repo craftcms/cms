@@ -19,16 +19,16 @@ class TestDeferredBulkEvent
     ) {}
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->bulkOps = app(BulkOps::class);
     $this->deferrals = app(BulkOpDeferrals::class);
     $this->bulkOpConnection = DB::connection('db2');
 });
 
-it('does nothing outside a bulk op', function () {
+it('does nothing outside a bulk op', function (): void {
     $calls = 0;
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function () use (&$calls) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function () use (&$calls): void {
         $calls++;
     });
 
@@ -39,10 +39,10 @@ it('does nothing outside a bulk op', function () {
         ->and($this->bulkOpConnection->table(Table::BULKOPEVENTS)->count())->toBe(0);
 });
 
-it('replays a watched event when the bulk op ends', function () {
+it('replays a watched event when the bulk op ends', function (): void {
     $replays = [];
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replays) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replays): void {
         $replays[] = $event;
     }, data: ['source' => 'native']);
 
@@ -58,10 +58,10 @@ it('replays a watched event when the bulk op ends', function () {
         ->and($replays[0]->data)->toBe(['source' => 'native']);
 });
 
-it('collapses repeated watched events into one replay', function () {
+it('collapses repeated watched events into one replay', function (): void {
     $calls = 0;
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function () use (&$calls) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function () use (&$calls): void {
         $calls++;
     });
 
@@ -76,14 +76,14 @@ it('collapses repeated watched events into one replay', function () {
     expect($calls)->toBe(1);
 });
 
-it('replays multiple handlers for the same watched event', function () {
+it('replays multiple handlers for the same watched event', function (): void {
     $calls = [];
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function () use (&$calls) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function () use (&$calls): void {
         $calls[] = 'first';
     });
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function () use (&$calls) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function () use (&$calls): void {
         $calls[] = 'second';
     });
 
@@ -95,14 +95,14 @@ it('replays multiple handlers for the same watched event', function () {
     expect($calls)->toBe(['first', 'second']);
 });
 
-it('records and replays every watch key registered for the same event', function () {
+it('records and replays every watch key registered for the same event', function (): void {
     $replays = [];
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replays) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replays): void {
         $replays[] = $event->watchKey;
     }, watchKey: 'first-watch-key');
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replays) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replays): void {
         $replays[] = $event->watchKey;
     }, watchKey: 'second-watch-key');
 
@@ -114,10 +114,10 @@ it('records and replays every watch key registered for the same event', function
     expect($replays)->toBe(['first-watch-key', 'second-watch-key']);
 });
 
-it('replays once per active bulk op key and leaves other keys pending', function () {
+it('replays once per active bulk op key and leaves other keys pending', function (): void {
     $replayedKeys = [];
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replayedKeys) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replayedKeys): void {
         $replayedKeys[] = $event->key;
     });
 
@@ -135,8 +135,8 @@ it('replays once per active bulk op key and leaves other keys pending', function
     expect($replayedKeys)->toBe([$firstKey, $secondKey]);
 });
 
-it('persists pending triggers for later replay', function () {
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function () {});
+it('persists pending triggers for later replay', function (): void {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function (): void {});
 
     $key = $this->bulkOps->start();
 
@@ -148,8 +148,8 @@ it('persists pending triggers for later replay', function () {
         ->count())->toBe(1);
 });
 
-it('persists pending triggers when a queued job finishes, but not a sync one', function () {
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function () {});
+it('persists pending triggers when a queued job finishes, but not a sync one', function (): void {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function (): void {});
 
     $key = $this->bulkOps->start();
 
@@ -163,10 +163,10 @@ it('persists pending triggers when a queued job finishes, but not a sync one', f
     expect($this->bulkOpConnection->table(Table::BULKOPEVENTS)->where('key', $key)->count())->toBe(1);
 });
 
-it('replays persisted rows and deletes them', function () {
+it('replays persisted rows and deletes them', function (): void {
     $replays = [];
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replays) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$replays): void {
         $replays[] = $event;
     }, data: ['source' => 'persisted']);
 
@@ -185,10 +185,10 @@ it('replays persisted rows and deletes them', function () {
         ->and($this->bulkOpConnection->table(Table::BULKOPEVENTS)->where('key', 'persisted1')->count())->toBe(0);
 });
 
-it('replays before elements bulk op rows are cleaned up', function () {
+it('replays before elements bulk op rows are cleaned up', function (): void {
     $rowsVisibleDuringReplay = null;
 
-    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$rowsVisibleDuringReplay) {
+    $this->deferrals->defer(TestDeferredBulkEvent::class, function (DeferredBulkOpReplayed $event) use (&$rowsVisibleDuringReplay): void {
         $rowsVisibleDuringReplay = DB::connection('db2')
             ->table(Table::ELEMENTS_BULKOPS)
             ->where('key', $event->key)
@@ -205,7 +205,7 @@ it('replays before elements bulk op rows are cleaned up', function () {
     expect($rowsVisibleDuringReplay)->toBe(1);
 });
 
-it('ignores persisted rows without a registered handler', function () {
+it('ignores persisted rows without a registered handler', function (): void {
     $this->bulkOpConnection->table(Table::BULKOPEVENTS)->insert([
         'key' => 'orphaned1',
         'senderClass' => TestDeferredBulkEvent::class,

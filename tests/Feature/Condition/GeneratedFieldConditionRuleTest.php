@@ -11,7 +11,7 @@ use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Support\Facades\DB;
 
-it('matches generated values the way element queries compare them', function (mixed $generatedValue, string $operator, string $ruleValue, bool $expected) {
+it('matches generated values the way element queries compare them', function (mixed $generatedValue, string $operator, string $ruleValue, bool $expected): void {
     $fieldUid = 'f4e4d1c8-0c5f-4f4b-9a1e-2b6f0c9d7a31';
     $fieldLayout = new FieldLayout;
     $fieldLayout->setGeneratedFields([
@@ -40,7 +40,7 @@ it('matches generated values the way element queries compare them', function (mi
     'contains: string' => ['Hello', '**', 'ell', true],
 ]);
 
-it('queries number and boolean values as the same text', function (mixed $generatedValue, string $operator, string $ruleValue, bool $expected) {
+it('queries number and boolean values as the same text', function (mixed $generatedValue, string $operator, string $ruleValue, bool $expected): void {
     $model = EntryModel::factory()->create();
     DB::table(Table::ELEMENTS_SITES)
         ->where('elementId', $model->id)

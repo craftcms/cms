@@ -5,8 +5,8 @@ declare(strict_types=1);
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\ImageTransforms;
 
-describe('validation', function () {
-    test('validates a complete transform', function () {
+describe('validation', function (): void {
+    test('validates a complete transform', function (): void {
         $transform = new ImageTransform([
             'name' => 'Thumbnail',
             'handle' => 'thumb',
@@ -20,7 +20,7 @@ describe('validation', function () {
         expect($transform->validate())->toBeTrue();
     });
 
-    test('fails without name', function () {
+    test('fails without name', function (): void {
         $transform = new ImageTransform([
             'handle' => 'thumb',
             'width' => 100,
@@ -30,7 +30,7 @@ describe('validation', function () {
             ->and($transform->errors()->has('name'))->toBeTrue();
     });
 
-    test('fails without handle', function () {
+    test('fails without handle', function (): void {
         $transform = new ImageTransform([
             'name' => 'Thumb',
             'width' => 100,
@@ -40,7 +40,7 @@ describe('validation', function () {
             ->and($transform->errors()->has('handle'))->toBeTrue();
     });
 
-    it('requires valid handles', function (string $handle, bool $expected) {
+    it('requires valid handles', function (string $handle, bool $expected): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => $handle,
@@ -56,7 +56,7 @@ describe('validation', function () {
         'reserved word' => ['handle', false],
     ]);
 
-    test('fails with duplicate handle', function () {
+    test('fails with duplicate handle', function (): void {
         $original = new ImageTransform([
             'name' => 'Original',
             'handle' => 'thumb',
@@ -75,7 +75,7 @@ describe('validation', function () {
             ->and($duplicate->errors()->has('handle'))->toBeTrue();
     });
 
-    test('fails with invalid mode', function () {
+    test('fails with invalid mode', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -87,7 +87,7 @@ describe('validation', function () {
             ->and($transform->errors()->has('mode'))->toBeTrue();
     });
 
-    test('fails with invalid position', function () {
+    test('fails with invalid position', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -99,7 +99,7 @@ describe('validation', function () {
             ->and($transform->errors()->has('position'))->toBeTrue();
     });
 
-    test('fails with invalid interlace', function () {
+    test('fails with invalid interlace', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -111,7 +111,7 @@ describe('validation', function () {
             ->and($transform->errors()->has('interlace'))->toBeTrue();
     });
 
-    test('fails with quality out of range', function (int $quality) {
+    test('fails with quality out of range', function (int $quality): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -127,7 +127,7 @@ describe('validation', function () {
         'negative' => [-1],
     ]);
 
-    test('accepts valid quality values', function (int $quality) {
+    test('accepts valid quality values', function (int $quality): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -142,7 +142,7 @@ describe('validation', function () {
         'mid' => [50],
     ]);
 
-    test('fails with invalid format', function () {
+    test('fails with invalid format', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -154,7 +154,7 @@ describe('validation', function () {
             ->and($transform->errors()->has('format'))->toBeTrue();
     });
 
-    test('accepts valid formats', function (string $format) {
+    test('accepts valid formats', function (string $format): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -177,7 +177,7 @@ describe('validation', function () {
         'tiff' => ['tiff'],
     ]);
 
-    test('accepts null format', function () {
+    test('accepts null format', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -188,7 +188,7 @@ describe('validation', function () {
         expect($transform->validate())->toBeTrue();
     });
 
-    test('fails with zero width', function () {
+    test('fails with zero width', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -199,7 +199,7 @@ describe('validation', function () {
             ->and($transform->errors()->has('width'))->toBeTrue();
     });
 
-    test('fails without width or height', function () {
+    test('fails without width or height', function (): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',
@@ -209,7 +209,7 @@ describe('validation', function () {
             ->and($transform->errors()->has('width'))->toBeTrue();
     });
 
-    test('accepts valid positions', function (string $position) {
+    test('accepts valid positions', function (string $position): void {
         $transform = new ImageTransform([
             'name' => 'Test',
             'handle' => 'test',

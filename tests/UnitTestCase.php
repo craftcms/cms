@@ -91,7 +91,7 @@ class UnitTestCase extends Orchestra
             $app->useStoragePath($app->storagePath("parallel_$token"));
             File::ensureDirectoryExists($app->storagePath('framework/testing'));
 
-            $app->afterResolving(ProjectConfig::class, function (ProjectConfig $projectConfig) use ($projectConfigFolder) {
+            $app->afterResolving(ProjectConfig::class, function (ProjectConfig $projectConfig) use ($projectConfigFolder): void {
                 $projectConfig->folderName = $projectConfigFolder;
                 $projectConfig->writeYamlAutomatically = false;
             });

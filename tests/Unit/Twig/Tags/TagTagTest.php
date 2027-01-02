@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use CraftCms\Cms\View\TemplateManager;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->manager = app(TemplateManager::class);
 });
 
-it('renders a simple HTML tag', function () {
+it('renders a simple HTML tag', function (): void {
     $result = $this->manager->renderString(
         '{% tag "div" %}Hello{% endtag %}',
     );
@@ -16,7 +16,7 @@ it('renders a simple HTML tag', function () {
     expect(trim((string) $result))->toBe('<div>Hello</div>');
 });
 
-it('renders a tag with attributes', function () {
+it('renders a tag with attributes', function (): void {
     $result = $this->manager->renderString(
         '{% tag "div" with { class: "wrapper", id: "main" } %}Content{% endtag %}',
     );
@@ -27,7 +27,7 @@ it('renders a tag with attributes', function () {
         ->toContain('>Content</div>');
 });
 
-it('renders a self-closing void tag', function () {
+it('renders a self-closing void tag', function (): void {
     $result = $this->manager->renderString(
         '{% tag "br" %}{% endtag %}',
     );
@@ -35,7 +35,7 @@ it('renders a self-closing void tag', function () {
     expect(trim((string) $result))->toBe('<br>');
 });
 
-it('renders a tag with dynamic tag name', function () {
+it('renders a tag with dynamic tag name', function (): void {
     $result = $this->manager->renderString(
         '{% tag tagName %}Inner{% endtag %}',
         ['tagName' => 'span'],
@@ -44,7 +44,7 @@ it('renders a tag with dynamic tag name', function () {
     expect(trim((string) $result))->toBe('<span>Inner</span>');
 });
 
-it('renders a tag with dynamic attributes', function () {
+it('renders a tag with dynamic attributes', function (): void {
     $result = $this->manager->renderString(
         '{% tag "a" with attrs %}Click{% endtag %}',
         ['attrs' => ['href' => '/home', 'class' => 'link']],
@@ -55,7 +55,7 @@ it('renders a tag with dynamic attributes', function () {
         ->toContain('>Click</a>');
 });
 
-it('renders nested template content inside a tag', function () {
+it('renders nested template content inside a tag', function (): void {
     $result = $this->manager->renderString(
         '{% tag "ul" %}{% for item in items %}<li>{{ item }}</li>{% endfor %}{% endtag %}',
         ['items' => ['A', 'B', 'C']],

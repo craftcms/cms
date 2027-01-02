@@ -12,7 +12,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-test('Craft maintenance middleware replaces Laravel middleware without exposing host routes', function () {
+test('Craft maintenance middleware replaces Laravel middleware without exposing host routes', function (): void {
     $kernel = app(Kernel::class);
 
     expect($kernel->getGlobalMiddleware())

@@ -15,11 +15,11 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('restores trashed entries via the Laravel perform-action route', function () {
+it('restores trashed entries via the Laravel perform-action route', function (): void {
     $entry = EntryModel::factory()->createElement();
     Elements::deleteElement($entry);
     $elementActions = app(ElementActions::class);

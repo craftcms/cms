@@ -17,12 +17,12 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(fn () => actingAs(User::first()));
 
-it('says when there are no entry types', function () {
+it('says when there are no entry types', function (): void {
     visitCp('settings/entry-types')
         ->assertSee('No entry types exist yet.');
 });
 
-it('creates an entry type and keeps editing it with the keyboard shortcut', function () {
+it('creates an entry type and keeps editing it with the keyboard shortcut', function (): void {
     $page = visitCp('settings/entry-types')
         ->click('#cp-content-header >> role=link[name="New entry type"]')
         ->assertPathEndsWith('/settings/entry-types/new')
@@ -38,7 +38,7 @@ it('creates an entry type and keeps editing it with the keyboard shortcut', func
     $page->assertPathEndsWith("/settings/entry-types/$entryType->id");
 });
 
-it('searches the entry types', function () {
+it('searches the entry types', function (): void {
     EntryType::factory()->create(['name' => 'Article', 'handle' => 'blogPost']);
     EntryType::factory()->create(['name' => 'Recipe', 'handle' => 'dish']);
 
@@ -52,7 +52,7 @@ it('searches the entry types', function () {
         ->assertSee('No results for “I dont exist”.');
 });
 
-it('saves changes to an entry type', function () {
+it('saves changes to an entry type', function (): void {
     $entryType = EntryType::factory()->create(['name' => 'Article', 'handle' => 'blogPost']);
 
     visitCp('settings/entry-types')
@@ -68,7 +68,7 @@ it('saves changes to an entry type', function () {
     expect($entryType->fresh()->name)->toBe('Long Read');
 });
 
-it('builds a field layout with a new tab', function () {
+it('builds a field layout with a new tab', function (): void {
     Field::factory()->create(['name' => 'Body', 'handle' => 'body', 'type' => PlainText::class]);
     Field::factory()->create(['name' => 'Summary', 'handle' => 'summary', 'type' => PlainText::class]);
     Fields::refreshFields();
@@ -109,7 +109,7 @@ it('builds a field layout with a new tab', function () {
     ]);
 });
 
-it('removes a single-use field from the field library once it is added', function () {
+it('removes a single-use field from the field library once it is added', function (): void {
     Field::factory()->create(['name' => 'Body', 'handle' => 'body', 'type' => PlainText::class]);
     Field::factory()->create(['name' => 'Addresses', 'handle' => 'addresses', 'type' => Addresses::class]);
     Fields::refreshFields();
@@ -128,7 +128,7 @@ it('removes a single-use field from the field library once it is added', functio
         ->assertMissing('.fld-library .fld-field[data-attribute="addresses"]');
 });
 
-it('fits the layout element type switch in the field layout picker', function () {
+it('fits the layout element type switch in the field layout picker', function (): void {
     $entryType = EntryType::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField]))
         ->create();
@@ -153,10 +153,10 @@ it('fits the layout element type switch in the field layout picker', function ()
     expect($overflowingButtons)->toBe([]);
 });
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders the entry type pages', function (string $path, string $heading) {
+    it('renders the entry type pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'entry types' => ['settings/entry-types', 'Entry Types'],

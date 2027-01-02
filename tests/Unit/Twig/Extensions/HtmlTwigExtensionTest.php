@@ -8,7 +8,7 @@ use CraftCms\Cms\Twig\Twig;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->env = app(Twig::class)->create();
 });
 
@@ -22,8 +22,8 @@ function htmlFunctionNames(array $functions): array
     return array_map(fn ($function) => $function->getName(), $functions);
 }
 
-describe('HtmlTwigExtension', function () {
-    it('registers expected filters and functions', function () {
+describe('HtmlTwigExtension', function (): void {
+    it('registers expected filters and functions', function (): void {
         $extension = new HtmlTwigExtension;
 
         expect(htmlFilterNames($extension->getFilters()))->toContain(
@@ -38,7 +38,7 @@ describe('HtmlTwigExtension', function () {
         expect(htmlFunctionNames($extension->getFunctions()))->toContain('dataUrl', 'svg', 'tag', 'actionInput');
     });
 
-    it('supports HTML helper behavior', function () {
+    it('supports HTML helper behavior', function (): void {
         $extension = new HtmlTwigExtension;
 
         $tag = $extension->tagFunction('span', ['class' => 'x', 'text' => 'hi']);
@@ -50,7 +50,7 @@ describe('HtmlTwigExtension', function () {
         expect($appended)->toContain('<span>child</span>');
     });
 
-    it('handles markdown and parseAttr edge cases', function () {
+    it('handles markdown and parseAttr edge cases', function (): void {
         $extension = new HtmlTwigExtension;
 
         expect($extension->markdownFilter('**bold**'))->toBe("<p><strong>bold</strong></p>\n");
@@ -60,7 +60,7 @@ describe('HtmlTwigExtension', function () {
         expect($extension->dataUrlFunction('/no/such/file.txt'))->toBe('');
     });
 
-    it('dedents indented markdown so it is not parsed as a code block', function () {
+    it('dedents indented markdown so it is not parsed as a code block', function (): void {
         $extension = new HtmlTwigExtension;
 
         // The shape captured by an indented `{% apply md %}` block: every line
@@ -73,7 +73,7 @@ describe('HtmlTwigExtension', function () {
             ->not->toContain('<pre>');
     });
 
-    it('preserves genuine code blocks when dedenting', function () {
+    it('preserves genuine code blocks when dedenting', function (): void {
         $extension = new HtmlTwigExtension;
 
         // Flush-left content, so the common indentation is zero and the
@@ -84,13 +84,13 @@ describe('HtmlTwigExtension', function () {
             ->toContain('<pre><code>genuine_code();');
     });
 
-    it('rejects custom flavors when encode is enabled', function () {
+    it('rejects custom flavors when encode is enabled', function (): void {
         $extension = new HtmlTwigExtension;
 
         $extension->markdownFilter('**bold**', 'gfm', false, true);
     })->throws(InvalidArgumentException::class, 'The Markdown flavor cannot be specified when passing `encode=true`.');
 
-    it('sanitizes html with the default sanitizer', function () {
+    it('sanitizes html with the default sanitizer', function (): void {
         $extension = new HtmlTwigExtension;
 
         $sanitized = $extension->sanitizeFilter('<p bad-attr="bad">Hello</p>');
@@ -98,7 +98,7 @@ describe('HtmlTwigExtension', function () {
         expect($sanitized)->toBe('<p>Hello</p>');
     });
 
-    it('sanitizes html with a registered sanitizer name', function () {
+    it('sanitizes html with a registered sanitizer name', function (): void {
         HtmlSanitizers::extend('links-only', new HtmlSanitizer((new HtmlSanitizerConfig)
             ->allowElement('a')
             ->allowAttribute('href', ['a'])
@@ -110,7 +110,7 @@ describe('HtmlTwigExtension', function () {
         expect($sanitized)->toBe('<a href="https://craftcms.com">Craft</a>');
     });
 
-    it('sanitizes html with a sanitizer instance', function () {
+    it('sanitizes html with a sanitizer instance', function (): void {
         $extension = new HtmlTwigExtension;
         $sanitizer = new HtmlSanitizer((new HtmlSanitizerConfig)
             ->allowElement('p')

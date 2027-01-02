@@ -113,8 +113,8 @@ class TestThumbnailElement extends Element
     }
 }
 
-describe('getThumbHtml', function () {
-    test('preserves field precedence and only uses native URLs without a field thumbnail', function (ImageTransformMode $mode, ?string $fieldHtml) {
+describe('getThumbHtml', function (): void {
+    test('preserves field precedence and only uses native URLs without a field thumbnail', function (ImageTransformMode $mode, ?string $fieldHtml): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbUrl('/native.jpg');
         $layout = Mockery::mock(FieldLayout::class);
@@ -142,7 +142,7 @@ describe('getThumbHtml', function () {
         'no field thumbnail' => [null],
     ]);
 
-    test('defaults to fit for both responsive URLs', function () {
+    test('defaults to fit for both responsive URLs', function (): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbUrl('/thumbnail.jpg');
 
@@ -152,7 +152,7 @@ describe('getThumbHtml', function () {
             ->and($element->thumbRequests)->toBe([[120, ImageTransformMode::Fit], [240, ImageTransformMode::Fit]]);
     });
 
-    test('forwards and serializes explicit modes at both resolutions', function (ImageTransformMode $mode) {
+    test('forwards and serializes explicit modes at both resolutions', function (ImageTransformMode $mode): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbUrl('/thumbnail.jpg');
 
@@ -168,7 +168,7 @@ describe('getThumbHtml', function () {
         'letterbox' => ImageTransformMode::Letterbox,
     ]);
 
-    test('does not apply image modes to SVG or null fallbacks', function (ImageTransformMode $mode) {
+    test('does not apply image modes to SVG or null fallbacks', function (ImageTransformMode $mode): void {
         $element = new TestThumbnailElement;
         expect($element->getThumbHtml(120, $mode))->toBeNull();
 
@@ -191,7 +191,7 @@ describe('getThumbHtml', function () {
         'letterbox' => ImageTransformMode::Letterbox,
     ]);
 
-    test('returns HTML with thumb URL', function () {
+    test('returns HTML with thumb URL', function (): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbUrl('https://example.com/thumb.jpg');
 
@@ -202,7 +202,7 @@ describe('getThumbHtml', function () {
         expect($html)->toContain('https://example.com/thumb.jpg');
     });
 
-    test('includes checkered class when hasCheckeredThumb returns true', function () {
+    test('includes checkered class when hasCheckeredThumb returns true', function (): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbUrl('https://example.com/thumb.png');
         $element->setCheckeredThumb(true);
@@ -212,7 +212,7 @@ describe('getThumbHtml', function () {
         expect($html)->toContain('checkered');
     });
 
-    test('includes rounded class when hasRoundedThumb returns true', function () {
+    test('includes rounded class when hasRoundedThumb returns true', function (): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbUrl('https://example.com/thumb.jpg');
         $element->setRoundedThumb(true);
@@ -222,7 +222,7 @@ describe('getThumbHtml', function () {
         expect($html)->toContain('rounded');
     });
 
-    test('includes alt text in data attribute', function () {
+    test('includes alt text in data attribute', function (): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbUrl('https://example.com/thumb.jpg');
         $element->setCustomThumbAlt('My thumbnail');
@@ -232,7 +232,7 @@ describe('getThumbHtml', function () {
         expect($html)->toContain('My thumbnail');
     });
 
-    test('includes animated data attribute when couldHaveAnimatedThumb returns true', function () {
+    test('includes animated data attribute when couldHaveAnimatedThumb returns true', function (): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbUrl('https://example.com/thumb.gif');
         $element->setAnimatedThumb(true);
@@ -242,7 +242,7 @@ describe('getThumbHtml', function () {
         expect($html)->toContain('animated');
     });
 
-    test('falls back to SVG when no thumb URL', function () {
+    test('falls back to SVG when no thumb URL', function (): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbSvg('<svg><circle r="10"/></svg>');
 
@@ -253,7 +253,7 @@ describe('getThumbHtml', function () {
         expect($html)->toContain('<svg');
     });
 
-    test('SVG thumb includes rounded class when hasRoundedThumb returns true', function () {
+    test('SVG thumb includes rounded class when hasRoundedThumb returns true', function (): void {
         $element = new TestThumbnailElement;
         $element->setCustomThumbSvg('<svg><circle r="10"/></svg>');
         $element->setRoundedThumb(true);
@@ -264,8 +264,8 @@ describe('getThumbHtml', function () {
     });
 });
 
-describe('defaults', function () {
-    test('renders no thumbnail for an element that defines none', function () {
+describe('defaults', function (): void {
+    test('renders no thumbnail for an element that defines none', function (): void {
         $element = new class extends Element
         {
             #[Override]
@@ -278,7 +278,7 @@ describe('defaults', function () {
         expect($element->getThumbHtml(100))->toBeNull();
     });
 
-    test('renders a plain image thumbnail when an element only defines a URL', function () {
+    test('renders a plain image thumbnail when an element only defines a URL', function (): void {
         $element = new class extends Element
         {
             #[Override]

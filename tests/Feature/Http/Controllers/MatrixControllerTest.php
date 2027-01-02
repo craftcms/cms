@@ -36,24 +36,24 @@ use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(UserElement::findOne());
     $this->fixture = MatrixControllerFixture::create();
 });
 
-it('validates entry type ids for default table column options', function () {
+it('validates entry type ids for default table column options', function (): void {
     postJson(action([MatrixController::class, 'defaultTableColumnOptions']))
         ->assertJsonValidationErrorFor('entryTypeIds');
 });
 
-it('rejects invalid entry type ids for default table column options', function () {
+it('rejects invalid entry type ids for default table column options', function (): void {
     postJson(action([MatrixController::class, 'defaultTableColumnOptions']), [
         'entryTypeIds' => [999999],
     ])->assertBadRequest()
         ->assertJsonPath('message', 'Invalid entry type ID: 999999');
 });
 
-it('returns default table column options for matrix entry types', function () {
+it('returns default table column options for matrix entry types', function (): void {
     $response = postJson(action([MatrixController::class, 'defaultTableColumnOptions']), [
         'entryTypeIds' => [$this->fixture['entryType']->id],
     ])
@@ -66,40 +66,40 @@ it('returns default table column options for matrix entry types', function () {
     expect($response->json('options'))->toBe($expectedOptions);
 });
 
-it('validates create entry payloads', function () {
+it('validates create entry payloads', function (): void {
     postJson(action([MatrixController::class, 'createEntry']))
         ->assertJsonValidationErrorFor('fieldId');
 });
 
-it('rejects invalid owners when creating a matrix entry', function () {
+it('rejects invalid owners when creating a matrix entry', function (): void {
     postJson(action([MatrixController::class, 'createEntry']), MatrixControllerFixture::payload($this->fixture, [
         'ownerId' => 999999,
     ]))->assertBadRequest()
         ->assertJsonPath('message', 'Invalid owner ID, element type, or site ID.');
 });
 
-it('rejects invalid matrix field ids when creating a matrix entry', function () {
+it('rejects invalid matrix field ids when creating a matrix entry', function (): void {
     postJson(action([MatrixController::class, 'createEntry']), MatrixControllerFixture::payload($this->fixture, [
         'fieldId' => 999999,
     ]))->assertBadRequest()
         ->assertJsonPath('message', 'Invalid Matrix field ID: 999999');
 });
 
-it('rejects invalid entry type ids when creating a matrix entry', function () {
+it('rejects invalid entry type ids when creating a matrix entry', function (): void {
     postJson(action([MatrixController::class, 'createEntry']), MatrixControllerFixture::payload($this->fixture, [
         'entryTypeId' => 999999,
     ]))->assertBadRequest()
         ->assertJsonPath('message', 'Invalid entry type ID: 999999');
 });
 
-it('rejects invalid site ids when creating a matrix entry', function () {
+it('rejects invalid site ids when creating a matrix entry', function (): void {
     postJson(action([MatrixController::class, 'createEntry']), MatrixControllerFixture::payload($this->fixture, [
         'siteId' => 999999,
     ]))->assertBadRequest()
         ->assertJsonPath('message', 'Invalid owner ID, element type, or site ID.');
 });
 
-it('returns the new block as UI nodes when given a control path', function () {
+it('returns the new block as UI nodes when given a control path', function (): void {
     // The UI control renders blocks with UiNodeList, so it asks for nodes
     // rather than the rendered block HTML the legacy stack splices in.
     $response = postJson(action([MatrixController::class, 'createEntry']), MatrixControllerFixture::payload($this->fixture, [
@@ -126,7 +126,7 @@ it('returns the new block as UI nodes when given a control path', function () {
     ;
 });
 
-it('refuses an entry type the field does not offer', function () {
+it('refuses an entry type the field does not offer', function (): void {
     // It would save happily, and then the field couldn't render what it got back:
     // the Matrix Control rejects a block whose type it doesn't offer, which takes
     // the whole edit screen down with it.
@@ -142,7 +142,7 @@ it('refuses an entry type the field does not offer', function () {
     expect(MatrixControllerFixture::entries($this->fixture))->toHaveCount(0);
 });
 
-it('returns a failure response when saving a new matrix draft fails', function () {
+it('returns a failure response when saving a new matrix draft fails', function (): void {
     app()->instance(Drafts::class, new readonly class(app(Elements::class), app(DraftActivity::class), app(Workflows::class), app(Releases::class)) extends Drafts
     {
         public function saveElementAsDraft(ElementInterface $element, ?int $creatorId = null, ?string $name = null, ?string $notes = null, bool $markAsSaved = true): bool
@@ -157,14 +157,14 @@ it('returns a failure response when saving a new matrix draft fails', function (
         ])));
 });
 
-it('rejects invalid duplicate source ids when creating a matrix entry', function () {
+it('rejects invalid duplicate source ids when creating a matrix entry', function (): void {
     postJson(action([MatrixController::class, 'createEntry']), MatrixControllerFixture::payload($this->fixture, [
         'duplicate' => 999999,
     ]))->assertBadRequest()
         ->assertJsonPath('message', 'Invalid source element ID: 999999');
 });
 
-it('rejects duplicate sources from another matrix owner', function () {
+it('rejects duplicate sources from another matrix owner', function (): void {
     $victimOwner = EntryModel::factory()
         ->forSection($this->fixture['section'])
         ->forEntryType($this->fixture['ownerType'])
@@ -190,7 +190,7 @@ it('rejects duplicate sources from another matrix owner', function () {
         ->assertJsonPath('message', "Invalid source element ID: $source->id");
 });
 
-it('forbids duplicating a matrix entry when authorization fails', function () {
+it('forbids duplicating a matrix entry when authorization fails', function (): void {
     $this->fixture['owner'] = MatrixControllerFixture::saveBlocks($this->fixture, [[
         'title' => 'Source Block',
         'innerText' => 'Source text',
@@ -198,7 +198,7 @@ it('forbids duplicating a matrix entry when authorization fails', function () {
     $this->fixture = MatrixControllerFixture::refresh($this->fixture);
     $source = MatrixControllerFixture::entries($this->fixture)->sole();
 
-    Gate::before(function ($user, string $ability) {
+    Gate::before(function ($user, string $ability): ?false {
         if ($ability === 'duplicateAsDraft') {
             return false;
         }
@@ -212,7 +212,7 @@ it('forbids duplicating a matrix entry when authorization fails', function () {
         ->assertForbidden();
 });
 
-it('forbids duplicating a matrix entry when viewing the source is not authorized', function () {
+it('forbids duplicating a matrix entry when viewing the source is not authorized', function (): void {
     $this->fixture['owner'] = MatrixControllerFixture::saveBlocks($this->fixture, [[
         'title' => 'Source Block',
         'innerText' => 'Source text',
@@ -220,7 +220,7 @@ it('forbids duplicating a matrix entry when viewing the source is not authorized
     $this->fixture = MatrixControllerFixture::refresh($this->fixture);
     $source = MatrixControllerFixture::entries($this->fixture)->sole();
 
-    Gate::before(function ($user, string $ability) {
+    Gate::before(function ($user, string $ability): ?false {
         if ($ability === 'view') {
             return false;
         }
@@ -234,7 +234,7 @@ it('forbids duplicating a matrix entry when viewing the source is not authorized
         ->assertForbidden();
 });
 
-it('duplicates an existing matrix entry and returns its UI', function () {
+it('duplicates an existing matrix entry and returns its UI', function (): void {
     $this->fixture['owner'] = MatrixControllerFixture::saveBlocks($this->fixture, [[
         'title' => 'Source Block',
         'innerText' => 'Source text',
@@ -260,7 +260,7 @@ it('duplicates an existing matrix entry and returns its UI', function () {
         ->and($response->json('values.fields.matrixField.entries.'.$duplicate->uid.'.fields.innerText'))->toBe('Source text');
 });
 
-it('returns a failure response when duplicating a matrix entry fails validation', function () {
+it('returns a failure response when duplicating a matrix entry fails validation', function (): void {
     $this->fixture['owner'] = MatrixControllerFixture::saveBlocks($this->fixture, [[
         'title' => 'Source Block',
         'innerText' => 'Source text',
@@ -290,12 +290,12 @@ it('returns a failure response when duplicating a matrix entry fails validation'
         ]));
 });
 
-it('validates render blocks payloads', function () {
+it('validates render blocks payloads', function (): void {
     postJson(action([MatrixController::class, 'renderBlocks']))
         ->assertJsonValidationErrorFor('entryIds');
 });
 
-it('rejects render blocks requests for entries outside matrix fields', function () {
+it('rejects render blocks requests for entries outside matrix fields', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     postJson(action([MatrixController::class, 'renderBlocks']), [
@@ -306,7 +306,7 @@ it('rejects render blocks requests for entries outside matrix fields', function 
         ->assertJsonPath('message', 'Entry must belong to a Matrix field.');
 });
 
-it('forbids rendering matrix blocks when authorization fails', function () {
+it('forbids rendering matrix blocks when authorization fails', function (): void {
     $this->fixture['owner'] = MatrixControllerFixture::saveBlocks($this->fixture, [[
         'title' => 'First Block',
         'innerText' => 'First text',
@@ -314,7 +314,7 @@ it('forbids rendering matrix blocks when authorization fails', function () {
     $this->fixture = MatrixControllerFixture::refresh($this->fixture);
     $entry = MatrixControllerFixture::entries($this->fixture)->sole();
 
-    Gate::before(function ($user, string $ability) {
+    Gate::before(function ($user, string $ability): ?false {
         if ($ability === 'view') {
             return false;
         }
@@ -330,7 +330,7 @@ it('forbids rendering matrix blocks when authorization fails', function () {
         ->assertForbidden();
 });
 
-it('saves a draft owner that holds a block minted before the draft existed', function () {
+it('saves a draft owner that holds a block minted before the draft existed', function (): void {
     // `matrix/create-entry` persists the new block as a draft of its own, owned
     // by whichever element the UI was compiled against. Edit the owner
     // afterwards and it becomes a provisional draft — leaving a block that is
@@ -358,7 +358,7 @@ it('saves a draft owner that holds a block minted before the draft existed', fun
     expect($response->json('uid'))->toBe($block->uid);
 });
 
-it('badges a block’s own field when that block was edited through a draft', function () {
+it('badges a block’s own field when that block was edited through a draft', function (): void {
     $this->fixture['field']->viewMode = Matrix::VIEW_MODE_BLOCKS;
     // A block that exists on the canonical owner, then edited through a
     // provisional draft, is duplicated as a draft with a canonical behind it —
@@ -446,7 +446,7 @@ it('badges a block’s own field when that block was edited through a draft', fu
         ->and(array_values($statuses))->toBe(['modified', 'modified']);
 });
 
-it('only creates event-added types for eligible authorized owners', function () {
+it('only creates event-added types for eligible authorized owners', function (): void {
     $this->fixture['owner'] = MatrixControllerFixture::saveBlocks($this->fixture, [[
         'title' => 'Existing disabled block',
         'innerText' => 'Existing text',
@@ -503,7 +503,7 @@ it('only creates event-added types for eligible authorized owners', function () 
     expect(MatrixControllerFixture::entries($this->fixture))->toHaveCount(2);
 });
 
-it('renders and duplicates event-added entry types absent from creation choices', function () {
+it('renders and duplicates event-added entry types absent from creation choices', function (): void {
     $this->fixture['owner'] = MatrixControllerFixture::saveBlocks($this->fixture, [[
         'title' => 'Existing block',
         'innerText' => 'Retained content',
@@ -563,7 +563,7 @@ it('renders and duplicates event-added entry types absent from creation choices'
         ->and($duplicate->getFieldValue('innerText'))->toBe('Retained content');
 });
 
-it('rejects legacy HTML requests without creating an entry when the adapter is absent', function () {
+it('rejects legacy HTML requests without creating an entry when the adapter is absent', function (): void {
     $payload = MatrixControllerFixture::payload($this->fixture);
     unset($payload['path']);
     $payload['namespace'] = 'testNamespace';
@@ -578,7 +578,7 @@ it('rejects legacy HTML requests without creating an entry when the adapter is a
     ])->assertBadRequest();
 });
 
-it('returns empty blocks when no entries match', function () {
+it('returns empty blocks when no entries match', function (): void {
     postJson(action([MatrixController::class, 'renderBlocks']), [
         'entryIds' => [999999],
         'siteId' => $this->fixture['siteId'],
@@ -586,7 +586,7 @@ it('returns empty blocks when no entries match', function () {
     ])->assertOk()->assertJsonPath('blocks', []);
 });
 
-it('returns block forms in the requested order', function () {
+it('returns block forms in the requested order', function (): void {
     MatrixControllerFixture::saveBlocks($this->fixture, [
         ['title' => 'First Block', 'innerText' => 'First text'],
         ['title' => 'Second Block', 'innerText' => 'Second text'],

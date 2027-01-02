@@ -25,14 +25,14 @@ use Illuminate\Support\Facades\Queue;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('dispatches deletion blocker events with the default relation blocker', function () {
+it('dispatches deletion blocker events with the default relation blocker', function (): void {
     $entry = EntryModel::factory()->createElement();
 
-    Event::listen(function (DefineDeletionBlockers $event) use ($entry) {
+    Event::listen(function (DefineDeletionBlockers $event) use ($entry): void {
         expect($event->elementType)->toBe(Entry::class)
             ->and($event->elements->ids()->all())->toBe([$entry->id])
             ->and($event->hardDelete)->toBeTrue()
@@ -57,7 +57,7 @@ it('dispatches deletion blocker events with the default relation blocker', funct
         ->toContain(TestDeletionBlocker::class);
 });
 
-it('returns no entry blockers when the requested user cannot be deleted', function () {
+it('returns no entry blockers when the requested user cannot be deleted', function (): void {
     $target = UserModel::factory()->createElement();
     $author = UserModel::factory()->create();
     EntryModel::factory()->hasAttached($author, ['sortOrder' => 0], 'authors')->create();
@@ -71,7 +71,7 @@ it('returns no entry blockers when the requested user cannot be deleted', functi
         ->assertJsonPath('blockers', []);
 });
 
-it('reports entry author blockers with details and actions', function () {
+it('reports entry author blockers with details and actions', function (): void {
     $author = UserModel::factory()->createElement();
     $entry = EntryModel::factory()
         ->hasAttached(UserModel::query()->find($author->id), ['sortOrder' => 0], 'authors')
@@ -93,7 +93,7 @@ it('reports entry author blockers with details and actions', function () {
         ->and($actions[2]['callback'])->toContain((string) $entry->id);
 });
 
-it('counts unique entry author blockers across users and sites', function () {
+it('counts unique entry author blockers across users and sites', function (): void {
     $authorA = UserModel::factory()->create();
     $authorB = UserModel::factory()->create();
     $secondSite = Site::factory()->create();
@@ -119,7 +119,7 @@ it('counts unique entry author blockers across users and sites', function () {
         ->and($actions[2]['callback'])->toContain((string) $multiSiteEntry->id);
 });
 
-it('does not activate entry author blockers when the users have no entries', function () {
+it('does not activate entry author blockers when the users have no entries', function (): void {
     $author = UserModel::factory()->createElement();
 
     $blocker = new EntryAuthorsBlocker(ElementCollection::make([$author]), false);
@@ -128,7 +128,7 @@ it('does not activate entry author blockers when the users have no entries', fun
         ->and($blocker->getSummary())->toBe('0 entries have the user assigned as an author.');
 });
 
-it('reports relation blockers with details and actions', function () {
+it('reports relation blockers with details and actions', function (): void {
     $field = Field::factory()->create([
         'handle' => 'relatedEntries',
         'type' => Entries::class,
@@ -160,7 +160,7 @@ it('reports relation blockers with details and actions', function () {
         ->and($actions[1]['callback'])->toContain('The relation will be removed once the entry is deleted.');
 });
 
-it('lists the first related elements and counts the rest', function () {
+it('lists the first related elements and counts the rest', function (): void {
     $field = Field::factory()->create([
         'handle' => 'relatedEntries',
         'type' => Entries::class,
@@ -187,7 +187,7 @@ it('lists the first related elements and counts the rest', function () {
         ->and($details)->toContain('and 1 more');
 });
 
-it('does not activate relation blockers when there are no relations', function () {
+it('does not activate relation blockers when there are no relations', function (): void {
     $target = EntryModel::factory()->createElement();
 
     $blocker = new RelationDeletionBlocker(Entry::class, ElementCollection::make([$target]), false);
@@ -196,10 +196,10 @@ it('does not activate relation blockers when there are no relations', function (
         ->and($blocker->getSummary())->toBe('The entry is related by 0 other entries.');
 });
 
-it('returns only active deletion blockers from the controller response', function () {
+it('returns only active deletion blockers from the controller response', function (): void {
     $entry = EntryModel::factory()->createElement();
 
-    Event::listen(function (DefineDeletionBlockers $event) {
+    Event::listen(function (DefineDeletionBlockers $event): void {
         $event->blockers = [
             new TestDeletionBlocker(active: false, summary: 'Inactive blocker'),
             new TestDeletionBlocker(active: true, summary: 'Active blocker', details: '<p>Details</p>', actions: [
@@ -220,7 +220,7 @@ it('returns only active deletion blockers from the controller response', functio
         ->assertJsonStructure(['elementPreview', 'headHtml', 'bodyHtml']);
 });
 
-it('queues relation replacement from the controller response', function () {
+it('queues relation replacement from the controller response', function (): void {
     Queue::fake();
 
     $field = Field::factory()->create([

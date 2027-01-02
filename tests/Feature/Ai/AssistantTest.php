@@ -54,7 +54,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['ai.providers' => ['anthropic' => ['driver' => 'anthropic', 'key' => 'sk-test']]]);
     app()->instance(Settings::class, new Settings([
         'defaults' => ['text' => ['provider' => 'anthropic']],
@@ -128,7 +128,7 @@ function decide(string $threadId, string $toolCallId, bool $approved): TestRespo
     ]);
 }
 
-it('streams a reply, and remembers the conversation under the thread ID the client chose', function () {
+it('streams a reply, and remembers the conversation under the thread ID the client chose', function (): void {
     AssistantAgent::fake(['Hello there.', 'You said hi.']);
     $threadId = (string) Str::uuid();
 
@@ -145,7 +145,7 @@ it('streams a reply, and remembers the conversation under the thread ID the clie
         ->toBe(['Hi', 'Hello there.', 'What did I say?', 'You said hi.']);
 });
 
-it('looks things up with Craft’s MCP tools, and shows the conversation again', function () {
+it('looks things up with Craft’s MCP tools, and shows the conversation again', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Lighthouses']);
     AssistantAgent::fake([
         new ToolCall('call_1', 'elements_get', ['type' => 'entries', 'id' => $entry->id]),
@@ -167,7 +167,7 @@ it('looks things up with Craft’s MCP tools, and shows the conversation again',
         ->assertJsonPath('messages.1.parts.1', ['type' => 'text', 'content' => 'It’s called Lighthouses.']);
 });
 
-it('offers the MCP tools the user can use, asking for approval before those that change anything', function () {
+it('offers the MCP tools the user can use, asking for approval before those that change anything', function (): void {
     $tools = offeredTools();
 
     expect(array_keys($tools))->toContain('elements_get', 'elements_update', 'content_model_audit')
@@ -181,7 +181,7 @@ it('offers the MCP tools the user can use, asking for approval before those that
         ->not->toContain('content_model_audit');
 });
 
-it('waits for the user to approve a tool call that changes anything, then resumes with their answer', function (bool $approved) {
+it('waits for the user to approve a tool call that changes anything, then resumes with their answer', function (bool $approved): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Lighthouses']);
     AssistantAgent::fake([
         new ToolCall('call_1', 'elements_update', ['type' => 'entries', 'id' => $entry->id, 'attributes' => ['title' => 'Renamed']]),
@@ -200,7 +200,7 @@ it('waits for the user to approve a tool call that changes anything, then resume
         && $prompt->agent->currentConversation() === $threadId);
 })->with(['approved' => true, 'rejected' => false]);
 
-it('shows the elements the user can view as chips, which only the chat gets, leaving out the others', function () {
+it('shows the elements the user can view as chips, which only the chat gets, leaving out the others', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Lighthouses']);
     $hidden = EntryModel::factory()->createElement(['title' => 'Hidden']);
     AssistantAgent::fake([
@@ -234,7 +234,7 @@ it('shows the elements the user can view as chips, which only the chat gets, lea
         ->toBe([]);
 });
 
-it('shows a tool call that threw as failed, while it streams and once the conversation is shown again', function () {
+it('shows a tool call that threw as failed, while it streams and once the conversation is shown again', function (): void {
     $this->partialMock(ShowField::class)->shouldReceive('handle')->andThrow(new RuntimeException('The field is gone.'));
     AssistantAgent::fake([
         new ToolCall('call_1', ShowField::NAME, ['fieldId' => 1]),
@@ -253,7 +253,7 @@ it('shows a tool call that threw as failed, while it streams and once the conver
         ->assertJsonPath('messages.1.parts.1.content', 'I couldn’t find it.');
 });
 
-it('ends the reply once the assistant has asked a question, as the answer is the user’s next message', function () {
+it('ends the reply once the assistant has asked a question, as the answer is the user’s next message', function (): void {
     AssistantAgent::fake([
         new ToolCall('call_1', 'ask_user', ['question' => 'Which title?', 'options' => ['Keeper', 'Beacon']]),
         'Which title do you prefer?',
@@ -268,7 +268,7 @@ it('ends the reply once the assistant has asked a question, as the answer is the
         ->and((string) $message->content)->not->toContain('Which title do you prefer?');
 });
 
-it('shows up to three elements as cards and more as a list of chips, unless the model chooses', function (int $count, ?string $view, string $shown) {
+it('shows up to three elements as cards and more as a list of chips, unless the model chooses', function (int $count, ?string $view, string $shown): void {
     request()->setUserResolver(static fn () => auth()->user());
     $elements = array_map(
         static fn (int $index): array => ['type' => 'entries', 'id' => EntryModel::factory()->createElement(['title' => "Lighthouse $index"])->id],
@@ -288,7 +288,7 @@ it('shows up to three elements as cards and more as a list of chips, unless the 
     'one as a list' => [1, 'list', 'list'],
 ]);
 
-it('records changes made through the assistant’s tools as the assistant’s', function () {
+it('records changes made through the assistant’s tools as the assistant’s', function (): void {
     $entry = EntryModel::factory()->createElement(['title' => 'Lighthouses']);
     request()->setUserResolver(static fn () => auth()->user());
 
@@ -299,7 +299,7 @@ it('records changes made through the assistant’s tools as the assistant’s', 
         ->and(ActivityEvent::query()->eventTypes(ElementUpdated::class)->newestFirst()->firstOrFail()->snapshots['origin'])->toBe('AI assistant');
 });
 
-it('lets an admin use restricted user tools without OAuth signing keys', function () {
+it('lets an admin use restricted user tools without OAuth signing keys', function (): void {
     config()->set('passport.private_key');
     config()->set('passport.public_key');
     $previousKeyPath = Passport::$keyPath;
@@ -322,7 +322,7 @@ it('lets an admin use restricted user tools without OAuth signing keys', functio
     }
 });
 
-it('gives the model a tool’s structured content, or describes the content it can’t read as text', function (string $tool, string $expected) {
+it('gives the model a tool’s structured content, or describes the content it can’t read as text', function (string $tool, string $expected): void {
     app(CapabilityRegistry::class)->register(ResultContentCapability::class);
 
     expect(app(McpTools::class)->call($tool, []))->toBe($expected);
@@ -331,7 +331,7 @@ it('gives the model a tool’s structured content, or describes the content it c
     'content blocks' => ['test_result_blocks', "Found it\nThe readme\n[Resource: Lighthouse (craft://entries/1/sites/1)]\n[Image: image/png]"],
 ]);
 
-it('searches craftcms.com’s docs without asking for approval, offering its tools from the cache on later turns', function () {
+it('searches craftcms.com’s docs without asking for approval, offering its tools from the cache on later turns', function (): void {
     cache()->forget('craftcms-mcp-tools');
     Http::fake(['craftcms.com/mcp' => static function (HttpRequest $request) {
         $message = $request->data();
@@ -363,7 +363,7 @@ it('searches craftcms.com’s docs without asking for approval, offering its too
     expect(Http::recorded(static fn (HttpRequest $request): bool => ($request->data()['method'] ?? null) === 'tools/list'))->toHaveCount(1);
 });
 
-it('goes without craftcms.com’s tools while craftcms.com can’t be reached', function () {
+it('goes without craftcms.com’s tools while craftcms.com can’t be reached', function (): void {
     cache()->forget('craftcms-mcp-tools');
     Http::fake(['craftcms.com/mcp' => Http::failedConnection()]);
 
@@ -403,7 +403,7 @@ function storePausedTurn(string $threadId): void
     ]);
 }
 
-it('shows the approvals a conversation is waiting for again, and the calls the user rejected', function () {
+it('shows the approvals a conversation is waiting for again, and the calls the user rejected', function (): void {
     AssistantAgent::fake(['Hello there.']);
     $threadId = (string) Str::uuid();
     chat($threadId, 'Hi')->assertOk()->streamedContent();
@@ -416,7 +416,7 @@ it('shows the approvals a conversation is waiting for again, and the calls the u
         ->assertJsonPath('messages.2.parts.2.state', 'approval-requested');
 });
 
-it('stops waiting for approvals once the user has moved on to another message', function () {
+it('stops waiting for approvals once the user has moved on to another message', function (): void {
     AssistantAgent::fake(['Hello there.']);
     $threadId = (string) Str::uuid();
     chat($threadId, 'Hi')->assertOk()->streamedContent();
@@ -429,7 +429,7 @@ it('stops waiting for approvals once the user has moved on to another message', 
         ->assertJsonPath('messages.2.parts.2.state', 'error');
 });
 
-it('suggests the elements the user can view that match what they typed after @', function () {
+it('suggests the elements the user can view that match what they typed after @', function (): void {
     $lighthouses = EntryModel::factory()->createElement(['title' => 'Lighthouses of Maine']);
     $noteType = EntryType::factory()->create(['handle' => 'note']);
     $harbors = EntryModel::factory()->withField(
@@ -457,7 +457,7 @@ it('suggests the elements the user can view that match what they typed after @',
     getJson($url)->assertOk()->assertJsonPath('*.label', []);
 });
 
-it('renames and deletes the user’s own conversations, and nobody else’s', function () {
+it('renames and deletes the user’s own conversations, and nobody else’s', function (): void {
     AssistantAgent::fake(['Hello there.']);
     $threadId = (string) Str::uuid();
     chat($threadId, 'Hi')->assertOk()->streamedContent();
@@ -487,7 +487,7 @@ it('renames and deletes the user’s own conversations, and nobody else’s', fu
         ->and(ConversationMessage::query()->where('conversation_id', $threadId)->count())->toBe(0);
 });
 
-it('keeps the title the user gave a conversation when its generated title arrives', function () {
+it('keeps the title the user gave a conversation when its generated title arrives', function (): void {
     $threadId = (string) Str::uuid();
     AssistantAgent::fake(['There are four lighthouses.']);
     // The user renames it while its title is generated.
@@ -502,7 +502,7 @@ it('keeps the title the user gave a conversation when its generated title arrive
     expect(Conversation::query()->find($threadId)?->getAttribute('title'))->toBe('Mine');
 });
 
-it('queues naming a new conversation, rather than naming it while its reply streams', function () {
+it('queues naming a new conversation, rather than naming it while its reply streams', function (): void {
     Queue::fake();
     AssistantAgent::fake(['There are four lighthouses.']);
     AnonymousAgent::fake(['Lighthouse lookup']);
@@ -515,7 +515,7 @@ it('queues naming a new conversation, rather than naming it while its reply stre
     expect(Conversation::query()->find($threadId)?->getAttribute('title'))->toBe('Find the lighthouses');
 });
 
-it('names a new conversation from its first message’s text once its first reply is done, with the chat titles task’s model', function () {
+it('names a new conversation from its first message’s text once its first reply is done, with the chat titles task’s model', function (): void {
     app()->instance(Settings::class, new Settings([
         'defaults' => ['text' => ['provider' => 'anthropic']],
         'tasks' => [GenerateChatTitle::handle() => ['model' => 'claude-title-model']],
@@ -533,7 +533,7 @@ it('names a new conversation from its first message’s text once its first repl
         && ! str_contains($prompt->prompt, '<context>'));
 });
 
-it('lists the user’s own conversations, grouped by the day of their latest message in their time zone', function () {
+it('lists the user’s own conversations, grouped by the day of their latest message in their time zone', function (): void {
     AssistantAgent::fake(['Hello there.', 'Hi again.', 'Hey.']);
     // Auckland is 13 hours ahead, so it’s already October 25 there.
     app(Users::class)->saveUserPreferences(User::findOne(), ['timeZone' => 'Pacific/Auckland']);
@@ -559,7 +559,7 @@ it('lists the user’s own conversations, grouped by the day of their latest mes
     getJson(action([AssistantController::class, 'conversations']))->assertJsonPath('groups', []);
 });
 
-it('logs an error the provider ends a reply with, which the chat only shows as a message', function () {
+it('logs an error the provider ends a reply with, which the chat only shows as a message', function (): void {
     Log::spy();
     AssistantAgent::fake([
         static fn () => throw new StreamErrorException(new Error('error_1', 'rate_limit_exceeded', 'Rate limit reached.', true, time())),
@@ -573,7 +573,7 @@ it('logs an error the provider ends a reply with, which the chat only shows as a
         && $context['type'] === 'rate_limit_exceeded');
 });
 
-it('lifts PHP’s time limit for a turn, which streams every step in one request', function () {
+it('lifts PHP’s time limit for a turn, which streams every step in one request', function (): void {
     AssistantAgent::fake(['Hello there.']);
     set_time_limit(300);
 
@@ -586,7 +586,7 @@ it('lifts PHP’s time limit for a turn, which streams every step in one request
     }
 });
 
-it('turns a message away while the assistant can’t run, without starting a conversation', function () {
+it('turns a message away while the assistant can’t run, without starting a conversation', function (): void {
     app()->instance(Settings::class, new Settings([
         'defaults' => ['text' => ['provider' => 'anthropic']],
         'tasks' => [Assistant::handle() => ['enabled' => false]],
@@ -597,7 +597,7 @@ it('turns a message away while the assistant can’t run, without starting a con
     expect(Conversation::query()->count())->toBe(0);
 });
 
-it('turns away a request with neither a message nor answers to approval requests', function () {
+it('turns away a request with neither a message nor answers to approval requests', function (): void {
     postJson(action([AssistantController::class, 'run']), [
         'threadId' => (string) Str::uuid(),
         'runId' => (string) Str::uuid(),
@@ -605,13 +605,13 @@ it('turns away a request with neither a message nor answers to approval requests
     ])->assertBadRequest();
 });
 
-it('requires permission to use the assistant', function () {
+it('requires permission to use the assistant', function (): void {
     actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement());
 
     chat((string) Str::uuid(), 'Hi')->assertForbidden();
 });
 
-it('won’t continue or show another user’s conversation', function () {
+it('won’t continue or show another user’s conversation', function (): void {
     AssistantAgent::fake(['Hello there.']);
     $threadId = (string) Str::uuid();
     chat($threadId, 'Hi')->assertOk()->streamedContent();
@@ -642,7 +642,7 @@ class ResultContentCapability
     }
 }
 
-it('leaves quiet messages out of the conversation the chat shows, while the model still gets them', function () {
+it('leaves quiet messages out of the conversation the chat shows, while the model still gets them', function (): void {
     $threadId = (string) Str::uuid();
     AssistantAgent::fake(['Hello.', 'Still here.']);
     chatEvents(chat($threadId, 'Hi.')->assertOk());

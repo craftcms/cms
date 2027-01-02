@@ -9,7 +9,7 @@ use Illuminate\Database\Query\Grammars\PostgresGrammar;
 use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Support\Facades\DB;
 
-it('extracts JSON values as text in each database’s syntax', function (string $grammar, string $sql) {
+it('extracts JSON values as text in each database’s syntax', function (string $grammar, string $sql): void {
     expect(new JsonExtract('analysis', ['colors', 'dominant'])->getValue(new $grammar(DB::connection())))->toBe($sql);
 })->with([
     'MySQL' => [MySqlGrammar::class, '(`analysis`->>\'$."colors"."dominant"\')'],

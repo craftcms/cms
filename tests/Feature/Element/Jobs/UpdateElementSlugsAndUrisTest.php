@@ -15,7 +15,7 @@ use CraftCms\Cms\Support\Url;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-it('can be instantiated with element type only', function () {
+it('can be instantiated with element type only', function (): void {
     $job = new UpdateElementSlugsAndUris(
         elementType: EntryElement::class,
     );
@@ -27,7 +27,7 @@ it('can be instantiated with element type only', function () {
         ->and($job->updateDescendants)->toBeTrue();
 });
 
-it('provides a description', function () {
+it('provides a description', function (): void {
     $job = new UpdateElementSlugsAndUris(
         elementType: EntryElement::class,
     );
@@ -38,7 +38,7 @@ it('provides a description', function () {
         ->and($description)->toContain('URIs');
 });
 
-it('updates the URIs of all entries', function () {
+it('updates the URIs of all entries', function (): void {
     [$section, $entries] = createEntriesWithUriFormat(2);
 
     $section->siteSettings()->update(['uriFormat' => 'news/{slug}']);
@@ -54,7 +54,7 @@ it('updates the URIs of all entries', function () {
     }
 });
 
-it('only updates the URI of the given element', function () {
+it('only updates the URI of the given element', function (): void {
     [$section, [$targetEntry, $otherEntry]] = createEntriesWithUriFormat(2);
 
     $section->siteSettings()->update(['uriFormat' => 'news/{slug}']);
@@ -103,10 +103,10 @@ function createEntriesWithUriFormat(int $count): array
     return [$section, $entries];
 }
 
-it('reports the URL an element was served from before its URI changed', function () {
+it('reports the URL an element was served from before its URI changed', function (): void {
     [$section, [$entry]] = createEntriesWithUriFormat(1);
     $events = [];
-    Event::listen(ElementSlugAndUriUpdated::class, function (ElementSlugAndUriUpdated $event) use (&$events) {
+    Event::listen(ElementSlugAndUriUpdated::class, function (ElementSlugAndUriUpdated $event) use (&$events): void {
         $events[] = $event;
     });
 

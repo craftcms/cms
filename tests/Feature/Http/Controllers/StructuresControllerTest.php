@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
@@ -24,13 +24,13 @@ dataset('routes', [
     fn () => action([StructuresController::class, 'moveElement']),
 ]);
 
-it('requires authentication', function (string $route) {
+it('requires authentication', function (string $route): void {
     Auth::logout();
 
     postJson($route)->assertUnauthorized();
 })->with('routes');
 
-it('requires valid data', function (string $route) {
+it('requires valid data', function (string $route): void {
     postJson($route, [])->assertJsonValidationErrors([
         'structureId',
         'elementId',
@@ -38,7 +38,7 @@ it('requires valid data', function (string $route) {
     ]);
 })->with('routes');
 
-it('requires the editStructure session authorization', function (string $route) {
+it('requires the editStructure session authorization', function (string $route): void {
     $structure = Structure::factory()->create();
 
     postJson($route, [
@@ -58,7 +58,7 @@ it('requires the editStructure session authorization', function (string $route) 
     expect($status)->not()->toBe(403);
 })->with('routes');
 
-it('needs a valid element', function (string $route) {
+it('needs a valid element', function (string $route): void {
     $structure = Structure::factory()->create();
 
     SessionAuth::authorize("editStructure:{$structure->id}");
@@ -70,7 +70,7 @@ it('needs a valid element', function (string $route) {
     ])->assertNotFound();
 })->with('routes');
 
-it('rejects an element that is not in the structure', function (string $route) {
+it('rejects an element that is not in the structure', function (string $route): void {
     $structure = Structure::factory()->create();
     $root = $structure->structureElements()->firstOrFail();
     Entry::factory()->create(['id' => $root->elementId]);
@@ -88,7 +88,7 @@ it('rejects an element that is not in the structure', function (string $route) {
     expect(StructureElement::where('structureId', $structure->id)->where('elementId', $otherRoot->elementId)->exists())->toBeFalse();
 })->with('routes');
 
-it('accepts numeric string ids', function (string $route) {
+it('accepts numeric string ids', function (string $route): void {
     // The `integer` rule lets a numeric string through as a string, so ids
     // arriving from a client that stringifies them must not blow up on the
     // controller's int parameters.
@@ -112,7 +112,7 @@ it('accepts numeric string ids', function (string $route) {
     ])->assertOk();
 })->with('routes');
 
-it('can get element level delta', function (string $elementToTest, int $expected) {
+it('can get element level delta', function (string $elementToTest, int $expected): void {
     $structure = Structure::factory()->create();
     $root = $structure->structureElements()->firstOrFail();
     Entry::factory()->create(['id' => $root->elementId]);
@@ -145,7 +145,7 @@ it('can get element level delta', function (string $elementToTest, int $expected
     ['childsChild', 0],
 ]);
 
-it('can move elements', function () {
+it('can move elements', function (): void {
     $this->withoutExceptionHandling();
 
     $structure = Structure::factory()->create();
@@ -190,7 +190,7 @@ it('can move elements', function () {
     expect($child3->refresh()->lft)->toBe(4);
 });
 
-it('rejects a target element that is not in the structure', function (string $param, bool $exists) {
+it('rejects a target element that is not in the structure', function (string $param, bool $exists): void {
     $structure = Structure::factory()->create();
     $root = $structure->structureElements()->firstOrFail();
     Entry::factory()->create(['id' => $root->elementId]);

@@ -52,7 +52,7 @@ function nestedEntry(EntryElement $owner, string $fieldHandle, int $index): Entr
         ->all()[$index];
 }
 
-it('gives a nested entry added through a draft a complete first revision on a multi-site install', function () {
+it('gives a nested entry added through a draft a complete first revision on a multi-site install', function (): void {
     actingAs(User::factory()->admin()->create());
 
     $secondSite = Site::factory()->create();
@@ -246,7 +246,7 @@ function applyPrimarySiteDraft(EntryElement $draft): EntryElement
     );
 }
 
-it('keeps the nested entry order published for another site when applying an outdated draft', function () {
+it('keeps the nested entry order published for another site when applying an outdated draft', function (): void {
     [$page, $draft, $secondSite, [$x, $y, $z]] = outdatedDraftMultiSiteFixture();
 
     publishOtherSiteBlockOrder($page, $secondSite, [$x, $z, $y]);
@@ -259,7 +259,7 @@ it('keeps the nested entry order published for another site when applying an out
         ->and(array_column(otherSiteBlocks($page, $secondSite), 'title'))->toBe(['X', 'Z', 'Y']);
 });
 
-it('keeps an outdated draft’s own nested entry order for another site when applying it', function () {
+it('keeps an outdated draft’s own nested entry order for another site when applying it', function (): void {
     [$page, $draft, $secondSite, [$x, $y, $z]] = outdatedDraftMultiSiteFixture();
 
     $otherSiteDraft = EntryElement::find()->id($draft->id)->siteId($secondSite->id)->drafts()->status(null)->one();
@@ -274,7 +274,7 @@ it('keeps an outdated draft’s own nested entry order for another site when app
 });
 
 // The draft is reordered from each site in turn, so one case fails without the fix whichever site is merged first
-it('keeps an outdated draft’s reorder of nested entries saved to all sites', function (bool $fromOtherSite) {
+it('keeps an outdated draft’s reorder of nested entries saved to all sites', function (bool $fromOtherSite): void {
     actingAs(User::factory()->admin()->create());
 
     $secondSite = Site::factory()->create();

@@ -28,7 +28,7 @@ function menuModalRows(): array
     ]];
 }
 
-it('renders menu items that open a modal UI as plain labels without JavaScript', function () {
+it('renders menu items that open a modal UI as plain labels without JavaScript', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Table::make('stock')
             ->columns([['key' => 'stock', 'label' => 'Stock']])

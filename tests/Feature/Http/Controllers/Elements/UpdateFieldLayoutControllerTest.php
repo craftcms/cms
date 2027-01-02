@@ -25,7 +25,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $layout = FieldLayout::make(Entry::class)
@@ -39,7 +39,7 @@ beforeEach(function () {
     ]);
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     postJson(action(UpdateFieldLayoutController::class), [
@@ -47,7 +47,7 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('returns responses resolved by the element request', function () {
+it('returns responses resolved by the element request', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -64,7 +64,7 @@ it('returns responses resolved by the element request', function () {
     ])->assertRedirect($entry->getCpEditUrl());
 });
 
-it('returns 400 when no element is identified by the request', function () {
+it('returns 400 when no element is identified by the request', function (): void {
     postJson(action(UpdateFieldLayoutController::class), [
         'elementType' => Entry::class,
         'elementId' => 999999,
@@ -72,7 +72,7 @@ it('returns 400 when no element is identified by the request', function () {
     ])->assertBadRequest();
 });
 
-it('returns 400 for revisions', function () {
+it('returns 400 for revisions', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -91,7 +91,7 @@ it('returns 400 for revisions', function () {
     ])->assertBadRequest();
 });
 
-it('returns updated field layout data for existing elements', function () {
+it('returns updated field layout data for existing elements', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -129,7 +129,7 @@ it('returns updated field layout data for existing elements', function () {
         );
 });
 
-it('prevalidates posted Matrix titles rather than their stored values', function () {
+it('prevalidates posted Matrix titles rather than their stored values', function (): void {
     $type = $this->entryType;
     $owner = EntryModel::factory()
         ->withField('blocks', Matrix::class, ['entryTypes' => [$type->id]], value: [
@@ -155,7 +155,7 @@ it('prevalidates posted Matrix titles rather than their stored values', function
     ])->assertOk()->assertJsonPath('invalidNestedElementIds', [$outro->id]);
 });
 
-it('returns field layout data for new elements', function () {
+it('returns field layout data for new elements', function (): void {
     postJson(action(UpdateFieldLayoutController::class), [
         'elementType' => Entry::class,
         'siteId' => Sites::getPrimarySite()->id,

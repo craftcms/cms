@@ -38,7 +38,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-it('runs the built-in resave commands from resave all', function () {
+it('runs the built-in resave commands from resave all', function (): void {
     $entry = Entry::factory()->title('Article')->createElement();
     $asset = Asset::factory()->createElement();
     User::factory()->createElement(['fullName' => 'CLI User']);
@@ -56,7 +56,7 @@ it('runs the built-in resave commands from resave all', function () {
     expect(EntryElement::find()->id($entry->id)->one()?->title)->toBe('Retitled');
 });
 
-it('forwards options to all resave commands even when some do not declare them', function () {
+it('forwards options to all resave commands even when some do not declare them', function (): void {
     Asset::factory()->createElement();
 
     $this->artisan('craft:resave:all --offset=1 --no-interaction')
@@ -67,7 +67,7 @@ it('forwards options to all resave commands even when some do not declare them',
         ->assertSuccessful();
 });
 
-it('passes comma-separated with-fields through resave all', function () {
+it('passes comma-separated with-fields through resave all', function (): void {
     $first = Entry::factory()
         ->withField('alphaField', PlainText::class, value: 'alpha')
         ->createElementWithFields();
@@ -85,7 +85,7 @@ it('passes comma-separated with-fields through resave all', function () {
         ->and(EntryElement::find()->id($second->element->id)->one()?->title)->toBe('Field Matched');
 });
 
-it('accepts comma-separated with-fields on entries command directly', function () {
+it('accepts comma-separated with-fields on entries command directly', function (): void {
     $first = Entry::factory()
         ->withField('fieldOne', PlainText::class, value: 'one')
         ->createElementWithFields();
@@ -103,7 +103,7 @@ it('accepts comma-separated with-fields on entries command directly', function (
         ->and(EntryElement::find()->id($second->element->id)->one()?->title)->toBe('Updated by Fields');
 });
 
-it('sets matching fields to their default values', function (bool $queued) {
+it('sets matching fields to their default values', function (bool $queued): void {
     $result = Entry::factory()
         ->withField('featured', Lightswitch::class, ['default' => true], value: false)
         ->withField('promoted', Lightswitch::class, ['default' => true], value: false)
@@ -122,7 +122,7 @@ it('sets matching fields to their default values', function (bool $queued) {
         ->and($entry->getFieldValue('category')->value)->toBeNull();
 })->with(['inline' => false, 'queued' => true]);
 
-it('sets a single field to its default value when passed as set', function (bool $queued) {
+it('sets a single field to its default value when passed as set', function (bool $queued): void {
     Entry::factory()->create();
     $result = Entry::factory()
         ->withField('featured', Lightswitch::class, ['default' => true], value: false)
@@ -140,7 +140,7 @@ it('sets a single field to its default value when passed as set', function (bool
         ->and($entry->getFieldValue('promoted'))->toBeFalse();
 })->with(['inline' => false, 'queued' => true]);
 
-it('applies resave conditions consistently', function (?int $value, string $condition, int $expected, string $assignment, bool $queued) {
+it('applies resave conditions consistently', function (?int $value, string $condition, int $expected, string $assignment, bool $queued): void {
     $result = Entry::factory()->withField('amount', Number::class, ['min' => 0, 'defaultValue' => 1], value: $value)
         ->createElementWithFields(save: false);
     $result->element->setFieldValue('amount', $value);
@@ -161,19 +161,19 @@ it('applies resave conditions consistently', function (?int $value, string $cond
 ])->with(['template' => '--to="=1"', 'default' => '--to-default'])
     ->with(['inline' => false, 'queued' => true]);
 
-it('requires a target field when setting fields to default values', function () {
+it('requires a target field when setting fields to default values', function (): void {
     $this->artisan('craft:resave:entries --to-default')
         ->expectsOutputToContain('--with-fields or --set is required when using --to-default.')
         ->assertExitCode(1);
 });
 
-it('rejects invalid fields before resaving', function () {
+it('rejects invalid fields before resaving', function (): void {
     $this->artisan('craft:resave:entries --with-fields=missingField --to-default')
         ->expectsOutputToContain('Invalid field: `missingField`')
         ->assertExitCode(1);
 });
 
-it('rejects fields without default values when setting all matching fields to defaults', function () {
+it('rejects fields without default values when setting all matching fields to defaults', function (): void {
     Entry::factory()
         ->withField('bodyText', PlainText::class, value: 'Body')
         ->createElementWithFields();
@@ -183,7 +183,7 @@ it('rejects fields without default values when setting all matching fields to de
         ->assertExitCode(1);
 });
 
-it('passes fields and default value options to queued resave jobs', function () {
+it('passes fields and default value options to queued resave jobs', function (): void {
     Entry::factory()
         ->withField('featured', Lightswitch::class, ['default' => true], value: false)
         ->createElementWithFields();
@@ -198,7 +198,7 @@ it('passes fields and default value options to queued resave jobs', function () 
         && $job->toDefault);
 });
 
-it('rejects non-positive queue batch sizes', function (int $batchSize) {
+it('rejects non-positive queue batch sizes', function (int $batchSize): void {
     Queue::fake();
 
     $this->artisan("craft:resave:entries --queue --batch-size=$batchSize")
@@ -211,7 +211,7 @@ it('rejects non-positive queue batch sizes', function (int $batchSize) {
     'negative' => -1,
 ]);
 
-it('filters users by group', function () {
+it('filters users by group', function (): void {
     $group = UserGroup::factory()->create(['handle' => 'staff']);
     $groupedUser = User::factory()->createElement(['fullName' => 'Grouped User']);
     $otherUser = User::factory()->createElement(['fullName' => 'Other User']);
@@ -228,7 +228,7 @@ it('filters users by group', function () {
         ->and(UserElement::find()->id($otherUser->id)->one()?->fullName)->toBeNull();
 });
 
-it('filters assets by volume', function () {
+it('filters assets by volume', function (): void {
     $targetVolume = Volume::factory()->create(['handle' => 'images']);
     $otherVolume = Volume::factory()->create(['handle' => 'docs']);
     $targetFolder = VolumeFolder::factory()->create(['volumeId' => $targetVolume->id]);
@@ -253,19 +253,19 @@ it('filters assets by volume', function () {
         ->and(AssetElement::find()->id($otherAsset->id)->one()?->filename)->toBe('');
 });
 
-it('rejects invalid propagate-to and set combinations for entries', function () {
+it('rejects invalid propagate-to and set combinations for entries', function (): void {
     $this->artisan('craft:resave:entries --propagate-to=defaultSite --set=title --to="=Nope"')
         ->expectsOutputToContain('--propagate-to can’t be coupled with --set.')
         ->assertExitCode(1);
 });
 
-it('requires to when set is passed to entries', function () {
+it('requires to when set is passed to entries', function (): void {
     $this->artisan('craft:resave:entries --set=title')
         ->expectsOutputToContain('--to or --to-default is required when using --set.')
         ->assertExitCode(1);
 });
 
-it('filters entries by section and can propagate to another site', function () {
+it('filters entries by section and can propagate to another site', function (): void {
     $site = Site::factory()->create([
         'handle' => 'secondary',
         'primary' => false,
@@ -309,7 +309,7 @@ it('filters entries by section and can propagate to another site', function () {
         ->and(DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $site->id)->exists())->toBeTrue();
 });
 
-it('applies site options when resaving entries', function (string $options, array $expected, bool $queued) {
+it('applies site options when resaving entries', function (string $options, array $expected, bool $queued): void {
     $secondary = Site::factory()->create(['handle' => 'secondary']);
     $third = Site::factory()->create(['handle' => 'third']);
     $section = Section::factory()->withSites($secondary, $third)->create();
@@ -343,7 +343,7 @@ it('applies site options when resaving entries', function (string $options, arra
     ]],
 ])->with(['inline' => false, 'queued' => true]);
 
-it('disables an existing site copy without changing the source', function (bool $queued) {
+it('disables an existing site copy without changing the source', function (bool $queued): void {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
     $entry = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
@@ -361,7 +361,7 @@ it('disables an existing site copy without changing the source', function (bool 
         ->and(EntryElement::findOne($entry->id)->getEnabledForSite())->toBeTrue();
 })->with(['inline' => false, 'queued' => true]);
 
-it('keeps the selected range when disabling live entries across batches', function () {
+it('keeps the selected range when disabling live entries across batches', function (): void {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
     Entry::factory()->forSection($section)->count(4)->create();
@@ -377,7 +377,7 @@ it('keeps the selected range when disabling live entries across batches', functi
         ->toBe([true, false, false, true]);
 });
 
-it('excludes newly created site copies from later resave batches', function (string $options) {
+it('excludes newly created site copies from later resave batches', function (string $options): void {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
     $entries = Entry::factory()->forSection($section)->count(2)->create();
@@ -395,7 +395,7 @@ it('excludes newly created site copies from later resave batches', function (str
     'ordinary resave' => '',
 ]);
 
-it('keeps the original live selection when propagation changes site status', function (bool $enable, string $limit, array $liveIndexes) {
+it('keeps the original live selection when propagation changes site status', function (bool $enable, string $limit, array $liveIndexes): void {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
     $entries = Entry::factory()->forSection($section)->count(3)->create();
@@ -420,7 +420,7 @@ it('keeps the original live selection when propagation changes site status', fun
     'all batches without a limit' => [false, '', []],
 ]);
 
-it('continues past a nested entry shared by two selected owners', function () {
+it('continues past a nested entry shared by two selected owners', function (): void {
     $field = Field::factory()->create(['type' => ContentBlock::class]);
     Fields::refreshFields();
     $primary = Entry::factory()->create();
@@ -449,7 +449,7 @@ it('continues past a nested entry shared by two selected owners', function () {
     expect($processed)->toEqualCanonicalizing(["$shared->id:$primary->id", "$shared->id:$other->id", "$next->id:$primary->id"]);
 });
 
-it('disables every originally live site copy when also disabling the entry globally', function () {
+it('disables every originally live site copy when also disabling the entry globally', function (): void {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entry = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
@@ -465,7 +465,7 @@ it('disables every originally live site copy when also disabling the entry globa
         ->map(fn (EntryElement $copy) => $copy->getEnabledForSite())->all())->toBe([false, false]);
 });
 
-it('continues propagation when an entry with a pending site copy is deleted between batches', function () {
+it('continues propagation when an entry with a pending site copy is deleted between batches', function (): void {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
     $first = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
@@ -485,7 +485,7 @@ it('continues propagation when an entry with a pending site copy is deleted betw
     expect(EntryElement::find()->site('secondary')->status(null)->ids())->toBe([$second->id]);
 });
 
-it('preserves a disabled site copy when propagating an archived entry', function () {
+it('preserves a disabled site copy when propagating an archived entry', function (): void {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
     $entry = Entry::factory()->forSection($section)->title('Archived')->createElement();
@@ -501,7 +501,7 @@ it('preserves a disabled site copy when propagating an archived entry', function
     expect($target()->getEnabledForSite())->toBeFalse();
 });
 
-it('indexes only live nested entries in the owner’s keywords when updating search indexes', function (bool $addSite) {
+it('indexes only live nested entries in the owner’s keywords when updating search indexes', function (bool $addSite): void {
     $textField = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class, 'searchable' => true]);
     $blockType = EntryType::factory()->withField($textField)->create(['handle' => 'block', 'hasTitleField' => false, 'titleFormat' => '{id}']);
     $matrixField = Field::factory()->create([
@@ -537,10 +537,10 @@ it('indexes only live nested entries in the owner’s keywords when updating sea
     'site added to the owner’s section' => [true],
 ]);
 
-it('runs registered resave commands', function () {
+it('runs registered resave commands', function (): void {
     $handled = false;
     Artisan::setArtisan(null);
-    Artisan::command('craft:resave:custom', function () use (&$handled) {
+    Artisan::command('craft:resave:custom', function () use (&$handled): void {
         $handled = true;
     })->purpose('Custom resave command');
 

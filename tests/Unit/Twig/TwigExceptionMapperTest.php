@@ -11,7 +11,7 @@ use CraftCms\Cms\View\TemplateRoots;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\File;
 
-it('ignores missing compiled template files', function () {
+it('ignores missing compiled template files', function (): void {
     $path = storage_path('runtime/compiled_templates/missing.php');
 
     File::delete($path);
@@ -19,7 +19,7 @@ it('ignores missing compiled template files', function () {
     expect((new TwigExceptionMapper)->resolveTemplatePathAndLine($path, 1))->toBeFalse();
 });
 
-it('maps errors thrown in templates to their source template', function () {
+it('maps errors thrown in templates to their source template', function (): void {
     $tempDir = sys_get_temp_dir().'/craft-twig-error-test-'.uniqid();
     File::ensureDirectoryExists($tempDir);
     File::put("$tempDir/broken.twig", "Line one\n{{ 1 // 0 }}");
@@ -29,7 +29,7 @@ it('maps errors thrown in templates to their source template', function () {
         app(TemplateManager::class)->renderTemplate('broken', templateMode: TemplateMode::Site);
     } catch (Throwable $exception) {
         $handler = app(ExceptionHandler::class);
-        $handler->reportable(function (Throwable $reported) use (&$mapped) {
+        $handler->reportable(function (Throwable $reported) use (&$mapped): bool {
             $mapped = $reported;
 
             return false;
@@ -49,7 +49,7 @@ it('maps errors thrown in templates to their source template', function () {
     $this->fail('Expected the template to throw.');
 });
 
-it('maps errors to the template mode’s source template when another mode has a template with the same name', function () {
+it('maps errors to the template mode’s source template when another mode has a template with the same name', function (): void {
     $tempDir = sys_get_temp_dir().'/craft-twig-error-test-'.uniqid();
     File::ensureDirectoryExists($tempDir);
     // The control panel has a set-password template too
@@ -72,7 +72,7 @@ it('maps errors to the template mode’s source template when another mode has a
     $this->fail('Expected the template to throw.');
 });
 
-it('maps errors in templates that use traits only their own template mode has', function () {
+it('maps errors in templates that use traits only their own template mode has', function (): void {
     $tempDir = sys_get_temp_dir().'/craft-twig-error-test-'.uniqid();
     File::ensureDirectoryExists($tempDir);
     File::put("$tempDir/site-trait.twig", '{% block trait %}{% endblock %}');
@@ -95,7 +95,7 @@ it('maps errors in templates that use traits only their own template mode has', 
     $this->fail('Expected the template to throw.');
 });
 
-it('maps errors to the source of templates included by unescaped string templates', function () {
+it('maps errors to the source of templates included by unescaped string templates', function (): void {
     $tempDir = sys_get_temp_dir().'/craft-twig-error-test-'.uniqid();
     File::ensureDirectoryExists($tempDir);
     File::put("$tempDir/broken-partial.twig", "Line one\n{{ 1 // 0 }}");
@@ -117,7 +117,7 @@ it('maps errors to the source of templates included by unescaped string template
     $this->fail('Expected the template to throw.');
 });
 
-it('maps errors to templates that both template modes resolve to the same file', function () {
+it('maps errors to templates that both template modes resolve to the same file', function (): void {
     $tempDir = sys_get_temp_dir().'/craft-twig-error-test-'.uniqid();
     File::ensureDirectoryExists($tempDir);
     File::put("$tempDir/broken.twig", "Line one\n{{ 1 // 0 }}");
@@ -144,7 +144,7 @@ it('maps errors to templates that both template modes resolve to the same file',
     $this->fail('Expected the template to throw.');
 });
 
-it('keeps string template filenames reportable', function () {
+it('keeps string template filenames reportable', function (): void {
     app(Twig::class)->get(TemplateMode::Site)->enableStrictVariables();
 
     try {

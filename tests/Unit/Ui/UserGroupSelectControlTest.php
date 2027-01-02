@@ -13,7 +13,7 @@ use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Data\UserGroup;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('resolves user groups while storing their project-config UIDs', function () {
+it('resolves user groups while storing their project-config UIDs', function (): void {
     $editors = new UserGroup([
         'id' => 10,
         'uid' => '11111111-1111-4111-8111-111111111111',
@@ -72,7 +72,7 @@ it('resolves user groups while storing their project-config UIDs', function () {
     expect(new Crawler(app(UiHtmlRenderer::class)->render($readOnly))->filter('[name]'))->toHaveCount(0);
 });
 
-it('uses an empty ordered list as its canonical default', function () {
+it('uses an empty ordered list as its canonical default', function (): void {
     UserGroups::shouldReceive('getAllGroups')->once()->andReturn(collect());
     $payload = app(UiResolver::class)->resolve(
         Ui::make([Field::make()->control(UserGroupSelect::make('groups'))]),

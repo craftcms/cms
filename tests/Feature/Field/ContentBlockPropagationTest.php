@@ -29,7 +29,7 @@ use CraftCms\Cms\Support\Str;
  *
  * @see https://github.com/craftcms/cms/issues/22051
  */
-beforeEach(function () {
+beforeEach(function (): void {
     $this->otherSite = Site::factory()->create();
     Sites::refreshSites();
 });
@@ -154,7 +154,7 @@ function contentBlockInSite(object $fixture, int $entryId, int $siteId): array
     ];
 }
 
-it('copies every value of a new entry’s content block to its other sites', function (string $translationMethod, PropagationMethod $propagationMethod, bool $sharesChildren) {
+it('copies every value of a new entry’s content block to its other sites', function (string $translationMethod, PropagationMethod $propagationMethod, bool $sharesChildren): void {
     $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
     addContentBlockToEntryType($fixture);
 
@@ -174,7 +174,7 @@ it('copies every value of a new entry’s content block to its other sites', fun
     'field not translated, entries not propagated' => ['none', PropagationMethod::None, false],
 ]);
 
-it('gives an existing entry’s other sites only the shared values of its first content block', function (string $translationMethod, PropagationMethod $propagationMethod, ?string $expectedText, array $expectedChildTitles, bool $sharesChildren) {
+it('gives an existing entry’s other sites only the shared values of its first content block', function (string $translationMethod, PropagationMethod $propagationMethod, ?string $expectedText, array $expectedChildTitles, bool $sharesChildren): void {
     $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
     $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id);
     addContentBlockToEntryType($fixture);
@@ -197,7 +197,7 @@ it('gives an existing entry’s other sites only the shared values of its first 
     'field not translated, entries not propagated' => ['none', PropagationMethod::None, 'other site text', [], false],
 ]);
 
-it('gives an existing content block’s other sites only its shared values', function (string $translationMethod, PropagationMethod $propagationMethod, string $expectedText, array $expectedChildTitles) {
+it('gives an existing content block’s other sites only its shared values', function (string $translationMethod, PropagationMethod $propagationMethod, string $expectedText, array $expectedChildTitles): void {
     $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
     addContentBlockToEntryType($fixture);
     $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id, text: 'primary text', childTitle: 'Primary child');
@@ -215,7 +215,7 @@ it('gives an existing content block’s other sites only its shared values', fun
     'field not translated, entries not propagated' => ['none', PropagationMethod::None, 'other site text', ['Primary child']],
 ]);
 
-it('gives a site an existing entry gains every value of its first content block', function () {
+it('gives a site an existing entry gains every value of its first content block', function (): void {
     $fixture = contentBlockPropagationFixture($this->otherSite, 'site', PropagationMethod::None);
     $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id);
     addContentBlockToEntryType($fixture);
@@ -238,7 +238,7 @@ it('gives a site an existing entry gains every value of its first content block'
         ->and($newSiteBlock['childIds'])->not->toBe($otherSiteBlock['childIds']);
 });
 
-it('gives an existing entry’s other sites the required values of its first content block when propagating them', function (bool $propagateRequired, ?string $expectedText) {
+it('gives an existing entry’s other sites the required values of its first content block when propagating them', function (bool $propagateRequired, ?string $expectedText): void {
     $fixture = contentBlockPropagationFixture($this->otherSite, 'site', PropagationMethod::None, required: true);
     $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id);
     addContentBlockToEntryType($fixture);
@@ -251,7 +251,7 @@ it('gives an existing entry’s other sites the required values of its first con
     'not propagating required values' => [false, null],
 ]);
 
-it('restores a content block from the remaining site when its entry is deleted for a site it still propagates to', function (string $translationMethod, PropagationMethod $propagationMethod) {
+it('restores a content block from the remaining site when its entry is deleted for a site it still propagates to', function (string $translationMethod, PropagationMethod $propagationMethod): void {
     $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
     addContentBlockToEntryType($fixture);
     $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id, text: 'primary text', childTitle: 'Primary child');
@@ -268,7 +268,7 @@ it('restores a content block from the remaining site when its entry is deleted f
         ->and($otherSiteBlock['childTitles'])->toBe($primaryBlock['childTitles']);
 })->with('content block propagation settings');
 
-it('removes a content block from only the site its entry is deleted for', function (string $translationMethod, PropagationMethod $propagationMethod) {
+it('removes a content block from only the site its entry is deleted for', function (string $translationMethod, PropagationMethod $propagationMethod): void {
     $fixture = contentBlockPropagationFixture($this->otherSite, $translationMethod, $propagationMethod);
     addContentBlockToEntryType($fixture);
     $entry = saveContentBlockEntry($fixture, Sites::getPrimarySite()->id, text: 'primary text', childTitle: 'Primary child');

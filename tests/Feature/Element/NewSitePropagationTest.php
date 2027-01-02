@@ -24,7 +24,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 /**
  * @see https://github.com/craftcms/cms/issues/6455
  */
-it('gives a new site translatable content from a site with the same translation key', function () {
+it('gives a new site translatable content from a site with the same translation key', function (): void {
     $primarySite = Sites::getPrimarySite();
     $primarySite->language = 'en-US';
     Sites::saveSite($primarySite);

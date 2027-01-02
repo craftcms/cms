@@ -13,7 +13,7 @@ use Laravel\Passport\Passport;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $user = User::query()->firstOrFail();
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
@@ -29,7 +29,7 @@ beforeEach(function () {
     ]);
 });
 
-it('manages asset folders through MCP', function () {
+it('manages asset folders through MCP', function (): void {
     $assetFolders = app(AssetFolders::class);
 
     $created = $assetFolders->create('Product Images', $this->rootFolder->id)['folder'];
@@ -45,13 +45,13 @@ it('manages asset folders through MCP', function () {
         ->and(VolumeFolder::find($created['id']))->toBeNull();
 });
 
-it('ignores folder criteria that aren’t in its schema', function () {
+it('ignores folder criteria that aren’t in its schema', function (): void {
     $listed = app(AssetFolders::class)->list(['parentId' => $this->rootFolder->id, 'order' => ['not valid SQL (']]);
 
     expect($listed['count'])->toBe(0);
 });
 
-it('lists root folders for a null parentId', function () {
+it('lists root folders for a null parentId', function (): void {
     $volume = Volume::factory()->create(['disk' => 'asset-folders']);
     $otherRoot = VolumeFolder::factory()->create(['volumeId' => $volume->id, 'parentId' => null, 'path' => '']);
     $subfolder = VolumeFolder::factory()->create(['volumeId' => $volume->id, 'parentId' => $otherRoot->id, 'name' => 'Sub', 'path' => 'Sub/']);

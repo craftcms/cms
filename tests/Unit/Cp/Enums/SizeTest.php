@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cp\Enums\Size;
 
-it('covers every size the button web component accepts', function () {
+it('covers every size the button web component accepts', function (): void {
     $source = file_get_contents(
         dirname(__DIR__, 4).'/packages/craftcms-ui/src/components/button/button.ts',
     );

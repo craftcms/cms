@@ -16,11 +16,11 @@ use CraftCms\Cms\User\Elements\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('supports only cards and index view modes', function () {
+it('supports only cards and index view modes', function (): void {
     foreach ([Addresses::VIEW_MODE_CARDS, Addresses::VIEW_MODE_INDEX] as $viewMode) {
         $field = new Addresses([
             'name' => 'Addresses',
@@ -58,7 +58,7 @@ function addressesUiControlFixture(string $viewMode): array
     return ['owner' => $owner, 'field' => $field];
 }
 
-it('manages addresses as cards outside the owner form', function () {
+it('manages addresses as cards outside the owner form', function (): void {
     ['owner' => $owner, 'field' => $field] = addressesUiControlFixture(Addresses::VIEW_MODE_CARDS);
 
     $control = $field->uiControl(new FieldContext(path: 'addressesField', element: $owner));
@@ -76,7 +76,7 @@ it('manages addresses as cards outside the owner form', function () {
         ->and($props['cards'])->toBe([]);
 });
 
-it('manages addresses in an embedded index with the field’s own index config', function () {
+it('manages addresses in an embedded index with the field’s own index config', function (): void {
     ['owner' => $owner, 'field' => $field] = addressesUiControlFixture(Addresses::VIEW_MODE_INDEX);
 
     $props = $field->uiControl(new FieldContext(path: 'addressesField', element: $owner))->props();
@@ -96,7 +96,7 @@ it('manages addresses in an embedded index with the field’s own index config',
     expect(array_column($response->json('viewModes'), 'mode'))->toBe(['cards']);
 });
 
-it('explains that addresses need a saved owner', function () {
+it('explains that addresses need a saved owner', function (): void {
     ['field' => $field] = addressesUiControlFixture(Addresses::VIEW_MODE_CARDS);
 
     $props = $field->uiControl(new FieldContext(path: 'addressesField', element: new EntryElement))->props();

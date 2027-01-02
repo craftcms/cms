@@ -22,8 +22,8 @@ function createContentBlockElement(): ContentBlockElement
     return $contentBlock;
 }
 
-describe('Edge cases', function () {
-    test('fieldId accepts null when not installed', function () {
+describe('Edge cases', function (): void {
+    test('fieldId accepts null when not installed', function (): void {
         $contentBlock = createContentBlockElement();
         Cms::setIsInstalled(false);
         $contentBlock->fieldId = null;
@@ -35,7 +35,7 @@ describe('Edge cases', function () {
         Cms::setIsInstalled(true);
     });
 
-    test('inherited base Element validation works', function () {
+    test('inherited base Element validation works', function (): void {
         $contentBlock = createContentBlockElement();
         $contentBlock->title = str_repeat('a', 256);
 

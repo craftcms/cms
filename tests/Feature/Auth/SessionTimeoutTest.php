@@ -24,18 +24,18 @@ function sessionExpiry(): int
     return now()->addMinutes((int) config('session.lifetime'))->getTimestamp();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Date::setTestNow(now()->startOfSecond());
 });
 
-test('signed-in requests report when the session will expire', function () {
+test('signed-in requests report when the session will expire', function (): void {
     actingAs(User::findOne());
 
     get(cp_url('dashboard'))
         ->assertHeader(SessionTimeout::HEADER, (string) sessionExpiry());
 });
 
-test('session info reports the expiry without extending it', function () {
+test('session info reports the expiry without extending it', function (): void {
     actingAs(User::findOne());
     get(cp_url('dashboard'));
     $expiresAt = sessionExpiry();
@@ -49,7 +49,7 @@ test('session info reports the expiry without extending it', function () {
         ->assertJson(['sessionExpiresAt' => $expiresAt]);
 });
 
-test('renewing the session pushes its expiry back', function () {
+test('renewing the session pushes its expiry back', function (): void {
     actingAs(User::findOne());
     get(cp_url('dashboard'));
 
@@ -61,12 +61,12 @@ test('renewing the session pushes its expiry back', function () {
         ->assertJson(['sessionExpiresAt' => sessionExpiry()]);
 });
 
-test('renewing the session requires a signed-in user', function () {
+test('renewing the session requires a signed-in user', function (): void {
     postJson(action([SessionInfoController::class, 'renew']))
         ->assertUnauthorized();
 });
 
-test('a remembered session reports no expiry', function () {
+test('a remembered session reports no expiry', function (): void {
     actingAs(User::findOne());
 
     $this->withCookie(craftAuth()->getRecallerName(), 'remembered')
@@ -74,13 +74,13 @@ test('a remembered session reports no expiry', function () {
         ->assertHeaderMissing(SessionTimeout::HEADER);
 });
 
-test('guests have no session expiry', function () {
+test('guests have no session expiry', function (): void {
     getJson(action([SessionInfoController::class, 'show']))
         ->assertOk()
         ->assertJson(['isGuest' => true, 'sessionExpiresAt' => null]);
 });
 
-test('polling for queue progress doesn’t extend the session', function () {
+test('polling for queue progress doesn’t extend the session', function (): void {
     actingAs(User::findOne());
 
     getJson(action([QueueController::class, 'jobInfo']))
@@ -89,7 +89,7 @@ test('polling for queue progress doesn’t extend the session', function () {
         ->assertHeaderMissing(SessionTimeout::HEADER);
 });
 
-test('polling for recent element activity doesn’t extend the session', function () {
+test('polling for recent element activity doesn’t extend the session', function (): void {
     actingAs(User::findOne());
     $entry = EntryModel::factory()->createElement();
 

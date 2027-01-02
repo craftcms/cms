@@ -8,8 +8,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('replaces an empty Laravel starter users table and keeps password reset tokens', function () {
-    Schema::create(Table::USERS, function (Blueprint $table) {
+it('replaces an empty Laravel starter users table and keeps password reset tokens', function (): void {
+    Schema::create(Table::USERS, function (Blueprint $table): void {
         $table->id();
         $table->string('name');
         $table->string('email')->unique();
@@ -19,7 +19,7 @@ it('replaces an empty Laravel starter users table and keeps password reset token
         $table->timestamps();
     });
 
-    Schema::create(Table::PASSWORD_RESET_TOKENS, function (Blueprint $table) {
+    Schema::create(Table::PASSWORD_RESET_TOKENS, function (Blueprint $table): void {
         $table->string('email')->primary();
         $table->string('token');
         $table->timestamp('created_at')->nullable();
@@ -32,8 +32,8 @@ it('replaces an empty Laravel starter users table and keeps password reset token
         ->and(Schema::hasColumn(Table::PASSWORD_RESET_TOKENS, 'created_at'))->toBeTrue();
 });
 
-it('fails when the Laravel starter users table contains rows', function () {
-    Schema::create(Table::USERS, function (Blueprint $table) {
+it('fails when the Laravel starter users table contains rows', function (): void {
+    Schema::create(Table::USERS, function (Blueprint $table): void {
         $table->id();
         $table->string('name');
         $table->string('email')->unique();

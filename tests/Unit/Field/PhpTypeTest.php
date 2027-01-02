@@ -44,7 +44,7 @@ function satisfiesPhpType(mixed $value, string $phpType): bool
     return false;
 }
 
-test('normalized values satisfy phpType()', function (Closure $field, mixed $value) {
+test('normalized values satisfy phpType()', function (Closure $field, mixed $value): void {
     $field = $field();
     $normalized = $field->normalizeValue($value, null);
 
@@ -62,7 +62,7 @@ test('normalized values satisfy phpType()', function (Closure $field, mixed $val
     'Money without an amount' => [fn () => new Money, null],
 ]);
 
-test('relational phpType() strings give each generic class every template type', function (string $fieldClass) {
+test('relational phpType() strings give each generic class every template type', function (string $fieldClass): void {
     preg_match_all('/\\\\([A-Za-z_][\\w\\\\]*)(?:<([^<>]+)>)?/', $fieldClass::phpType(), $types, PREG_SET_ORDER);
 
     expect($types)->not->toBeEmpty();
@@ -82,7 +82,7 @@ test('relational phpType() strings give each generic class every template type',
     CustomersField::class,
 ]);
 
-test('BaseRelationField::phpType() describes its subclass’s element type', function () {
+test('BaseRelationField::phpType() describes its subclass’s element type', function (): void {
     $field = new class extends BaseRelationField
     {
         public static function elementType(): string

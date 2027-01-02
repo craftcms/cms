@@ -54,16 +54,16 @@ use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\UnionType;
 use GraphQL\Type\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(Gql::class)->flushCaches();
     Cms::config()->gql->enableCaching = false;
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app(Gql::class)->setActiveSchema();
 });
 
-it('scopes eager-loading plans to the sites allowed by the active schema', function () {
+it('scopes eager-loading plans to the sites allowed by the active schema', function (): void {
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
 
     $primarySite = Sites::getPrimarySite();
@@ -103,7 +103,7 @@ GRAPHQL);
     expect($conditions['with'][0]->siteIds)->toBe([$primarySite->id]);
 });
 
-it('scopes eager-loading plans to no sites when the schema has no site scope', function () {
+it('scopes eager-loading plans to no sites when the schema has no site scope', function (): void {
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
 
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => []]));
@@ -253,7 +253,7 @@ function draftsNamedEntriesField(int $id, string $handle): Entries
     };
 }
 
-it('eager-loads the drafts and revisions of nested entries without an entry type prefix', function (string $fragment) {
+it('eager-loads the drafts and revisions of nested entries without an entry type prefix', function (string $fragment): void {
     $plans = eagerLoadPlansForMatrixQuery(
         "{ entry { blocks { ... on $fragment { drafts { id } revisions { id } } } } }",
         ['block' => []],
@@ -273,7 +273,7 @@ it('eager-loads the drafts and revisions of nested entries without an entry type
     'entry type fragment' => 'block_Entry',
 ]);
 
-it('resolves fields in entry type fragments by their layout handles, apart from element attributes', function (string $query, array $expectedPlans) {
+it('resolves fields in entry type fragments by their layout handles, apart from element attributes', function (string $query, array $expectedPlans): void {
     $draftsField = draftsNamedEntriesField(101, 'drafts');
     $relatedField = draftsNamedEntriesField(102, 'related');
     $overriddenField = clone $relatedField;
@@ -410,7 +410,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
     ],
 ]);
 
-it('doesn’t eager-load or count special nodes the schema doesn’t define', function () {
+it('doesn’t eager-load or count special nodes the schema doesn’t define', function (): void {
     // The schema can't query users, drafts, or revisions
     $plans = eagerLoadPlansForMatrixQuery(
         '{ entry {
@@ -433,7 +433,7 @@ it('doesn’t eager-load or count special nodes the schema doesn’t define', fu
     ]);
 });
 
-it('doesn’t let a custom field named like a special node bypass the schema', function (string $query, array $expectedPlans) {
+it('doesn’t let a custom field named like a special node bypass the schema', function (string $query, array $expectedPlans): void {
     $draftsField = draftsNamedEntriesField(101, 'drafts');
 
     // The schema can't query drafts
@@ -463,7 +463,7 @@ it('doesn’t let a custom field named like a special node bypass the schema', f
     ],
 ]);
 
-it('doesn’t eager-load a Link field named like a special node', function (string $query, array $scope) {
+it('doesn’t eager-load a Link field named like a special node', function (string $query, array $scope): void {
     $plans = eagerLoadPlansForMatrixQuery($query, [
         'link' => ['drafts' => new Link(['id' => 107, 'handle' => 'drafts', 'context' => 'global'])],
     ], scope: $scope);
@@ -489,7 +489,7 @@ it('doesn’t eager-load a Link field named like a special node', function (stri
     'schema with drafts' => [['elements.drafts:read', 'usergroups.everyone:read']],
 ]);
 
-it('doesn’t eager-load or count user photos for schemas that can’t query the photo volume', function () {
+it('doesn’t eager-load or count user photos for schemas that can’t query the photo volume', function (): void {
     $people = new class(['id' => 104, 'handle' => 'people', 'context' => 'global']) extends Users
     {
         public function getEagerLoadingGqlConditions(): array
@@ -510,7 +510,7 @@ it('doesn’t eager-load or count user photos for schemas that can’t query the
     ]);
 });
 
-it('scopes a selected layout field named like another element type’s built-in relation', function (string $query, array $expectedPlans) {
+it('scopes a selected layout field named like another element type’s built-in relation', function (string $query, array $expectedPlans): void {
     $relatedField = draftsNamedEntriesField(102, 'related');
     $scopedField = draftsNamedEntriesField(105, 'scopedItems');
     $renamedField = clone $relatedField;
@@ -544,7 +544,7 @@ it('scopes a selected layout field named like another element type’s built-in 
     ],
 ]);
 
-it('eager-loads custom fields named like built-in relations of other element types', function (string $query, array $expectedPlans) {
+it('eager-loads custom fields named like built-in relations of other element types', function (string $query, array $expectedPlans): void {
     $images = new class(['id' => 103, 'handle' => 'images', 'context' => 'global']) extends Assets
     {
         public function getEagerLoadingGqlConditions(): array
@@ -627,7 +627,7 @@ it('eager-loads custom fields named like built-in relations of other element typ
     ],
 ]);
 
-it('resolves fields queried on a union of entry types as entry fields', function (Type $memberType) {
+it('resolves fields queried on a union of entry types as entry fields', function (Type $memberType): void {
     $contacts = new class(['id' => 110, 'handle' => 'contacts', 'context' => 'global']) extends Users
     {
         public function getEagerLoadingGqlConditions(): array
@@ -677,7 +677,7 @@ it('resolves fields queried on a union of entry types as entry fields', function
     ]),
 ]);
 
-it('eager-loads fields that the type they’re selected on doesn’t define without their arguments', function () {
+it('eager-loads fields that the type they’re selected on doesn’t define without their arguments', function (): void {
     $entriesField = fn (int $id, string $handle) => new class(['id' => $id, 'handle' => $handle, 'context' => 'global']) extends Entries
     {
         public function getEagerLoadingGqlConditions(): array
@@ -758,7 +758,7 @@ GRAPHQL);
     ]);
 });
 
-it('doesn’t eager-load transforms from a `@transform` argument value that doesn’t fit its type', function () {
+it('doesn’t eager-load transforms from a `@transform` argument value that doesn’t fit its type', function (): void {
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
 
     $document = Parser::parse('{ assets @transform(width: "100") { url } }');
@@ -846,7 +846,7 @@ function relationFieldPlanCriteria(string $fieldClass, string $arguments, array 
     return $builder->extractQueryConditions()['with'][0]->criteria;
 }
 
-it('narrows relation fields by their scoping arguments within what the schema allows', function (string $fieldClass, string $arguments, string $idParam, ?array $expectedHandles) {
+it('narrows relation fields by their scoping arguments within what the schema allows', function (string $fieldClass, string $arguments, string $idParam, ?array $expectedHandles): void {
     $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
     app()->forgetInstance(Volumes::class);
     $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
@@ -885,7 +885,7 @@ it('narrows relation fields by their scoping arguments within what the schema al
     'entries of a nonexistent type' => [Entries::class, 'type: "nonexistent"', 'typeId', null],
 ]);
 
-it('keeps schema-enforced IDs when a scoping argument names something the schema doesn’t allow', function (string $fieldClass, string $arguments) {
+it('keeps schema-enforced IDs when a scoping argument names something the schema doesn’t allow', function (string $fieldClass, string $arguments): void {
     $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
     app()->forgetInstance(Volumes::class);
     $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
@@ -924,7 +924,7 @@ it('keeps schema-enforced IDs when a scoping argument names something the schema
     'group after an allowed groupId' => [Users::class, 'groupId: [{group1}], group: ["group2"]'],
 ]);
 
-it('keeps the and and not operators of a Users field’s group argument', function (string $arguments, array $expectedUsernames, array $allowedGroups = ['group1', 'group2']) {
+it('keeps the and and not operators of a Users field’s group argument', function (string $arguments, array $expectedUsernames, array $allowedGroups = ['group1', 'group2']): void {
     $groups = collect(['group1', 'group2', 'group3'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
     $users = collect([
         'user1' => ['group1', 'group2'],
@@ -958,7 +958,7 @@ it('keeps the and and not operators of a Users field’s group argument', functi
     'users in a group when the schema’s groups were deleted' => ['group: "group1"', [], []],
 ]);
 
-it('limits counts to the elements the schema allows the counted field to return', function (string $selections, array $expectedCriteria, ?array $expectedUserCriteria = null) {
+it('limits counts to the elements the schema allows the counted field to return', function (string $selections, array $expectedCriteria, ?array $expectedUserCriteria = null): void {
     // Users only count their own photos for schemas that can read the photo volume
     app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ['volumes.'.ProjectConfig::get('users.photoVolumeUid').':read']]));
 
@@ -1057,7 +1057,7 @@ it('limits counts to the elements the schema allows the counted field to return'
     'count of a field whose handle is built into nested elements' => ['_count(field: "owner")', [], ['sectionId' => [5]]],
 ]);
 
-it('counts elements outside the fragment that selects the counted field', function () {
+it('counts elements outside the fragment that selects the counted field', function (): void {
     $related = FieldModel::factory()->create(['handle' => 'related', 'type' => Entries::class]);
     $entryTypes = collect(['article', 'blog'])->mapWithKeys(fn (string $handle) => [
         $handle => EntryTypeModel::factory()
@@ -1090,7 +1090,7 @@ it('counts elements outside the fragment that selects the counted field', functi
     ]);
 });
 
-it('passes variables within list arguments to eager-loaded relation fields', function (string $definitions, string $arguments, array $variables, array $expectedTargets) {
+it('passes variables within list arguments to eager-loaded relation fields', function (string $definitions, string $arguments, array $variables, array $expectedTargets): void {
     $related = FieldModel::factory()->create(['handle' => 'related', 'type' => Entries::class]);
     $entryType = EntryTypeModel::factory()
         ->withFieldLayout(FieldLayoutModel::factory()->withContentTab([new CustomField(config: ['fieldUid' => $related->uid])]))

@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->deletions = app(ElementDeletions::class);
     $this->bulkOps = app(BulkOps::class);
     $this->bulkOpConnection = DB::connection('db2');
@@ -68,7 +68,7 @@ function insertSearchIndexRowForSite(int $elementId, int $siteId): void
     DB::table(Table::SEARCHINDEX)->insertOrIgnore($row);
 }
 
-it('returns false when beforeDelete vetoes the delete', function () {
+it('returns false when beforeDelete vetoes the delete', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     insertSearchIndexRowForSite($entry->id, $entry->siteId);
@@ -79,7 +79,7 @@ it('returns false when beforeDelete vetoes the delete', function () {
         CacheTagsInvalidated::class,
     ]);
 
-    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($entry) {
+    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($entry): void {
         if ($event->element->id !== $entry->id) {
             return;
         }
@@ -96,7 +96,7 @@ it('returns false when beforeDelete vetoes the delete', function () {
     Event::assertNotDispatched(CacheTagsInvalidated::class);
 });
 
-it('soft deletes an element, cascades drafts and revisions, and tracks it in the current bulk op', function () {
+it('soft deletes an element, cascades drafts and revisions, and tracks it in the current bulk op', function (): void {
     $entry = EntryModel::factory()->createElement();
     $entry->deletedWithOwner = true;
 
@@ -143,7 +143,7 @@ it('soft deletes an element, cascades drafts and revisions, and tracks it in the
     }
 });
 
-it('hard deletes an element and removes its search indexes without tracking it', function () {
+it('hard deletes an element and removes its search indexes without tracking it', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     insertSearchIndexRowForSite($entry->id, $entry->siteId);
@@ -177,7 +177,7 @@ it('hard deletes an element and removes its search indexes without tracking it',
     }
 });
 
-it('allows ElementDeleting to force hard deleting derivative elements', function (string $type, string $table) {
+it('allows ElementDeleting to force hard deleting derivative elements', function (string $type, string $table): void {
     $canonical = EntryModel::factory()->createElement();
 
     if ($type === 'draft') {
@@ -196,7 +196,7 @@ it('allows ElementDeleting to force hard deleting derivative elements', function
     $receivedHardDelete = null;
     $afterDeleteElementDispatched = false;
 
-    Event::listen(ElementDeleting::class, function (ElementDeleting $event) use ($derivative, &$receivedHardDelete) {
+    Event::listen(ElementDeleting::class, function (ElementDeleting $event) use ($derivative, &$receivedHardDelete): void {
         if ($event->element->id !== $derivative->id) {
             return;
         }
@@ -205,7 +205,7 @@ it('allows ElementDeleting to force hard deleting derivative elements', function
         $event->hardDelete = true;
     });
 
-    Event::listen(ElementDeleted::class, function (ElementDeleted $event) use ($derivative, &$afterDeleteElementDispatched) {
+    Event::listen(ElementDeleted::class, function (ElementDeleted $event) use ($derivative, &$afterDeleteElementDispatched): void {
         if ($event->element->id !== $derivative->id) {
             return;
         }
@@ -226,7 +226,7 @@ it('allows ElementDeleting to force hard deleting derivative elements', function
     'revision' => ['revision', Table::REVISIONS],
 ]);
 
-it('moves structure children up before removing the deleted element node', function () {
+it('moves structure children up before removing the deleted element node', function (): void {
     [
         'structure' => $structure,
         'root' => $root,
@@ -258,7 +258,7 @@ it('moves structure children up before removing the deleted element node', funct
         ->and($childElementIds)->toBe([$grandChild->id, $child2->id]);
 });
 
-it('waits for the structure lock before removing the element node', function () {
+it('waits for the structure lock before removing the element node', function (): void {
     [
         'structure' => $structure,
         'nested' => [$grandChild],
@@ -278,13 +278,13 @@ it('waits for the structure lock before removing the element node', function () 
         ->and(DB::table(Table::ELEMENTS)->where('id', $grandChild->id)->value('dateDeleted'))->toBeNull();
 });
 
-it('holds the structure lock until the enclosing transaction commits', function () {
+it('holds the structure lock until the enclosing transaction commits', function (): void {
     [
         'structure' => $structure,
         'nested' => [$grandChild],
     ] = createStructureHierarchy();
 
-    $lockHeldInTransaction = DB::transaction(function () use ($grandChild, $structure) {
+    $lockHeldInTransaction = DB::transaction(function () use ($grandChild, $structure): bool {
         expect($this->deletions->deleteElement($grandChild))->toBeTrue();
 
         $lock = Cache::lock('structure:'.$structure->id, 30);
@@ -305,7 +305,7 @@ it('holds the structure lock until the enclosing transaction commits', function 
     $lock->release();
 });
 
-it('takes the structure lock inside the release transaction, after its row locks', function () {
+it('takes the structure lock inside the release transaction, after its row locks', function (): void {
     ['nested' => [$grandChild]] = createStructureHierarchy();
 
     $outerLevel = DB::transactionLevel();
@@ -323,7 +323,7 @@ it('takes the structure lock inside the release transaction, after its row locks
         ->and($lockLevels)->toBe([$outerLevel + 1]);
 });
 
-it('remembers an archived entry’s parent so it’s restored under it', function () {
+it('remembers an archived entry’s parent so it’s restored under it', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
@@ -337,12 +337,12 @@ it('remembers an archived entry’s parent so it’s restored under it', functio
         ->and(DB::table(Table::ENTRIES)->where('id', $child->id)->value('parentId'))->toBe($parent->id);
 });
 
-it('invalidates element caches only after the delete is committed', function () {
+it('invalidates element caches only after the delete is committed', function (): void {
     $entry = EntryModel::factory()->createElement();
     $outerLevel = DB::transactionLevel();
     $invalidationLevels = [];
 
-    Event::listen(function (CacheTagsInvalidated $event) use ($entry, &$invalidationLevels) {
+    Event::listen(function (CacheTagsInvalidated $event) use ($entry, &$invalidationLevels): void {
         if ($event->element?->id === $entry->id) {
             $invalidationLevels[] = DB::transactionLevel();
         }
@@ -352,7 +352,7 @@ it('invalidates element caches only after the delete is committed', function () 
         ->and($invalidationLevels)->toBe([$outerLevel]);
 });
 
-it('invalidates the caches of an element and its nested elements once', function () {
+it('invalidates the caches of an element and its nested elements once', function (): void {
     $blockType = EntryType::factory()->create(['hasTitleField' => true]);
     $matrixField = Field::factory()->create([
         'handle' => 'blocks',
@@ -371,7 +371,7 @@ it('invalidates the caches of an element and its nested elements once', function
     $blockIds = $owner->getFieldValue('blocks')->status(null)->ids();
 
     $invalidations = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations): void {
         $invalidations[] = (array) $event->tags;
     });
 
@@ -382,21 +382,21 @@ it('invalidates the caches of an element and its nested elements once', function
         ->and($invalidations[0])->toBe(array_values(array_unique($invalidations[0])));
 });
 
-it('bypasses a deleted element’s caches until an enclosing transaction rolls back', function () {
+it('bypasses a deleted element’s caches until an enclosing transaction rolls back', function (): void {
     $entry = EntryModel::factory()->createElement();
     $cachedExists = fn (): bool => Entry::find()->id($entry->id)->cache()->exists();
 
     expect($cachedExists())->toBeTrue();
 
     $existsInListener = [];
-    Event::listen(function (ElementDeleted $event) use ($entry, $cachedExists, &$existsInListener) {
+    Event::listen(function (ElementDeleted $event) use ($entry, $cachedExists, &$existsInListener): void {
         if ($event->element->id === $entry->id) {
             $existsInListener[] = $cachedExists();
         }
     });
 
     $invalidatedEvents = 0;
-    Event::listen(CacheTagsInvalidated::class, function () use (&$invalidatedEvents) {
+    Event::listen(CacheTagsInvalidated::class, function () use (&$invalidatedEvents): void {
         $invalidatedEvents++;
     });
 
@@ -416,17 +416,17 @@ it('bypasses a deleted element’s caches until an enclosing transaction rolls b
         ->and($invalidatedEvents)->toBe(0);
 });
 
-it('invalidates the caches of every deleted element after the commit when an CacheTagsInvalidated listener throws', function () {
+it('invalidates the caches of every deleted element after the commit when an CacheTagsInvalidated listener throws', function (): void {
     $first = EntryModel::factory()->createElement();
     $second = EntryModel::factory()->createElement();
-    Event::listen(function (CacheTagsInvalidated $event) use ($first) {
+    Event::listen(function (CacheTagsInvalidated $event) use ($first): void {
         if ($event->element?->id === $first->id) {
             throw new RuntimeException('Listener failed');
         }
     });
 
     $invalidated = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidated): void {
         array_push($invalidated, ...(array) $event->tags);
     });
 
@@ -439,7 +439,7 @@ it('invalidates the caches of every deleted element after the commit when an Cac
         ->and(app(CacheInvalidator::class)->hasPending(["element::$first->id", "element::$second->id"]))->toBeFalse();
 });
 
-it('keeps the structure lock through later moves until the outer transaction commits', function () {
+it('keeps the structure lock through later moves until the outer transaction commits', function (): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -468,14 +468,14 @@ it('keeps the structure lock through later moves until the outer transaction com
     expect($lockAvailable())->toBeTrue();
 });
 
-it('releases the structure lock when an ElementCachesInvalidated listener throws after the commit', function (string $next) {
+it('releases the structure lock when an ElementCachesInvalidated listener throws after the commit', function (string $next): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
         'nested' => [$grandChild],
     ] = createStructureHierarchy();
 
-    Event::listen(function (ElementCachesInvalidated $event) use ($grandChild) {
+    Event::listen(function (ElementCachesInvalidated $event) use ($grandChild): void {
         if ($event->element?->id === $grandChild->id) {
             throw new RuntimeException('Listener failed');
         }
@@ -496,7 +496,7 @@ it('releases the structure lock when an ElementCachesInvalidated listener throws
     $contender->release();
 })->with(['move', 'delete']);
 
-it('rolls back the delete when afterDelete throws', function () {
+it('rolls back the delete when afterDelete throws', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     insertSearchIndexRowForSite($entry->id, $entry->siteId);
@@ -504,7 +504,7 @@ it('rolls back the delete when afterDelete throws', function () {
     $beforeDeleteElementDispatched = false;
     $afterDeleteElementDispatched = false;
 
-    Event::listen(ElementDeleting::class, function (ElementDeleting $event) use ($entry, &$beforeDeleteElementDispatched) {
+    Event::listen(ElementDeleting::class, function (ElementDeleting $event) use ($entry, &$beforeDeleteElementDispatched): void {
         if ($event->element->id !== $entry->id) {
             return;
         }
@@ -512,7 +512,7 @@ it('rolls back the delete when afterDelete throws', function () {
         $beforeDeleteElementDispatched = true;
     });
 
-    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use ($entry) {
+    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use ($entry): void {
         if ($event->element->id !== $entry->id) {
             return;
         }
@@ -520,7 +520,7 @@ it('rolls back the delete when afterDelete throws', function () {
         throw new RuntimeException('delete failed');
     });
 
-    Event::listen(ElementDeleted::class, function (ElementDeleted $event) use ($entry, &$afterDeleteElementDispatched) {
+    Event::listen(ElementDeleted::class, function (ElementDeleted $event) use ($entry, &$afterDeleteElementDispatched): void {
         if ($event->element->id !== $entry->id) {
             return;
         }
@@ -539,7 +539,7 @@ it('rolls back the delete when afterDelete throws', function () {
         ->and(DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->exists())->toBeTrue();
 });
 
-it('updates the URIs of structure children it moves up', function () {
+it('updates the URIs of structure children it moves up', function (): void {
     $siteId = Sites::getPrimarySite()->id;
     $entryType = EntryType::factory()->create();
     $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [
@@ -567,7 +567,7 @@ it('updates the URIs of structure children it moves up', function () {
         ->and($uris())->toBe(['pages/child', 'pages/child/grandchild']);
 });
 
-it('updates the URIs of structure children it moves up in every site', function () {
+it('updates the URIs of structure children it moves up in every site', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();
@@ -592,7 +592,7 @@ it('updates the URIs of structure children it moves up in every site', function 
         ->and(elementUri($grandchild->id, $primarySiteId))->toBe('grandchild');
 });
 
-it('deletes each site’s nested entries when a Matrix field keeps them per site', function (bool $archived) {
+it('deletes each site’s nested entries when a Matrix field keeps them per site', function (bool $archived): void {
     $blockType = EntryType::factory()->create(['hasTitleField' => true]);
     $field = Field::factory()->create([
         'handle' => 'blocks',

@@ -7,7 +7,7 @@ use CraftCms\Cms\Shared\Enums\Color;
 use Illuminate\Support\HtmlString;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders options with their values and checks the selected one', function () {
+it('renders options with their values and checks the selected one', function (): void {
     $crawler = new Crawler(SelectRich::make()
         ->id('entryType')
         ->name('typeId')
@@ -27,7 +27,7 @@ it('renders options with their values and checks the selected one', function () 
         ->and($crawler->filter('craft-option[value="3"][disabled]'))->toHaveCount(1);
 });
 
-it('renders option icons and trusted label markup', function () {
+it('renders option icons and trusted label markup', function (): void {
     $crawler = new Crawler(SelectRich::make()
         ->options([
             ['label' => new HtmlString('<b>Bold</b>'), 'value' => 'a', 'icon' => 'newspaper', 'iconColor' => Color::Red],
@@ -41,7 +41,7 @@ it('renders option icons and trusted label markup', function () {
         ->and($crawler->filter('craft-option[selected]'))->toHaveCount(0);
 });
 
-it('renders a disabled select', function () {
+it('renders a disabled select', function (): void {
     expect(SelectRich::make()->name('x')->disabled()->toHtml())
         ->toContainTag('craft-select-rich', ['name' => 'x', 'disabled' => true]);
 });

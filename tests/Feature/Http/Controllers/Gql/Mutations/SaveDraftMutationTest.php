@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     gqlDisablePublicToken();
 
@@ -25,7 +25,7 @@ beforeEach(function () {
     gqlActivateFullAccessSchema();
 });
 
-it('creates an unpublished draft with the save draft mutation', function () {
+it('creates an unpublished draft with the save draft mutation', function (): void {
     graphQL(<<<'GRAPHQL'
 mutation {
   save_articles_article_Draft(
@@ -57,7 +57,7 @@ GRAPHQL)
         ]);
 });
 
-it('updates an existing draft with the save draft mutation', function () {
+it('updates an existing draft with the save draft mutation', function (): void {
     $entry = createGraphqlMutationEntry(
         section: $this->channelFixture['section'],
         entryType: $this->channelFixture['entryType'],
@@ -88,7 +88,7 @@ GRAPHQL)
         ->assertJsonPath('data.save_articles_article_Draft.draftId', $draft->draftId);
 });
 
-it('creates a single-section draft with the single draft mutation', function () {
+it('creates a single-section draft with the single draft mutation', function (): void {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Homepage',
         sectionHandle: 'homepage',

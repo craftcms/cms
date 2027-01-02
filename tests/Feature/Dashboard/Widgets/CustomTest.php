@@ -17,7 +17,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->originalBasePath = app()->basePath();
     $this->fixturePath = sys_get_temp_dir().'/craft-custom-widgets-'.bin2hex(random_bytes(8));
     app()->setBasePath($this->fixturePath);
@@ -26,12 +26,12 @@ beforeEach(function () {
     File::ensureDirectoryExists($this->widgetsPath);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app()->setBasePath($this->originalBasePath);
     File::deleteDirectory($this->fixturePath);
 });
 
-it('discovers top-level Markdown files', function () {
+it('discovers top-level Markdown files', function (): void {
     File::put("$this->widgetsPath/welcome.md", '# Welcome');
     File::put("$this->widgetsPath/.hidden.MD", '# Hidden');
     File::put("$this->widgetsPath/ignored.html", '<p>Ignored</p>');
@@ -45,7 +45,7 @@ it('discovers top-level Markdown files', function () {
         ->toHaveKeys(['path:.hidden.MD', 'path:welcome.md']);
 });
 
-it('ignores unsupported frontmatter', function (string $frontmatter) {
+it('ignores unsupported frontmatter', function (string $frontmatter): void {
     File::put("$this->widgetsPath/widget.md", "$frontmatter\n# Widget");
 
     $definition = app(CustomWidgets::class)->all()->sole();
@@ -57,7 +57,7 @@ it('ignores unsupported frontmatter', function (string $frontmatter) {
     'list' => "---\n- ignored\n---",
 ]);
 
-it('renders metadata and Markdown through Twig', function () {
+it('renders metadata and Markdown through Twig', function (): void {
     actingAs($user = User::find()->one());
     $user->setFriendlyName('<script>alert(1)</script>');
 
@@ -92,7 +92,7 @@ MD);
         ->not->toContain('<script>');
 });
 
-it('uses filename labels and respects a null title', function () {
+it('uses filename labels and respects a null title', function (): void {
     actingAs(User::find()->one());
 
     File::put("$this->widgetsPath/team-news.md", <<<'MD'
@@ -115,7 +115,7 @@ MD);
         ->getTitle()->toBeNull();
 });
 
-it('coerces scalar frontmatter values', function () {
+it('coerces scalar frontmatter values', function (): void {
     File::put("$this->widgetsPath/widget.md", <<<'MD'
 ---
 label: 123
@@ -140,7 +140,7 @@ MD);
         ->showByDefault->toBeTrue();
 });
 
-it('rejects invalid widget definitions', function (string $source, string $message) {
+it('rejects invalid widget definitions', function (string $source, string $message): void {
     File::put("$this->widgetsPath/invalid.md", $source);
 
     expect(fn () => app(CustomWidgets::class)->all())
@@ -155,7 +155,7 @@ it('rejects invalid widget definitions', function (string $source, string $messa
     'invalid default visibility' => ["---\nshowByDefault: sometimes\n---\n", 'frontmatter property [showByDefault] must be a boolean'],
 ]);
 
-it('rejects duplicate handles case-insensitively', function () {
+it('rejects duplicate handles case-insensitively', function (): void {
     File::put("$this->widgetsPath/first.md", "---\nhandle: News\n---\n");
     File::put("$this->widgetsPath/second.md", "---\nhandle: news\n---\n");
 
@@ -163,7 +163,7 @@ it('rejects duplicate handles case-insensitively', function () {
         ->toThrow(InvalidArgumentException::class, 'have the same handle');
 });
 
-it('stores only server-resolved custom widget identities', function () {
+it('stores only server-resolved custom widget identities', function (): void {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/welcome.md", "---\nhandle: welcome\n---\n# Welcome");
 
@@ -185,7 +185,7 @@ it('stores only server-resolved custom widget identities', function () {
     ])->assertJsonValidationErrorFor('type');
 });
 
-it('shows custom widgets in the add menu based on selection', function (bool $selected, bool $selectable) {
+it('shows custom widgets in the add menu based on selection', function (bool $selected, bool $selectable): void {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/welcome.md", "---\nhandle: welcome\n---\n# Welcome");
 
@@ -211,7 +211,7 @@ it('shows custom widgets in the add menu based on selection', function (bool $se
     'selected' => [true, false],
 ]);
 
-it('adds default custom widgets to new dashboards', function () {
+it('adds default custom widgets to new dashboards', function (): void {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/default.md", "---\nshowByDefault: true\n---\n# Default");
     File::put("$this->widgetsPath/optional.md", "---\nshowByDefault: false\n---\n# Optional");
@@ -225,7 +225,7 @@ it('adds default custom widgets to new dashboards', function () {
         ->toEqualCanonicalizing(['path:default.md', 'path:team.news.md', 'path:team-news.md']);
 });
 
-it('adds default custom widgets to dashboards made before they were inherited', function () {
+it('adds default custom widgets to dashboards made before they were inherited', function (): void {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/default.md", "---\nshowByDefault: true\n---\n# Default");
 
@@ -236,7 +236,7 @@ it('adds default custom widgets to dashboards made before they were inherited', 
         ->toBe(['path:default.md']);
 });
 
-it('validates custom defaults before initializing a dashboard', function () {
+it('validates custom defaults before initializing a dashboard', function (): void {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/invalid.md", "---\nmaxColspan: 5\n---\n");
 
@@ -245,7 +245,7 @@ it('validates custom defaults before initializing a dashboard', function () {
         ->and(WidgetModel::query()->count())->toBe(0);
 });
 
-it('hides saved widgets whose definition no longer exists', function () {
+it('hides saved widgets whose definition no longer exists', function (): void {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/welcome.md", "---\nhandle: welcome\n---\n# Welcome");
 
@@ -263,7 +263,7 @@ it('hides saved widgets whose definition no longer exists', function () {
         ->and(WidgetModel::query()->whereKey($widget->id)->exists())->toBeTrue();
 });
 
-it('resolves handled widgets after their files are renamed', function () {
+it('resolves handled widgets after their files are renamed', function (): void {
     actingAs(User::find()->one());
     File::put("$this->widgetsPath/old-name.md", "---\nhandle: welcome\n---\n# Welcome");
 

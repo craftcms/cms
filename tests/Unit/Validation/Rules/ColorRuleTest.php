@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Validation\Rules\ColorRule;
 use Illuminate\Support\Facades\Validator;
 
-it('can normalize a color', function (string $expected, string $color) {
+it('can normalize a color', function (string $expected, string $color): void {
     expect(ColorRule::normalizeColor($color))->toBe($expected);
 })->with([
     ['#ffc10e', 'ffc10e'],
@@ -21,12 +21,12 @@ it('can normalize a color', function (string $expected, string $color) {
     'opaque-shorthand-alpha-is-dropped' => ['#aabbcc', '#abcf'],
 ]);
 
-it('validates', function (string $input, bool $expected) {
+it('validates', function (string $input, bool $expected): void {
     $rule = new ColorRule;
 
     $valid = true;
 
-    $rule->validate('color', $input, function () use (&$valid) {
+    $rule->validate('color', $input, function () use (&$valid): void {
         $valid = false;
     });
 
@@ -49,12 +49,12 @@ it('validates', function (string $input, bool $expected) {
     ['255, 0, 0, 0.2', false],
 ]);
 
-it('validates alpha channels when allowed', function (string $input, bool $expected) {
+it('validates alpha channels when allowed', function (string $input, bool $expected): void {
     $rule = new ColorRule(allowAlpha: true);
 
     $valid = true;
 
-    $rule->validate('color', $input, function () use (&$valid) {
+    $rule->validate('color', $input, function () use (&$valid): void {
         $valid = false;
     });
 
@@ -71,7 +71,7 @@ it('validates alpha channels when allowed', function (string $input, bool $expec
     ['rgba(255, 0, 0, 0.2)', false],
 ]);
 
-it('names the attribute in its message', function () {
+it('names the attribute in its message', function (): void {
     $validator = Validator::make(
         ['color' => 'xxx'],
         ['color' => [new ColorRule]],

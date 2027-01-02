@@ -12,8 +12,8 @@ use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 
-describe('getEnvSuggestions', function () {
-    it('returns environment variable suggestions without aliases', function () {
+describe('getEnvSuggestions', function (): void {
+    it('returns environment variable suggestions without aliases', function (): void {
         $suggestions = SelectOptions::getEnvSuggestions();
 
         expect($suggestions)->toHaveCount(1)
@@ -22,7 +22,7 @@ describe('getEnvSuggestions', function () {
             ->and($suggestions[0]['options'])->toBeArray();
     });
 
-    it('returns suggestions with aliases when includeAliases is true', function () {
+    it('returns suggestions with aliases when includeAliases is true', function (): void {
         $suggestions = SelectOptions::getEnvSuggestions(includeAliases: true);
 
         expect($suggestions)->toHaveCount(2)
@@ -32,7 +32,7 @@ describe('getEnvSuggestions', function () {
             ->and($suggestions[1]['options'])->toBeArray();
     });
 
-    it('filters suggestions based on filter callback', function () {
+    it('filters suggestions based on filter callback', function (): void {
         $_SERVER['TEST_SHORT_ENV'] = 'no';
         $_SERVER['TEST_LONG_ENV'] = 'longer';
 
@@ -51,7 +51,7 @@ describe('getEnvSuggestions', function () {
         unset($_SERVER['TEST_SHORT_ENV'], $_SERVER['TEST_LONG_ENV']);
     });
 
-    it('excludes HTTP_ prefixed environment variables', function () {
+    it('excludes HTTP_ prefixed environment variables', function (): void {
         $_SERVER['TEST_NON_HTTP_VAR'] = 'test';
         $_SERVER['HTTP_TEST_VAR'] = 'test';
 
@@ -64,7 +64,7 @@ describe('getEnvSuggestions', function () {
         unset($_SERVER['TEST_NON_HTTP_VAR'], $_SERVER['HTTP_TEST_VAR']);
     });
 
-    it('formats env var names with $ prefix', function () {
+    it('formats env var names with $ prefix', function (): void {
         $_SERVER['TEST_FORMAT_ENV_VAR'] = 'test';
 
         $suggestions = SelectOptions::getEnvSuggestions();
@@ -80,8 +80,8 @@ describe('getEnvSuggestions', function () {
     });
 });
 
-describe('getEnvTextExpanderTriggers', function () {
-    it('returns position-aware environment and alias triggers', function () {
+describe('getEnvTextExpanderTriggers', function (): void {
+    it('returns position-aware environment and alias triggers', function (): void {
         $_SERVER['TEST_TEXT_EXPANDER'] = 'https://example.com';
         Aliases::set('@testTextExpander', '/path/to/example');
 
@@ -108,13 +108,13 @@ describe('getEnvTextExpanderTriggers', function () {
         }
     });
 
-    it('omits empty triggers', function () {
+    it('omits empty triggers', function (): void {
         expect(SelectOptions::getEnvTextExpanderTriggers(true, fn () => false))->toBeEmpty();
     });
 });
 
-describe('getObjectTemplateTextExpanderTriggers', function () {
-    it('uses the base element suggestions by default', function () {
+describe('getObjectTemplateTextExpanderTriggers', function (): void {
+    it('uses the base element suggestions by default', function (): void {
         [$trigger] = SelectOptions::getObjectTemplateTextExpanderTriggers();
         $values = array_column($trigger['options'], 'value');
 
@@ -122,7 +122,7 @@ describe('getObjectTemplateTextExpanderTriggers', function () {
             ->not->toContain('{owner.id}');
     });
 
-    it('returns built-in, custom field, and nested content block properties', function () {
+    it('returns built-in, custom field, and nested content block properties', function (): void {
         $nestedField = new PlainText([
             'name' => 'Meta Description',
             'handle' => 'metaDescription',
@@ -163,8 +163,8 @@ describe('getObjectTemplateTextExpanderTriggers', function () {
     });
 });
 
-describe('getEnvOptions', function () {
-    it('returns environment variable options', function () {
+describe('getEnvOptions', function (): void {
+    it('returns environment variable options', function (): void {
         $_SERVER['TEST_ENV_OPTIONS'] = 'env_option_value';
 
         $options = SelectOptions::getEnvOptions();
@@ -178,11 +178,11 @@ describe('getEnvOptions', function () {
         unset($_SERVER['TEST_ENV_OPTIONS']);
     });
 
-    it('returns empty array when allowedValues is empty', function () {
+    it('returns empty array when allowedValues is empty', function (): void {
         expect(SelectOptions::getEnvOptions([]))->toBeEmpty();
     });
 
-    it('filters options by allowedValues', function () {
+    it('filters options by allowedValues', function (): void {
         $_SERVER['TEST_ENV_VAR'] = 'allowed_value';
 
         $options = SelectOptions::getEnvOptions(['allowed_value', 'other_value']);
@@ -193,7 +193,7 @@ describe('getEnvOptions', function () {
         unset($_SERVER['TEST_ENV_VAR']);
     });
 
-    it('excludes HTTP_ prefixed variables', function () {
+    it('excludes HTTP_ prefixed variables', function (): void {
         $_SERVER['TEST_NON_HTTP'] = 'test';
         $_SERVER['HTTP_TEST'] = 'test';
 
@@ -206,7 +206,7 @@ describe('getEnvOptions', function () {
         unset($_SERVER['TEST_NON_HTTP'], $_SERVER['HTTP_TEST']);
     });
 
-    it('includes hint for non-empty values', function () {
+    it('includes hint for non-empty values', function (): void {
         $_SERVER['TEST_ENV_WITH_VALUE'] = 'some_value';
 
         $options = SelectOptions::getEnvOptions();
@@ -220,7 +220,7 @@ describe('getEnvOptions', function () {
         unset($_SERVER['TEST_ENV_WITH_VALUE']);
     });
 
-    it('sorts options alphabetically', function () {
+    it('sorts options alphabetically', function (): void {
         $options = SelectOptions::getEnvOptions();
         $values = array_column($options[0]['options'], 'value');
         $sorted = $values;
@@ -230,8 +230,8 @@ describe('getEnvOptions', function () {
     });
 });
 
-describe('getBooleanEnvOptions', function () {
-    it('returns boolean environment variable options', function () {
+describe('getBooleanEnvOptions', function (): void {
+    it('returns boolean environment variable options', function (): void {
         $_SERVER['TEST_BOOL_TRUE'] = 'true';
         $_SERVER['TEST_BOOL_FALSE'] = 'false';
 
@@ -264,7 +264,7 @@ describe('getBooleanEnvOptions', function () {
         unset($_SERVER['TEST_BOOL_TRUE'], $_SERVER['TEST_BOOL_FALSE']);
     });
 
-    it('excludes non-boolean values', function () {
+    it('excludes non-boolean values', function (): void {
         $_SERVER['TEST_BOOL_INCLUDED'] = 'true';
         $_SERVER['TEST_NON_BOOL'] = 'not_a_boolean';
 
@@ -277,7 +277,7 @@ describe('getBooleanEnvOptions', function () {
         unset($_SERVER['TEST_BOOL_INCLUDED'], $_SERVER['TEST_NON_BOOL']);
     });
 
-    it('excludes empty values', function () {
+    it('excludes empty values', function (): void {
         $_SERVER['TEST_BOOL_INCLUDED'] = 'true';
         $_SERVER['TEST_EMPTY'] = '';
 
@@ -290,7 +290,7 @@ describe('getBooleanEnvOptions', function () {
         unset($_SERVER['TEST_BOOL_INCLUDED'], $_SERVER['TEST_EMPTY']);
     });
 
-    it('handles numeric boolean values', function () {
+    it('handles numeric boolean values', function (): void {
         $_SERVER['TEST_NUM_TRUE'] = '1';
         $_SERVER['TEST_NUM_FALSE'] = '0';
 
@@ -312,8 +312,8 @@ describe('getBooleanEnvOptions', function () {
     });
 });
 
-describe('getLanguageOptions', function () {
-    it('returns language options', function () {
+describe('getLanguageOptions', function (): void {
+    it('returns language options', function (): void {
         $options = SelectOptions::getLanguageOptions();
 
         expect($options)->not->toBeEmpty();
@@ -325,21 +325,21 @@ describe('getLanguageOptions', function () {
         }
     });
 
-    it('includes locale IDs when showLocaleIds is true', function () {
+    it('includes locale IDs when showLocaleIds is true', function (): void {
         $options = SelectOptions::getLanguageOptions(showLocaleIds: true);
         $hasHint = array_any($options, fn (array $option) => isset($option['data']['hint']));
 
         expect($hasHint)->toBeTrue();
     });
 
-    it('includes localized names when showLocalizedNames is true', function () {
+    it('includes localized names when showLocalizedNames is true', function (): void {
         $options = SelectOptions::getLanguageOptions(showLocalizedNames: true);
         $hasHintLang = array_any($options, fn (array $option) => isset($option['data']['hint']));
 
         expect($hasHintLang)->toBeTrue();
     });
 
-    it('hints each language’s name in that language, whatever the current language, unless it matches the label', function () {
+    it('hints each language’s name in that language, whatever the current language, unless it matches the label', function (): void {
         app()->setLocale('de');
 
         $options = collect(SelectOptions::getLanguageOptions(showLocalizedNames: true))->keyBy('value');
@@ -352,7 +352,7 @@ describe('getLanguageOptions', function () {
             ->and($options['fr']['data']['hint'])->toBe('français');
     });
 
-    it('limits to app locales when appLocales is true', function () {
+    it('limits to app locales when appLocales is true', function (): void {
         $allOptions = SelectOptions::getLanguageOptions(appLocales: false);
         $appOptions = SelectOptions::getLanguageOptions(appLocales: true);
 
@@ -360,8 +360,8 @@ describe('getLanguageOptions', function () {
     });
 });
 
-describe('getDiskOptions', function () {
-    it('returns disk options', function () {
+describe('getDiskOptions', function (): void {
+    it('returns disk options', function (): void {
         $options = SelectOptions::getDiskOptions();
 
         expect($options)->toBeArray();
@@ -372,7 +372,7 @@ describe('getDiskOptions', function () {
         }
     });
 
-    it('sorts options by label', function () {
+    it('sorts options by label', function (): void {
         $options = SelectOptions::getDiskOptions();
         $labels = array_column($options, 'label');
         $sorted = $labels;
@@ -381,7 +381,7 @@ describe('getDiskOptions', function () {
         expect($labels)->toBe($sorted);
     });
 
-    it('includes manually configured Laravel disks', function () {
+    it('includes manually configured Laravel disks', function (): void {
         config()->set('filesystems.disks.manual-select-options-disk', [
             'driver' => 'local',
             'root' => storage_path('framework/testing/select-options/manual-select-options-disk'),
@@ -392,7 +392,7 @@ describe('getDiskOptions', function () {
         expect($values)->toContain('manual-select-options-disk');
     });
 
-    it('excludes internal disks', function () {
+    it('excludes internal disks', function (): void {
         config()->set('filesystems.disks.craft-tmp', [
             'driver' => 'local',
             'root' => storage_path('framework/testing/select-options/craft-tmp'),
@@ -404,8 +404,8 @@ describe('getDiskOptions', function () {
     });
 });
 
-describe('getTimeZoneOptions', function () {
-    it('returns timezone options', function () {
+describe('getTimeZoneOptions', function (): void {
+    it('returns timezone options', function (): void {
         $options = SelectOptions::getTimeZoneOptions();
 
         expect($options)->not->toBeEmpty();
@@ -417,14 +417,14 @@ describe('getTimeZoneOptions', function () {
         }
     });
 
-    it('includes UTC timezone', function () {
+    it('includes UTC timezone', function (): void {
         $options = SelectOptions::getTimeZoneOptions();
         $values = array_column($options, 'value');
 
         expect($values)->toContain('UTC');
     });
 
-    it('includes hints for non-UTC timezones', function () {
+    it('includes hints for non-UTC timezones', function (): void {
         $options = SelectOptions::getTimeZoneOptions();
 
         foreach ($options as $option) {
@@ -435,7 +435,7 @@ describe('getTimeZoneOptions', function () {
         }
     });
 
-    it('formats timezone hints correctly', function () {
+    it('formats timezone hints correctly', function (): void {
         $options = SelectOptions::getTimeZoneOptions();
 
         foreach ($options as $option) {
@@ -445,7 +445,7 @@ describe('getTimeZoneOptions', function () {
         }
     });
 
-    it('accepts custom offset date', function () {
+    it('accepts custom offset date', function (): void {
         $customDate = new DateTime('2024-07-01');
         $options = SelectOptions::getTimeZoneOptions($customDate);
 
@@ -453,8 +453,8 @@ describe('getTimeZoneOptions', function () {
     });
 });
 
-describe('formatEnvOptions', function () {
-    it('adds optgroup header', function () {
+describe('formatEnvOptions', function (): void {
+    it('adds optgroup header', function (): void {
         $options = [
             ['label' => '$VAR1', 'value' => '$VAR1'],
             ['label' => '$VAR2', 'value' => '$VAR2'],
@@ -466,7 +466,7 @@ describe('formatEnvOptions', function () {
             ->and($formatted[0]['label'])->toBe('Environment Variables');
     });
 
-    it('sorts options by value', function () {
+    it('sorts options by value', function (): void {
         $options = [
             ['label' => '$ZZZ', 'value' => '$ZZZ'],
             ['label' => '$AAA', 'value' => '$AAA'],
@@ -481,7 +481,7 @@ describe('formatEnvOptions', function () {
         expect($values)->toBe($sorted);
     });
 
-    it('preserves option data', function () {
+    it('preserves option data', function (): void {
         $options = [
             [
                 'label' => '$VAR1',

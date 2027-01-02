@@ -30,7 +30,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
@@ -83,7 +83,7 @@ function registerControllerAssetTransformDriver(string $driver = 'custom'): stri
     return $driver;
 }
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     $transform = createTestTransform();
     Auth::logout();
 
@@ -95,7 +95,7 @@ it('requires authentication', function () {
     deleteJson(action([ImageTransformsController::class, 'destroy'], [$transform->id]))->assertUnauthorized();
 });
 
-it('requires admin changes', function () {
+it('requires admin changes', function (): void {
     $transform = createTestTransform();
     Cms::config()->allowAdminChanges = false;
 
@@ -118,7 +118,7 @@ it('requires admin changes', function () {
     deleteJson(action([ImageTransformsController::class, 'destroy'], [$transform->id]))->assertForbidden();
 });
 
-it('renders an empty index with a creation action', function () {
+it('renders an empty index with a creation action', function (): void {
     get(action([ImageTransformsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Ui')
@@ -128,7 +128,7 @@ it('renders an empty index with a creation action', function () {
             ->where('ui.nodes.0.props.createUrl', action([ImageTransformsController::class, 'create'])));
 });
 
-it('lists transforms by name with edit links, copyable handles, and formatted values', function () {
+it('lists transforms by name with edit links, copyable handles, and formatted values', function (): void {
     $fixed = createTestTransform([
         'name' => 'Fixed dimensions',
         'handle' => 'fixedDimensions',
@@ -181,7 +181,7 @@ it('lists transforms by name with edit links, copyable handles, and formatted va
         ->and($copyAttribute?->textContent)->toBe('automaticDimensions');
 });
 
-it('renders a functional create form', function () {
+it('renders a functional create form', function (): void {
     get(action([ImageTransformsController::class, 'create']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/assets/transforms/Edit')
@@ -195,7 +195,7 @@ it('renders a functional create form', function () {
                 ->contains(['mode'])));
 });
 
-it('renders declared parameters under their driver name', function () {
+it('renders declared parameters under their driver name', function (): void {
     $transformer = registerControllerAssetTransformDriver();
 
     get(action([ImageTransformsController::class, 'create']))
@@ -205,7 +205,7 @@ it('renders declared parameters under their driver name', function () {
                 ->contains(['parameters', $transformer, 'blur'])));
 });
 
-it('renders edit for an existing transform', function () {
+it('renders edit for an existing transform', function (): void {
     $transform = createTestTransform();
 
     get(action([ImageTransformsController::class, 'edit'], ['transformHandle' => $transform->handle]))
@@ -217,7 +217,7 @@ it('renders edit for an existing transform', function () {
             ->where('ui.values.handle', $transform->handle));
 });
 
-it('refreshes mode-dependent controls without saving', function () {
+it('refreshes mode-dependent controls without saving', function (): void {
     $values = validTransformData([
         'transformId' => null,
         'fill' => 'abc',
@@ -246,7 +246,7 @@ it('refreshes mode-dependent controls without saving', function () {
         ->and(ImageTransformModel::count())->toBe(0);
 });
 
-it('rejects invalid refresh values', function () {
+it('rejects invalid refresh values', function (): void {
     postJson(action([ImageTransformsController::class, 'renderUi']), [
         'values' => validTransformData(['mode' => 'invalid']),
         'scope' => [],
@@ -254,12 +254,12 @@ it('rejects invalid refresh values', function () {
         ->assertJsonValidationErrors('values.mode');
 });
 
-it('returns 404 for a missing transform handle', function () {
+it('returns 404 for a missing transform handle', function (): void {
     get(action([ImageTransformsController::class, 'edit'], ['transformHandle' => 'missing-transform']))
         ->assertNotFound();
 });
 
-it('saves a new transform', function () {
+it('saves a new transform', function (): void {
     expect(ImageTransformModel::count())->toBe(0);
 
     $payload = validTransformData();
@@ -278,7 +278,7 @@ it('saves a new transform', function () {
         ->and($transform->name)->toBe($payload['name']);
 });
 
-it('redirects to the saved transform edit page when saving and continuing', function () {
+it('redirects to the saved transform edit page when saving and continuing', function (): void {
     $payload = validTransformData([
         'handle' => 'continuedTransform',
     ]);
@@ -288,7 +288,7 @@ it('redirects to the saved transform edit page when saving and continuing', func
         ->assertCpMessage('success', t('Transform saved.'));
 });
 
-it('redirects to the posted redirect when saving normally', function () {
+it('redirects to the posted redirect when saving normally', function (): void {
     $payload = validTransformData([
         'handle' => 'normallySavedTransform',
         'redirect' => Crypt::encrypt('settings/assets/transforms'),
@@ -299,7 +299,7 @@ it('redirects to the posted redirect when saving normally', function () {
         ->assertCpMessage('success', t('Transform saved.'));
 });
 
-it('updates an existing transform', function () {
+it('updates an existing transform', function (): void {
     $transform = createTestTransform([
         'name' => 'Original Name',
         'handle' => 'updatableTransform',
@@ -324,7 +324,7 @@ it('updates an existing transform', function () {
         ->and($updated->height)->toBe(120);
 });
 
-it('saves custom parameters under the driver name', function () {
+it('saves custom parameters under the driver name', function (): void {
     $transformer = registerControllerAssetTransformDriver();
     $payload = validTransformData([
         'parameters' => [$transformer => [
@@ -346,7 +346,7 @@ it('saves custom parameters under the driver name', function () {
     ])->and($transform->getParameters($transformer)['quality'])->toBe('high');
 });
 
-it('deletes a transform', function () {
+it('deletes a transform', function (): void {
     $transform = createTestTransform();
 
     expect(ImageTransformModel::count())->toBe(1);

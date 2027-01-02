@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cp\Components\Button;
 use CraftCms\Cms\Cp\Components\ButtonGroup;
 
-it('renders a button-group host with grouped button children', function () {
+it('renders a button-group host with grouped button children', function (): void {
     $html = ButtonGroup::make()
         ->id('alignment')
         ->labelledBy('alignment-label')
@@ -22,7 +22,7 @@ it('renders a button-group host with grouped button children', function () {
         ->and($html)->not->toContain('craft-listbox');
 });
 
-it('emits name and value as host attributes when named, without a hidden input', function () {
+it('emits name and value as host attributes when named, without a hidden input', function (): void {
     $html = ButtonGroup::make()
         ->id('alignment')
         ->name('alignment')
@@ -34,7 +34,7 @@ it('emits name and value as host attributes when named, without a hidden input',
         ->and($html)->not->toContain('type="hidden"');
 });
 
-it('emits no name attribute without a name', function () {
+it('emits no name attribute without a name', function (): void {
     $html = ButtonGroup::make()
         ->buttons([Button::make()->label('One')])
         ->toHtml();
@@ -43,7 +43,7 @@ it('emits no name attribute without a name', function () {
         ->and($html)->not->toContain('name=');
 });
 
-it('renders a form-associated multiple button group', function () {
+it('renders a form-associated multiple button group', function (): void {
     $html = ButtonGroup::make()
         ->name('topics')
         ->multiple()

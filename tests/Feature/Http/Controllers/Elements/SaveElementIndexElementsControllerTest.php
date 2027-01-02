@@ -48,7 +48,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->postSaveElements = fn (array $payload = []) => postJson(
@@ -108,7 +108,7 @@ function embeddedInlineEditFixture(): array
     ];
 }
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
 
     postJson(action(SaveElementIndexElementsController::class), [
@@ -116,7 +116,7 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('rejects requests without element data', function () {
+it('rejects requests without element data', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     ($this->postSaveElements)([
@@ -126,7 +126,7 @@ it('rejects requests without element data', function () {
         ->assertJsonPath('message', 'The elementindex-test field is required.');
 });
 
-it('rejects requests without valid element ids', function () {
+it('rejects requests without valid element ids', function (): void {
     $entry = EntryModel::factory()->createElement();
 
     ($this->postSaveElements)([
@@ -141,7 +141,7 @@ it('rejects requests without valid element ids', function () {
         ->assertJsonPath('message', 'No valid element IDs provided.');
 });
 
-it('aggregates validation errors when saving inline-edited elements', function () {
+it('aggregates validation errors when saving inline-edited elements', function (): void {
     $field = Field::factory()->create([
         'handle' => 'requiredField',
         'type' => PlainText::class,
@@ -174,7 +174,7 @@ it('aggregates validation errors when saving inline-edited elements', function (
         ->assertJsonPath("errors.$secondEntry->id.requiredField.0", fn (string $message) => $message !== '');
 });
 
-it('keys validation errors for drafts to their own rows', function () {
+it('keys validation errors for drafts to their own rows', function (): void {
     $entry = EntryModel::factory()->createElement();
     $firstDraft = app(Drafts::class)->createDraft($entry, auth()->id(), 'First draft');
     $secondDraft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Second draft');
@@ -192,7 +192,7 @@ it('keys validation errors for drafts to their own rows', function () {
         ->assertJsonPath("errors.$secondDraft->id.title.0", fn (string $message) => $message !== '');
 });
 
-it('returns save-time validation errors and rolls back the batch', function () {
+it('returns save-time validation errors and rolls back the batch', function (): void {
     $entry = EntryModel::factory()->createElement(['slug' => 'entry-before']);
     $canonical = EntryModel::factory()->createElement();
     $draft = app(Drafts::class)->createDraft($canonical, auth()->id(), 'Draft');
@@ -217,7 +217,7 @@ it('returns save-time validation errors and rolls back the batch', function () {
     expect(Entry::find()->id($entry->id)->status(null)->one()?->slug)->toBe('entry-before');
 });
 
-it('saves inline-edited elements in a batch', function () {
+it('saves inline-edited elements in a batch', function (): void {
     $firstEntry = EntryModel::factory()->createElement([
         'title' => 'First Before Save',
     ]);
@@ -242,7 +242,7 @@ it('saves inline-edited elements in a batch', function () {
         ->and(Entry::find()->id($secondEntry->id)->status(null)->one()?->title)->toBe('Second After Save');
 });
 
-it('saves inline-edited Content Block fields under the block’s handle', function () {
+it('saves inline-edited Content Block fields under the block’s handle', function (): void {
     $headline = Field::factory()->create(['handle' => 'headline', 'type' => PlainText::class]);
     FieldsFacade::refreshFields();
     $headlineUid = Str::uuid()->toString();
@@ -284,7 +284,7 @@ it('saves inline-edited Content Block fields under the block’s handle', functi
     expect($saved->getFieldValue('hero')->getFieldValue('headline'))->toBe('New headline');
 });
 
-it('saves embedded inline fields on an owner-specific clone without locked fields', function () {
+it('saves embedded inline fields on an owner-specific clone without locked fields', function (): void {
     $fixture = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
 
@@ -318,7 +318,7 @@ it('saves embedded inline fields on an owner-specific clone without locked field
         ->and(Entry::find()->id($fixture['nested']->id)->status(null)->one()->getFieldValue('innerText'))->toBe('Canonical text');
 });
 
-it('keys embedded inline validation errors to the requested row', function () {
+it('keys embedded inline validation errors to the requested row', function (): void {
     $fixture = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
 
@@ -345,7 +345,7 @@ it('keys embedded inline validation errors to the requested row', function () {
         ->toBe([$fixture['nested']->id]);
 });
 
-it('rejects an embedded inline selection outside the requested owner field', function () {
+it('rejects an embedded inline selection outside the requested owner field', function (): void {
     $fixture = embeddedInlineEditFixture();
     $unrelated = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
@@ -364,7 +364,7 @@ it('rejects an embedded inline selection outside the requested owner field', fun
     expect(Entry::find()->id($unrelated['nested']->id)->status(null)->one()->title)->toBe('Canonical title');
 });
 
-it('rejects embedded inline edits through an unscoped relation query', function () {
+it('rejects embedded inline edits through an unscoped relation query', function (): void {
     $related = EntryModel::factory()->createElement(['title' => 'Related entry']);
     $fixture = EntryModel::factory()
         ->withField('relatedEntries', Entries::class, value: [$related->id])
@@ -392,7 +392,7 @@ it('rejects embedded inline edits through an unscoped relation query', function 
         ->and(Entry::find()->status(null)->count())->toBe($entryCount);
 });
 
-it('accepts embedded inline edits through a generic owner-scoped nested query', function () {
+it('accepts embedded inline edits through a generic owner-scoped nested query', function (): void {
     $owner = UserModel::factory()->createElement();
     $address = AddressModel::factory()->withOwnedElement($owner, 1)->createElement([
         'countryCode' => 'US',
@@ -418,7 +418,7 @@ it('accepts embedded inline edits through a generic owner-scoped nested query', 
     expect(Address::find()->id($address->id)->status(null)->one()->addressLine1)->toBe('After save');
 });
 
-it('ignores embedded ownership and derivative identity attributes from inline edits', function () {
+it('ignores embedded ownership and derivative identity attributes from inline edits', function (): void {
     $fixture = embeddedInlineEditFixture();
     $unrelated = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
@@ -465,7 +465,7 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
         ->toBe(1);
 });
 
-it('saves structured entry dates author IDs and cleared values', function () {
+it('saves structured entry dates author IDs and cleared values', function (): void {
     $entry = EntryModel::factory()->createElement();
     $author = UserModel::factory()->admin()->createElement();
 
@@ -488,7 +488,7 @@ it('saves structured entry dates author IDs and cleared values', function () {
         ->and($saved->getAuthorIds())->toBe([$author->id]);
 });
 
-it('saves and clears inline asset alt text', function () {
+it('saves and clears inline asset alt text', function (): void {
     $asset = AssetModel::factory()->createElement();
 
     foreach (["Description & <text>\nNext line", ''] as $alt) {
@@ -503,7 +503,7 @@ it('saves and clears inline asset alt text', function () {
     }
 });
 
-it('still authorizes saves before applying structured values', function () {
+it('still authorizes saves before applying structured values', function (): void {
     $entry = EntryModel::factory()->createElement();
     $originalSlug = $entry->slug;
     Gate::before(fn ($user, $ability) => $ability === 'save' ? false : null);
@@ -517,7 +517,7 @@ it('still authorizes saves before applying structured values', function () {
     expect(Entry::find()->id($entry->id)->status(null)->one()->slug)->toBe($originalSlug);
 });
 
-it('ignores sensitive attributes when saving user elements in a batch', function () {
+it('ignores sensitive attributes when saving user elements in a batch', function (): void {
     $field = Field::factory()->create([
         'name' => 'User Bio',
         'handle' => 'userBio',
@@ -567,7 +567,7 @@ it('ignores sensitive attributes when saving user elements in a batch', function
         ->and($updatedUser->getFieldValue('userBio'))->toBe('Updated bio');
 });
 
-it('rolls back prior saves when a later element fails', function () {
+it('rolls back prior saves when a later element fails', function (): void {
     $firstEntry = EntryModel::factory()->createElement([
         'title' => 'First Before Save',
     ]);
@@ -629,7 +629,7 @@ it('rolls back prior saves when a later element fails', function () {
         ->and(Entry::find()->id($secondEntry->id)->status(null)->one()?->title)->toBe('Second Before Save');
 });
 
-it('preserves the legacy action route contract for save-elements', function () {
+it('preserves the legacy action route contract for save-elements', function (): void {
     $entry = EntryModel::factory()->createElement([
         'title' => 'Before Save',
     ]);
@@ -652,7 +652,7 @@ it('preserves the legacy action route contract for save-elements', function () {
     expect(Entry::find()->id($entry->id)->status(null)->one()?->title)->toBe('After Save');
 });
 
-it('doesn’t let non-admins inline-edit other users’ usernames', function () {
+it('doesn’t let non-admins inline-edit other users’ usernames', function (): void {
     Edition::set(Edition::Pro);
 
     $admin = UserModel::factory()->admin()->createElement(['username' => 'original-admin']);
@@ -679,7 +679,7 @@ it('doesn’t let non-admins inline-edit other users’ usernames', function () 
         ->and($adminRecord->firstName)->toBe('Updated');
 });
 
-it('rejects inline edits that post an element ID', function (string $attribute) {
+it('rejects inline edits that post an element ID', function (string $attribute): void {
     Edition::set(Edition::Pro);
     $allowedSection = Section::factory()->create();
     $deniedSection = Section::factory()->create();

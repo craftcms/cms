@@ -20,7 +20,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
     Session::passwordConfirmed();
 });
@@ -121,14 +121,14 @@ function signInWithPasskey(string $credentialId, OpenSSLAsymmetricKey $key, User
     ]);
 }
 
-it('requires login for index', function () {
+it('requires login for index', function (): void {
     auth()->logout();
 
     get(action([PasskeysController::class, 'index']))
         ->assertRedirect();
 });
 
-test('index', function () {
+test('index', function (): void {
     get(action([PasskeysController::class, 'index']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -136,22 +136,22 @@ test('index', function () {
             ->has('passkeys'));
 });
 
-describe('creationOptions', function () {
-    it('requires login', function () {
+describe('creationOptions', function (): void {
+    it('requires login', function (): void {
         auth()->logout();
 
         postJson(action([PasskeysController::class, 'creationOptions']))
             ->assertUnauthorized();
     });
 
-    it('requires password confirmation', function () {
+    it('requires password confirmation', function (): void {
         Session::forget('auth.password_confirmed_at');
 
         postJson(action([PasskeysController::class, 'creationOptions']))
             ->assertStatus(423);
     });
 
-    it('returns WebAuthn options with required fields', function () {
+    it('returns WebAuthn options with required fields', function (): void {
         $response = postJson(action([PasskeysController::class, 'creationOptions']))
             ->assertOk()
             ->json();
@@ -163,27 +163,27 @@ describe('creationOptions', function () {
     });
 });
 
-describe('verifyCreation', function () {
-    it('requires login', function () {
+describe('verifyCreation', function (): void {
+    it('requires login', function (): void {
         auth()->logout();
 
         postJson(action([PasskeysController::class, 'verifyCreation']))
             ->assertUnauthorized();
     });
 
-    it('requires password confirmation', function () {
+    it('requires password confirmation', function (): void {
         Session::forget('auth.password_confirmed_at');
 
         postJson(action([PasskeysController::class, 'verifyCreation']))
             ->assertStatus(423);
     });
 
-    it('validates credentials parameter is required', function () {
+    it('validates credentials parameter is required', function (): void {
         postJson(action([PasskeysController::class, 'verifyCreation']), [])
             ->assertJsonValidationErrorFor('credentials');
     });
 
-    it('returns failure for invalid credentials', function () {
+    it('returns failure for invalid credentials', function (): void {
         postJson(action([PasskeysController::class, 'verifyCreation']), [
             'credentials' => json_encode(['invalid' => 'data']),
             'credentialName' => 'Test Passkey',
@@ -191,7 +191,7 @@ describe('verifyCreation', function () {
             ->assertJson(['message' => 'Passkey creation failed.']);
     });
 
-    it('rejects a credential ID that is already registered to another user', function () {
+    it('rejects a credential ID that is already registered to another user', function (): void {
         $victim = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         $attacker = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         $victimKey = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
@@ -215,15 +215,15 @@ describe('verifyCreation', function () {
     });
 });
 
-describe('delete', function () {
-    it('requires login', function () {
+describe('delete', function (): void {
+    it('requires login', function (): void {
         auth()->logout();
 
         postJson(action([PasskeysController::class, 'delete']))
             ->assertUnauthorized();
     });
 
-    it('requires password confirmation', function () {
+    it('requires password confirmation', function (): void {
         Session::forget('auth.password_confirmed_at');
         $passkey = WebAuthn::factory()->create(['userId' => User::findOne()->id]);
 
@@ -234,12 +234,12 @@ describe('delete', function () {
         expect(WebAuthn::whereKey($passkey->id)->exists())->toBeTrue();
     });
 
-    it('validates uid parameter is required', function () {
+    it('validates uid parameter is required', function (): void {
         postJson(action([PasskeysController::class, 'delete']), [])
             ->assertJsonValidationErrorFor('uid');
     });
 
-    it('deletes the current user’s passkey', function () {
+    it('deletes the current user’s passkey', function (): void {
         $passkey = WebAuthn::factory()->create(['userId' => User::findOne()->id]);
         $otherPasskey = WebAuthn::factory()->create();
 
@@ -253,7 +253,7 @@ describe('delete', function () {
             ->and(WebAuthn::whereKey($otherPasskey->id)->exists())->toBeTrue();
     });
 
-    it('does not delete another user’s passkey', function () {
+    it('does not delete another user’s passkey', function (): void {
         $otherPasskey = WebAuthn::factory()->create();
 
         postJson(action([PasskeysController::class, 'delete']), [
@@ -264,21 +264,21 @@ describe('delete', function () {
     });
 });
 
-describe('while impersonating', function () {
-    beforeEach(function () {
+describe('while impersonating', function (): void {
+    beforeEach(function (): void {
         $this->target = UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
         actingAs(User::findOne(['id' => $this->target->id]));
         Session::passwordConfirmed();
     });
 
-    it('refuses creation options', function () {
+    it('refuses creation options', function (): void {
         app(Impersonation::class)->setImpersonatorId(User::find()->admin()->one()->id);
 
         postJson(action([PasskeysController::class, 'creationOptions']))
             ->assertForbidden();
     });
 
-    it('refuses to verify a new passkey', function () {
+    it('refuses to verify a new passkey', function (): void {
         app(Impersonation::class)->setImpersonatorId(User::find()->admin()->one()->id);
 
         postJson(action([PasskeysController::class, 'verifyCreation']), [
@@ -288,7 +288,7 @@ describe('while impersonating', function () {
         expect(WebAuthn::where('userId', $this->target->id)->exists())->toBeFalse();
     });
 
-    it('still refuses after the impersonator loses impersonateUsers', function () {
+    it('still refuses after the impersonator loses impersonateUsers', function (): void {
         // The impersonator no longer has any permissions, but the session is still signed in as the target
         $formerImpersonator = UserModel::factory()->create(['admin' => false]);
         app(Impersonation::class)->setImpersonatorId($formerImpersonator->id);

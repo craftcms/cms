@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->deletions = app(ElementDeletions::class);
     $this->drafts = app(Drafts::class);
     $this->revisions = app(Revisions::class);
@@ -44,7 +44,7 @@ function deletedDatesForElements(array $elementIds): array
         ->all();
 }
 
-it('soft deletes all drafts and revisions for the given canonical only', function () {
+it('soft deletes all drafts and revisions for the given canonical only', function (): void {
     $targetCanonical = EntryModel::factory()->createElement();
     $otherCanonical = EntryModel::factory()->createElement();
 
@@ -65,7 +65,7 @@ it('soft deletes all drafts and revisions for the given canonical only', functio
         ->and(deletedDatesForElements($otherIds))->each->toBeNull();
 });
 
-it('restores all drafts and revisions for the given canonical only', function () {
+it('restores all drafts and revisions for the given canonical only', function (): void {
     $targetCanonical = EntryModel::factory()->createElement();
     $otherCanonical = EntryModel::factory()->createElement();
 
@@ -89,7 +89,7 @@ it('restores all drafts and revisions for the given canonical only', function ()
         ->and(deletedDatesForElements($otherIds))->each->not->toBeNull();
 });
 
-it('does not affect unrelated drafts or revisions when the canonical has none', function () {
+it('does not affect unrelated drafts or revisions when the canonical has none', function (): void {
     $canonical = EntryModel::factory()->createElement();
     $otherCanonical = EntryModel::factory()->createElement();
     $otherElements = createRelatedDraftAndRevisionElements($otherCanonical);

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Session;
 
 use function Pest\Laravel\actingAs;
 
-it('shows no drafts when the user has none', function () {
+it('shows no drafts when the user has none', function (): void {
     actingAs(User::find()->one());
     Session::start();
 
@@ -25,7 +25,7 @@ it('shows no drafts when the user has none', function () {
     expect($widget->props())->toBe(['drafts' => []]);
 });
 
-it('links the user’s draft to its editor', function () {
+it('links the user’s draft to its editor', function (): void {
     actingAs($user = User::find()->one());
     $entry = Entry::factory()->create();
     $element = Elements::getElementById($entry->id);
@@ -42,7 +42,7 @@ it('links the user’s draft to its editor', function () {
         ->and($drafts[0]['draftName'])->toBe($draft->draftName);
 });
 
-it('labels the user’s drafts with their sections, newest first', function () {
+it('labels the user’s drafts with their sections, newest first', function (): void {
     actingAs($user = User::find()->one());
     $news = Section::factory()->create(['name' => 'News']);
     $blog = Section::factory()->create(['name' => 'Blog']);
@@ -61,7 +61,7 @@ it('labels the user’s drafts with their sections, newest first', function () {
         ->and(array_column($drafts, 'section'))->toBe(['Blog', 'News']);
 });
 
-it('leaves out the user’s drafts in sections they can’t view', function () {
+it('leaves out the user’s drafts in sections they can’t view', function (): void {
     $news = Section::factory()->create(['name' => 'News']);
     $blog = Section::factory()->create(['name' => 'Blog']);
     $site = Sites::getPrimarySite();

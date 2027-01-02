@@ -7,7 +7,7 @@ use CraftCms\Cms\View\TemplateMode;
 
 use function CraftCms\Cms\renderString;
 
-it('renders the web component from the legacy variable API', function () {
+it('renders the web component from the legacy variable API', function (): void {
     $mock = Mockery::mock(Deprecator::class);
     $mock->shouldNotReceive('log');
     app()->scoped(Deprecator::class, fn () => $mock);
@@ -22,13 +22,13 @@ it('renders the web component from the legacy variable API', function () {
         ->and($html)->toContainTag('input', ['type' => 'hidden', 'name' => 'enabled', 'value' => '1']);
 });
 
-it('logs a deprecation for the unsupported descriptionId param', function () {
+it('logs a deprecation for the unsupported descriptionId param', function (): void {
     $logged = false;
 
     $mock = Mockery::mock(Deprecator::class);
     $mock->shouldReceive('log')
         ->once()
-        ->withArgs(function (string $key, string $message) use (&$logged) {
+        ->withArgs(function (string $key, string $message) use (&$logged): bool {
             $logged = true;
 
             return str_contains($message, 'descriptionId');

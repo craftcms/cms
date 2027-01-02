@@ -8,7 +8,7 @@ use function Pest\Laravel\actingAs;
 
 beforeEach(fn () => actingAs(User::first()));
 
-it('takes each primary navigation item to its page', function (string $item, string $heading) {
+it('takes each primary navigation item to its page', function (string $item, string $heading): void {
     visitCp('myaccount')
         ->click("nav[aria-label=\"Primary\"] >> role=link[name=\"$item\"]")
         ->assertSeeIn('#main h1', $heading);
@@ -19,18 +19,18 @@ it('takes each primary navigation item to its page', function (string $item, str
     'Settings' => ['Settings', 'Settings'],
 ]);
 
-it('marks the current page in the primary navigation', function () {
+it('marks the current page in the primary navigation', function (): void {
     visitCp('settings')
         ->assertAttribute('nav[aria-label="Primary"] >> role=link[name="Settings"]', 'aria-current', 'page');
 });
 
-it('focuses the skip link first', function () {
+it('focuses the skip link first', function (): void {
     visitCp('dashboard')
         ->keys('html > body', 'Tab')
         ->assertScript('document.activeElement.textContent.trim()', 'Skip to main section');
 });
 
-it('moves focus to the main section from the skip link', function (string $path, string $target) {
+it('moves focus to the main section from the skip link', function (string $path, string $target): void {
     // GraphiQL is only available while the GraphQL API is enabled
     enableGql();
 

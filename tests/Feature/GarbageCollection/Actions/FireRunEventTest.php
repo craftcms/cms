@@ -6,7 +6,7 @@ use CraftCms\Cms\GarbageCollection\Actions\FireRunEvent;
 use CraftCms\Cms\GarbageCollection\Events\RunningGarbageCollection;
 use Illuminate\Support\Facades\Event;
 
-it('fires the event', function () {
+it('fires the event', function (): void {
     Event::fake();
 
     app(FireRunEvent::class)();

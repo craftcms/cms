@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Storage;
 use League\Flysystem\Filesystem as Flysystem;
 use League\Flysystem\Local\LocalFilesystemAdapter as LocalFlysystemAdapter;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('filesystems.disks.test-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-indexer-test/test-disk'),
@@ -41,12 +41,12 @@ beforeEach(function () {
     $this->volumes = app(Volumes::class);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect(AssetIndexerFacade::getFacadeRoot())->toBe(app(AssetIndexer::class));
     expect($this->indexer)->toBe(app(AssetIndexer::class));
 });
 
-it('can create an indexing session', function () {
+it('can create an indexing session', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -72,7 +72,7 @@ it('can create an indexing session', function () {
     expect(AssetIndexingSession::find($session->id))->not()->toBeNull();
 });
 
-it('can get an indexing session by id', function () {
+it('can get an indexing session by id', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -84,11 +84,11 @@ it('can get an indexing session by id', function () {
     expect($found->id)->toBe($session->id);
 });
 
-it('returns null for non-existent indexing session', function () {
+it('returns null for non-existent indexing session', function (): void {
     expect($this->indexer->getIndexingSessionById(999999))->toBeNull();
 });
 
-it('can get existing non-cli indexing sessions', function () {
+it('can get existing non-cli indexing sessions', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -101,7 +101,7 @@ it('can get existing non-cli indexing sessions', function () {
     expect($sessions[0]->isCli)->toBeFalse();
 });
 
-it('can remove cli indexing sessions', function () {
+it('can remove cli indexing sessions', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -117,7 +117,7 @@ it('can remove cli indexing sessions', function () {
     expect(AssetIndexingSession::count())->toBe(1);
 });
 
-it('can stop an indexing session', function () {
+it('can stop an indexing session', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -130,7 +130,7 @@ it('can stop an indexing session', function () {
     expect(AssetIndexingSession::find($session->id))->toBeNull();
 });
 
-it('can store an index list from a generator', function () {
+it('can store an index list from a generator', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -155,7 +155,7 @@ it('can store an index list from a generator', function () {
     expect($entries[2]->isDir)->toBeFalse();
 });
 
-it('stores bounded batches in order with one timestamp', function (int $total) {
+it('stores bounded batches in order with one timestamp', function (int $total): void {
     $this->freezeSecond();
     $volume = resolveIndexerVolumeData(createIndexerTestVolume());
     $session = $this->indexer->createIndexingSession([$volume]);
@@ -176,7 +176,7 @@ it('stores bounded batches in order with one timestamp', function (int $total) {
     expect($entries->pluck('dateCreated')->map->getTimestamp()->unique()->all())->toBe($total ? [$started->getTimestamp()] : []);
 })->with([0, 1003]);
 
-it('rolls back earlier batches when listing or database work fails', function (bool $databaseFailure) {
+it('rolls back earlier batches when listing or database work fails', function (bool $databaseFailure): void {
     $volume = resolveIndexerVolumeData(createIndexerTestVolume());
     $session = $this->indexer->createIndexingSession([$volume]);
     $listings = (function () use ($databaseFailure) {
@@ -195,7 +195,7 @@ it('rolls back earlier batches when listing or database work fails', function (b
     expect(AssetIndexData::count())->toBe(0);
 })->with([false, true]);
 
-it('can get the next index entry', function () {
+it('can get the next index entry', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -210,7 +210,7 @@ it('can get the next index entry', function () {
     expect($entry->status)->toBe(AssetIndexStatus::Pending);
 });
 
-it('returns null when no more index entries', function () {
+it('returns null when no more index entries', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -219,7 +219,7 @@ it('returns null when no more index entries', function () {
     expect($this->indexer->getNextIndexEntry($session))->toBeNull();
 });
 
-it('can transition an index entry', function () {
+it('can transition an index entry', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -239,7 +239,7 @@ it('can transition an index entry', function () {
         ->and($updated->recordId)->toBe(42);
 });
 
-it('rejects invalid index entry transitions', function () {
+it('rejects invalid index entry transitions', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -251,7 +251,7 @@ it('rejects invalid index entry transitions', function () {
     $this->indexer->transitionIndexEntry($entry->id, AssetIndexStatus::Indexed, 42);
 })->throws(LogicException::class, 'cannot transition from pending to indexed');
 
-it('requires a record ID when an entry is indexed', function () {
+it('requires a record ID when an entry is indexed', function (): void {
     $volume = createIndexerTestVolume();
     $session = $this->indexer->createIndexingSession([resolveIndexerVolumeData($volume)]);
     $this->indexer->storeIndexList(createIndexerTestListings(), $session->id, resolveIndexerVolumeData($volume));
@@ -261,7 +261,7 @@ it('requires a record ID when an entry is indexed', function () {
     $this->indexer->transitionIndexEntry($entry->id, AssetIndexStatus::Indexed);
 })->throws(LogicException::class, 'require a record ID');
 
-it('skips completed and in-progress entries when getting next entry', function () {
+it('skips completed and in-progress entries when getting next entry', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -276,7 +276,7 @@ it('skips completed and in-progress entries when getting next entry', function (
     expect($second->uri)->toBe('images/photo.jpg');
 });
 
-it('reclaims entries abandoned while processing', function () {
+it('reclaims entries abandoned while processing', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData]);
@@ -295,7 +295,7 @@ it('reclaims entries abandoned while processing', function () {
         ->and($reclaimed->claim())->toBeFalse();
 });
 
-it('rejects a second claim for the same entry', function () {
+it('rejects a second claim for the same entry', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData]);
@@ -307,7 +307,7 @@ it('rejects a second claim for the same entry', function () {
     $this->indexer->transitionIndexEntry($entry->id, AssetIndexStatus::Processing);
 })->throws(LogicException::class, 'cannot transition from processing to processing');
 
-it('can retry failed and missing entries', function (AssetIndexStatus $status) {
+it('can retry failed and missing entries', function (AssetIndexStatus $status): void {
     $volume = createIndexerTestVolume();
     $session = $this->indexer->createIndexingSession([resolveIndexerVolumeData($volume)]);
     $entry = AssetIndexData::create([
@@ -323,7 +323,7 @@ it('can retry failed and missing entries', function (AssetIndexStatus $status) {
         ->and($entry->recordId)->toBeNull();
 })->with([AssetIndexStatus::Failed, AssetIndexStatus::Missing]);
 
-it('can get non-indexed terminal items for a session', function () {
+it('can get non-indexed terminal items for a session', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -341,7 +341,7 @@ it('can get non-indexed terminal items for a session', function () {
     expect($skipped)->toHaveCount(3);
 });
 
-it('persists direct indexing success', function () {
+it('persists direct indexing success', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -365,7 +365,7 @@ it('persists direct indexing success', function () {
     }
 });
 
-it('persists missing direct index entries before rethrowing', function () {
+it('persists missing direct index entries before rethrowing', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -384,7 +384,7 @@ it('persists missing direct index entries before rethrowing', function () {
         ->toBe(AssetIndexStatus::Missing);
 });
 
-it('throws when getting missing entries for unfinished session', function () {
+it('throws when getting missing entries for unfinished session', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -393,7 +393,7 @@ it('throws when getting missing entries for unfinished session', function () {
     $this->indexer->getMissingEntriesForSession($session);
 })->throws(AssetException::class, 'A session must be finished before missing entries can be fetched');
 
-it('returns empty missing entries for finished session with no actual content', function () {
+it('returns empty missing entries for finished session with no actual content', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -408,7 +408,7 @@ it('returns empty missing entries for finished session with no actual content', 
     expect($missing['files'])->toBeEmpty();
 });
 
-it('finds missing entries with a fixed number of queries', function () {
+it('finds missing entries with a fixed number of queries', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $rootFolder = VolumeFolder::factory()->create([
@@ -448,7 +448,7 @@ it('finds missing entries with a fixed number of queries', function () {
         ->and($missing['files'])->toHaveKey($asset->id);
 });
 
-it('ignores other open indexing sessions when finding missing entries', function (bool $listEmptyFolders, array $expectedFolders) {
+it('ignores other open indexing sessions when finding missing entries', function (bool $listEmptyFolders, array $expectedFolders): void {
     $volumeData = resolveIndexerVolumeData(createIndexerTestVolume());
     $disk = $volumeData->sourceDisk();
 
@@ -476,7 +476,7 @@ it('ignores other open indexing sessions when finding missing entries', function
     'listing empty folders' => [true, ['empty-gone/', 'full-gone/']],
 ]);
 
-it('keeps missing entries inside the scanned path', function (string $scanned, string $sibling) {
+it('keeps missing entries inside the scanned path', function (string $scanned, string $sibling): void {
     $volumeData = resolveIndexerVolumeData(createIndexerTestVolume());
     $disk = $volumeData->sourceDisk();
 
@@ -510,7 +510,7 @@ it('keeps missing entries inside the scanned path', function (string $scanned, s
     ['a_b', 'axb'],
 ]);
 
-it('stores session options correctly', function () {
+it('stores session options correctly', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -526,7 +526,7 @@ it('stores session options correctly', function () {
     expect($record->listEmptyFolders)->toBeTrue();
 });
 
-it('encodes indexed volumes as json', function () {
+it('encodes indexed volumes as json', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -539,7 +539,7 @@ it('encodes indexed volumes as json', function () {
     expect($decoded[(string) $volumeData->id])->toBe($volumeData->name);
 });
 
-it('can start an indexing session with files on disk', function () {
+it('can start an indexing session with files on disk', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -564,7 +564,7 @@ it('can start an indexing session with files on disk', function () {
     @rmdir("$diskRoot/subfolder");
 });
 
-it('sets processIfRootEmpty when volume has no files', function () {
+it('sets processIfRootEmpty when volume has no files', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -583,7 +583,7 @@ it('sets processIfRootEmpty when volume has no files', function () {
     expect($session->processIfRootEmpty)->toBeTrue();
 });
 
-it('stores scoped disk listings as volume-relative paths', function () {
+it('stores scoped disk listings as volume-relative paths', function (): void {
     $volume = createIndexerTestVolume(['subpath' => 'assets']);
     $volumeData = resolveIndexerVolumeData($volume);
     Storage::disk('test-disk')->deleteDirectory('assets');
@@ -603,7 +603,7 @@ it('stores scoped disk listings as volume-relative paths', function () {
     }
 });
 
-it('can get index list on volume', function () {
+it('can get index list on volume', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -621,7 +621,7 @@ it('can get index list on volume', function () {
     File::delete("$diskRoot/sample.txt");
 });
 
-it('skips directories starting with underscore in index list', function () {
+it('skips directories starting with underscore in index list', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
 
@@ -704,7 +704,7 @@ function createIndexerTestListings(): Generator
     }
 }
 
-it('stores the colors of an indexed image', function () {
+it('stores the colors of an indexed image', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -734,7 +734,7 @@ it('stores the colors of an indexed image', function () {
     }
 });
 
-it('doesn’t sample colors it has already sampled, even inconclusively', function (array $stored) {
+it('doesn’t sample colors it has already sampled, even inconclusively', function (array $stored): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -767,7 +767,7 @@ it('doesn’t sample colors it has already sampled, even inconclusively', functi
     'inconclusive' => [['dominant' => null, 'grid' => [], 'palette' => [], 'luminance' => [], 'weights' => []]],
 ]);
 
-it('samples the colors of unchanged images that are missing them, or were sampled before palettes were, when asked to analyze images', function (?array $stored) {
+it('samples the colors of unchanged images that are missing them, or were sampled before palettes were, when asked to analyze images', function (?array $stored): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -794,7 +794,7 @@ it('samples the colors of unchanged images that are missing them, or were sample
     'sampled before palettes' => [['dominant' => '#123456', 'grid' => [['#123456']]]],
 ]);
 
-it('samples unchanged images again that were sampled before luminance was, when asked to analyze images', function () {
+it('samples unchanged images again that were sampled before luminance was, when asked to analyze images', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -822,7 +822,7 @@ it('samples unchanged images again that were sampled before luminance was, when 
     }
 });
 
-it('reads the metadata of unchanged images that are missing it, when asked to analyze images', function () {
+it('reads the metadata of unchanged images that are missing it, when asked to analyze images', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -850,7 +850,7 @@ it('reads the metadata of unchanged images that are missing it, when asked to an
     }
 });
 
-it('fingerprints unchanged images that were sampled before hashes were, when asked to analyze images', function () {
+it('fingerprints unchanged images that were sampled before hashes were, when asked to analyze images', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -877,7 +877,7 @@ it('fingerprints unchanged images that were sampled before hashes were, when ask
     }
 });
 
-it('samples the colors again once the file has changed', function () {
+it('samples the colors again once the file has changed', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -910,7 +910,7 @@ it('samples the colors again once the file has changed', function () {
     }
 });
 
-it('stores the preview text of an indexed text file', function () {
+it('stores the preview text of an indexed text file', function (): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -931,7 +931,7 @@ it('stores the preview text of an indexed text file', function () {
     }
 });
 
-it('doesn’t read preview text it has already read, even with nothing to show, until the file changes', function (string $stored) {
+it('doesn’t read preview text it has already read, even with nothing to show, until the file changes', function (string $stored): void {
     $volume = createIndexerTestVolume();
     $volumeData = resolveIndexerVolumeData($volume);
     $session = $this->indexer->createIndexingSession([$volumeData], isCli: true);
@@ -963,14 +963,14 @@ it('doesn’t read preview text it has already read, even with nothing to show, 
     'nothing to show' => [''],
 ]);
 
-describe('remote images', function () {
-    beforeEach(function () {
+describe('remote images', function (): void {
+    beforeEach(function (): void {
         $root = storage_path('framework/testing/asset-indexer-test/remote-disk');
         File::ensureDirectoryExists($root);
         File::cleanDirectory($root);
 
         // Anything but Laravel's local adapter counts as remote to the indexer.
-        Storage::extend('remote-test', function ($app, array $config) {
+        Storage::extend('remote-test', function ($app, array $config): FilesystemAdapter {
             $adapter = new LocalFlysystemAdapter($config['root']);
 
             return new FilesystemAdapter(new Flysystem($adapter, $config), $adapter, $config);
@@ -995,7 +995,7 @@ describe('remote images', function () {
         ]), $this->session->id);
     });
 
-    it('downloads one missing its colors, then cleans up after itself', function () {
+    it('downloads one missing its colors, then cleans up after itself', function (): void {
         $tempFiles = fn () => glob(Path::temp('assets*')) ?: [];
         $before = $tempFiles();
 
@@ -1006,7 +1006,7 @@ describe('remote images', function () {
             ->and($tempFiles())->toBe($before);
     });
 
-    it('doesn’t download one whose colors came up inconclusive', function () {
+    it('doesn’t download one whose colors came up inconclusive', function (): void {
         $tempFiles = fn () => glob(Path::temp('assets*')) ?: [];
         $asset = ($this->index)();
         Asset::whereKey($asset->id)->update(['analysis' => json_encode(['colors' => ['dominant' => null, 'grid' => []]])]);
@@ -1019,7 +1019,7 @@ describe('remote images', function () {
             ->and($tempFiles())->toBe($before);
     });
 
-    it('reads the dimensions of a downloaded image the image driver can’t load from its header', function () {
+    it('reads the dimensions of a downloaded image the image driver can’t load from its header', function (): void {
         // A TIFF with dimensions but no image data
         $tiff = "MM\x00\x2A".pack('Nn', 8, 2).pack('nnNN', 256, 3, 1, 37 << 16).pack('nnNN', 257, 3, 1, 19 << 16).pack('N', 0);
         $this->volumeData->sourceDisk()->put('header-only.tif', $tiff);
@@ -1037,7 +1037,7 @@ describe('remote images', function () {
         expect([$record->width, $record->height])->toBe([37, 19]);
     });
 
-    it('downloads one whose file has changed', function () {
+    it('downloads one whose file has changed', function (): void {
         $asset = ($this->index)();
         Asset::whereKey($asset->id)->update([
             'analysis' => json_encode(['colors' => ['dominant' => '#123456', 'grid' => [['#123456']]]]),
@@ -1047,7 +1047,7 @@ describe('remote images', function () {
         expect(($this->index)()->analysis->colors->dominant)->toBe('#c81e28');
     });
 
-    it('doesn’t download one that already has colors', function () {
+    it('doesn’t download one that already has colors', function (): void {
         $asset = ($this->index)();
         Asset::whereKey($asset->id)->update(['analysis' => json_encode(['colors' => ['dominant' => '#123456', 'grid' => [], 'palette' => ['#123456']]])]);
 
@@ -1058,7 +1058,7 @@ describe('remote images', function () {
     });
 });
 
-it('queues new and changed images to be analyzed', function () {
+it('queues new and changed images to be analyzed', function (): void {
     Queue::fake();
     config(['ai.providers' => ['openai' => ['driver' => 'openai', 'key' => 'sk-test']]]);
     app(AiTasks::class)->register(CaptionImageTask::class);
@@ -1092,7 +1092,7 @@ it('queues new and changed images to be analyzed', function () {
     }
 });
 
-it('queues unchanged images to be analyzed when asked to', function () {
+it('queues unchanged images to be analyzed when asked to', function (): void {
     Queue::fake();
     config(['ai.providers' => ['openai' => ['driver' => 'openai', 'key' => 'sk-test']]]);
     app(AiTasks::class)->register(CaptionImageTask::class);

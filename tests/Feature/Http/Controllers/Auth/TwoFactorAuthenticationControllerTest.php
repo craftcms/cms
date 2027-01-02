@@ -32,7 +32,7 @@ use function Pest\Laravel\postJson;
 use function Pest\Laravel\withServerVariables;
 use function Pest\Laravel\withSession;
 
-test('the site challenge redirects to sign-in without a recent pending user', function (array $session) {
+test('the site challenge redirects to sign-in without a recent pending user', function (array $session): void {
     Cms::config()->routing->loginPath = 'members/sign-in';
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
 
@@ -49,21 +49,21 @@ test('the site challenge redirects to sign-in without a recent pending user', fu
     'expired challenge' => fn () => ['user.id' => User::findOne()->id, 'user.pending_2fa_at' => now()->subMinutes(6)->timestamp],
 ]);
 
-test('showForm redirects to login when user id in session is invalid', function () {
+test('showForm redirects to login when user id in session is invalid', function (): void {
     withSession(['user.id' => 99999, 'user.pending_2fa_at' => now()->timestamp]);
 
     get(action([TwoFactorAuthenticationController::class, 'showForm']))
         ->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
-test('showForm aborts when user has no active 2fa methods', function () {
+test('showForm aborts when user has no active 2fa methods', function (): void {
     $user = User::findOne();
     withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
 
     get(action([TwoFactorAuthenticationController::class, 'showForm']))->assertBadRequest();
 });
 
-test('showForm aborts with invalid method class', function () {
+test('showForm aborts with invalid method class', function (): void {
     $user = User::findOne();
     withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
 
@@ -72,7 +72,7 @@ test('showForm aborts with invalid method class', function () {
     ]))->assertBadRequest();
 });
 
-test('verify fails with invalid totp code', function () {
+test('verify fails with invalid totp code', function (): void {
     $user = User::findOne();
     withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
 
@@ -81,7 +81,7 @@ test('verify fails with invalid totp code', function () {
     ])->assertBadRequest();
 });
 
-test('verifyRecoveryCode fails with invalid recovery code', function () {
+test('verifyRecoveryCode fails with invalid recovery code', function (): void {
     $user = User::findOne();
     withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
 
@@ -90,7 +90,7 @@ test('verifyRecoveryCode fails with invalid recovery code', function () {
     ])->assertBadRequest();
 });
 
-test('verify returns success with valid TOTP code', function () {
+test('verify returns success with valid TOTP code', function (): void {
     $user = User::findOne();
     $secret = (new Google2FA)->generateSecretKey();
 
@@ -106,7 +106,7 @@ test('verify returns success with valid TOTP code', function () {
     ])->assertOk();
 });
 
-test('verify rejects a user suspended after the first factor', function () {
+test('verify rejects a user suspended after the first factor', function (): void {
     $user = User::findOne();
     $secret = (new Google2FA)->generateSecretKey();
 
@@ -132,7 +132,7 @@ test('verify rejects a user suspended after the first factor', function () {
         ->and(session()->has('user.pending_2fa_at'))->toBeFalse();
 });
 
-test('verify preserves the remember-me choice', function (bool $remember) {
+test('verify preserves the remember-me choice', function (bool $remember): void {
     $user = User::findOne();
     $secret = (new Google2FA)->generateSecretKey();
 
@@ -159,7 +159,7 @@ test('verify preserves the remember-me choice', function (bool $remember) {
     'not remembered' => false,
 ]);
 
-test('impersonation verifies the impersonator and retains the impersonated user', function () {
+test('impersonation verifies the impersonator and retains the impersonated user', function (): void {
     $impersonator = User::findOne();
     $impersonatedUser = UserModel::factory()->createElement();
     $impersonatorSecret = (new Google2FA)->generateSecretKey();
@@ -196,7 +196,7 @@ test('impersonation verifies the impersonator and retains the impersonated user'
     $response->assertCookieMissing(Auth::guard()->getRecallerName());
 });
 
-test('impersonation requires the impersonator second factor when the impersonated user has none', function () {
+test('impersonation requires the impersonator second factor when the impersonated user has none', function (): void {
     $impersonator = User::findOne();
     $impersonatedUser = UserModel::factory()->createElement();
     $secret = (new Google2FA)->generateSecretKey();
@@ -225,7 +225,7 @@ test('impersonation requires the impersonator second factor when the impersonate
     expect(Auth::id())->toBe($impersonatedUser->id);
 });
 
-test('verifyRecoveryCode returns success with valid recovery code', function () {
+test('verifyRecoveryCode returns success with valid recovery code', function (): void {
     $user = User::findOne();
 
     RecoveryCodes::create([
@@ -242,7 +242,7 @@ test('verifyRecoveryCode returns success with valid recovery code', function () 
     expect(RecoveryCodes::where('userId', $user->id)->first()->recoveryCodes)->toBe([false]);
 });
 
-test('verify requires code parameter', function () {
+test('verify requires code parameter', function (): void {
     $user = User::findOne();
     withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
 
@@ -250,7 +250,7 @@ test('verify requires code parameter', function () {
         ->assertJsonValidationErrorFor('code');
 });
 
-test('verifyRecoveryCode requires code parameter', function () {
+test('verifyRecoveryCode requires code parameter', function (): void {
     $user = User::findOne();
     withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
 
@@ -258,7 +258,7 @@ test('verifyRecoveryCode requires code parameter', function () {
         ->assertJsonValidationErrorFor('code');
 });
 
-test('verification routes share a two-factor rate limit', function () {
+test('verification routes share a two-factor rate limit', function (): void {
     $totpRoute = Route::getRoutes()->getByAction(TwoFactorAuthenticationController::class.'@verify');
     $recoveryCodeRoute = Route::getRoutes()->getByAction(TwoFactorAuthenticationController::class.'@verifyRecoveryCode');
 
@@ -266,7 +266,7 @@ test('verification routes share a two-factor rate limit', function () {
         ->and($recoveryCodeRoute->middleware())->toContain('throttle:'.TwoFactorRateLimiter::NAME);
 });
 
-test('TOTP and recovery code verification share an attempt budget', function () {
+test('TOTP and recovery code verification share an attempt budget', function (): void {
     $user = User::findOne();
     withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
     withServerVariables(['REMOTE_ADDR' => '192.0.2.42']);
@@ -288,7 +288,7 @@ test('TOTP and recovery code verification share an attempt budget', function () 
     ])->assertTooManyRequests();
 });
 
-test('showForm handles JSON requests', function () {
+test('showForm handles JSON requests', function (): void {
     $user = User::findOne();
     Authenticator::create([
         'userId' => $user->id,
@@ -301,7 +301,7 @@ test('showForm handles JSON requests', function () {
         ->assertJsonStructure(['authMethod', 'otherMethods', 'authForm', 'returnUrl']);
 });
 
-test('showForm renders the sign-in page with the challenge for browsers', function (bool $cp) {
+test('showForm renders the sign-in page with the challenge for browsers', function (bool $cp): void {
     Cms::config()->routing->loginPath = 'login';
 
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
@@ -342,7 +342,7 @@ test('showForm renders the sign-in page with the challenge for browsers', functi
     'control panel' => true,
 ]);
 
-test('showForm passes the challenge to a site template', function () {
+test('showForm passes the challenge to a site template', function (): void {
     Cms::config()->routing->loginPath = 'login';
 
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
@@ -370,7 +370,7 @@ test('showForm passes the challenge to a site template', function () {
     }
 });
 
-test('showForm rejects array parameters', function (string $param) {
+test('showForm rejects array parameters', function (string $param): void {
     $user = User::findOne();
     Authenticator::create([
         'userId' => $user->id,
@@ -384,7 +384,7 @@ test('showForm rejects array parameters', function (string $param) {
     ]))->assertBadRequest();
 })->with(['method', 'returnUrl']);
 
-test('showForm strips a javascript: returnUrl', function (string $returnUrl) {
+test('showForm strips a javascript: returnUrl', function (string $returnUrl): void {
     $user = User::findOne();
     Authenticator::create([
         'userId' => $user->id,

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\View as LaravelView;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-blade-renderer-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir);
     $this->tempDir = realpath($this->tempDir) ?: $this->tempDir;
@@ -46,11 +46,11 @@ BLADE);
     $this->bladeRenderer = $this->manager->renderer(TemplateEngine::Blade);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
-it('renders Blade files through the Craft page lifecycle', function () {
+it('renders Blade files through the Craft page lifecycle', function (): void {
     $output = $this->manager->renderPageTemplate('page', ['name' => 'Craft'], renderer: TemplateEngine::Blade);
 
     expect($output)
@@ -59,8 +59,8 @@ it('renders Blade files through the Craft page lifecycle', function () {
         ->not->toContain('CRAFT-BLOCK-BODY-END');
 });
 
-it('renders with variables mutated by template events', function () {
-    Event::listen(TemplateRendering::class, function (TemplateRendering $event) {
+it('renders with variables mutated by template events', function (): void {
+    Event::listen(TemplateRendering::class, function (TemplateRendering $event): void {
         $event->variables['name'] = 'Mutated';
     });
 
@@ -69,17 +69,17 @@ it('renders with variables mutated by template events', function () {
     expect($output)->toContain('Hello, Mutated!');
 });
 
-it('renders named Laravel views', function () {
+it('renders named Laravel views', function (): void {
     $output = $this->bladeRenderer->renderTemplate('blade-test::partial', ['name' => 'Blade'], TemplateMode::Site);
 
     expect($output)->toBe('Named Blade');
 });
 
-it('preserves logical view names for Craft-resolved Blade templates', function () {
+it('preserves logical view names for Craft-resolved Blade templates', function (): void {
     $viewName = null;
     $viewPath = null;
 
-    View::composer('index-view', function (LaravelView $view) use (&$viewName, &$viewPath) {
+    View::composer('index-view', function (LaravelView $view) use (&$viewName, &$viewPath): void {
         $viewName = $view->name();
         $viewPath = Path::normalizePath($view->getPath());
         $view->with('name', 'Composed');
@@ -92,8 +92,8 @@ it('preserves logical view names for Craft-resolved Blade templates', function (
         ->and($viewPath)->toBe(Path::normalizePath($this->tempDir.'/index-view/index.blade.php'));
 });
 
-it('runs creators for Craft-resolved Blade templates', function () {
-    View::creator('index-view', function (LaravelView $view) {
+it('runs creators for Craft-resolved Blade templates', function (): void {
+    View::creator('index-view', function (LaravelView $view): void {
         $view->with('name', 'Created');
     });
 
@@ -102,19 +102,19 @@ it('runs creators for Craft-resolved Blade templates', function () {
     expect($output)->toBe('Indexed Created');
 });
 
-it('renders slash-style Laravel view names', function () {
+it('renders slash-style Laravel view names', function (): void {
     $output = $this->bladeRenderer->renderTemplate('nested/partial', ['name' => 'Blade'], TemplateMode::Site);
 
     expect($output)->toBe('Nested Blade');
 });
 
-it('includes Twig partials from Blade', function () {
+it('includes Twig partials from Blade', function (): void {
     $output = $this->manager->renderString('@include("twig-partial", ["name" => "Blade"])', renderer: TemplateEngine::Blade);
 
     expect($output)->toBe('Twig Blade');
 });
 
-it('renders inline Blade templates', function () {
+it('renders inline Blade templates', function (): void {
     expect($this->manager->renderString('Inline {{ $name }}', ['name' => 'Blade'], renderer: TemplateEngine::Blade))
         ->toBe('Inline Blade');
 });

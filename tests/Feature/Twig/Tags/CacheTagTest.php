@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\travelTo;
 
-beforeEach(function () {
+beforeEach(function (): void {
     travelTo(Date::parse('2026-01-01 09:30:00'));
 
     $this->section = Section::factory()->create();
@@ -38,7 +38,7 @@ function liveEntryExpressions(): array
     ];
 }
 
-it('refreshes a cached block when an entry it queries is saved', function (string $expression, string $without, string $with) {
+it('refreshes a cached block when an entry it queries is saved', function (string $expression, string $without, string $with): void {
     $entry = EntryModel::factory()->forSection($this->section)->createElement();
     $entry->enabled = false;
     Elements::saveElement($entry);
@@ -52,7 +52,7 @@ it('refreshes a cached block when an entry it queries is saved', function (strin
     expect(($this->render)($expression, 'third'))->toBe("third:$with");
 })->with(liveEntryExpressions());
 
-it('refreshes a cached block when a pending entry it would list goes live', function (string $expression, string $before, string $after) {
+it('refreshes a cached block when a pending entry it would list goes live', function (string $expression, string $before, string $after): void {
     EntryModel::factory()->forSection($this->section)->create(['postDate' => Date::parse('2026-01-01 10:00:30')]);
 
     expect(($this->render)($expression, 'first'))->toBe("first:$before");
@@ -69,7 +69,7 @@ it('refreshes a cached block when a pending entry it would list goes live', func
     'offset' => ['craft.entries.sectionId(sectionId).offset(1).limit(10).ids()|length', '0', '0'],
 ]);
 
-it('refreshes a cached block when an entry it would list expires', function (string $expression, string $whenExpired, string $whenLive) {
+it('refreshes a cached block when an entry it would list expires', function (string $expression, string $whenExpired, string $whenLive): void {
     EntryModel::factory()->forSection($this->section)->create([
         'postDate' => Date::parse('2026-01-01 09:00:00'),
         'expiryDate' => Date::parse('2026-01-01 10:00:30'),
@@ -88,7 +88,7 @@ it('refreshes a cached block when an entry it would list expires', function (str
     'expired' => ['craft.entries.sectionId(sectionId).status("expired").count()', '1', '0'],
 ]);
 
-it('refreshes a cached block when a pending entry it would list expires', function (string $expression, string $before, string $after) {
+it('refreshes a cached block when a pending entry it would list expires', function (string $expression, string $before, string $after): void {
     EntryModel::factory()->forSection($this->section)->create([
         'postDate' => Date::parse('2026-01-01 10:00:30'),
         'expiryDate' => Date::parse('2026-01-01 11:00:30'),
@@ -107,7 +107,7 @@ it('refreshes a cached block when a pending entry it would list expires', functi
     'expired' => ['craft.entries.sectionId(sectionId).status("expired").count()', '0', '1'],
 ]);
 
-it('refreshes a cached block that uses structure params when a pending entry it would list goes live', function (string $expression) {
+it('refreshes a cached block that uses structure params when a pending entry it would list goes live', function (string $expression): void {
     $structure = Structure::factory()->create();
     $structure->structureElements()->delete();
     $root = EntryModel::factory()->create(['postDate' => Date::parse('2026-01-01 09:00:00')]);
@@ -133,7 +133,7 @@ it('refreshes a cached block that uses structure params when a pending entry it 
     'level' => ['craft.entries.structureId(structureId).level(1).count()'],
 ]);
 
-it('refreshes a cached block that searches when a pending entry it would list goes live', function () {
+it('refreshes a cached block that searches when a pending entry it would list goes live', function (): void {
     $entry = EntryModel::factory()->forSection($this->section)->indexed()->title('Zebra crossing')->create();
     DB::table(Table::ENTRIES)->where('id', $entry->id)->update([
         'postDate' => Query::prepareDateForDb(Date::parse('2026-01-01 10:00:30')),

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Support\Diff;
 
-test('compare', function (bool $expected, mixed $a, mixed $b, bool $strict) {
+test('compare', function (bool $expected, mixed $a, mixed $b, bool $strict): void {
     expect(Diff::compare($a, $b, $strict))->toBe($expected);
 })->with([
     [true, 1, '1', false],
@@ -14,7 +14,7 @@ test('compare', function (bool $expected, mixed $a, mixed $b, bool $strict) {
     [false, ['foo' => true], ['foo' => true, 'bar' => true], true],
 ]);
 
-test('diff', function (string $expected, mixed $from, mixed $to, int $indent = 2, int $contextLines = 3) {
+test('diff', function (string $expected, mixed $from, mixed $to, int $indent = 2, int $contextLines = 3): void {
     expect(Diff::diff($from, $to, $indent, $contextLines))->toEqual($expected);
 })->with([
     ['', 'foo', 'foo'],

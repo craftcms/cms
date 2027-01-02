@@ -9,7 +9,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Session\SessionManager;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->db = DB::connection();
     $writePdo = new PDO('sqlite::memory:');
     $readPdo = new PDO('sqlite::memory:');
@@ -27,8 +27,8 @@ beforeEach(function () {
     };
 });
 
-it('reads from the write connection before and after a write in an unsafe request', function () {
-    $values = ($this->send)(Request::create('/entries', 'POST'), function () {
+it('reads from the write connection before and after a write in an unsafe request', function (): void {
+    $values = ($this->send)(Request::create('/entries', 'POST'), function (): array {
         $before = $this->db->table('markers')->value('value');
         $this->db->table('markers')->insert(['value' => 'new']);
         $after = $this->db->table('markers')->value('value');
@@ -39,7 +39,7 @@ it('reads from the write connection before and after a write in an unsafe reques
     expect($values)->toBe(['write', 'write']);
 });
 
-it('reads from the write connection on safe requests shortly after the session wrote data', function () {
+it('reads from the write connection on safe requests shortly after the session wrote data', function (): void {
     $read = fn () => $this->db->table('markers')->value('value');
 
     ($this->send)(Request::create('/entries', 'POST'), fn () => $this->db->table('markers')->insert(['value' => 'new']));
@@ -51,7 +51,7 @@ it('reads from the write connection on safe requests shortly after the session w
         ->and($later)->toBe('read');
 });
 
-it('keeps read-only actions on the read connection', function () {
+it('keeps read-only actions on the read connection', function (): void {
     $request = Request::create('/element-indexes/get-elements', 'POST');
     $route = new Route(['POST'], '/element-indexes/get-elements', [ElementIndexController::class, 'getElements']);
     $request->setRouteResolver(fn () => $route);
@@ -61,7 +61,7 @@ it('keeps read-only actions on the read connection', function () {
     expect($value)->toBe('read');
 });
 
-it('reads from the write connection only on unsafe requests without a session', function () {
+it('reads from the write connection only on unsafe requests without a session', function (): void {
     $middleware = app(PreventStaleDatabaseReads::class);
     $read = fn () => $this->db->table('markers')->value('value');
 

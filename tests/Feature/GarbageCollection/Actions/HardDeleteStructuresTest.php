@@ -9,7 +9,7 @@ use CraftCms\Cms\GarbageCollection\Actions\HardDeleteStructures;
 use CraftCms\Cms\Structure\Models\Structure;
 use Illuminate\Support\Facades\DB;
 
-it('hard deletes soft deleted structures', function () {
+it('hard deletes soft deleted structures', function (): void {
     $element = Element::factory()->create();
 
     // Active
@@ -31,7 +31,7 @@ it('hard deletes soft deleted structures', function () {
     expect(DB::table(Table::STRUCTURES)->count())->toBe($currentCount - 1);
 });
 
-it('only hard deletes trashed structures without revisioned elements, including empty ones', function () {
+it('only hard deletes trashed structures without revisioned elements, including empty ones', function (): void {
     $revisedElementId = Element::factory()->create()->id;
     $unrevisedElementId = Element::factory()->create()->id;
     Element::factory()->create([

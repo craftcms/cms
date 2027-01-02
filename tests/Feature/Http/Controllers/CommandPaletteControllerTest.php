@@ -41,12 +41,12 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     actingAs(User::findOne());
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ClearCaches::flushState();
 });
 
@@ -73,14 +73,14 @@ function paletteDraft(User $actor): EntryElement
     return $draft;
 }
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     getJson(route('craft.cp.command-palette.index'))->assertUnauthorized();
     getJson(route('craft.cp.command-palette.search', ['provider' => 'pages', 'query' => 'x']))->assertUnauthorized();
 });
 
-it('lists the available search providers and the actions that aren’t search-only', function () {
+it('lists the available search providers and the actions that aren’t search-only', function (): void {
     $response = getJson(route('craft.cp.command-palette.index'))->assertOk();
 
     $actionIds = collect($response->json('actions'))->pluck('id');
@@ -94,19 +94,19 @@ it('lists the available search providers and the actions that aren’t search-on
         ->and(collect($response->json('actions'))->firstWhere('id', 'create-section'))->not->toHaveKeys(['iconSvg', 'thumbHtml', 'action', 'view']);
 });
 
-it('finds search-only actions when searching', function () {
+it('finds search-only actions when searching', function (): void {
     $ids = collect(paletteSearch('actions', 'formatting locale'))->pluck('id');
 
     expect($ids)->not->toBeEmpty()
         ->and($ids->every(fn (string $id) => str_starts_with($id, 'set-locale-')))->toBeTrue();
 });
 
-it('leaves the actions the palette opened with to the palette to search', function () {
+it('leaves the actions the palette opened with to the palette to search', function (): void {
     expect(collect(getJson(route('craft.cp.command-palette.index'))->json('actions'))->pluck('id'))->toContain('enable-maintenance-mode')
         ->and(collect(paletteSearch('actions', 'maintenance mode'))->pluck('id'))->not->toContain('enable-maintenance-mode');
 });
 
-it('finds language actions by the language’s own name, which they show as a hint', function () {
+it('finds language actions by the language’s own name, which they show as a hint', function (): void {
     $action = collect(paletteSearch('actions', 'Deutsch'))->firstWhere('id', 'set-language-de');
 
     expect($action)->not->toBeNull()
@@ -115,19 +115,19 @@ it('finds language actions by the language’s own name, which they show as a hi
         ->and($action['hintLang'])->toBe('de');
 });
 
-it('doesn’t offer the language that’s already in effect', function () {
+it('doesn’t offer the language that’s already in effect', function (): void {
     $ids = collect(paletteSearch('actions', 'set language'))->pluck('id');
 
     expect($ids)->not->toBeEmpty()
         ->and($ids)->not->toContain('set-language-'.app()->getLocale());
 });
 
-it('rejects unknown providers and empty queries', function () {
+it('rejects unknown providers and empty queries', function (): void {
     getJson(route('craft.cp.command-palette.search', ['provider' => 'nope', 'query' => 'x']))->assertNotFound();
     getJson(route('craft.cp.command-palette.search', ['provider' => 'pages']))->assertUnprocessable();
 });
 
-it('describes nav pages by where they sit in the nav', function () {
+it('describes nav pages by where they sit in the nav', function (): void {
     $sections = collect(paletteSearch('pages', 'sections'))->firstWhere('label', 'Sections');
 
     expect($sections)->not->toBeNull()
@@ -135,7 +135,7 @@ it('describes nav pages by where they sit in the nav', function () {
         ->and($sections['description'])->toBe("Settings →\u{00A0}Content");
 });
 
-it('gives nav pages without icons their parent’s', function () {
+it('gives nav pages without icons their parent’s', function (): void {
     // By id, not label: Settings has a “Users” page of its own.
     $pages = collect(paletteSearch('pages', 'users'));
     $users = $pages->firstWhere('id', 'nav-users');
@@ -147,7 +147,7 @@ it('gives nav pages without icons their parent’s', function () {
         ->and($utilities['nav-utilities-updates']['icon'])->not->toBe($utilities['nav-utilities']['icon']);
 });
 
-it('leaves out what the navigation hides, and finds what it renames or adds, by its new name or its old one', function () {
+it('leaves out what the navigation hides, and finds what it renames or adds, by its new name or its old one', function (): void {
     app(CustomNavigations::class)->saveDefault(['items' => [
         'nav-plugin-store' => ['hidden' => true],
         'nav-utilities' => ['label' => 'Toolbox'],
@@ -160,7 +160,7 @@ it('leaves out what the navigation hides, and finds what it renames or adds, by 
         ->and(collect(paletteSearch('pages', 'handbook'))->pluck('id'))->toContain('custom-docs00');
 });
 
-it('lists settings edit pages for admins, findable by handle', function () {
+it('lists settings edit pages for admins, findable by handle', function (): void {
     $section = SectionModel::factory()->create(['name' => 'Palette Section', 'handle' => 'paletteSection']);
     Sections::refreshSections();
     $group = UserGroupModel::factory()->create(['name' => 'Palette Group', 'handle' => 'paletteGroup']);
@@ -177,7 +177,7 @@ it('lists settings edit pages for admins, findable by handle', function () {
         ->toBe(cp_url("settings/users/groups/$group->id"));
 });
 
-it('shows an entry type’s own icon, in its color', function () {
+it('shows an entry type’s own icon, in its color', function (): void {
     $entryType = EntryTypeModel::factory()->create(['name' => 'Palette Story', 'icon' => 'book-open', 'color' => 'teal']);
     EntryTypes::refreshEntryTypes();
 
@@ -187,7 +187,7 @@ it('shows an entry type’s own icon, in its color', function () {
         ->and($page['iconColor'])->toBe('teal');
 });
 
-it('hints at a field’s handle and type, and shows its type’s icon', function () {
+it('hints at a field’s handle and type, and shows its type’s icon', function (): void {
     $field = new PlainText(['name' => 'Palette Notes', 'handle' => 'paletteNotes']);
     app(Fields::class)->saveField($field);
 
@@ -197,7 +197,7 @@ it('hints at a field’s handle and type, and shows its type’s icon', function
         ->and($page['icon'])->toBe('i-cursor');
 });
 
-it('keeps settings pages and actions from non-admins', function () {
+it('keeps settings pages and actions from non-admins', function (): void {
     $section = SectionModel::factory()->create(['name' => 'Palette Guarded']);
     Sections::refreshSections();
     $user = UserModel::factory()->withPermissions(['accessCp'])->createElement(['admin' => false]);
@@ -211,7 +211,7 @@ it('keeps settings pages and actions from non-admins', function () {
         ->and(collect(paletteSearch('actions', 'delete palette guarded'))->pluck('id'))->not->toContain("delete-section-$section->id");
 });
 
-it('offers to create entries only in sections the user can create entries in', function () {
+it('offers to create entries only in sections the user can create entries in', function (): void {
     $allowed = SectionModel::factory()->create(['name' => 'Palette Allowed']);
     $viewOnly = SectionModel::factory()->create(['name' => 'Palette View Only']);
     Sections::refreshSections();
@@ -228,7 +228,7 @@ it('offers to create entries only in sections the user can create entries in', f
         ->and($actionIds)->not->toContain("create-entry-$viewOnly->handle");
 });
 
-it('only finds entries in sections the user can view', function () {
+it('only finds entries in sections the user can view', function (): void {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create(['hasTitleField' => true]);
     $visible = SectionModel::factory()->withEntryTypes($entryType)->create();
     $hidden = SectionModel::factory()->withEntryTypes($entryType)->create();
@@ -250,7 +250,7 @@ it('only finds entries in sections the user can view', function () {
         ->and($ids)->not->toContain("element-{$entries[1]->id}");
 });
 
-it('only offers user search to those who can view users', function (array $permissions, bool $offered) {
+it('only offers user search to those who can view users', function (array $permissions, bool $offered): void {
     actingAs(UserModel::factory()->withPermissions(['accessCp', ...$permissions])->createElement(['admin' => false]));
 
     $handles = collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('providers'))->pluck('handle');
@@ -261,7 +261,7 @@ it('only offers user search to those who can view users', function (array $permi
     'with viewUsers' => [['viewUsers'], true],
 ]);
 
-it('only offers settings changes where admin changes are allowed', function () {
+it('only offers settings changes where admin changes are allowed', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     $actionIds = collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('actions'))->pluck('id');
@@ -270,7 +270,7 @@ it('only offers settings changes where admin changes are allowed', function () {
         ->and($actionIds)->toContain('enable-maintenance-mode');
 });
 
-it('offers to delete settings when searching, confirming first', function () {
+it('offers to delete settings when searching, confirming first', function (): void {
     $section = SectionModel::factory()->create(['name' => 'Palette Doomed']);
     Sections::refreshSections();
 
@@ -291,7 +291,7 @@ it('offers to delete settings when searching, confirming first', function () {
         ->and($indexIds)->not->toContain("delete-section-$section->id");
 });
 
-it('only offers to delete settings where admin changes are allowed', function () {
+it('only offers to delete settings where admin changes are allowed', function (): void {
     Cms::config()->allowAdminChanges = false;
     $section = SectionModel::factory()->create(['name' => 'Palette Doomed']);
     Sections::refreshSections();
@@ -300,7 +300,7 @@ it('only offers to delete settings where admin changes are allowed', function ()
         ->not->toContain("delete-section-$section->id");
 });
 
-it('offers the utilities’ tasks to admins', function () {
+it('offers the utilities’ tasks to admins', function (): void {
     ClearCaches::add('data', ['label' => 'Data caches', 'info' => 'Anything cached with `Cache::put`', 'action' => fn () => null]);
     ClearCaches::add('ide-helper', ['label' => 'IDE helper', 'action' => fn () => null]);
 
@@ -332,7 +332,7 @@ it('offers the utilities’ tasks to admins', function () {
         ]);
 });
 
-it('offers each utility’s tasks only to those allowed to use it', function () {
+it('offers each utility’s tasks only to those allowed to use it', function (): void {
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'utility:clear-caches'])->createElement(['admin' => false]));
 
     $actionIds = collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('actions'))->pluck('id');
@@ -341,14 +341,14 @@ it('offers each utility’s tasks only to those allowed to use it', function () 
         ->not->toContain('run-queue', 'retry-failed-jobs', 'rebuild-project-config', 'check-for-updates', 'update-asset-indexes', 'toggle-field-handles');
 });
 
-it('doesn’t offer to rebuild a read-only project config', function () {
+it('doesn’t offer to rebuild a read-only project config', function (): void {
     app(ProjectConfig::class)->readOnly = true;
 
     expect(collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('actions'))->pluck('id'))
         ->not->toContain('rebuild-project-config');
 });
 
-it('finds entries the user can view, linking to their edit pages', function () {
+it('finds entries the user can view, linking to their edit pages', function (): void {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create(['hasTitleField' => true, 'icon' => 'book-open', 'color' => 'teal']);
     $section = SectionModel::factory()->withEntryTypes($entryType)->create();
     $entry = EntryModel::factory()
@@ -369,7 +369,7 @@ it('finds entries the user can view, linking to their edit pages', function () {
         ->and(collect($result['elementActions'])->every(fn (array $action) => ($action['type'] ?? null) === 'hr' || isset($action['behavior'])))->toBeTrue();
 });
 
-it('offers to delete releases that can still be changed', function () {
+it('offers to delete releases that can still be changed', function (): void {
     $actor = User::findOne();
     $release = app(Releases::class)->create('Palette scrap', null, $actor);
 
@@ -387,7 +387,7 @@ it('offers to delete releases that can still be changed', function () {
         ->and($action['hint'])->toBe('Draft');
 });
 
-it('keeps release actions to the permissions that allow them', function (array $permissions, array $offered, array $withheld) {
+it('keeps release actions to the permissions that allow them', function (array $permissions, array $offered, array $withheld): void {
     app(SchedulerHeartbeat::class)->record();
     $actor = User::findOne();
     $releases = app(Releases::class);
@@ -412,7 +412,7 @@ it('keeps release actions to the permissions that allow them', function (array $
     'publishers' => [['manageReleases', 'publishReleases'], ['create-release', 'delete-release-%d', 'publish-release-%d', 'schedule-release-%d'], []],
 ]);
 
-it('doesn’t offer to delete releases that can no longer be changed', function () {
+it('doesn’t offer to delete releases that can no longer be changed', function (): void {
     $release = app(Releases::class)->create('Palette locked', null, User::findOne());
     $release->update(['status' => ReleaseStatus::Scheduled]);
 
@@ -420,7 +420,7 @@ it('doesn’t offer to delete releases that can no longer be changed', function 
         ->not->toContain("delete-release-$release->id");
 });
 
-it('offers to publish and schedule releases that can be published', function () {
+it('offers to publish and schedule releases that can be published', function (): void {
     app(SchedulerHeartbeat::class)->record();
     $actor = User::findOne();
     $releases = app(Releases::class);
@@ -441,7 +441,7 @@ it('offers to publish and schedule releases that can be published', function () 
         ]);
 });
 
-it('offers to schedule releases in the statuses the release page schedules them in', function (ReleaseStatus $status, bool $offered) {
+it('offers to schedule releases in the statuses the release page schedules them in', function (ReleaseStatus $status, bool $offered): void {
     app(SchedulerHeartbeat::class)->record();
     $actor = User::findOne();
     $releases = app(Releases::class);
@@ -457,7 +457,7 @@ it('offers to schedule releases in the statuses the release page schedules them 
     'scheduled' => [ReleaseStatus::Scheduled, false],
 ]);
 
-it('doesn’t offer to schedule releases while Laravel’s scheduler is stopped', function () {
+it('doesn’t offer to schedule releases while Laravel’s scheduler is stopped', function (): void {
     $actor = User::findOne();
     $releases = app(Releases::class);
     $release = $releases->create('Palette launch', null, $actor);
@@ -468,7 +468,7 @@ it('doesn’t offer to schedule releases while Laravel’s scheduler is stopped'
         ->not->toContain("schedule-release-$release->id");
 });
 
-it('finds releases by name, published or not, listing unpublished ones first', function () {
+it('finds releases by name, published or not, listing unpublished ones first', function (): void {
     $actor = User::findOne();
     $releases = app(Releases::class);
     $releases->create('Spring launch', null, $actor)
@@ -488,7 +488,7 @@ it('finds releases by name, published or not, listing unpublished ones first', f
         ->not->toContain('releases');
 });
 
-it('searches the current Craft CMS docs on craftcms.com, linking out to what it finds', function () {
+it('searches the current Craft CMS docs on craftcms.com, linking out to what it finds', function (): void {
     $docs = sprintf('https://craftcms.com/docs/%d.x', (int) Cms::VERSION);
 
     Http::fake([
@@ -542,7 +542,7 @@ it('searches the current Craft CMS docs on craftcms.com, linking out to what it 
     ]));
 });
 
-it('searches the installed Commerce version’s docs too, taking results from each in turn', function () {
+it('searches the installed Commerce version’s docs too, taking results from each in turn', function (): void {
     $plugins = app(Plugins::class);
     new ReflectionProperty($plugins, 'plugins')->setValue($plugins, [
         'commerce' => TestPlugin::create(['handle' => 'commerce', 'name' => 'Commerce', 'version' => '5.3.1']),
@@ -577,7 +577,7 @@ it('searches the installed Commerce version’s docs too, taking results from ea
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message) => str_contains($message, 'commerce'))->once();
 });
 
-it('says when the Craft CMS docs can’t be searched', function () {
+it('says when the Craft CMS docs can’t be searched', function (): void {
     Http::fake([DocsSearch::ENDPOINT.'*' => Http::response(null, 503)]);
 
     getJson(route('craft.cp.command-palette.docs', ['query' => 'matrix']))
@@ -585,7 +585,7 @@ it('says when the Craft CMS docs can’t be searched', function () {
         ->assertJsonPath('message', 'Couldn’t search the Craft CMS documentation.');
 });
 
-it('lets plugins register pages, actions and search providers', function () {
+it('lets plugins register pages, actions and search providers', function (): void {
     app(PageRegistry::class)->register('plugin', fn (CraftUser $user) => [
         new CommandPaletteItem()
             ->id('plugin-page')
@@ -631,7 +631,7 @@ it('lets plugins register pages, actions and search providers', function () {
         ->and(paletteSearch('plugin-things', 'widgets')[0]['label'])->toBe('Thing matching widgets');
 });
 
-it('lets plugins remove search providers, pages and actions', function () {
+it('lets plugins remove search providers, pages and actions', function (): void {
     app(PageRegistry::class)->register('plugin', fn () => [new CommandPaletteItem()->id('plugin-page')->label('Plugin Reports')]);
     app(ActionRegistry::class)->register('plugin', fn () => [new CommandPaletteItem()->id('plugin-action')->label('Clear plugin caches')]);
 
@@ -646,7 +646,7 @@ it('lets plugins remove search providers, pages and actions', function () {
         ->and(collect(paletteSearch('pages', 'plugin reports'))->pluck('id'))->not->toContain('plugin-page');
 });
 
-it('offers to create skills, edit each one, and delete it when searching, to those allowed to use the utility', function () {
+it('offers to create skills, edit each one, and delete it when searching, to those allowed to use the utility', function (): void {
     $skill = AgentSkill::query()->create(['title' => 'Palette Voice', 'description' => 'Use for anything written.', 'body' => 'Write plainly.']);
 
     $indexIds = collect(getJson(route('craft.cp.command-palette.index'))->assertOk()->json('actions'))->pluck('id');

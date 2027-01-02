@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-it('releases the structure lock on failure and reacquires it on retry', function (string $eventClass) {
+it('releases the structure lock on failure and reacquires it on retry', function (string $eventClass): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -26,7 +26,7 @@ it('releases the structure lock on failure and reacquires it on retry', function
 
     $structures = app(Structures::class);
     $transactionLevel = DB::transactionLevel();
-    Event::listen($eventClass, function () {
+    Event::listen($eventClass, function (): never {
         throw new RuntimeException('Move failed.');
     });
 
@@ -42,7 +42,7 @@ it('releases the structure lock on failure and reacquires it on retry', function
 
     Event::forget($eventClass);
 
-    Event::listen(ElementMovingInStructure::class, function () use ($structure) {
+    Event::listen(ElementMovingInStructure::class, function () use ($structure): void {
         $contender = Cache::lock("structure:{$structure->id}", 30);
         expect($contender->get())->toBeFalse();
     });
@@ -57,7 +57,7 @@ it('releases the structure lock on failure and reacquires it on retry', function
     'after hook rollback' => ElementMovedInStructure::class,
 ]);
 
-it('releases the structure lock when its element lookup fails', function () {
+it('releases the structure lock when its element lookup fails', function (): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -67,7 +67,7 @@ it('releases the structure lock when its element lookup fails', function () {
     $fail = true;
     $transactionLevel = DB::transactionLevel();
 
-    DB::connection()->beforeExecuting(function (string $query, array $bindings) use ($child1, &$fail) {
+    DB::connection()->beforeExecuting(function (string $query, array $bindings) use ($child1, &$fail): void {
         if ($fail && str_contains($query, 'structureelements') && in_array($child1->id, $bindings, true)) {
             throw new RuntimeException('Lookup failed.');
         }
@@ -87,7 +87,7 @@ it('releases the structure lock when its element lookup fails', function () {
     expect(structuredEntry($child1->id, $structure->id)->lft)->toBe(4);
 });
 
-it('releases the structure lock when a move is vetoed', function (string $eventClass) {
+it('releases the structure lock when a move is vetoed', function (string $eventClass): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -95,7 +95,7 @@ it('releases the structure lock when a move is vetoed', function (string $eventC
 
     $transactionLevel = DB::transactionLevel();
 
-    Event::listen($eventClass, function ($event) {
+    Event::listen($eventClass, function ($event): void {
         $event->isValid = false;
     });
 
@@ -108,7 +108,7 @@ it('releases the structure lock when a move is vetoed', function (string $eventC
     $contender->release();
 })->with([StructureElementUpdating::class, ElementMovingInStructure::class]);
 
-it('rolls back a cancelled node operation and releases the structure lock', function () {
+it('rolls back a cancelled node operation and releases the structure lock', function (): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -127,7 +127,7 @@ it('rolls back a cancelled node operation and releases the structure lock', func
     $contender->release();
 });
 
-it('moves a node from positions another operation shifted while the move waited', function () {
+it('moves a node from positions another operation shifted while the move waited', function (): void {
     [
         'structure' => $structure,
         'root' => $root,
@@ -138,7 +138,7 @@ it('moves a node from positions another operation shifted while the move waited'
     // Close the grandchild's gap once both nodes have been loaded, as a delete committed while the move
     // waited for the structure lock would.
     $shifted = false;
-    Event::listen(StructureElementUpdating::class, function () use ($grandChild, &$shifted) {
+    Event::listen(StructureElementUpdating::class, function () use ($grandChild, &$shifted): void {
         if (! $shifted) {
             $shifted = true;
             StructureElement::where('elementId', $grandChild->id)->firstOrFail()->deleteWithChildren();
@@ -161,7 +161,7 @@ it('moves a node from positions another operation shifted while the move waited'
         ]);
 });
 
-it('places a node from positions another connection committed after the transaction began', function (bool $isExisting) {
+it('places a node from positions another connection committed after the transaction began', function (bool $isExisting): void {
     // The other connection only sees committed rows
     DB::commit();
 
@@ -236,7 +236,7 @@ it('places a node from positions another connection committed after the transact
     'existing element' => true,
 ])->skip(fn () => DB::isSqlite(), 'SQLite allows only one writer at a time.');
 
-it('rejects moving a node under its own child after another operation shifted it', function () {
+it('rejects moving a node under its own child after another operation shifted it', function (): void {
     [
         'structure' => $structure,
         'children' => [$child1],
@@ -245,7 +245,7 @@ it('rejects moving a node under its own child after another operation shifted it
 
     // Shift both nodes once they've been loaded, as an insert committed while the move waited for the lock would
     $shifted = false;
-    Event::listen(StructureElementUpdating::class, function () use ($structure, &$shifted) {
+    Event::listen(StructureElementUpdating::class, function () use ($structure, &$shifted): void {
         if (! $shifted) {
             $shifted = true;
             new StructureElement(['structureId' => $structure->id])
@@ -258,7 +258,7 @@ it('rejects moving a node under its own child after another operation shifted it
     expect($shifted)->toBeTrue();
 });
 
-it('waits for the structure lock before removing an element', function () {
+it('waits for the structure lock before removing an element', function (): void {
     [
         'structure' => $structure,
         'nested' => [$grandChild],
@@ -277,7 +277,7 @@ it('waits for the structure lock before removing an element', function () {
     expect(StructureElement::where('elementId', $grandChild->id)->exists())->toBeTrue();
 });
 
-it('keeps a move’s structure lock until the outer transaction commits', function () {
+it('keeps a move’s structure lock until the outer transaction commits', function (): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -304,13 +304,13 @@ it('keeps a move’s structure lock until the outer transaction commits', functi
     expect($lockAvailable())->toBeTrue();
 });
 
-it('keeps the structure lock for the rest of a callback after a nested move', function () {
+it('keeps the structure lock for the rest of a callback after a nested move', function (): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
     ] = createStructureHierarchy();
 
-    $lockHeldAfterMove = app(Structures::class)->withLock($structure->id, function () use ($structure, $child1, $child2) {
+    $lockHeldAfterMove = app(Structures::class)->withLock($structure->id, function () use ($structure, $child1, $child2): bool {
         expect(app(Structures::class)->moveAfter($structure->id, $child1, $child2))->toBeTrue();
 
         $contender = Cache::lock("structure:{$structure->id}", 30);
@@ -326,7 +326,7 @@ it('keeps the structure lock for the rest of a callback after a nested move', fu
     expect($lockHeldAfterMove)->toBeTrue();
 });
 
-it('holds a structure lock taken inside a savepoint until the root transaction ends', function () {
+it('holds a structure lock taken inside a savepoint until the root transaction ends', function (): void {
     $structures = app(Structures::class);
     $lockAvailable = function (): bool {
         $contender = Cache::lock('structure:123', 30);
@@ -339,9 +339,9 @@ it('holds a structure lock taken inside a savepoint until the root transaction e
         return $acquired;
     };
 
-    DB::transaction(function () use ($structures, $lockAvailable) {
+    DB::transaction(function () use ($structures, $lockAvailable): void {
         try {
-            DB::transaction(function () use ($structures) {
+            DB::transaction(function () use ($structures): never {
                 $structures->withLock(123, fn () => null);
 
                 throw new RuntimeException('savepoint failure');
@@ -355,7 +355,7 @@ it('holds a structure lock taken inside a savepoint until the root transaction e
     expect($lockAvailable())->toBeTrue();
 });
 
-it('holds the structure lock until the transaction commits', function () {
+it('holds the structure lock until the transaction commits', function (): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -365,7 +365,7 @@ it('holds the structure lock until the transaction commits', function () {
     $lockHeldDuringMove = false;
     $afterEventHandled = false;
 
-    Event::listen(ElementUpdated::class, function () use ($structure, $transactionLevel, &$afterEventHandled) {
+    Event::listen(ElementUpdated::class, function () use ($structure, $transactionLevel, &$afterEventHandled): void {
         $afterEventHandled = true;
         expect(DB::transactionLevel())->toBe($transactionLevel);
 
@@ -374,7 +374,7 @@ it('holds the structure lock until the transaction commits', function () {
         $contender->release();
     });
 
-    Event::listen(ElementMovedInStructure::class, function (ElementMovedInStructure $event) use ($structure, $transactionLevel, &$lockHeldDuringMove) {
+    Event::listen(ElementMovedInStructure::class, function (ElementMovedInStructure $event) use ($structure, $transactionLevel, &$lockHeldDuringMove): void {
         if ($event->structureId !== $structure->id) {
             return;
         }
@@ -397,7 +397,7 @@ it('holds the structure lock until the transaction commits', function () {
     $lock->release();
 });
 
-it('keeps the outer structure lock after nested moves', function (string $outcome) {
+it('keeps the outer structure lock after nested moves', function (string $outcome): void {
     [
         'structure' => $structure,
         'children' => [$child1, $child2],
@@ -406,7 +406,7 @@ it('keeps the outer structure lock after nested moves', function (string $outcom
     $nestedMoveHandled = false;
     $transactionLevel = DB::transactionLevel();
 
-    Event::listen(ElementMovingInStructure::class, function (ElementMovingInStructure $event) use ($child2, $outcome) {
+    Event::listen(ElementMovingInStructure::class, function (ElementMovingInStructure $event) use ($child2, $outcome): void {
         if ($event->element->id !== $child2->id) {
             return;
         }
@@ -418,7 +418,7 @@ it('keeps the outer structure lock after nested moves', function (string $outcom
         $event->isValid = $outcome !== 'veto';
     });
 
-    Event::listen(ElementMovedInStructure::class, function (ElementMovedInStructure $event) use ($structure, $child1, $child2, $outcome, &$nestedMoveHandled) {
+    Event::listen(ElementMovedInStructure::class, function (ElementMovedInStructure $event) use ($structure, $child1, $child2, $outcome, &$nestedMoveHandled): void {
         if ($event->structureId !== $structure->id || $nestedMoveHandled) {
             return;
         }
@@ -449,7 +449,7 @@ it('keeps the outer structure lock after nested moves', function (string $outcom
     $contender->release();
 })->with(['success', 'veto', 'exception']);
 
-it('represents removals as operations', function () {
+it('represents removals as operations', function (): void {
     [
         'structure' => $structure,
         'children' => [$child],
@@ -457,7 +457,7 @@ it('represents removals as operations', function () {
 
     $operation = null;
 
-    StructureElement::deleting(function (StructureElement $model) use ($child, &$operation) {
+    StructureElement::deleting(function (StructureElement $model) use ($child, &$operation): void {
         if ($model->elementId === $child->id) {
             $operation = $model->nestedSetOperation?->type;
         }

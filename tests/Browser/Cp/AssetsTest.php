@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::first());
 
     $this->root = storage_path('framework/testing/browser-assets');
@@ -28,12 +28,12 @@ beforeEach(function () {
     Volumes::reset();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->root);
     File::deleteDirectory($this->uploads);
 });
 
-it('uploads a file', function () {
+it('uploads a file', function (): void {
     File::put($file = "$this->uploads/field-notes.txt", 'Hello from the browser');
 
     visitCp('assets/photos')
@@ -46,7 +46,7 @@ it('uploads a file', function () {
         ->and(file_get_contents("$this->root/field-notes.txt"))->toBe('Hello from the browser');
 });
 
-it('renames an asset', function () {
+it('renames an asset', function (): void {
     File::put("$this->root/field-notes.txt", 'Hello');
     $asset = Asset::factory()->createElement([
         'volumeId' => $this->volume->id,
@@ -70,14 +70,14 @@ it('renames an asset', function () {
         ->and(File::exists("$this->root/field-notes.txt"))->toBeFalse();
 });
 
-describe('browser history', function () {
-    beforeEach(function () {
+describe('browser history', function (): void {
+    beforeEach(function (): void {
         $animals = VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'parentId' => $this->folder->id, 'name' => 'Animals', 'path' => 'Animals/']);
         VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'parentId' => $animals->id, 'name' => 'Cats', 'path' => 'Animals/Cats/']);
         VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'parentId' => $this->folder->id, 'name' => 'Plants', 'path' => 'Plants/']);
     });
 
-    it('moves between folders and the volume root with Back and Forward', function () {
+    it('moves between folders and the volume root with Back and Forward', function (): void {
         $page = visitCp('assets/photos')
             ->click('#main tbody >> role=link[name="Animals"]')
             ->assertVisible('#main tbody >> role=link[name="Cats"]')
@@ -104,7 +104,7 @@ describe('browser history', function () {
             ->assertPathIs(cpPath('assets/photos/Animals/Cats'));
     });
 
-    it('adds a history entry for each breadcrumb', function () {
+    it('adds a history entry for each breadcrumb', function (): void {
         $page = visitCp('assets/photos/Animals/Cats')
             ->assertSeeIn('.folder-breadcrumbs [aria-current="page"]', 'Cats')
             ->click('.folder-breadcrumbs craft-breadcrumb-item:has-text("Animals")')
@@ -116,7 +116,7 @@ describe('browser history', function () {
             ->assertPathIs(cpPath('assets/photos/Animals/Cats'));
     });
 
-    it('keeps the thumbs view when going back to the volume root', function () {
+    it('keeps the thumbs view when going back to the volume root', function (): void {
         $thumbs = '#main craft-button[value="thumbs"]';
 
         $page = visitCp('assets/photos')
@@ -135,10 +135,10 @@ describe('browser history', function () {
     });
 });
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders the asset pages', function (string $path, string $heading) {
+    it('renders the asset pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'images volume' => ['assets/images', 'Images'],

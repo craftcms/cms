@@ -5,9 +5,9 @@ declare(strict_types=1);
 use CraftCms\Cms\Support\Html;
 use Illuminate\Support\Facades\File;
 
-test('EncodeParams', function (string $expected, string $html, array $variables) {
+test('EncodeParams', function (string $expected, string $html, array $variables): void {
     $this->assertSame($expected, Html::encodeParams($html, $variables));
-})->with(function () {
+})->with(function (): array {
     $htmlTagString = '<p>Im a paragraph. What am i, {whatIsThis}</p>';
     $pureVariableString = '{variable1}, {variable2}';
     $htmlDoubleCurlyString = '{{variable1}}, {{variable2}}';
@@ -30,22 +30,22 @@ test('EncodeParams', function (string $expected, string $html, array $variables)
     ];
 });
 
-test('EncodeSpaces', function (string $expected, string $str) {
+test('EncodeSpaces', function (string $expected, string $str): void {
     $this->assertSame($expected, Html::encodeSpaces($str));
 })->with([
     ['foo%20bar', 'foo bar'],
     ['foo%20%20bar', 'foo  bar'],
 ]);
 
-test('Ul', function () {
+test('Ul', function (): void {
     expect((string) Html::ul(['One', 'Two'], ['class' => 'errors']))->toMatchSnapshot();
 });
 
-test('Ol', function () {
+test('Ol', function (): void {
     expect((string) Html::ol(['One', 'Two'], ['class' => 'steps']))->toMatchSnapshot();
 });
 
-test('DisableInputs', function (?string $expected, callable|string|null $html) {
+test('DisableInputs', function (?string $expected, callable|string|null $html): void {
     $this->assertSame($expected, Html::disableInputs($html));
 })->with([
     [
@@ -473,7 +473,7 @@ test('Svg files', function (string $expected, string $filename, string $contents
     } finally {
         File::delete($path);
     }
-})->with(function () {
+})->with(function (): array {
     $svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle id="foo" r="1"/></svg>';
     $png = file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/google.png');
 

@@ -6,7 +6,7 @@ use CraftCms\Cms\Twig\Extensions\TextTwigExtension;
 use CraftCms\Cms\Twig\Twig;
 use CraftCms\Cms\View\PageLifecycle;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->pageLifecycle = app(PageLifecycle::class);
     $this->env = app(Twig::class)->create();
 });
@@ -21,8 +21,8 @@ function textFunctionNames(array $functions): array
     return array_map(fn ($function) => $function->getName(), $functions);
 }
 
-describe('TextTwigExtension', function () {
-    it('registers expected filters and functions', function () {
+describe('TextTwigExtension', function (): void {
+    it('registers expected filters and functions', function (): void {
         $extension = new TextTwigExtension($this->pageLifecycle, $this->env);
 
         expect(textFilterNames($extension->getFilters()))->toContain(
@@ -41,7 +41,7 @@ describe('TextTwigExtension', function () {
         expect(textFunctionNames($extension->getFunctions()))->toContain('randomString', 'uuid', 'uuid7');
     });
 
-    it('supports text transforms', function () {
+    it('supports text transforms', function (): void {
         $extension = new TextTwigExtension($this->pageLifecycle, $this->env);
 
         expect($extension->camelFilter('foo bar'))->toBe('fooBar');
@@ -50,7 +50,7 @@ describe('TextTwigExtension', function () {
         expect($extension->truncateFilter('Hello world', 8))->toStartWith('Hello');
     });
 
-    it('removes punctuation in case transforms', function () {
+    it('removes punctuation in case transforms', function (): void {
         $extension = new TextTwigExtension($this->pageLifecycle, $this->env);
 
         expect($extension->camelFilter('Hello, world!'))->toBe('helloWorld');
@@ -65,7 +65,7 @@ describe('TextTwigExtension', function () {
         expect($extension->kebabFilter('fooBar', lower: false))->toBe('foo-Bar');
     });
 
-    it('supports language-aware case transforms', function () {
+    it('supports language-aware case transforms', function (): void {
         $extension = new TextTwigExtension($this->pageLifecycle, $this->env);
 
         // Dutch title-cases the "ij" digraph as a single letter, capitalizing both characters
@@ -83,7 +83,7 @@ describe('TextTwigExtension', function () {
         expect($extension->lowerFilter('Istanbul', 'tr'))->toBe('ıstanbul');
     });
 
-    it('supports replace and hash helpers', function () {
+    it('supports replace and hash helpers', function (): void {
         $extension = new TextTwigExtension($this->pageLifecycle, $this->env);
 
         expect($extension->replaceFilter('a-b-c', '-', '_'))->toBe('a_b_c');
@@ -91,7 +91,7 @@ describe('TextTwigExtension', function () {
         expect($extension->hashFilter('abc', 'sha256'))->toBe(hash('sha256', 'abc'));
     });
 
-    it('replaces text in markup and numbers', function () {
+    it('replaces text in markup and numbers', function (): void {
         $template = $this->env->createTemplate(<<<'TWIG'
             {%- macro box() %}a <b>b</b>{% endmacro -%}
             {%- set text %}a <b>b</b>{% endset -%}
@@ -101,7 +101,7 @@ describe('TextTwigExtension', function () {
         expect($template->render())->toBe('a <i>b</b>|a <i>b</b>|a b|6|1,5');
     });
 
-    it('generates lowercase random strings unless extendedChars is set', function () {
+    it('generates lowercase random strings unless extendedChars is set', function (): void {
         expect($this->env->createTemplate('{{ randomString() }}')->render())->toMatch('/^[a-z]{36}$/')
             ->and($this->env->createTemplate('{{ randomString(40) }}')->render())->toMatch('/^[a-z]{40}$/')
             ->and($this->env->createTemplate('{{ randomString(200, extendedChars=true) }}')->render())->toMatch('/^[a-zA-Z0-9]{200}$/')->toMatch('/[A-Z0-9]/');

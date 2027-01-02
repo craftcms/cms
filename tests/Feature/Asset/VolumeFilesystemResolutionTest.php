@@ -8,7 +8,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Facades\Deprecator;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('filesystems.disks.volume-test', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/volume-disks/volume-test'),
@@ -16,7 +16,7 @@ beforeEach(function () {
     Storage::disk('volume-test')->deleteDirectory('');
 });
 
-it('uses configured Laravel disk names and performs scoped operations', function () {
+it('uses configured Laravel disk names and performs scoped operations', function (): void {
     $volume = new Volume([
         'name' => 'Volume',
         'handle' => 'volume',
@@ -30,7 +30,7 @@ it('uses configured Laravel disk names and performs scoped operations', function
         ->and(Storage::disk('volume-test')->get('nested/asset.txt'))->toBe('contents');
 });
 
-it('keeps the deprecated fs names working', function () {
+it('keeps the deprecated fs names working', function (): void {
     $fromFs = new Volume(['fs' => 'volume-test']);
     $fromFsHandle = new Volume(['fsHandle' => 'volume-test']);
     $volume = new Volume;
@@ -54,7 +54,7 @@ it('keeps the deprecated fs names working', function () {
         ]);
 });
 
-it('rejects missing and reserved Laravel disks', function (string $reference) {
+it('rejects missing and reserved Laravel disks', function (string $reference): void {
     $volume = new Volume([
         'name' => 'Invalid',
         'handle' => 'invalid',
@@ -65,7 +65,7 @@ it('rejects missing and reserved Laravel disks', function (string $reference) {
         ->and($volume->errors()->has('disk'))->toBeTrue();
 })->with(['missing-disk', 'craft-tmp']);
 
-it('allows unresolved environment-backed disk references', function () {
+it('allows unresolved environment-backed disk references', function (): void {
     $volume = new Volume([
         'name' => 'Environment',
         'handle' => 'environment',
@@ -76,7 +76,7 @@ it('allows unresolved environment-backed disk references', function () {
         ->and($volume->getDisk(false))->toBe('$UNRESOLVED_VOLUME_DISK');
 });
 
-it('uses the volume setting for URL capability rather than disk configuration', function () {
+it('uses the volume setting for URL capability rather than disk configuration', function (): void {
     $privateVolume = new Volume([
         'disk' => 'volume-test',
         'hasUrls' => false,
@@ -92,7 +92,7 @@ it('uses the volume setting for URL capability rather than disk configuration', 
         ->and($publicVolume->sourceHasUrls())->toBeTrue();
 });
 
-it('serializes the disk reference and URL capability in project config', function () {
+it('serializes the disk reference and URL capability in project config', function (): void {
     $volume = new Volume([
         'name' => 'Config Volume',
         'handle' => 'configVolume',
@@ -113,7 +113,7 @@ it('serializes the disk reference and URL capability in project config', functio
         ]);
 });
 
-it('uses a dedicated Laravel disk for temporary assets', function () {
+it('uses a dedicated Laravel disk for temporary assets', function (): void {
     Cms::config()->assets->tempUploadDisk = 'volume-test';
 
     expect(app(Assets::class)->getTempAssetUploadDisk())

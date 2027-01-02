@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Gate;
 
 use function Pest\Laravel\actingAs;
 
-test('editable/savable returns 0 when having no access', function (string $method) {
+test('editable/savable returns 0 when having no access', function (string $method): void {
     Edition::set(Edition::Pro);
 
     actingAs(User::find()->one());
@@ -34,7 +34,7 @@ test('editable/savable returns 0 when having no access', function (string $metho
     'savable',
 ]);
 
-test('editable/savable returns the sections a user has full access to', function (string $method, array $permissions) {
+test('editable/savable returns the sections a user has full access to', function (string $method, array $permissions): void {
     Edition::set(Edition::Pro);
 
     $entry = EntryModel::factory()->create();
@@ -52,7 +52,7 @@ test('editable/savable returns the sections a user has full access to', function
     ['savable', ['viewEntries', 'viewPeerEntries', 'saveEntries', 'savePeerEntries']],
 ]);
 
-test('editable/savable match the user’s own drafts of a peer’s entry', function (string $method, string $ability, array $permissions) {
+test('editable/savable match the user’s own drafts of a peer’s entry', function (string $method, string $ability, array $permissions): void {
     Edition::set(Edition::Pro);
 
     $entry = EntryModel::factory()->create();
@@ -85,7 +85,7 @@ test('editable/savable match the user’s own drafts of a peer’s entry', funct
     ['savable', 'save', ['viewEntries', 'createEntries']],
 ]);
 
-test('status', function () {
+test('status', function (): void {
     EntryModel::factory()->create();
     EntryModel::factory()->pending()->create();
     EntryModel::factory()->expired()->create();
@@ -95,7 +95,7 @@ test('status', function () {
     expect(entryQuery()->status(Entry::STATUS_EXPIRED)->count())->toBe(1);
 });
 
-test('it adds the entry type as a cache tag', function () {
+test('it adds the entry type as a cache tag', function (): void {
     startCacheCollection();
 
     $entry = EntryModel::factory()->create();
@@ -108,7 +108,7 @@ test('it adds the entry type as a cache tag', function () {
     expect($dependency->tags)->toContain('element::'.Entry::class.'::entryType:'.$entry->typeId);
 });
 
-test('it adds the section id as a cache tag', function () {
+test('it adds the section id as a cache tag', function (): void {
     startCacheCollection();
 
     $entry = EntryModel::factory()->create();
@@ -121,7 +121,7 @@ test('it adds the section id as a cache tag', function () {
     expect($dependency->tags)->toContain('element::'.Entry::class.'::section:'.$entry->sectionId);
 });
 
-test('it only adds the entry type id as a cache tag whyen both section and type are added', function () {
+test('it only adds the entry type id as a cache tag whyen both section and type are added', function (): void {
     startCacheCollection();
 
     $entry = EntryModel::factory()->create();

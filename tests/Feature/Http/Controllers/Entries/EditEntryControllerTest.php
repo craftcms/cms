@@ -44,7 +44,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $layout = FieldLayout::make(Entry::class)
@@ -80,7 +80,7 @@ beforeEach(function () {
         ]);
 });
 
-it('renders the entry edit screen as an Inertia page', function () {
+it('renders the entry edit screen as an Inertia page', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -102,7 +102,7 @@ it('renders the entry edit screen as an Inertia page', function () {
         );
 });
 
-it('compiles the field layout into a UI payload', function () {
+it('compiles the field layout into a UI payload', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -113,7 +113,7 @@ it('compiles the field layout into a UI payload', function () {
         );
 });
 
-it('points the form at the entry save action', function () {
+it('points the form at the entry save action', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -122,7 +122,7 @@ it('points the form at the entry save action', function () {
         );
 });
 
-it('sends Save back to the entries index', function () {
+it('sends Save back to the entries index', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -131,7 +131,7 @@ it('sends Save back to the entries index', function () {
         );
 });
 
-it('keeps Save on a named draft', function () {
+it('keeps Save on a named draft', function (): void {
     $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
 
     get(cp_url(sprintf('entries/news/%d-%s?draftId=%d', $this->entry->id, $this->entry->slug, $draft->draftId)))
@@ -142,11 +142,11 @@ it('keeps Save on a named draft', function () {
         );
 });
 
-it('compiles the meta fields into a sidebar UI', function () {
+it('compiles the meta fields into a sidebar UI', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sidebarUi.nodes', function (Collection $nodes) {
+            ->where('sidebarUi.nodes', function (Collection $nodes): bool {
                 $paths = $nodes
                     ->map(fn (array $node) => implode('.', $node['control']['path'] ?? []))
                     ->all();
@@ -172,15 +172,15 @@ it('compiles the meta fields into a sidebar UI', function () {
         );
 });
 
-it('lets meta field listeners change the sidebar UI', function () {
-    Event::listen(function (EntryMetaFieldsResolving $event) {
+it('lets meta field listeners change the sidebar UI', function (): void {
+    Event::listen(function (EntryMetaFieldsResolving $event): void {
         unset($event->fields['postDate'], $event->fields['expiryDate']);
     });
 
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('sidebarUi.nodes', function (Collection $nodes) {
+            ->where('sidebarUi.nodes', function (Collection $nodes): bool {
                 $paths = $nodes
                     ->map(fn (array $node) => implode('.', $node['control']['path'] ?? []))
                     ->all();
@@ -193,7 +193,7 @@ it('lets meta field listeners change the sidebar UI', function () {
         );
 });
 
-it('includes the parent field for structure entries', function () {
+it('includes the parent field for structure entries', function (): void {
     $structure = Structure::factory()->create();
     $this->section->update([
         'type' => SectionType::Structure,
@@ -210,7 +210,7 @@ it('includes the parent field for structure entries', function () {
         );
 });
 
-it('saves the meta fields the sidebar UI submits', function () {
+it('saves the meta fields the sidebar UI submits', function (): void {
     post(action(StoreEntryController::class), [
         'entryId' => $this->entry->id,
         'siteId' => $this->entry->siteId,
@@ -228,11 +228,11 @@ it('saves the meta fields the sidebar UI submits', function () {
         ->and($entry->postDate->format('Y-m-d'))->toBe('2027-03-04');
 });
 
-it('offers a Create a draft button on a canonical entry', function () {
+it('offers a Create a draft button on a canonical entry', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('editorActions.buttons', function (Collection $actions) {
+            ->where('editorActions.buttons', function (Collection $actions): bool {
                 $create = $actions->firstWhere('label', 'Create a draft');
 
                 return $create !== null
@@ -244,11 +244,11 @@ it('offers a Create a draft button on a canonical entry', function () {
         );
 });
 
-it('offers the alternate save actions beside Save', function () {
+it('offers the alternate save actions beside Save', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('editorActions.menu', function (Collection $actions) {
+            ->where('editorActions.menu', function (Collection $actions): bool {
                 $labels = $actions->pluck('label');
 
                 return $labels->contains('Save and continue editing')
@@ -262,7 +262,7 @@ it('offers the alternate save actions beside Save', function () {
         );
 });
 
-it('renders a named draft in the Inertia editor', function () {
+it('renders a named draft in the Inertia editor', function (): void {
     $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
 
     get(cp_url(sprintf(
@@ -285,7 +285,7 @@ it('renders a named draft in the Inertia editor', function () {
         );
 });
 
-it('renders a revision read-only in the Inertia editor', function () {
+it('renders a revision read-only in the Inertia editor', function (): void {
     $revision = Elements::getElementById(
         app(Revisions::class)->createRevision($this->entry, auth()->id(), 'Revision notes'),
     );
@@ -311,7 +311,7 @@ it('renders a revision read-only in the Inertia editor', function () {
         );
 });
 
-it('keeps the return URL when reverting to a revision', function () {
+it('keeps the return URL when reverting to a revision', function (): void {
     $revision = Elements::getElementById(
         app(Revisions::class)->createRevision($this->entry, auth()->id(), 'Revision notes'),
     );
@@ -333,14 +333,14 @@ it('keeps the return URL when reverting to a revision', function () {
         ->and($query['returnUrl'])->toBe($returnUrl);
 });
 
-it('lists drafts and revisions in the context menu', function () {
+it('lists drafts and revisions in the context menu', function (): void {
     app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
     app(Revisions::class)->createRevision($this->entry, auth()->id(), 'Revision notes');
 
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('contextMenu.items', function (Collection $items) {
+            ->where('contextMenu.items', function (Collection $items): bool {
                 $labels = $items->pluck('label');
 
                 return $labels->contains('Current')
@@ -352,13 +352,13 @@ it('lists drafts and revisions in the context menu', function () {
         );
 });
 
-it('ends the breadcrumbs with a revision switcher instead of naming the draft in the chip', function () {
+it('ends the breadcrumbs with a revision switcher instead of naming the draft in the chip', function (): void {
     $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
 
     get(cp_url(sprintf('entries/news/%d-%s?draftId=%d', $this->entry->id, $this->entry->slug, $draft->draftId)))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('crumbs', function (Collection $crumbs) {
+            ->where('crumbs', function (Collection $crumbs): bool {
                 $chip = $crumbs->get($crumbs->count() - 2);
                 $revisionCrumb = $crumbs->last();
                 $drafts = collect($revisionCrumb['items'])->firstWhere('heading', 'Drafts');
@@ -375,7 +375,7 @@ it('ends the breadcrumbs with a revision switcher instead of naming the draft in
         );
 });
 
-it('lists the section switcher’s options when the user can’t edit every section', function () {
+it('lists the section switcher’s options when the user can’t edit every section', function (): void {
     // Sorts first, so the user's sections don't start at the first position.
     Section::factory()->withEntryTypes($this->entryType)->create(['name' => 'Aardvarks', 'handle' => 'aardvarks']);
     $pages = Section::factory()->withEntryTypes($this->entryType)->create(['name' => 'Pages', 'handle' => 'pages']);
@@ -397,7 +397,7 @@ it('lists the section switcher’s options when the user can’t edit every sect
         ->and(array_column($sectionCrumb['items'], 'label'))->toEqualCanonicalizing([$this->section->name, 'Pages']);
 });
 
-it('describes Current by the entry’s save time while a draft saved later is open', function () {
+it('describes Current by the entry’s save time while a draft saved later is open', function (): void {
     // The entry has no revision from its own save time, and the draft is saved days after it.
     DB::table(Table::ELEMENTS)->where('id', $this->entry->id)->update(['dateUpdated' => now()->subDays(3)]);
     $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
@@ -413,7 +413,7 @@ it('describes Current by the entry’s save time while a draft saved later is op
         ->toBe($current($this->entry->getCpEditUrl()));
 });
 
-it('caps the context menu at ten revisions, listing every draft', function () {
+it('caps the context menu at ten revisions, listing every draft', function (): void {
     foreach (range(1, 12) as $i) {
         app(Drafts::class)->createDraft($this->entry, auth()->id(), name: "Draft $i");
         app(Revisions::class)->createRevision($this->entry, auth()->id(), "Revision $i", force: true);
@@ -422,7 +422,7 @@ it('caps the context menu at ten revisions, listing every draft', function () {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('contextMenu.items', function (Collection $items) {
+            ->where('contextMenu.items', function (Collection $items): bool {
                 // The flat list is grouped by headings, so count the links
                 // between each heading and whatever follows it.
                 $group = function (string $heading) use ($items): Collection {
@@ -442,7 +442,7 @@ it('caps the context menu at ten revisions, listing every draft', function () {
         );
 });
 
-it('links to every revision only when the context menu leaves some out', function (int $revisions, bool $linked) {
+it('links to every revision only when the context menu leaves some out', function (int $revisions, bool $linked): void {
     foreach (range(1, $revisions) as $i) {
         app(Revisions::class)->createRevision($this->entry, auth()->id(), "Revision $i", force: true);
     }
@@ -458,7 +458,7 @@ it('links to every revision only when the context menu leaves some out', functio
     'when there are more than it lists' => [12, true],
 ]);
 
-it('renders a provisional draft in the Inertia editor', function () {
+it('renders a provisional draft in the Inertia editor', function (): void {
     $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), provisional: true);
 
     get($this->entry->getCpEditUrl())
@@ -477,7 +477,7 @@ it('renders a provisional draft in the Inertia editor', function () {
         );
 });
 
-it('autosaves against the shared draft action', function () {
+it('autosaves against the shared draft action', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -490,7 +490,7 @@ it('autosaves against the shared draft action', function () {
         );
 });
 
-it('renders an unpublished draft as a create screen', function () {
+it('renders an unpublished draft as a create screen', function (): void {
     $draft = app(Entry::class);
     $draft->siteId = $this->entry->siteId;
     $draft->sectionId = $this->section->id;
@@ -512,7 +512,7 @@ it('renders an unpublished draft as a create screen', function () {
         );
 });
 
-it('generates an unpublished draft’s slug from its title until the slug is customized', function (string $title, string $slug, bool $autoGenerate, string $language = 'en-US') {
+it('generates an unpublished draft’s slug from its title until the slug is customized', function (string $title, string $slug, bool $autoGenerate, string $language = 'en-US'): void {
     SiteModel::query()->whereKey($this->entry->siteId)->update(['language' => $language]);
     app(Sites::class)->refreshSites();
 
@@ -546,7 +546,7 @@ it('generates an unpublished draft’s slug from its title until the slug is cus
     'slug generated from a long title' => [str_repeat('word ', 51), str_repeat('word-', 50).'word', true],
 ]);
 
-it('keeps generating an unpublished draft’s slug after saving it makes the slug unique', function () {
+it('keeps generating an unpublished draft’s slug after saving it makes the slug unique', function (): void {
     // The factory doesn't set URIs.
     Elements::saveElement($this->entry);
     expect($this->entry->uri)->toBe('news/current-title');
@@ -573,7 +573,7 @@ it('keeps generating an unpublished draft’s slug after saving it makes the slu
         );
 });
 
-it('saves an unpublished draft as a draft when the user cannot create the entry', function () {
+it('saves an unpublished draft as a draft when the user cannot create the entry', function (): void {
     $user = UserModel::factory()->withPermissions([
         'accessCp',
         "viewEntries:{$this->section->uid}",
@@ -601,7 +601,7 @@ it('saves an unpublished draft as a draft when the user cannot create the entry'
         );
 });
 
-it('creates a workflow entry as a draft before offering review', function () {
+it('creates a workflow entry as a draft before offering review', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -628,7 +628,7 @@ it('creates a workflow entry as a draft before offering review', function () {
             ->where('editorActions.primary.params.dropProvisional', 1)
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', false)
-            ->where('editorActions.menu', function (Collection $actions) {
+            ->where('editorActions.menu', function (Collection $actions): bool {
                 $save = $actions->firstWhere('label', 'Save draft');
                 $duplicate = $actions->firstWhere('label', 'Save as a new entry');
 
@@ -644,7 +644,7 @@ it('creates a workflow entry as a draft before offering review', function () {
         );
 });
 
-it('offers canonical creation for a disabled workflow entry', function () {
+it('offers canonical creation for a disabled workflow entry', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -674,7 +674,7 @@ it('offers canonical creation for a disabled workflow entry', function () {
         );
 });
 
-it('offers review instead of canonical save actions for an unpublished workflow draft', function () {
+it('offers review instead of canonical save actions for an unpublished workflow draft', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -706,7 +706,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
             ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', true)
-            ->where('editorActions.menu', function (Collection $actions) {
+            ->where('editorActions.menu', function (Collection $actions): bool {
                 $save = $actions->firstWhere('label', 'Save draft');
                 $duplicate = $actions->firstWhere('label', 'Save as a new entry');
 
@@ -718,7 +718,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
                     && str_contains($duplicate['actionUrl'], 'elements/duplicate')
                     && $duplicate['params']['asUnpublishedDraft'] === 1;
             })
-            ->where('editorActions.buttons', function (Collection $actions) {
+            ->where('editorActions.buttons', function (Collection $actions): bool {
                 $apply = $actions->firstWhere('label', 'Apply draft');
 
                 return $apply !== null
@@ -738,7 +738,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
             ->where('editorActions.primary.actionUrl', fn (string $url) => str_contains($url, 'elements/save-draft'))
             ->where('editorActions.primary.params.workflowSave', 1)
             ->where('workflow.current.canSubmit', false)
-            ->where('editorActions.buttons', function (Collection $actions) {
+            ->where('editorActions.buttons', function (Collection $actions): bool {
                 $apply = $actions->firstWhere('label', 'Apply draft');
 
                 return $apply !== null && $apply['disabled'] === false;
@@ -747,7 +747,7 @@ it('offers review instead of canonical save actions for an unpublished workflow 
         );
 });
 
-it('saves a released draft that can be submitted for review instead of opening the workflow panel', function () {
+it('saves a released draft that can be submitted for review instead of opening the workflow panel', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -783,7 +783,7 @@ it('saves a released draft that can be submitted for review instead of opening t
         );
 });
 
-it('reports whether a released draft blocks its release', function () {
+it('reports whether a released draft blocks its release', function (): void {
     $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
     app(Releases::class)->attach(app(Releases::class)->create('Launch', null, auth()->user()), $draft, auth()->user());
 
@@ -799,7 +799,7 @@ it('reports whether a released draft blocks its release', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('release.blockers', ['The Title field is required.'])->etc());
 });
 
-it('keeps draft actions visible and disables applying until workflow approval', function () {
+it('keeps draft actions visible and disables applying until workflow approval', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -813,14 +813,14 @@ it('keeps draft actions visible and disables applying until workflow approval', 
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('editorActions.primary.label', 'Save draft')
             ->where('workflow.convertedToDraft', false)
-            ->where('editorActions.menu', function (Collection $actions) {
+            ->where('editorActions.menu', function (Collection $actions): bool {
                 $save = $actions->firstWhere('label', 'Save and continue editing');
 
                 return $save !== null
                     && str_contains($save['actionUrl'], 'elements/save-draft')
                     && $save['params']['workflowSave'] === 1;
             })
-            ->where('editorActions.buttons', function (Collection $actions) {
+            ->where('editorActions.buttons', function (Collection $actions): bool {
                 $apply = $actions->firstWhere('label', 'Apply draft');
 
                 return $apply !== null
@@ -831,7 +831,7 @@ it('keeps draft actions visible and disables applying until workflow approval', 
         );
 });
 
-it('links reviewers from the canonical entry to drafts awaiting their review', function () {
+it('links reviewers from the canonical entry to drafts awaiting their review', function (): void {
     Edition::set(Edition::Pro);
     $author = User::findOne();
     $reviewer = UserModel::factory()->admin()->createElement(['fullName' => 'Ada Reviewer']);
@@ -875,7 +875,7 @@ it('links reviewers from the canonical entry to drafts awaiting their review', f
         );
 });
 
-it('uses the standard draft publishing controls below Craft Pro', function () {
+it('uses the standard draft publishing controls below Craft Pro', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -896,11 +896,11 @@ it('uses the standard draft publishing controls below Craft Pro', function () {
         );
 });
 
-it('exposes the action menu as behavior descriptors', function () {
+it('exposes the action menu as behavior descriptors', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('actionMenu', function (Collection $items) {
+            ->where('actionMenu', function (Collection $items): bool {
                 $labels = $items->pluck('label');
                 $behaviors = $items->pluck('behavior.type');
 
@@ -916,11 +916,11 @@ it('exposes the action menu as behavior descriptors', function () {
         );
 });
 
-it('routes deletion through the deletion-blockers flow', function () {
+it('routes deletion through the deletion-blockers flow', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('actionMenu', function (Collection $items) {
+            ->where('actionMenu', function (Collection $items): bool {
                 $delete = $items->first(fn (array $item) => ($item['behavior']['type'] ?? null) === 'delete');
 
                 return $delete !== null
@@ -933,7 +933,7 @@ it('routes deletion through the deletion-blockers flow', function () {
         );
 });
 
-it('omits the Edit action and never offers it on the edit screen', function () {
+it('omits the Edit action and never offers it on the edit screen', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -944,7 +944,7 @@ it('omits the Edit action and never offers it on the edit screen', function () {
         );
 });
 
-it('drops the View action for revisions, which have no editable URL context', function () {
+it('drops the View action for revisions, which have no editable URL context', function (): void {
     $revision = Elements::getElementById(
         app(Revisions::class)->createRevision($this->entry, auth()->id(), 'Revision notes'),
     );
@@ -963,7 +963,7 @@ it('drops the View action for revisions, which have no editable URL context', fu
         );
 });
 
-it('links preview targets straight at the element when it is live', function () {
+it('links preview targets straight at the element when it is live', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -973,7 +973,7 @@ it('links preview targets straight at the element when it is live', function () 
         );
 });
 
-it('links preview targets through a token when the element is not public', function () {
+it('links preview targets through a token when the element is not public', function (): void {
     $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
 
     get(cp_url(sprintf(
@@ -991,7 +991,7 @@ it('links preview targets through a token when the element is not public', funct
         );
 });
 
-it('gives Live Preview untokenized targets and the token the View links share', function () {
+it('gives Live Preview untokenized targets and the token the View links share', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -1004,7 +1004,7 @@ it('gives Live Preview untokenized targets and the token the View links share', 
         );
 });
 
-it('gives revisions Live Preview', function () {
+it('gives revisions Live Preview', function (): void {
     $revision = Elements::getElementById(
         app(Revisions::class)->createRevision($this->entry, auth()->id()),
     );
@@ -1022,7 +1022,7 @@ it('gives revisions Live Preview', function () {
         );
 });
 
-it('polls for activity against the canonical element', function () {
+it('polls for activity against the canonical element', function (): void {
     get($this->entry->getCpEditUrl())
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -1035,7 +1035,7 @@ it('polls for activity against the canonical element', function () {
         );
 });
 
-it('does not poll for activity on a revision', function () {
+it('does not poll for activity on a revision', function (): void {
     $revision = Elements::getElementById(
         app(Revisions::class)->createRevision($this->entry, auth()->id(), 'Revision notes'),
     );

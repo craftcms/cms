@@ -10,18 +10,18 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-it('requires login', function () {
+it('requires login', function (): void {
     get(cp_url('content'))->assertRedirect(cp_url('login'));
 });
 
-it('redirects to the first page', function () {
+it('redirects to the first page', function (): void {
     actingAs(User::find()->one());
 
     expect(get(cp_url('content')))->assertRedirect(cp_url('content/entries'));
     expect(get(cp_url('entries')))->assertRedirect(cp_url('content/entries'));
 });
 
-it('redirects a section handle to its content index page', function () {
+it('redirects a section handle to its content index page', function (): void {
     actingAs(User::find()->one());
 
     Section::factory()->create(['handle' => 'blog']);
@@ -30,7 +30,7 @@ it('redirects a section handle to its content index page', function () {
         ->assertRedirectContains(Sections::getSectionByHandle('blog')->getCpIndexUri());
 });
 
-it('falls back to the first page for unknown section handles', function () {
+it('falls back to the first page for unknown section handles', function (): void {
     actingAs(User::find()->one());
 
     get(cp_url('entries/nope'))

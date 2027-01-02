@@ -11,7 +11,7 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\GarbageCollection\Actions\HardDeleteElements;
 use Illuminate\Support\Facades\DB;
 
-it('hard deletes soft deleted elements', function () {
+it('hard deletes soft deleted elements', function (): void {
     // Active
     Element::factory()->create(['dateDeleted' => null]);
     // Recently deleted
@@ -26,7 +26,7 @@ it('hard deletes soft deleted elements', function () {
     expect(DB::table(Table::ELEMENTS)->count())->toBe($currentCount - 1);
 });
 
-it('hard deletes trashed section entries that have revisions, but not nested entries that have revisions', function () {
+it('hard deletes trashed section entries that have revisions, but not nested entries that have revisions', function (): void {
     $owner = EntryModel::factory()->create();
     $sectionEntry = EntryModel::factory()->create();
     $nestedEntry = EntryModel::factory()->create();

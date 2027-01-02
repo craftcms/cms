@@ -39,8 +39,8 @@ function createSelectRule(string $value = ''): TestSelectConditionRule
     return $rule;
 }
 
-describe('matchValue', function () {
-    it('evaluates correctly', function (string $ruleValue, string $testValue, bool $expected) {
+describe('matchValue', function (): void {
+    it('evaluates correctly', function (string $ruleValue, string $testValue, bool $expected): void {
         $rule = createSelectRule($ruleValue);
 
         expect(callMatchValue($rule, $testValue))->toBe($expected);
@@ -53,8 +53,8 @@ describe('matchValue', function () {
     ]);
 });
 
-describe('getConfig', function () {
-    it('includes expected keys', function (string $ruleValue, array $expectedKeys) {
+describe('getConfig', function (): void {
+    it('includes expected keys', function (string $ruleValue, array $expectedKeys): void {
         $rule = createSelectRule($ruleValue);
         $config = $rule->getConfig();
 
@@ -71,7 +71,7 @@ describe('getConfig', function () {
         'empty string as default value' => ['', ['value' => '']],
     ]);
 
-    it('round-trips value through config', function () {
+    it('round-trips value through config', function (): void {
         $rule = createSelectRule('option_c');
         $config = $rule->getConfig();
 
@@ -85,7 +85,7 @@ describe('getConfig', function () {
     });
 });
 
-it('validates selectable values including an empty option', function (string $value, bool $valid) {
+it('validates selectable values including an empty option', function (string $value, bool $valid): void {
     $rule = createSelectRule($value);
     $rule->setCondition(new ElementCondition(Entry::class));
 

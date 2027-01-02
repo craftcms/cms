@@ -11,7 +11,7 @@ function applyFormatDateTime(string $date, array $arguments): mixed
     return FormatDateTime::apply(null, new DateTime($date, new DateTimeZone('UTC')), $arguments, Mockery::mock(ResolveInfo::class));
 }
 
-it('outputs only the date or time', function (string $date, array $arguments, string $expected) {
+it('outputs only the date or time', function (string $date, array $arguments, string $expected): void {
     expect(applyFormatDateTime($date, $arguments))->toBe($expected);
 })->with([
     'date' => ['2026-11-24 13:45:10', ['output' => 'date', 'timezone' => 'UTC'], '2026-11-24'],
@@ -23,7 +23,7 @@ it('outputs only the date or time', function (string $date, array $arguments, st
     'date and time by default' => ['2026-11-24 13:45:10', ['timezone' => 'UTC'], '2026-11-24T13:45:10+00:00'],
 ]);
 
-it('formats PHP formats in the requested time zone', function (string $date, array $arguments, string $expected) {
+it('formats PHP formats in the requested time zone', function (string $date, array $arguments, string $expected): void {
     expect(applyFormatDateTime($date, $arguments))->toBe($expected);
 })->with([
     'date and time by default' => ['2026-11-24 13:45:10', ['timezone' => 'America/New_York'], '2026-11-24T08:45:10-05:00'],
@@ -32,6 +32,6 @@ it('formats PHP formats in the requested time zone', function (string $date, arr
     'time with the time zone appended' => ['2026-11-24 13:45:10', ['output' => 'time', 'format' => 'H:i', 'timezone' => 'America/New_York', 'withTimeZone' => true], '08:45 EST'],
 ]);
 
-it('rejects an unknown output', function () {
+it('rejects an unknown output', function (): void {
     applyFormatDateTime('2026-11-24 13:45:10', ['output' => 'week']);
 })->throws(UserError::class, 'Invalid output: week');

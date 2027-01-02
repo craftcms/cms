@@ -14,18 +14,18 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     get(action([PluginStoreController::class, 'index']))
         ->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
 });
 
-it('renders the discover page with the install’s context and crumb', function () {
+it('renders the discover page with the install’s context and crumb', function (): void {
     get(action([PluginStoreController::class, 'index']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -38,10 +38,10 @@ it('renders the discover page with the install’s context and crumb', function 
         );
 });
 
-it('routes plugin store pages to their screens', function (string $uri, string $component, array $props) {
+it('routes plugin store pages to their screens', function (string $uri, string $component, array $props): void {
     get(Cms::config()->routing->cpTrigger.'/plugin-store/'.$uri)
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use ($component, $props) {
+        ->assertInertia(function (AssertableInertia $page) use ($component, $props): void {
             $page->component($component);
 
             foreach ($props as $key => $value) {
@@ -61,11 +61,11 @@ it('routes plugin store pages to their screens', function (string $uri, string $
     'upgrade craft' => ['upgrade-craft', 'plugin-store/UpgradeCraft', ['title' => 'Upgrade Craft CMS']],
 ]);
 
-it('doesn’t take unknown plugin tabs', function () {
+it('doesn’t take unknown plugin tabs', function (): void {
     get(Cms::config()->routing->cpTrigger.'/plugin-store/seomatic/settings')->assertNotFound();
 });
 
-it('keeps browsing available but disables package changes without Composer', function () {
+it('keeps browsing available but disables package changes without Composer', function (): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
 
     get(action([PluginStoreController::class, 'index']))->assertOk()

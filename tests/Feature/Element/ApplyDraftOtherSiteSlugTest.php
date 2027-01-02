@@ -21,7 +21,7 @@ use CraftCms\Cms\User\Elements\User;
 /**
  * @see https://github.com/craftcms/cms/issues/22441
  */
-it('replaces temporary slugs in other sites when a new entry is published from another site', function (?string $primaryTitle, string $expectedPrimaryTitle, string $expectedPrimarySlug) {
+it('replaces temporary slugs in other sites when a new entry is published from another site', function (?string $primaryTitle, string $expectedPrimaryTitle, string $expectedPrimarySlug): void {
     $primarySite = Sites::getPrimarySite();
     $otherSite = Site::factory()->create(['language' => 'nl']);
     Sites::refreshSites();

@@ -3,7 +3,7 @@
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\User\Models\User;
 
-test('uploader', function () {
+test('uploader', function (): void {
     $asset1 = Asset::factory()->create([
         'uploaderId' => User::factory()->create()->id,
     ]);
@@ -17,7 +17,7 @@ test('uploader', function () {
     expect(assetQuery()->uploader($asset1->uploader)->count())->toBe(1);
 });
 
-test('filename', function (mixed $param, int $expectedCount) {
+test('filename', function (mixed $param, int $expectedCount): void {
     Asset::factory()->create([
         'filename' => 'some-filename.jpg',
     ]);
@@ -35,7 +35,7 @@ test('filename', function (mixed $param, int $expectedCount) {
     ['not *filename*', 0],
 ]);
 
-test('kind', function (mixed $param, int $expectedCount) {
+test('kind', function (mixed $param, int $expectedCount): void {
     Asset::factory()->create(['kind' => 'image', 'filename' => 'file.jpg']);
     Asset::factory()->create(['kind' => 'unknown', 'filename' => 'file.jpg']);
     Asset::factory()->create(['kind' => 'audio', 'filename' => 'file.mp3']);
@@ -51,13 +51,13 @@ test('kind', function (mixed $param, int $expectedCount) {
     [['and', 'image'], 2],
 ]);
 
-test('kind keeps escaped commas in a kind', function () {
+test('kind keeps escaped commas in a kind', function (): void {
     Asset::factory()->create(['kind' => 'drawing,cad', 'filename' => 'file.dwg']);
 
     expect(assetQuery()->kind('drawing\,cad')->count())->toBe(1);
 });
 
-test('kind matches extensions that several kinds share', function () {
+test('kind matches extensions that several kinds share', function (): void {
     Asset::factory()->create(['kind' => 'unknown', 'filename' => 'file.ogg']);
     Asset::factory()->create(['kind' => 'audio', 'filename' => 'file.mp3']);
 

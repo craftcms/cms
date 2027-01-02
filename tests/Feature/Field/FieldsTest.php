@@ -52,16 +52,16 @@ use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->fields = app(Fields::class);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect($this->fields)->toBe(app(Fields::class));
     expect($this->fields)->toBe(FieldsFacade::getFacadeRoot());
 });
 
-it('can get and set context', function () {
+it('can get and set context', function (): void {
     expect($this->fields->getFieldContext())->toBe('global');
     expect($this->fields->fieldContext)->toBe('global');
 
@@ -71,7 +71,7 @@ it('can get and set context', function () {
     expect($this->fields->fieldContext)->toBe('foo');
 });
 
-it('can get all field types that have content', function () {
+it('can get all field types that have content', function (): void {
     class CustomFieldWithoutContent extends Field
     {
         #[Override]
@@ -87,7 +87,7 @@ it('can get all field types that have content', function () {
     expect($this->fields->getFieldTypesWithContent())->not()->toContain(CustomFieldWithoutContent::class);
 });
 
-it('can get compatible field types for a given field', function () {
+it('can get compatible field types for a given field', function (): void {
     $plainText = new PlainText;
 
     expect($this->fields->getCompatibleFieldTypes($plainText))->toContain(PlainText::class);
@@ -96,7 +96,7 @@ it('can get compatible field types for a given field', function () {
     expect($this->fields->getCompatibleFieldTypes($plainText, includeCurrent: false))->not()->toContain(PlainText::class);
 });
 
-it('can define additional compatible field types with an event', function () {
+it('can define additional compatible field types with an event', function (): void {
     $plainText = new PlainText;
 
     class CustomCompatibleField extends Field {}
@@ -111,12 +111,12 @@ it('can define additional compatible field types with an event', function () {
     expect($this->fields->getCompatibleFieldTypes($plainText))->toContain(CustomCompatibleField::class);
 });
 
-it('can determine if two field types are compatible', function () {
+it('can determine if two field types are compatible', function (): void {
     expect($this->fields->areFieldTypesCompatible(PlainText::class, Color::class))->toBeTrue();
     expect($this->fields->areFieldTypesCompatible(PlainText::class, Matrix::class))->toBeFalse();
 });
 
-it('can get nested entry field types', function () {
+it('can get nested entry field types', function (): void {
     class CustomNestedEntryField extends Matrix {}
 
     expect($this->fields->getNestedEntryFieldTypes())->toContain(Matrix::class);
@@ -127,18 +127,18 @@ it('can get nested entry field types', function () {
     expect($this->fields->getNestedEntryFieldTypes())->toContain(CustomNestedEntryField::class);
 });
 
-it('can get relational field types', function () {
+it('can get relational field types', function (): void {
     expect($this->fields->getRelationalFieldTypes())->not()->toContain(PlainText::class);
     expect($this->fields->getRelationalFieldTypes())->toContain(Entries::class);
 });
 
-it('can create a field with a config', function () {
+it('can create a field with a config', function (): void {
     expect($this->fields->createField([
         'type' => PlainText::class,
     ]))->toBeInstanceOf(PlainText::class);
 });
 
-it('normalizes translation methods to enums for src fields', function () {
+it('normalizes translation methods to enums for src fields', function (): void {
     $field = $this->fields->createField([
         'type' => PlainText::class,
         'translationMethod' => 'site',
@@ -149,7 +149,7 @@ it('normalizes translation methods to enums for src fields', function () {
         ->and($field->getTranslationDescription(null))->toBe(TranslationMethod::Site->description());
 });
 
-it('falls back to the first supported translation method for invalid src field values', function () {
+it('falls back to the first supported translation method for invalid src field values', function (): void {
     $field = $this->fields->createField([
         'type' => PlainText::class,
         'translationMethod' => 'invalid',
@@ -160,7 +160,7 @@ it('falls back to the first supported translation method for invalid src field v
         ->and($field->getTranslationDescription(null))->toBeNull();
 });
 
-it('creates a missing field if the field isnt recognized', function () {
+it('creates a missing field if the field isnt recognized', function (): void {
     $field = $this->fields->createField([
         'type' => 'some\\unrecognized\\Field',
     ]);
@@ -169,7 +169,7 @@ it('creates a missing field if the field isnt recognized', function () {
     expect($field->expectedType)->toBe('some\\unrecognized\\Field');
 });
 
-it('can get all fields', function () {
+it('can get all fields', function (): void {
     expect($this->fields->getAllFields())->toBeEmpty();
 
     $this->fields->saveField($this->fields->createField([
@@ -181,7 +181,7 @@ it('can get all fields', function () {
     expect($this->fields->getAllFields())->not()->toBeEmpty();
 });
 
-it('can get all fields with or without content', function () {
+it('can get all fields with or without content', function (): void {
     $this->fields->saveField($this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Plain Text',
@@ -200,7 +200,7 @@ it('can get all fields with or without content', function () {
         ->toEqualCanonicalizing([['blocks', Matrix::class], ['gone', MissingField::class]]);
 });
 
-it('can get fields by type', function () {
+it('can get fields by type', function (): void {
     $this->fields->saveField($this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Plain Text',
@@ -211,7 +211,7 @@ it('can get fields by type', function () {
     expect($this->fields->getFieldsByType(Matrix::class))->toBeEmpty();
 });
 
-it('can get a field by id, uid and handle', function () {
+it('can get a field by id, uid and handle', function (): void {
     $this->fields->saveField($field = $this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Plain Text',
@@ -224,7 +224,7 @@ it('can get a field by id, uid and handle', function () {
     expect($this->fields->doesFieldWithHandleExist('plainText'))->toBeTrue();
 });
 
-it('can create a field config from a field', function () {
+it('can create a field config from a field', function (): void {
     $field = $this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Plain Text',
@@ -254,7 +254,7 @@ it('can create a field config from a field', function () {
     ]);
 });
 
-it('can save a field', function () {
+it('can save a field', function (): void {
     expect(FieldModel::count())->toBe(0);
 
     expect($this->fields->saveField($this->fields->createField([
@@ -266,7 +266,7 @@ it('can save a field', function () {
     expect(FieldModel::count())->toBe(1);
 });
 
-it('saves a Date field with a minimum date and no maximum date', function () {
+it('saves a Date field with a minimum date and no maximum date', function (): void {
     $field = new Date([
         'name' => 'Start Date',
         'handle' => 'startDate',
@@ -280,7 +280,7 @@ it('saves a Date field with a minimum date and no maximum date', function () {
         ->and($saved->max)->toBeNull();
 });
 
-it('keeps Table field settings in sync with project config when saved unchanged', function () {
+it('keeps Table field settings in sync with project config when saved unchanged', function (): void {
     $columns = [
         'col2' => ['heading' => 'Item', 'handle' => 'item', 'type' => 'singleline'],
         'col1' => ['heading' => 'Notes', 'handle' => 'notes', 'type' => 'multiline', 'width' => '120px'],
@@ -307,7 +307,7 @@ it('keeps Table field settings in sync with project config when saved unchanged'
         ->and(FieldModel::findOrFail($field->id)->settings['columns'])->toBe($columns);
 });
 
-it('resaves Matrix entries only when the propagation method or URI format changes', function () {
+it('resaves Matrix entries only when the propagation method or URI format changes', function (): void {
     $field = $this->fields->createField([
         'type' => Matrix::class,
         'name' => 'Blocks',
@@ -336,7 +336,7 @@ it('resaves Matrix entries only when the propagation method or URI format change
     Queue::assertPushed(ResaveElements::class, 1);
 });
 
-it('localizes a saved relation field’s relations only when it becomes translatable', function () {
+it('localizes a saved relation field’s relations only when it becomes translatable', function (): void {
     $field = $this->fields->createField([
         'type' => Entries::class,
         'name' => 'Related',
@@ -360,7 +360,7 @@ it('localizes a saved relation field’s relations only when it becomes translat
     Queue::assertPushed(LocalizeRelations::class, 1);
 });
 
-it('rejects a field handle that another field in the same context uses', function () {
+it('rejects a field handle that another field in the same context uses', function (): void {
     $this->fields->saveField($existing = $this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Plain Text',
@@ -395,7 +395,7 @@ it('rejects a field handle that another field in the same context uses', functio
         ->and(FieldModel::count())->toBe(2);
 });
 
-it('saves a field’s default tip and warning', function () {
+it('saves a field’s default tip and warning', function (): void {
     $this->fields->saveField($this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Plain Text',
@@ -410,7 +410,7 @@ it('saves a field’s default tip and warning', function () {
         ->and($record->warning)->toBe('A warning.');
 });
 
-it('preps a field for saving', function () {
+it('preps a field for saving', function (): void {
     $field = $this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Plain Text',
@@ -424,7 +424,7 @@ it('preps a field for saving', function () {
     expect($field->uid)->not()->toBeNull();
 });
 
-it('can delete a field by id', function () {
+it('can delete a field by id', function (): void {
     expect(FieldModel::count())->toBe(0);
 
     expect($this->fields->saveField($field = $this->fields->createField([
@@ -440,7 +440,7 @@ it('can delete a field by id', function () {
     expect(FieldModel::count())->toBe(0);
 });
 
-it('can delete a field', function () {
+it('can delete a field', function (): void {
     expect(FieldModel::count())->toBe(0);
 
     expect($this->fields->saveField($field = $this->fields->createField([
@@ -456,7 +456,7 @@ it('can delete a field', function () {
     expect(FieldModel::count())->toBe(0);
 });
 
-it('can hard delete a field layout by id', function () {
+it('can hard delete a field layout by id', function (): void {
     $field = FieldModel::factory()->create([
         'name' => 'Plain Text',
         'handle' => 'plainTextLayoutField',
@@ -477,7 +477,7 @@ it('can hard delete a field layout by id', function () {
         ->and($this->fields->getLayoutById($layout->id))->toBeNull();
 });
 
-it('leaves saved field layouts alone when deleting an unsaved layout', function (bool $hardDelete) {
+it('leaves saved field layouts alone when deleting an unsaved layout', function (bool $hardDelete): void {
     $savedLayout = FieldLayout::make(EntryElement::class);
     $this->fields->saveLayout($savedLayout);
 
@@ -486,7 +486,7 @@ it('leaves saved field layouts alone when deleting an unsaved layout', function 
     expect(FieldLayoutModel::find($savedLayout->id))->not()->toBeNull();
 })->with(['soft delete' => false, 'hard delete' => true]);
 
-it('rejects saving a content block field whose nested layout references itself', function () {
+it('rejects saving a content block field whose nested layout references itself', function (): void {
     $fieldUid = (string) Str::uuid();
 
     $field = $this->fields->createField([
@@ -518,7 +518,7 @@ it('rejects saving a content block field whose nested layout references itself',
         ->and(FieldModel::count())->toBe(0);
 });
 
-it('rejects re-saving a content block field with its own layout element added', function () {
+it('rejects re-saving a content block field with its own layout element added', function (): void {
     $field = $this->fields->createField([
         'type' => ContentBlock::class,
         'name' => 'Recursive Block',
@@ -544,7 +544,7 @@ it('rejects re-saving a content block field with its own layout element added', 
         ->and($field->errors()->first('fieldLayout'))->toBe('Including a Content Block field recursively is not allowed.');
 });
 
-it('allows nesting a different content block field', function () {
+it('allows nesting a different content block field', function (): void {
     $innerField = $this->fields->createField([
         'type' => ContentBlock::class,
         'name' => 'Inner Block',
@@ -577,7 +577,7 @@ it('allows nesting a different content block field', function () {
         ->and(FieldModel::count())->toBe(2);
 });
 
-it('can find field usages and render provider links', function (bool $unresolved) {
+it('can find field usages and render provider links', function (bool $unresolved): void {
     actingAs(User::findOne());
     $fieldModel = FieldModel::factory()->create(['type' => PlainText::class]);
     $this->fields->refreshFields();
@@ -609,7 +609,7 @@ it('can find field usages and render provider links', function (bool $unresolved
         ->and($html)->toContain('Alpha &amp; Beta');
 })->with([false, true]);
 
-it('links field usages in asset volume layouts to their volumes', function () {
+it('links field usages in asset volume layouts to their volumes', function (): void {
     actingAs(User::findOne());
     $fieldModel = FieldModel::factory()->create(['type' => PlainText::class]);
     $layout = FieldLayoutModel::factory()->forField($fieldModel)->create(['type' => AssetElement::class]);
@@ -624,7 +624,7 @@ it('links field usages in asset volume layouts to their volumes', function () {
         ->and($crawler->filter('li a')->extract(['href']))->toBe([VolumesFacade::getVolumeById($volume->id)->getCpEditUrl()]);
 });
 
-it('can merge fields', function () {
+it('can merge fields', function (): void {
     $this->fields->saveField($this->fields->createField([
         'type' => PlainText::class,
         'name' => 'Persisting Text',
@@ -675,7 +675,7 @@ it('can merge fields', function () {
     }
 });
 
-it('drops the outgoing field’s relations that the persisting field already has when merging relation fields', function () {
+it('drops the outgoing field’s relations that the persisting field already has when merging relation fields', function (): void {
     $createField = function (string $handle): Entries {
         $field = $this->fields->createField(['type' => Entries::class, 'name' => $handle, 'handle' => $handle]);
         $this->fields->saveField($field);
@@ -723,7 +723,7 @@ it('drops the outgoing field’s relations that the persisting field already has
     ]);
 });
 
-it('points merged fields’ condition rules and Content Block layouts at the persisting field', function () {
+it('points merged fields’ condition rules and Content Block layouts at the persisting field', function (): void {
     $lightswitch = function (string $handle): Lightswitch {
         $field = $this->fields->createField(['type' => Lightswitch::class, 'name' => $handle, 'handle' => $handle]);
         $this->fields->saveField($field);
@@ -803,7 +803,7 @@ it('points merged fields’ condition rules and Content Block layouts at the per
     }
 });
 
-it('returns laravel-style pagination metadata for table data', function () {
+it('returns laravel-style pagination metadata for table data', function (): void {
     foreach (range(1, 3) as $index) {
         $this->fields->saveField($this->fields->createField([
             'type' => PlainText::class,
@@ -827,7 +827,7 @@ it('returns laravel-style pagination metadata for table data', function () {
         ->and($pagination['next_page_url'])->toBeNull();
 });
 
-it('counts each saved layout that includes a field once in table data', function () {
+it('counts each saved layout that includes a field once in table data', function (): void {
     $fieldModel = FieldModel::factory()->create(['type' => PlainText::class]);
     $unusedFieldModel = FieldModel::factory()->create(['type' => PlainText::class]);
     $element = fn (FieldModel $field, ?string $handle = null) => [
@@ -851,7 +851,7 @@ it('counts each saved layout that includes a field once in table data', function
         ->and($usages[$unusedFieldModel->id])->toBeNull();
 });
 
-test('field layouts', function () {
+test('field layouts', function (): void {
     $field = FieldModel::factory()->create([
         'name' => 'Plain Text',
         'handle' => 'plainTextLayoutField',
@@ -880,7 +880,7 @@ test('field layouts', function () {
         ->and($savedLayout?->getTab('Updated'))->toBeInstanceOf(FieldLayoutTab::class);
 });
 
-test('an element type without a saved layout gets the same layout element UIDs in every request', function () {
+test('an element type without a saved layout gets the same layout element UIDs in every request', function (): void {
     $uids = fn (Fields $fields): array => collect($fields->getLayoutByType(User::class)->getTabs())
         ->flatMap(fn (FieldLayoutTab $tab) => $tab->getElements())
         ->pluck('uid')
@@ -892,7 +892,7 @@ test('an element type without a saved layout gets the same layout element UIDs i
         ->and($uids(app()->build(Fields::class)))->toBe($uids($this->fields));
 });
 
-it('knows the field handles that saved layouts give fields', function () {
+it('knows the field handles that saved layouts give fields', function (): void {
     $field = FieldModel::factory()->create([
         'name' => 'Plain Text',
         'handle' => 'plainTextHandleSource',

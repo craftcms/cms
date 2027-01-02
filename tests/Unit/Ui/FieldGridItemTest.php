@@ -10,7 +10,7 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 
-it('marks only nodes that lay out with fields as field grid items', function () {
+it('marks only nodes that lay out with fields as field grid items', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Heading::make('intro', 'Intro'),
         Separator::make('rule'),

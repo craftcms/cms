@@ -7,12 +7,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-afterEach(function () {
+afterEach(function (): void {
     Schema::dropIfExists('values');
 });
 
-it('can order by a fixed order', function () {
-    Schema::create('values', function (Blueprint $table) {
+it('can order by a fixed order', function (): void {
+    Schema::create('values', function (Blueprint $table): void {
         $table->id();
         $table->string('name');
     });

@@ -25,17 +25,17 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->sites = app(Sites::class);
     $this->projectConfig = app(ProjectConfig::class);
 });
 
-it('is a singleton', function () {
+it('is a singleton', function (): void {
     expect($this->sites)->toBe(app(Sites::class));
     expect($this->sites)->toBe(SitesFacade::getFacadeRoot());
 });
 
-it('reuses the installation check until the sites are refreshed', function () {
+it('reuses the installation check until the sites are refreshed', function (): void {
     $uid = Cms::systemUid();
     $newUid = 'c540871a-4d7e-4333-ae1a-4a470e5aa38f';
     DB::table(Table::INFO)->where('id', 1)->update(['uid' => $newUid]);
@@ -49,7 +49,7 @@ it('reuses the installation check until the sites are refreshed', function () {
     expect(Cms::systemUid())->toBe($newUid);
 });
 
-it('can determine if its multisite', function () {
+it('can determine if its multisite', function (): void {
     expect($this->sites->isMultiSite())->toBeFalse();
 
     $site = Site::factory()->create();
@@ -65,15 +65,15 @@ it('can determine if its multisite', function () {
     expect($this->sites->isMultiSiteWithTrashed())->toBeTrue();
 });
 
-it('can get all site ids', function () {
+it('can get all site ids', function (): void {
     expect($this->sites->getAllSiteIds())->toHaveCount(1);
 });
 
-it('can get site by uid', function () {
+it('can get site by uid', function (): void {
     expect($this->sites->getSiteByUid(Site::first()->uid)->handle)->toBe(Site::first()->handle);
 });
 
-it('can determine if the current site has been set', function () {
+it('can determine if the current site has been set', function (): void {
     $this->sites->setCurrentSite(Site::first()->id);
 
     expect($this->sites->getHasCurrentSite())->toBeTrue();
@@ -83,7 +83,7 @@ it('can determine if the current site has been set', function () {
     expect(app(Sites::class)->getHasCurrentSite())->toBeFalse();
 });
 
-it('can get and set the current site', function () {
+it('can get and set the current site', function (): void {
     $otherSite = Site::factory()->create();
     $this->sites->refreshSites();
 
@@ -94,7 +94,7 @@ it('can get and set the current site', function () {
     expect($this->sites->getCurrentSite()->id)->toBe($otherSite->id);
 });
 
-it('can set the current site by handle', function () {
+it('can set the current site by handle', function (): void {
     $otherSite = Site::factory()->create();
     $this->sites->refreshSites();
 
@@ -103,7 +103,7 @@ it('can set the current site by handle', function () {
     expect($this->sites->getCurrentSite()->id)->toBe($otherSite->id);
 });
 
-it('can set the current site by id', function () {
+it('can set the current site by id', function (): void {
     $otherSite = Site::factory()->create();
     $this->sites->refreshSites();
 
@@ -112,11 +112,11 @@ it('can set the current site by id', function () {
     expect($this->sites->getCurrentSite()->id)->toBe($otherSite->id);
 });
 
-it('can get the primary site', function () {
+it('can get the primary site', function (): void {
     expect($this->sites->getPrimarySite()->id)->toBe(Site::first()->id);
 });
 
-it('can get editable sites', function () {
+it('can get editable sites', function (): void {
     // Not in multisite always returns the default site
     expect($this->sites->getTotalEditableSites())->toBe(1);
     expect($this->sites->getEditableSiteIds())->toHaveCount(1);
@@ -138,7 +138,7 @@ it('can get editable sites', function () {
     expect($this->sites->getEditableSites())->toHaveCount(2);
 });
 
-it('can get all sites', function () {
+it('can get all sites', function (): void {
     expect($this->sites->getAllSites())->toHaveCount(1);
 
     Site::factory()->create();
@@ -147,7 +147,7 @@ it('can get all sites', function () {
     expect($this->sites->getAllSites())->toHaveCount(2);
 });
 
-it('can get sites by group id', function () {
+it('can get sites by group id', function (): void {
     expect($this->sites->getSitesByGroupId(999))->toBeEmpty();
     expect($this->sites->getEditableSitesByGroupId(999))->toBeEmpty();
 
@@ -166,7 +166,7 @@ it('can get sites by group id', function () {
     expect($this->sites->getEditableSitesByGroupId($siteGroup->id))->toHaveCount(1);
 });
 
-it('can get total amount of sites', function () {
+it('can get total amount of sites', function (): void {
     $initialCount = $this->sites->getTotalSites();
 
     expect($initialCount)->toBe(1);
@@ -180,12 +180,12 @@ it('can get total amount of sites', function () {
     expect($this->sites->getTotalSites())->toBe($initialCount + 1);
 });
 
-it('can get sites by id', function () {
+it('can get sites by id', function (): void {
     expect($this->sites->getSiteById(1))->not()->toBeNull();
     expect($this->sites->getSiteById(999))->toBeNull();
 });
 
-it('respects disabled site visibility when looking up sites by id', function (bool $enabled, ?bool $withDisabled) {
+it('respects disabled site visibility when looking up sites by id', function (bool $enabled, ?bool $withDisabled): void {
     $site = Site::factory()->create(['enabled' => $enabled, 'primary' => false]);
     $this->sites->refreshSites();
 
@@ -193,7 +193,7 @@ it('respects disabled site visibility when looking up sites by id', function (bo
         ->toBe($enabled || $withDisabled !== false ? $site->id : null);
 })->with([true, false])->with([true, false, null]);
 
-it('refreshes site id lookups when a site is enabled or disabled', function () {
+it('refreshes site id lookups when a site is enabled or disabled', function (): void {
     $site = Site::factory()->create(['enabled' => true, 'primary' => false]);
     $this->sites->refreshSites();
 
@@ -211,23 +211,23 @@ it('refreshes site id lookups when a site is enabled or disabled', function () {
     expect($this->sites->getSiteById($site->id, false)?->id)->toBe($site->id);
 });
 
-it('can get sites by handle', function () {
+it('can get sites by handle', function (): void {
     $defaultSite = Site::firstOrFail();
 
     expect($this->sites->getSiteByHandle($defaultSite->handle))->not()->toBeNull();
     expect($this->sites->getSiteByHandle('does-not-exist'))->toBeNull();
 });
 
-it('can get sites by language', function () {
+it('can get sites by language', function (): void {
     expect($this->sites->getSitesByLanguage('en-US'))->not()->toBeEmpty();
     expect($this->sites->getSitesByLanguage('xxx'))->toBeEmpty();
 });
 
-it('can get remaining sites', function () {
+it('can get remaining sites', function (): void {
     expect($this->sites->getRemainingSites())->toBe(99);
 });
 
-it('can save a site', function () {
+it('can save a site', function (): void {
     /**
      * Retreive the model first so the install migration
      * runs before we start faking events
@@ -250,7 +250,7 @@ it('can save a site', function () {
     Event::assertDispatchedOnce(SiteSaved::class);
 });
 
-it('can save a new site', function () {
+it('can save a new site', function (): void {
     expect(Site::count())->toBe(1);
 
     $this->sites->saveSite($site = new SiteData([
@@ -261,7 +261,7 @@ it('can save a new site', function () {
     ]));
 
     expect(Site::count())->toBe(2);
-    tap(Site::query()->where('handle', 'newSite')->firstOrFail(), function (Site $site) {
+    tap(Site::query()->where('handle', 'newSite')->firstOrFail(), function (Site $site): void {
         expect($site->name)->toBe('New site');
         expect($site->handle)->toBe('newSite');
         expect($site->language)->toBe('nl');
@@ -273,7 +273,7 @@ it('can save a new site', function () {
     expect($projectConfigData['handle'])->toBe('newSite');
 });
 
-it('rejects sites without an active group before writing project config', function (string $group) {
+it('rejects sites without an active group before writing project config', function (string $group): void {
     $site = $this->sites->getPrimarySite();
     $originalConfig = $this->projectConfig->get(ProjectConfig::PATH_SITES.'.'.$site->uid);
 
@@ -288,7 +288,7 @@ it('rejects sites without an active group before writing project config', functi
         ->and($this->projectConfig->get(ProjectConfig::PATH_SITES.'.'.$site->uid))->toBe($originalConfig);
 })->with(['missing', 'unknown', 'deleted']);
 
-it('persists canonical site values without losing applicable environment expressions', function () {
+it('persists canonical site values without losing applicable environment expressions', function (): void {
     $primarySite = $this->sites->getPrimarySite();
     $primarySite->enabled = '$PRIMARY_SITE_ENABLED';
     $primarySite->hasUrls = false;
@@ -316,7 +316,7 @@ it('persists canonical site values without losing applicable environment express
         ->and($siteConfig['baseUrl'])->toBe('$SITE_URL');
 });
 
-it('can reorder sites', function () {
+it('can reorder sites', function (): void {
     $this->sites->saveSite($otherSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',
@@ -342,7 +342,7 @@ it('can reorder sites', function () {
     expect(Site::findOrFail($otherSite->id)->sortOrder)->toBe(1);
 });
 
-it('can delete a site by id', function () {
+it('can delete a site by id', function (): void {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',
@@ -358,7 +358,7 @@ it('can delete a site by id', function () {
     expect(Site::withTrashed()->count())->toBe(2);
 });
 
-it('can delete a site', function () {
+it('can delete a site', function (): void {
     Event::fake([
         SiteDeleting::class,
         SiteDeletionApplying::class,
@@ -384,7 +384,7 @@ it('can delete a site', function () {
     Event::assertDispatchedOnce(SiteDeleted::class);
 });
 
-it('can prevent deletion through an event', function () {
+it('can prevent deletion through an event', function (): void {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',
@@ -392,7 +392,7 @@ it('can prevent deletion through an event', function () {
         'groupId' => SiteGroup::first()->id,
     ]));
 
-    Event::listen(SiteDeleting::class, function (SiteDeleting $event) {
+    Event::listen(SiteDeleting::class, function (SiteDeleting $event): bool {
         $event->isValid = false;
 
         return false;
@@ -405,7 +405,7 @@ it('can prevent deletion through an event', function () {
     expect(Site::count())->toBe(2);
 });
 
-it('rejects invalid content transfer targets before mutating site data', function (string $target) {
+it('rejects invalid content transfer targets before mutating site data', function (string $target): void {
     $this->sites->saveSite($site = new SiteData([
         'name' => 'Site to delete',
         'handle' => 'siteToDelete',
@@ -441,7 +441,7 @@ it('rejects invalid content transfer targets before mutating site data', functio
         ->and($this->projectConfig->get(ProjectConfig::PATH_SITES.'.'.$site->uid))->not->toBeNull();
 })->with(['missing', 'self', 'deleted']);
 
-it('moves the search indexes of transferred entries to the new site', function () {
+it('moves the search indexes of transferred entries to the new site', function (): void {
     $this->sites->saveSite($site = new SiteData([
         'name' => 'Site to delete',
         'handle' => 'siteToDelete',
@@ -485,7 +485,7 @@ it('moves the search indexes of transferred entries to the new site', function (
         ->and(DB::table(Table::SEARCHINDEXQUEUE)->where('id', $jobId)->exists())->toBeFalse();
 });
 
-it('can restore a site by id', function () {
+it('can restore a site by id', function (): void {
     $this->sites->saveSite($newSite = new SiteData([
         'name' => 'New site',
         'handle' => 'newSite',
@@ -502,7 +502,7 @@ it('can restore a site by id', function () {
     expect(Site::count())->toBe(2);
 });
 
-it('loads sites when the connection has a table prefix', function () {
+it('loads sites when the connection has a table prefix', function (): void {
     $connection = DB::connection();
     $originalPrefix = $connection->getTablePrefix();
     $prefix = $originalPrefix.'prefixed_';

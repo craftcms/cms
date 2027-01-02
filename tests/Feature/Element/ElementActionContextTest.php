@@ -44,7 +44,7 @@ function contextualEntry(): EntryElement
 
 // Deleting the element is managing the element; inside a relation field the
 // destructive action that belongs there is the field's own Remove.
-it('offers deletion on the element’s own screen but not inside a field', function () {
+it('offers deletion on the element’s own screen but not inside a field', function (): void {
     $this->actingAs(User::first());
     $element = contextualEntry();
 
@@ -52,7 +52,7 @@ it('offers deletion on the element’s own screen but not inside a field', funct
         ->and(descriptorLabels($element, ElementActionContext::Field))->not->toContain('Delete');
 });
 
-it('sends a deletion back to the index the editor was opened from', function () {
+it('sends a deletion back to the index the editor was opened from', function (): void {
     $this->actingAs(User::first());
     $indexUrl = cp_url('content/entries/blog', ['sort' => 'title']);
     request()->query->set('returnUrl', Crypt::encrypt($indexUrl));
@@ -62,7 +62,7 @@ it('sends a deletion back to the index the editor was opened from', function () 
     expect($delete['behavior']['redirect'])->toBe($indexUrl);
 });
 
-it('honors an unsigned return URL within the control panel', function () {
+it('honors an unsigned return URL within the control panel', function (): void {
     $this->actingAs(User::first());
     $indexUrl = cp_url('content/entries/blog', ['sort' => 'title']);
     request()->query->set('returnUrl', str_replace('?', ':QS:', $indexUrl));
@@ -72,7 +72,7 @@ it('honors an unsigned return URL within the control panel', function () {
     expect($delete['behavior']['redirect'])->toBe($indexUrl);
 });
 
-it('ignores an unsigned return URL that leaves Craft', function (string $returnUrl) {
+it('ignores an unsigned return URL that leaves Craft', function (string $returnUrl): void {
     $this->actingAs(User::first());
     $entry = contextualEntry();
     $default = collect($entry->actionMenuDescriptors())->firstWhere('label', 'Delete entry')['behavior']['redirect'];
@@ -92,7 +92,7 @@ it('ignores an unsigned return URL that leaves Craft', function (string $returnU
 ]);
 
 // Craft 5 offers "Delete draft" when a saved draft is open in the editor.
-it('offers draft deletion when editing a draft', function () {
+it('offers draft deletion when editing a draft', function (): void {
     $user = User::first();
     $this->actingAs($user);
     $draft = app(Drafts::class)->createDraft(contextualEntry(), $user->id);
@@ -106,7 +106,7 @@ it('offers draft deletion when editing a draft', function () {
         ->and(descriptorLabels($draft, ElementActionContext::Editor))->not->toContain('Delete entry');
 });
 
-it('keeps the element’s own actions in a field', function () {
+it('keeps the element’s own actions in a field', function (): void {
     $this->actingAs(User::first());
 
     expect(descriptorLabels(contextualEntry(), ElementActionContext::Field))->not->toBeEmpty();
@@ -114,7 +114,7 @@ it('keeps the element’s own actions in a field', function () {
 
 // The flag is the extension point Craft 5 documents on `Actionable`: every
 // non-destructive item shows by default, and any item can opt in or out.
-it('honours showInChips over the destructive default', function (array $item, bool $expected) {
+it('honours showInChips over the destructive default', function (array $item, bool $expected): void {
     $this->actingAs(User::first());
     $entry = contextualEntry();
     $element = new class(['id' => $entry->id, 'siteId' => $entry->siteId, 'sectionId' => $entry->sectionId, 'typeId' => $entry->typeId, 'title' => $entry->title]) extends EntryElement
@@ -141,11 +141,11 @@ it('honours showInChips over the destructive default', function (array $item, bo
     ],
 ]);
 
-it('includes items added by event listeners, filtered for the context', function () {
+it('includes items added by event listeners, filtered for the context', function (): void {
     $this->actingAs(User::first());
     $element = contextualEntry();
 
-    Event::listen(function (ElementActionMenuDescriptorsResolving $event) {
+    Event::listen(function (ElementActionMenuDescriptorsResolving $event): void {
         $event->items[] = ['label' => 'Sync', 'behavior' => ['type' => 'link', 'href' => 'https://example.com']];
         $event->items[] = ['label' => 'Purge', 'destructive' => true, 'behavior' => ['type' => 'link', 'href' => 'https://example.com']];
     });
@@ -154,7 +154,7 @@ it('includes items added by event listeners, filtered for the context', function
         ->and(descriptorList($element, ElementActionContext::Field))->toContain('Sync')->not->toContain('Purge');
 });
 
-it('offers the settings of the field a nested element belongs to', function () {
+it('offers the settings of the field a nested element belongs to', function (): void {
     $this->actingAs(User::first());
     $matrix = Field::factory()->create(['type' => Matrix::class]);
     $addresses = Field::factory()->create(['type' => Addresses::class]);
@@ -171,7 +171,7 @@ it('offers the settings of the field a nested element belongs to', function () {
         ->and($fieldSettings(contextualEntry()))->toBeNull();
 });
 
-it('defaults to the editor context', function () {
+it('defaults to the editor context', function (): void {
     $this->actingAs(User::first());
     $element = contextualEntry();
 
@@ -181,7 +181,7 @@ it('defaults to the editor context', function () {
 
 // Craft 5 shows these only when the asset is the element the editor has open,
 // so they're absent from an index and a relation field alike.
-it('drops volume and filesystem settings for an asset outside its editor', function () {
+it('drops volume and filesystem settings for an asset outside its editor', function (): void {
     $this->actingAs(User::first());
     $asset = Asset::factory()->createElement();
 
@@ -197,7 +197,7 @@ it('drops volume and filesystem settings for an asset outside its editor', funct
 });
 
 // The asset's own actions still belong in a field.
-it('keeps an asset’s own actions inside a field', function () {
+it('keeps an asset’s own actions inside a field', function (): void {
     $this->actingAs(User::first());
     $asset = Asset::factory()->createElement();
 
@@ -205,7 +205,7 @@ it('keeps an asset’s own actions inside a field', function () {
 });
 
 // Craft 5 keeps Replace file out of chips and cards via the same flag.
-it('drops Replace file for an asset inside a field', function () {
+it('drops Replace file for an asset inside a field', function (): void {
     $this->actingAs(User::first());
     $asset = Asset::factory()->createElement();
 
@@ -214,7 +214,7 @@ it('drops Replace file for an asset inside a field', function () {
 });
 
 // Editing the image is a step up from previewing or downloading it.
-it('separates Open in Image Editor from the actions above it', function () {
+it('separates Open in Image Editor from the actions above it', function (): void {
     $this->actingAs(User::first());
     $asset = Asset::factory()->createElement();
 

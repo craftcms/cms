@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\Schema;
  */
 function createArchiveTestTables(): void
 {
-    Schema::create('archivetest_groups', function (Blueprint $table) {
+    Schema::create('archivetest_groups', function (Blueprint $table): void {
         $table->id();
         $table->string('name');
     });
 
-    Schema::create('archivetest_items', function (Blueprint $table) {
+    Schema::create('archivetest_items', function (Blueprint $table): void {
         $table->id();
         $table->foreignId('groupId')->nullable()->constrained('archivetest_groups')->nullOnDelete();
         $table->string('name')->unique();
@@ -25,13 +25,13 @@ function createArchiveTestTables(): void
     });
 }
 
-afterEach(function () {
+afterEach(function (): void {
     foreach (['archivetest_items', 'archivetest_items_old', 'archivetest_items_old1', 'archivetest_groups', 'archivetest_groups_old', 'archivetest_groups_old1'] as $table) {
         Schema::dropIfExists($table);
     }
 });
 
-it('archives tables so they can be created again', function () {
+it('archives tables so they can be created again', function (): void {
     $migration = new class extends Migration {};
 
     for ($i = 1; $i <= 3; $i++) {
@@ -51,13 +51,13 @@ it('archives tables so they can be created again', function () {
         ->and(DB::table('archivetest_groups')->value('id'))->toBe(DB::table('archivetest_items')->value('groupId'));
 });
 
-it('does nothing if the table doesn’t exist', function () {
+it('does nothing if the table doesn’t exist', function (): void {
     (new class extends Migration {})->archiveTableIfExists('archivetest_items');
 
     expect(Schema::hasTable('archivetest_items_old'))->toBeFalse();
 });
 
-it('keeps archived names within the database’s length limit, including the table prefix', function () {
+it('keeps archived names within the database’s length limit, including the table prefix', function (): void {
     $connection = DB::connection();
     $originalPrefix = $connection->getTablePrefix();
     $connection->setTablePrefix(str_repeat('p', 44).'_');
@@ -76,11 +76,11 @@ it('keeps archived names within the database’s length limit, including the tab
                 $migration->archiveTableIfExists($table);
             }
 
-            Schema::create('archivetest_groups', function (Blueprint $table) {
+            Schema::create('archivetest_groups', function (Blueprint $table): void {
                 $table->id();
             });
 
-            Schema::create('archivetest_items', function (Blueprint $table) {
+            Schema::create('archivetest_items', function (Blueprint $table): void {
                 $table->id();
                 $table->foreignId('groupId')->nullable()->constrained('archivetest_groups', indexName: 'items_group_fk');
                 $table->string('name')->unique('items_name_unique');

@@ -14,7 +14,7 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 
     actingAs(User::findOne());
@@ -22,14 +22,14 @@ beforeEach(function () {
     $this->cpTrigger = Cms::config()->routing->cpTrigger;
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     get("/{$this->cpTrigger}/users")
         ->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
 });
 
-it('requires the viewUsers permission', function () {
+it('requires the viewUsers permission', function (): void {
     get("/{$this->cpTrigger}/users/all")->assertOk();
 
     Gate::before(fn ($user, $ability) => $ability === 'viewUsers' ? false : null);
@@ -37,7 +37,7 @@ it('requires the viewUsers permission', function () {
     get("/{$this->cpTrigger}/users")->assertForbidden();
 });
 
-it('returns an Inertia response with elements and pagination', function () {
+it('returns an Inertia response with elements and pagination', function (): void {
     get("/{$this->cpTrigger}/users/all?viewMode=table")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -49,7 +49,7 @@ it('returns an Inertia response with elements and pagination', function () {
         );
 });
 
-it('sends the bare index to the “all users” source it shows', function () {
+it('sends the bare index to the “all users” source it shows', function (): void {
     // The nav links “All users” by its slug, so landing there highlights it
     // rather than the Users item.
     get("/{$this->cpTrigger}/users?".http_build_query(['per_page' => 2]))
@@ -63,7 +63,7 @@ it('sends the bare index to the “all users” source it shows', function () {
         );
 });
 
-it('selects the source matching the slug in the path', function () {
+it('selects the source matching the slug in the path', function (): void {
     get("/{$this->cpTrigger}/users/admins")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -74,7 +74,7 @@ it('selects the source matching the slug in the path', function () {
         );
 });
 
-it('selects a user group source by its handle', function () {
+it('selects a user group source by its handle', function (): void {
     $group = UserGroup::factory()->create(['handle' => 'authors']);
 
     get("/{$this->cpTrigger}/users/authors")
@@ -84,7 +84,7 @@ it('selects a user group source by its handle', function () {
         );
 });
 
-it('scopes the list to the selected group', function () {
+it('scopes the list to the selected group', function (): void {
     $group = UserGroup::factory()->create();
 
     $user = UserFactory::new()->createElement();
@@ -102,7 +102,7 @@ it('scopes the list to the selected group', function () {
         );
 });
 
-it('falls back to the default source for an unknown slug', function () {
+it('falls back to the default source for an unknown slug', function (): void {
     get("/{$this->cpTrigger}/users/not-a-real-group")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -110,7 +110,7 @@ it('falls back to the default source for an unknown slug', function () {
         );
 });
 
-it('paginates users via query params', function () {
+it('paginates users via query params', function (): void {
     foreach (range(1, 4) as $ignored) {
         UserFactory::new()->createElement();
     }
@@ -123,7 +123,7 @@ it('paginates users via query params', function () {
         );
 });
 
-it('exposes whether the current user can register users', function () {
+it('exposes whether the current user can register users', function (): void {
     get("/{$this->cpTrigger}/users/all")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -132,7 +132,7 @@ it('exposes whether the current user can register users', function () {
         );
 });
 
-it('404s on Solo', function () {
+it('404s on Solo', function (): void {
     // WrongEditionException only renders its 404 outside debug mode.
     config()->set('app.debug', false);
 
@@ -141,7 +141,7 @@ it('404s on Solo', function () {
     get("/{$this->cpTrigger}/users")->assertNotFound();
 });
 
-it('crumbs the “all users” source by name', function () {
+it('crumbs the “all users” source by name', function (): void {
     get("/{$this->cpTrigger}/users/all")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -152,7 +152,7 @@ it('crumbs the “all users” source by name', function () {
         );
 });
 
-it('adds an unlinked source crumb whose switcher links the source’s own slug URL', function () {
+it('adds an unlinked source crumb whose switcher links the source’s own slug URL', function (): void {
     // Every user source publishes the slug that selects it, so the switcher
     // links `users/admins` rather than a `?source=` query.
     get("/{$this->cpTrigger}/users/admins")
@@ -162,7 +162,7 @@ it('adds an unlinked source crumb whose switcher links the source’s own slug U
             ->where('crumbs.0.label', 'Users')
             ->where('crumbs.1.label', 'Admins')
             ->where('crumbs.1.href', null)
-            ->where('crumbs.1.items', function ($actions) {
+            ->where('crumbs.1.items', function ($actions): bool {
                 $selected = collect($actions)->where('selected', true);
 
                 return $selected->pluck('label')->all() === ['Admins']

@@ -124,11 +124,6 @@ return RectorConfig::configure()
         ],
         // tests follow in a separate pull-request
         AddArrowFunctionReturnTypeRector::class => [__DIR__.'/tests'],
-        NarrowObjectReturnTypeRector::class => [__DIR__.'/tests'],
-        ReturnTypeFromStrictNewArrayRector::class => [__DIR__.'/tests'],
-        AddClosureNeverReturnTypeRector::class => [__DIR__.'/tests'],
-        AddClosureVoidReturnTypeWhereNoReturnRector::class => [__DIR__.'/tests'],
-        ClosureReturnTypeRector::class => [__DIR__.'/tests'],
         AddArrowFunctionParamArrayWhereDimFetchRector::class => [__DIR__.'/tests'],
         AppToResolveRector::class,
         RemoveDefaultValueFromAssignedPropertyRector::class,

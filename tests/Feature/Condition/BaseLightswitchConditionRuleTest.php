@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Database\Query\Builder;
 
-it('matchElement returns expected result', function (Closure $createUser, bool $ruleValue, bool $expected) {
+it('matchElement returns expected result', function (Closure $createUser, bool $ruleValue, bool $expected): void {
     $condition = new UserCondition(User::class);
     $rule = $condition->createConditionRule(AdminConditionRule::class);
     $rule->value = $ruleValue;
@@ -23,7 +24,7 @@ it('matchElement returns expected result', function (Closure $createUser, bool $
         true,
     ],
     'false for non-admin when value is true' => [
-        function () {
+        function (): ElementInterface|array|null {
             $nonAdmin = UserModel::factory()->create(['admin' => false]);
 
             return User::find()->id($nonAdmin->id)->one();
@@ -32,7 +33,7 @@ it('matchElement returns expected result', function (Closure $createUser, bool $
         false,
     ],
     'true for non-admin when value is false' => [
-        function () {
+        function (): ElementInterface|array|null {
             $nonAdmin = UserModel::factory()->create(['admin' => false]);
 
             return User::find()->id($nonAdmin->id)->one();
@@ -42,7 +43,7 @@ it('matchElement returns expected result', function (Closure $createUser, bool $
     ],
 ]);
 
-it('modifyQuery filters by admin value', function (bool $ruleValue, bool $expectedAdmin) {
+it('modifyQuery filters by admin value', function (bool $ruleValue, bool $expectedAdmin): void {
     UserModel::factory()->create(['admin' => false]);
 
     $condition = new UserCondition(User::class);
@@ -61,7 +62,7 @@ it('modifyQuery filters by admin value', function (bool $ruleValue, bool $expect
     'filters to non-admins only' => [false, false],
 ]);
 
-test('getConfig includes value key', function () {
+test('getConfig includes value key', function (): void {
     $condition = new UserCondition(User::class);
     $rule = $condition->createConditionRule(AdminConditionRule::class);
     $rule->value = true;
@@ -73,7 +74,7 @@ test('getConfig includes value key', function () {
         ->toHaveKey('uid');
 });
 
-test('config round-trip preserves behavior', function () {
+test('config round-trip preserves behavior', function (): void {
     $condition = new UserCondition(User::class);
     $rule = $condition->createConditionRule(AdminConditionRule::class);
     $rule->value = false;

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Monolog\Handler\TestHandler;
 use Monolog\LogRecord;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->handler = new TestHandler;
     Log::driver()->getLogger()->pushHandler($this->handler);
 
@@ -19,7 +19,7 @@ beforeEach(function () {
         ]);
         app()->instance('request', $request);
 
-        app(AddLogContext::class)->handle($request, function () {
+        app(AddLogContext::class)->handle($request, function (): string {
             Log::warning('Something failed.');
             Log::error('Something else failed.');
 
@@ -30,7 +30,7 @@ beforeEach(function () {
     };
 });
 
-it('adds the redacted request body to the first warning or worse only', function () {
+it('adds the redacted request body to the first warning or worse only', function (): void {
     config(['app.debug' => false]);
 
     $contexts = ($this->handlePost)();
@@ -44,7 +44,7 @@ it('adds the redacted request body to the first warning or worse only', function
         ->and($contexts['Something else failed.'])->not->toHaveKey('body');
 });
 
-it('adds the redacted request body to the first record in debug mode', function () {
+it('adds the redacted request body to the first record in debug mode', function (): void {
     config(['app.debug' => true]);
 
     $contexts = ($this->handlePost)();

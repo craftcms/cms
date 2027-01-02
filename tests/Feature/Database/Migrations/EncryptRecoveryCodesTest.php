@@ -6,7 +6,7 @@ use CraftCms\Cms\Database\Table;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
-test('encrypts existing recovery codes and decrypts them on rollback', function () {
+test('encrypts existing recovery codes and decrypts them on rollback', function (): void {
     $codes = json_encode(['abc123-def456'], JSON_THROW_ON_ERROR);
     $id = DB::table(Table::RECOVERYCODES)->insertGetId([
         'userId' => 1,

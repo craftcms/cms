@@ -46,19 +46,19 @@ class TestPreviewTargetsElement extends Element
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->primarySiteId = Sites::getPrimarySite()->id;
 });
 
-describe('getPreviewTargets', function () {
-    test('returns empty array when element has no URL', function () {
+describe('getPreviewTargets', function (): void {
+    test('returns empty array when element has no URL', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
 
         expect($element->getPreviewTargets())->toBe([]);
     });
 
-    test('returns primary page target when element has URL', function () {
+    test('returns primary page target when element has URL', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
         $element->setElementUrl('https://example.com/my-page');
@@ -71,7 +71,7 @@ describe('getPreviewTargets', function () {
         expect($targets[0]['refresh'])->toBeTrue();
     });
 
-    test('returns custom preview targets', function () {
+    test('returns custom preview targets', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
         $element->setCustomPreviewTargets([
@@ -92,7 +92,7 @@ describe('getPreviewTargets', function () {
         expect($targets[1]['label'])->toBe('Mobile Preview');
     });
 
-    test('normalizes urlFormat to url', function () {
+    test('normalizes urlFormat to url', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
         $element->slug = 'my-slug';
@@ -110,7 +110,7 @@ describe('getPreviewTargets', function () {
         expect($targets[0]['url'])->toContain('my-slug');
     });
 
-    test('filters out targets without url', function () {
+    test('filters out targets without url', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
         $element->setCustomPreviewTargets([
@@ -129,7 +129,7 @@ describe('getPreviewTargets', function () {
         expect($targets[0]['label'])->toBe('Has URL');
     });
 
-    test('sets refresh to true by default', function () {
+    test('sets refresh to true by default', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
         $element->setCustomPreviewTargets([
@@ -144,7 +144,7 @@ describe('getPreviewTargets', function () {
         expect($targets[0]['refresh'])->toBeTrue();
     });
 
-    test('preserves explicit refresh value', function () {
+    test('preserves explicit refresh value', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
         $element->setCustomPreviewTargets([
@@ -160,12 +160,12 @@ describe('getPreviewTargets', function () {
         expect($targets[0]['refresh'])->toBeFalse();
     });
 
-    test('ElementPreviewTargetsResolving event can add targets', function () {
+    test('ElementPreviewTargetsResolving event can add targets', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
         $element->setElementUrl('https://example.com/original');
 
-        Event::listen(function (ElementPreviewTargetsResolving $event) {
+        Event::listen(function (ElementPreviewTargetsResolving $event): void {
             if ($event->element instanceof TestPreviewTargetsElement) {
                 $event->previewTargets[] = [
                     'label' => 'Added by Event',
@@ -180,7 +180,7 @@ describe('getPreviewTargets', function () {
         expect($targets[1]['label'])->toBe('Added by Event');
     });
 
-    test('ElementPreviewTargetsResolving event can modify existing targets', function () {
+    test('ElementPreviewTargetsResolving event can modify existing targets', function (): void {
         $element = new TestPreviewTargetsElement;
         $element->siteId = $this->primarySiteId;
         $element->setCustomPreviewTargets([
@@ -190,7 +190,7 @@ describe('getPreviewTargets', function () {
             ],
         ]);
 
-        Event::listen(function (ElementPreviewTargetsResolving $event) {
+        Event::listen(function (ElementPreviewTargetsResolving $event): void {
             if ($event->element instanceof TestPreviewTargetsElement) {
                 $event->previewTargets[0]['label'] = 'Modified by Event';
             }

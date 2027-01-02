@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cp\Components\ActionMenu;
 
-it('renders handle and description lines under the label', function () {
+it('renders handle and description lines under the label', function (): void {
     $html = ActionMenu::make()->items([
         ['label' => 'News', 'handle' => 'news', 'description' => 'Timely <stories>'],
     ])->toHtml();
@@ -14,18 +14,18 @@ it('renders handle and description lines under the label', function () {
         ->toContain('<span class="inline-flex flex-col items-start gap-2xs">News<span');
 });
 
-it('renders a bare label without secondary lines', function () {
+it('renders a bare label without secondary lines', function (): void {
     expect(ActionMenu::make()->items([['label' => 'News']])->toHtml())
         ->not->toContain('menu-item-description')
         ->not->toContain('inline-flex');
 });
 
-it('renders keywords for the search filter', function () {
+it('renders keywords for the search filter', function (): void {
     expect(ActionMenu::make()->items([['label' => 'News', 'keywords' => 'news story']])->toHtml())
         ->toContainTag('craft-action-item', ['data-keywords' => 'news story']);
 });
 
-it('asks for an elevated session before posting when an item requires one', function () {
+it('asks for an elevated session before posting when an item requires one', function (): void {
     $items = ActionMenu::make()->menuItems([
         ['label' => 'Remove', 'action' => 'auth/remove-method', 'requireElevatedSession' => true],
         ['label' => 'Rename', 'action' => 'auth/rename-method'],
@@ -35,7 +35,7 @@ it('asks for an elevated session before posting when an item requires one', func
         ->and($items[1]['action'])->not->toHaveKey('requireElevatedSession');
 });
 
-it('makes its invoker flush only when asked', function () {
+it('makes its invoker flush only when asked', function (): void {
     expect(ActionMenu::make()->items([['label' => 'News']])->toHtml())
         ->not->toContain('flush');
 

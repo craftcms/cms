@@ -31,12 +31,12 @@ function renderable(string $name, string $template = '{{ name }}'): Renderable
     };
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->manager = app(TemplateManager::class);
 });
 
-describe('{% render %}', function () {
-    beforeEach(function () {
+describe('{% render %}', function (): void {
+    beforeEach(function (): void {
         $template = '{{ name }}:{{ foo ?? "-" }}:{{ bar ?? "-" }}';
         [$a, $b, $c] = [renderable('a', $template), renderable('b', $template), renderable('c', $template)];
 
@@ -48,7 +48,7 @@ describe('{% render %}', function () {
         ];
     });
 
-    it('renders objects with the template context', function (string $template, string $expected) {
+    it('renders objects with the template context', function (string $template, string $expected): void {
         expect($this->manager->renderString($template, $this->vars))->toBe($expected);
     })->with([
         'one' => ['{% render one %}', 'a:F:-'],
@@ -70,13 +70,13 @@ describe('{% render %}', function () {
         'null' => ['{% render null %}', ''],
     ]);
 
-    it('rejects objects that aren’t renderable', function () {
+    it('rejects objects that aren’t renderable', function (): void {
         $this->manager->renderString('{% render [one, "foo"] %}', $this->vars);
     })->throws(RuntimeError::class, 'string isn’t renderable.');
 });
 
-describe('the loop variable', function () {
-    beforeEach(function () {
+describe('the loop variable', function (): void {
+    beforeEach(function (): void {
         $template = '{{ name }}:{{ loop.index }}/{{ loop.length }}:{{ loop.index0 }}:{{ loop.revindex }}:{{ loop.revindex0 }}:{{ loop.first ? "first" }}{{ loop.last ? "last" }}:{{ loop.parent.foo ?? "-" }}';
         $this->items = [renderable('a', $template), renderable('b', $template), renderable('c', $template)];
         $this->expected = "a:1/3:0:3:2:first:F\nb:2/3:1:2:1::F\nc:3/3:2:1:0:last:F";
@@ -87,7 +87,7 @@ describe('the loop variable', function () {
         ];
     });
 
-    it('is given to each of several objects', function (string $template) {
+    it('is given to each of several objects', function (string $template): void {
         expect($this->manager->renderString($template, $this->vars))->toBe($this->expected);
     })->with([
         'array' => '{% render array %}',
@@ -97,12 +97,12 @@ describe('the loop variable', function () {
         'within a for loop' => '{% for obj in array %}{% render obj %}{% if not loop.last %}{{ "\n" }}{% endif %}{% endfor %}',
     ]);
 
-    it('is given to a single item, with the context as its parent unless `only` is used', function () {
+    it('is given to a single item, with the context as its parent unless `only` is used', function (): void {
         expect($this->manager->renderString('{% render [array[0]] %}', $this->vars))->toBe('a:1/1:0:1:0:firstlast:F')
             ->and($this->manager->renderString('{% render [array[0]] only %}', $this->vars))->toBe('a:1/1:0:1:0:firstlast:-');
     });
 
-    it('nests an outer for loop under `loop.parent.loop`', function () {
+    it('nests an outer for loop under `loop.parent.loop`', function (): void {
         $inner = renderable('i', '{{ name }}{{ loop.index }}/{{ loop.parent.loop.index }}');
 
         expect($this->manager->renderString(
@@ -111,7 +111,7 @@ describe('the loop variable', function () {
         ))->toBe("i1/1\ni2/1\ni1/2\ni2/2");
     });
 
-    it('leaves a `loop` variable passed via `with` alone', function (string $template) {
+    it('leaves a `loop` variable passed via `with` alone', function (string $template): void {
         $vars = ['obj' => renderable('a', '{{ name }}:{{ loop }}')];
 
         expect($this->manager->renderString($template, $vars))->toBe('a:custom');
@@ -121,14 +121,14 @@ describe('the loop variable', function () {
         'within a for loop' => '{% for x in 1..1 %}{% render [obj] with {loop: "custom"} %}{% endfor %}',
     ]);
 
-    it('replaces a `loop` variable in the context', function () {
+    it('replaces a `loop` variable in the context', function (): void {
         expect($this->manager->renderString('{% render [obj] %}', [
             'obj' => renderable('a', '{{ name }}{{ loop.index }}/{{ loop.length }}'),
             'loop' => 'context',
         ]))->toBe('a1/1');
     });
 
-    it('isn’t given to a single object outside a for loop, or with `only`', function () {
+    it('isn’t given to a single object outside a for loop, or with `only`', function (): void {
         $vars = ['one' => renderable('a', '{{ loop is defined ? "yes" : "no" }}')];
 
         expect($this->manager->renderString('{% for i in 1..1 %}{% render one %},{% render one only %}{% endfor %}', $vars))->toBe('yes,no')
@@ -136,8 +136,8 @@ describe('the loop variable', function () {
     });
 });
 
-describe('the Twig sandbox', function () {
-    beforeEach(function () {
+describe('the Twig sandbox', function (): void {
+    beforeEach(function (): void {
         $this->vars = [
             'one' => renderable('a'),
             'array' => [renderable('a'), renderable('b')],
@@ -146,7 +146,7 @@ describe('the Twig sandbox', function () {
         ];
     });
 
-    it('allows the render tag and render() methods', function (string $template, string $expected) {
+    it('allows the render tag and render() methods', function (string $template, string $expected): void {
         expect($this->manager->renderSandboxedString($template, $this->vars))->toBe($expected);
     })->with([
         'tag with one' => ['{% render one %}', 'a'],
@@ -157,20 +157,20 @@ describe('the Twig sandbox', function () {
         'query render()' => ['{{ query.render() }}', ''],
     ]);
 
-    it('still rejects other collection methods', function () {
+    it('still rejects other collection methods', function (): void {
         $this->manager->renderSandboxedString('{{ collection.toJson() }}', [
             'collection' => Collection::make([1, 2, 3]),
         ]);
     })->throws(SecurityNotAllowedMethodError::class);
 });
 
-it('renders a single object without a loop variable', function () {
+it('renders a single object without a loop variable', function (): void {
     $one = renderable('a', '{{ loop is defined ? "yes" : "no" }}');
 
     expect((string) Template::render($one))->toBe('no');
 });
 
-it('leaves a `loop` variable in the variables alone, but replaces one in the context', function () {
+it('leaves a `loop` variable in the variables alone, but replaces one in the context', function (): void {
     expect((string) Template::render([renderable('a', '{{ name }}:{{ loop }}')], ['loop' => 'custom']))->toBe('a:custom')
         ->and((string) Template::render(
             [renderable('a', '{{ name }}{{ loop.index }}/{{ loop.length }}')],

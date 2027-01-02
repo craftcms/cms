@@ -8,11 +8,11 @@ use Illuminate\Console\Command;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
 
-afterEach(function () {
+afterEach(function (): void {
     ClearCaches::flushState();
 });
 
-it('registers cache commands after all service providers have booted', function () {
+it('registers cache commands after all service providers have booted', function (): void {
     $container = Container::getInstance();
 
     try {

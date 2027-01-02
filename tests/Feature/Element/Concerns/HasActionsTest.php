@@ -20,7 +20,7 @@ function extractActionTypes(array $actions): array
     }, $actions);
 }
 
-test('includes default actions', function () {
+test('includes default actions', function (): void {
     $actions = Entry::actions('all');
     $actionTypes = extractActionTypes($actions);
 
@@ -30,7 +30,7 @@ test('includes default actions', function () {
         ->and($actionTypes)->toContain(Delete::class);
 });
 
-test('includes SetStatus for elements with status support', function () {
+test('includes SetStatus for elements with status support', function (): void {
     // Entry has status support via includeSetStatusAction returning true
     $actions = Entry::actions('all');
     $actionTypes = extractActionTypes($actions);
@@ -38,7 +38,7 @@ test('includes SetStatus for elements with status support', function () {
     expect($actionTypes)->toContain(SetStatus::class);
 });
 
-test('defineActions merges with default actions', function () {
+test('defineActions merges with default actions', function (): void {
     $class = new class extends Element
     {
         protected static function defineActions(string $source): array
@@ -50,8 +50,8 @@ test('defineActions merges with default actions', function () {
     expect($class::actions('all'))->toContain(Foo::class);
 });
 
-test('ElementActionsResolving event allows adding custom actions', function () {
-    Event::listen(function (ElementActionsResolving $event) {
+test('ElementActionsResolving event allows adding custom actions', function (): void {
+    Event::listen(function (ElementActionsResolving $event): void {
         if ($event->elementType === Entry::class) {
             $event->actions[] = CustomAction::class;
         }

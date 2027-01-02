@@ -10,7 +10,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     foreach (['upload-first', 'upload-second'] as $name) {
         config()->set("filesystems.disks.$name", ['driver' => 'local', 'root' => storage_path("framework/testing/$name")]);
         Storage::fake($name);
@@ -19,7 +19,7 @@ beforeEach(function () {
     Cms::config()->assets->uploadSessionDisk = 'upload-first';
 });
 
-it('automatically selects the uploader for the supplied disk instead of the configured disk', function () {
+it('automatically selects the uploader for the supplied disk instead of the configured disk', function (): void {
     Cms::config()->assets->uploader = null;
     Storage::shouldReceive('disk')->once()->with('upload-s3')
         ->andReturn(Mockery::mock(AwsS3V3Adapter::class));
@@ -27,7 +27,7 @@ it('automatically selects the uploader for the supplied disk instead of the conf
     expect(app(Uploaders::class)->getDefaultDriver('upload-s3'))->toBe('s3');
 });
 
-it('routes custom uploader operations to each sessions disk', function () {
+it('routes custom uploader operations to each sessions disk', function (): void {
     $manager = app(Uploaders::class);
     $manager->extend('custom', fn (Container $app) => $app->make(TusUploader::class));
     Cms::config()->assets->uploader = 'custom';

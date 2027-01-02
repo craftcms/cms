@@ -17,7 +17,7 @@ use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
-beforeEach(function () {
+beforeEach(function (): void {
     /**
      * Reset initial state
      */
@@ -27,11 +27,11 @@ beforeEach(function () {
     $this->deprecator = app(Deprecator::class);
 });
 
-it('has a working facade', function () {
+it('has a working facade', function (): void {
     expect(DeprecatorFacade::getTotalLogs())->toBe(0);
 });
 
-it('stores logs when a queued job finishes, but not a sync one', function () {
+it('stores logs when a queued job finishes, but not a sync one', function (): void {
     $this->deprecator->log('foo', 'A deprecation message');
 
     event(new JobProcessed('sync', new SyncJob(app(), '{}', 'sync', 'default')));
@@ -43,11 +43,11 @@ it('stores logs when a queued job finishes, but not a sync one', function () {
     expect(DeprecationError::count())->toBe(1);
 });
 
-it('can log deprecations to the log', function () {
+it('can log deprecations to the log', function (): void {
     Deprecator::$logTarget = 'logs';
 
     $logged = [];
-    Log::listen(function ($event) use (&$logged) {
+    Log::listen(function ($event) use (&$logged): void {
         $logged[] = $event->message;
     });
 
@@ -60,7 +60,7 @@ it('can log deprecations to the log', function () {
     expect($logged)->toContain('A deprecation message');
 });
 
-it('stores deprecations logged from anonymous classes', function () {
+it('stores deprecations logged from anonymous classes', function (): void {
     // Anonymous class names contain a NUL byte, which PostgreSQL can't store
     $logger = new class
     {
@@ -76,7 +76,7 @@ it('stores deprecations logged from anonymous classes', function () {
     expect(DeprecationError::query()->where('key', 'anonymous')->exists())->toBeTrue();
 });
 
-it('can log deprecations to the database', function () {
+it('can log deprecations to the database', function (): void {
     expect(DeprecationError::count())->toBe(0);
 
     $this->deprecator->log('foo', 'A deprecation message');
@@ -86,13 +86,13 @@ it('can log deprecations to the database', function () {
     $this->deprecator->storeLogs();
 
     expect(DeprecationError::count())->toBeGreaterThanOrEqual(1);
-    tap(DeprecationError::query()->where('key', 'foo')->firstOrFail(), function (DeprecationError $error) {
+    tap(DeprecationError::query()->where('key', 'foo')->firstOrFail(), function (DeprecationError $error): void {
         expect($error->traces)->toBeArray();
         expect($error->uid)->not()->toBe('0');
     });
 });
 
-it('can get the logs in the current request', function () {
+it('can get the logs in the current request', function (): void {
     expect($this->deprecator->getRequestLogs())->toBeEmpty();
 
     $this->deprecator->log('foo', 'A deprecation message');
@@ -100,7 +100,7 @@ it('can get the logs in the current request', function () {
     expect($this->deprecator->getRequestLogs())->toHaveCount(1);
 });
 
-it('can get the total log count', function () {
+it('can get the total log count', function (): void {
     expect($this->deprecator->getTotalLogs())->toBe(0);
 
     $this->deprecator->log('foo', 'A deprecation message');
@@ -112,7 +112,7 @@ it('can get the total log count', function () {
     expect($this->deprecator->getTotalLogs())->toBe(1);
 });
 
-it('can get all logs', function () {
+it('can get all logs', function (): void {
     expect(DeprecationError::count())->toBe(0);
 
     $this->deprecator->log('foo', 'A deprecation message');
@@ -124,7 +124,7 @@ it('can get all logs', function () {
     expect($this->deprecator->getLogs())->toHaveCount(1);
 });
 
-it('can get a log by id', function () {
+it('can get a log by id', function (): void {
     expect($this->deprecator->getLogById(1))->toBeNull();
 
     $this->deprecator->log('foo', 'A deprecation message');
@@ -135,7 +135,7 @@ it('can get a log by id', function () {
     expect($this->deprecator->getLogById($first->id)?->is($first))->toBeTrue();
 });
 
-it('can delete a log by id', function () {
+it('can delete a log by id', function (): void {
     $this->deprecator->log('foo', 'A deprecation message');
     $this->deprecator->storeLogs();
 
@@ -146,7 +146,7 @@ it('can delete a log by id', function () {
     expect(DeprecationError::count())->toBe(0);
 });
 
-it('can delete all logs', function () {
+it('can delete all logs', function (): void {
     $this->deprecator->log('foo', 'A deprecation message');
     $this->deprecator->log('foo2', 'A deprecation message');
     $this->deprecator->storeLogs();
@@ -158,7 +158,7 @@ it('can delete all logs', function () {
     expect(DeprecationError::count())->toBe(0);
 });
 
-it('serializes logs without passing through raw HTML', function () {
+it('serializes logs without passing through raw HTML', function (): void {
     $this->deprecator->log('foo', 'Use `bar` <img src=x onerror=alert(1)>', '/path/<b>file</b>.php', 12);
     $this->deprecator->storeLogs();
 
@@ -168,7 +168,7 @@ it('serializes logs without passing through raw HTML', function () {
         ->and($serialized['origin'])->toBe('/path/<b>file</b>.php:12');
 });
 
-it('records the PHP caller of a deprecated API', function () {
+it('records the PHP caller of a deprecated API', function (): void {
     Arr::toArray('a,b');
     $line = __LINE__ - 1;
 
@@ -179,7 +179,7 @@ it('records the PHP caller of a deprecated API', function () {
         ->and($log->line)->toBe($line);
 });
 
-it('records the caller of a deprecated API called back by PHP', function () {
+it('records the caller of a deprecated API called back by PHP', function (): void {
     array_map(Arr::toArray(...), ['a,b']);
     $line = __LINE__ - 1;
 
@@ -189,7 +189,7 @@ it('records the caller of a deprecated API called back by PHP', function () {
         ->and($log->line)->toBe($line);
 });
 
-it('records the caller of a deprecated API reached through a property assignment', function () {
+it('records the caller of a deprecated API reached through a property assignment', function (): void {
     $query = Entry::find();
     $query->orderBy = ['title' => SORT_ASC];
     $line = __LINE__ - 1;
@@ -201,7 +201,7 @@ it('records the caller of a deprecated API reached through a property assignment
         ->and($log->line)->toBe($line);
 });
 
-it('records the template line of a deprecated API called from Twig', function (string $call, string $key) {
+it('records the template line of a deprecated API called from Twig', function (string $call, string $key): void {
     $tempDir = sys_get_temp_dir().'/craft-deprecator-test-'.uniqid();
     File::ensureDirectoryExists($tempDir);
     File::put("$tempDir/caller.twig", "Line one\n\n{% set q = query %}\n{% do $call %}\n{% set after = 1 %}\nLine six\n");

@@ -27,7 +27,7 @@ use Mcp\Server\Exception\ToolCallException;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $user = User::query()->firstOrFail();
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
@@ -40,7 +40,7 @@ beforeEach(function () {
     Fields::refreshFields();
 });
 
-it('manages entry drafts through MCP', function () {
+it('manages entry drafts through MCP', function (): void {
     $entry = app(ElementCapabilities::class)->create('entries', [
         'sectionId' => $this->section->id,
         'title' => 'Canonical title',
@@ -202,7 +202,7 @@ it('requires entry permissions to create and edit drafts', function (): void {
         ->and(Entry::find()->id($entry['id'])->one()->title)->toBe('Canonical title');
 });
 
-it('supports registered plugin element types', function () {
+it('supports registered plugin element types', function (): void {
     app(ElementTypes::class)->register(TestMcpDraftElement::class);
 
     $element = new TestMcpDraftElement;
@@ -276,7 +276,7 @@ it('waits outside its transaction for the canonical element’s lock before appl
     $baseTransactionLevel = DB::transactionLevel();
     $transactionLevelsWhileWaiting = [];
     Sleep::fake(syncWithCarbon: true);
-    Sleep::whenFakingSleep(function () use ($lock, &$transactionLevelsWhileWaiting) {
+    Sleep::whenFakingSleep(function () use ($lock, &$transactionLevelsWhileWaiting): void {
         $transactionLevelsWhileWaiting[] = DB::transactionLevel();
         $lock->release();
     });

@@ -16,7 +16,7 @@ function fakeMigrations(array $pending, array $applied): void
     $repository = Mockery::mock(MigrationRepositoryInterface::class);
     $repository->allows('getMigrations')->andReturn($applied);
 
-    mock(Migrator::class, function (MockInterface $migrator) use ($pending, $repository) {
+    mock(Migrator::class, function (MockInterface $migrator) use ($pending, $repository): void {
         $migrator->makePartial();
         $migrator->allows('track')->with('content')->andReturnSelf();
         $migrator->allows('getPendingMigrations')->andReturn(array_map(fn (string $name) => database_path("migrations/$name"), $pending));
@@ -29,7 +29,7 @@ function migrationsPayload(): array
     return app(UiResolver::class)->resolve(Migrations::ui(), new UiContext)->jsonSerialize();
 }
 
-it('lists new migrations before applied ones, with a button to apply them', function () {
+it('lists new migrations before applied ones, with a button to apply them', function (): void {
     fakeMigrations(['m2_new.php'], [(object) ['migration' => 'm1_old', 'batch' => 3]]);
 
     [$table] = migrationsPayload()['nodes'];
@@ -39,7 +39,7 @@ it('lists new migrations before applied ones, with a button to apply them', func
         ->and(Migrations::form()?->submitButtonLabel)->toBe('Apply new migrations');
 });
 
-it('says when nothing is pending, with no button', function () {
+it('says when nothing is pending, with no button', function (): void {
     fakeMigrations([], [(object) ['migration' => 'm1_old', 'batch' => 1]]);
 
     expect(array_column(migrationsPayload()['nodes'], 'uid'))->toBe(['no-pending', 'migrations'])

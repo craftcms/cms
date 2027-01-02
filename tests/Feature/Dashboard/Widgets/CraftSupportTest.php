@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Session;
 
 use function Pest\Laravel\actingAs;
 
-it('is only selectable by admins', function () {
+it('is only selectable by admins', function (): void {
     UserModel::first()->update(['admin' => false]);
 
     actingAs(User::find()->one());
@@ -25,7 +25,7 @@ it('is only selectable by admins', function () {
     expect(CraftSupport::isSelectable())->toBeTrue();
 });
 
-it('links to the documentation for the running version of Craft', function () {
+it('links to the documentation for the running version of Craft', function (): void {
     $links = collect(app(CraftSupport::class)->props()['links'])->keyBy('label');
 
     expect($links['Documentation']['url'])->toBe(sprintf('https://craftcms.com/docs/%s.x/', (int) Cms::VERSION))
@@ -33,7 +33,7 @@ it('links to the documentation for the running version of Craft', function () {
         ->not->toContain('https://craftquest.io');
 });
 
-it('links to a bug report with the install’s environment filled in', function () {
+it('links to a bug report with the install’s environment filled in', function (): void {
     $links = collect(app(CraftSupport::class)->props()['links'])->keyBy('label');
     parse_str((string) parse_url($links['Report a bug on GitHub']['url'], PHP_URL_QUERY), $query);
 

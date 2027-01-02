@@ -17,14 +17,14 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->driver = new GqlAssetTransformDriver;
     $driver = $this->driver;
     app(AssetTransformers::class)->extend('gql', fn () => $driver);
     useAssetTransformer('gql');
 });
 
-it('leaves numeric fields unchanged when applying the money directive', function () {
+it('leaves numeric fields unchanged when applying the money directive', function (): void {
     $asset = Asset::factory()->createElement(['width' => 800, 'height' => 400]);
     gqlActivateFullAccessSchema();
 
@@ -33,7 +33,7 @@ it('leaves numeric fields unchanged when applying the money directive', function
         ->assertJsonPath('data.asset.width', 800);
 });
 
-it('reports unknown transforms on the affected field', function () {
+it('reports unknown transforms on the affected field', function (): void {
     $asset = Asset::factory()->createElement(['width' => 800, 'height' => 400]);
     gqlActivateFullAccessSchema();
 
@@ -44,7 +44,7 @@ it('reports unknown transforms on the affected field', function () {
         ->assertJsonPath('data.assets.0', ['height' => 400, 'width' => null]);
 });
 
-it('applies the transform directive after the field arguments', function () {
+it('applies the transform directive after the field arguments', function (): void {
     $asset = Asset::factory()->createElement();
     gqlActivateFullAccessSchema();
 
@@ -53,7 +53,7 @@ it('applies the transform directive after the field arguments', function () {
         ->assertJsonPath('data.assets.0.width', 200);
 });
 
-it('keeps directive transforms local to their resolved Assets', function () {
+it('keeps directive transforms local to their resolved Assets', function (): void {
     $asset = Asset::factory()->createElement([
         'width' => 800,
         'height' => 400,
@@ -85,7 +85,7 @@ it('keeps directive transforms local to their resolved Assets', function () {
         ->assertJsonPath('data.source.height', 400);
 });
 
-it('resolves transform result fields for a capable non-image driver', function () {
+it('resolves transform result fields for a capable non-image driver', function (): void {
     $asset = Asset::factory()->createElement([
         'filename' => 'document.pdf',
         'kind' => 'pdf',
@@ -115,7 +115,7 @@ it('resolves transform result fields for a capable non-image driver', function (
         ->assertJsonPath('data.transformed.url', '/gql-transform.webp');
 });
 
-it('resolves source values for Assets the transformer can’t transform', function () {
+it('resolves source values for Assets the transformer can’t transform', function (): void {
     config()->set('filesystems.disks.uploads', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/gql-asset-transforms'),
@@ -156,7 +156,7 @@ it('resolves source values for Assets the transformer can’t transform', functi
         ->assertJsonPath('data.transformed.url', 'https://example.test/uploads/clip.mp4');
 });
 
-it('generates craft transforms before returning their URLs when requested', function () {
+it('generates craft transforms before returning their URLs when requested', function (): void {
     Queue::fake();
     config()->set('filesystems.disks.uploads', [
         'driver' => 'local',
@@ -199,7 +199,7 @@ it('generates craft transforms before returning their URLs when requested', func
     }
 });
 
-it('applies parameter overrides to named transforms', function () {
+it('applies parameter overrides to named transforms', function (): void {
     app(ImageTransforms::class)->saveTransform(new ImageTransform([
         'name' => 'Thumbnail',
         'handle' => 'thumbnail',
@@ -223,7 +223,7 @@ it('applies parameter overrides to named transforms', function () {
     expect($this->driver->request->parameters['width'])->toBe(480);
 });
 
-it('keeps Asset field resolution order-independent', function () {
+it('keeps Asset field resolution order-independent', function (): void {
     $asset = Asset::factory()->createElement([
         'width' => 800,
         'height' => 400,
@@ -245,7 +245,7 @@ it('keeps Asset field resolution order-independent', function () {
         ->assertJsonPath('data.asset.sourceAfter', 800);
 });
 
-it('preloads GraphQL list transforms through the selected driver', function () {
+it('preloads GraphQL list transforms through the selected driver', function (): void {
     $asset = Asset::factory()->createElement();
     gqlActivateFullAccessSchema();
 

@@ -9,7 +9,7 @@ use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\ClientRepository;
 
-it('deletes stale OAuth credentials and registered clients that can no longer be used', function () {
+it('deletes stale OAuth credentials and registered clients that can no longer be used', function (): void {
     // Passport writes `expires_at` in the system time zone, so test one west of UTC
     Cms::config()->timezone = 'America/Los_Angeles';
     Cms::setDefaultTimezone();

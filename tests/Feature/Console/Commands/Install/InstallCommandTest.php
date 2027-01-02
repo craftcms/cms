@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Console\Commands\Install\InstallCommand;
 
-it('warns when craft is already installed', function () {
+it('warns when craft is already installed', function (): void {
     $this->artisan('craft:install')
         ->expectsOutputToContain('Craft is already installed!')
         ->assertSuccessful();
 });
 
-it('exposes the timezone option in the command signature', function () {
+it('exposes the timezone option in the command signature', function (): void {
     $definition = app(InstallCommand::class)->getDefinition();
 
     expect($definition->hasOption('timezone'))->toBeTrue()
@@ -18,7 +18,7 @@ it('exposes the timezone option in the command signature', function () {
         ->toContain('default timezone');
 });
 
-it('exposes site, account and language options in the command signature', function () {
+it('exposes site, account and language options in the command signature', function (): void {
     $definition = app(InstallCommand::class)->getDefinition();
 
     expect($definition->hasOption('email'))->toBeTrue()
@@ -29,7 +29,7 @@ it('exposes site, account and language options in the command signature', functi
         ->and($definition->hasOption('language'))->toBeTrue();
 });
 
-it('registers the install command aliases', function () {
+it('registers the install command aliases', function (): void {
     $command = app(InstallCommand::class);
 
     expect($command->getAliases())->toEqualCanonicalizing(['craft:install:craft', 'craft:install/craft']);

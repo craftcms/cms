@@ -7,14 +7,14 @@ use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TemplateMode::set(TemplateMode::Site);
     app()->forgetScopedInstances();
 
     $this->renderer = app(BladeRenderer::class);
 });
 
-it('assigns pagination variables from a query', function () {
+it('assigns pagination variables from a query', function (): void {
     $query = new class implements Builder
     {
         public function getLimit(): int

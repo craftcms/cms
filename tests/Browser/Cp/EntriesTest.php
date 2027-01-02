@@ -16,7 +16,7 @@ use CraftCms\Cms\User\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::first());
 
     $this->entryType = EntryType::factory()
@@ -28,7 +28,7 @@ beforeEach(function () {
         ->create(['name' => 'Articles', 'handle' => 'articles', 'enableVersioning' => true]);
 });
 
-it('creates an entry', function () {
+it('creates an entry', function (): void {
     $page = visitCp('content/entries/articles')
         ->click('#main >> role=link[name="New entry"]')
         ->assertSeeIn('#main h1', 'Create a new entry');
@@ -47,7 +47,7 @@ it('creates an entry', function () {
         ->and($entry->getIsDraft())->toBeFalse();
 });
 
-it('lets authors choose a site when the section is unavailable in the current site', function () {
+it('lets authors choose a site when the section is unavailable in the current site', function (): void {
     $primary = Site::first();
     $french = Site::factory()->create(['name' => 'French', 'handle' => 'fr', 'groupId' => $primary->groupId]);
     Site::factory()->create(['name' => 'Dutch', 'handle' => 'nl', 'groupId' => $primary->groupId]);
@@ -70,7 +70,7 @@ it('lets authors choose a site when the section is unavailable in the current si
     assertNoJavaScriptErrors($page);
 });
 
-it('saves changes to an entry', function () {
+it('saves changes to an entry', function (): void {
     $entry = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'First draft']);
 
@@ -85,7 +85,7 @@ it('saves changes to an entry', function () {
     expect(EntryElement::find()->id($entry->id)->one()->title)->toBe('Final copy');
 });
 
-it('autosaves unsaved changes without touching the live entry', function () {
+it('autosaves unsaved changes without touching the live entry', function (): void {
     $entry = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'First draft']);
 
@@ -99,7 +99,7 @@ it('autosaves unsaved changes without touching the live entry', function () {
         ->and(EntryElement::find()->provisionalDrafts()->draftOf($entry->id)->one()?->title)->toBe('Work in progress');
 });
 
-it('discards unsaved changes', function () {
+it('discards unsaved changes', function (): void {
     $entry = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'First draft']);
 
@@ -112,7 +112,7 @@ it('discards unsaved changes', function () {
     expect(EntryElement::find()->provisionalDrafts()->draftOf($entry->id)->exists())->toBeFalse();
 });
 
-it('applies a draft to the live entry', function () {
+it('applies a draft to the live entry', function (): void {
     $entry = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'First draft']);
 
@@ -136,7 +136,7 @@ it('applies a draft to the live entry', function () {
         ->and(EntryElement::find()->drafts()->draftOf($entry->id)->exists())->toBeFalse();
 });
 
-it('reverts an entry to an earlier revision', function () {
+it('reverts an entry to an earlier revision', function (): void {
     $entry = Entry::factory()->forSection($this->section)->forEntryType($this->entryType)
         ->createElement(['title' => 'Original']);
     $entry->title = 'Rewritten';
@@ -153,10 +153,10 @@ it('reverts an entry to an earlier revision', function () {
     expect(EntryElement::find()->id($entry->id)->one()->title)->toBe('Original');
 });
 
-describe('with the workbench content', function () {
+describe('with the workbench content', function (): void {
     beforeEach(fn () => seedWorkbenchContent());
 
-    it('renders the entry pages', function (string $path, string $heading) {
+    it('renders the entry pages', function (string $path, string $heading): void {
         assertCpPageRenders($path, $heading);
     })->with([
         'all entries' => ['content/entries', 'All entries'],

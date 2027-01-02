@@ -15,7 +15,7 @@ use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-it('forwards mode to the first relation without mutating the original query or splitting the eager cache', function (ImageTransformMode $mode) {
+it('forwards mode to the first relation without mutating the original query or splitting the eager cache', function (ImageTransformMode $mode): void {
     $first = Asset::factory()->createElement();
     $second = Asset::factory()->createElement();
     $entry = Entry::factory()->withField('images', Assets::class, value: [$first->id, $second->id])
@@ -25,7 +25,7 @@ it('forwards mode to the first relation without mutating the original query or s
     $field = $entry->getFieldLayout()->getFieldByHandle('images');
     $query = $entry->getFieldValue('images');
     $requests = [];
-    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) use (&$requests) {
+    Event::listen(ThumbUrlResolving::class, function (ThumbUrlResolving $event) use (&$requests): void {
         $requests[] = [$event->asset->id, $event->width, $event->height, $event->mode];
         $event->url = '/relation.jpg';
     });
@@ -54,7 +54,7 @@ it('forwards mode to the first relation without mutating the original query or s
     'letterbox' => ImageTransformMode::Letterbox,
 ]);
 
-it('keeps empty relations nullable and does not search later relations for thumbnails', function () {
+it('keeps empty relations nullable and does not search later relations for thumbnails', function (): void {
     $withoutThumbnail = Entry::factory()->createElement();
     $asset = Asset::factory()->createElement();
     $field = new Assets;
@@ -65,7 +65,7 @@ it('keeps empty relations nullable and does not search later relations for thumb
     Event::assertNotDispatched(ThumbUrlResolving::class);
 });
 
-it('renders an icon for the placeholder asset of an image-only Assets field', function () {
+it('renders an icon for the placeholder asset of an image-only Assets field', function (): void {
     $field = new Assets([
         'selectionCondition' => [
             'class' => AssetCondition::class,

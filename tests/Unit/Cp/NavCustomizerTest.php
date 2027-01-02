@@ -7,7 +7,7 @@ use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Data\NavNode;
 use CraftCms\Cms\Cp\NavCustomizer;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::config()->routing->cpTrigger('admin');
 });
 
@@ -62,10 +62,10 @@ function editedTree(NavCustomizer $customizer, array $diff, Closure $edit): arra
     return $edit($tree);
 }
 
-it('saves only what the builder changed, and renders it back', function () {
+it('saves only what the builder changed, and renders it back', function (): void {
     $customizer = new NavCustomizer;
 
-    $diff = $customizer->diff(customizerTree(), editedTree($customizer, [], function (array $tree) {
+    $diff = $customizer->diff(customizerTree(), editedTree($customizer, [], function (array $tree): array {
         [$dashboard, $content, $administration] = $tree;
         [$entries, $assets] = $content['children'];
 
@@ -94,7 +94,7 @@ it('saves only what the builder changed, and renders it back', function () {
     ]);
 });
 
-it('shows items added after the customization was saved, and skips ones since removed', function () {
+it('shows items added after the customization was saved, and skips ones since removed', function (): void {
     $customizer = new NavCustomizer;
     $diff = [
         'order' => ['nav-group-content' => ['nav-assets', 'nav-gone', 'nav-entries']],
@@ -109,7 +109,7 @@ it('shows items added after the customization was saved, and skips ones since re
     ]);
 });
 
-it('adds sections and links, moves things out from beneath their item, and drops a section left empty', function () {
+it('adds sections and links, moves things out from beneath their item, and drops a section left empty', function (): void {
     $customizer = new NavCustomizer;
 
     $rendered = $customizer->apply(customizerTree(), [
@@ -131,10 +131,10 @@ it('adds sections and links, moves things out from beneath their item, and drops
         ->and($rendered[0]->subnav[0]->linkAttributes)->toBe(['target' => '_blank', 'rel' => 'noopener']);
 });
 
-it('keeps sections out of sections, and what’s beneath an item out of other items', function () {
+it('keeps sections out of sections, and what’s beneath an item out of other items', function (): void {
     $customizer = new NavCustomizer;
 
-    $diff = $customizer->diff(customizerTree(), editedTree($customizer, [], function (array $tree) {
+    $diff = $customizer->diff(customizerTree(), editedTree($customizer, [], function (array $tree): array {
         [$dashboard, $content, $administration] = $tree;
         $blog = array_shift($content['children'][0]['children']);
         $content['children'][1]['children'][] = $blog;
@@ -147,7 +147,7 @@ it('keeps sections out of sections, and what’s beneath an item out of other it
         ->and(navLabels($customizer->apply(customizerTree(), $diff, null)))->toBe(navLabels(customizerTree()));
 });
 
-it('customizes what’s under a heading in a subnav, and moves it out, but not the heading', function () {
+it('customizes what’s under a heading in a subnav, and moves it out, but not the heading', function (): void {
     $tree = fn () => [
         new NavItem()->id('nav-settings')->label('Settings')->href('/admin/settings')->subnav([
             new NavItem()->id('nav-settings-system')->label('System')->group(true)->subnav([
@@ -177,7 +177,7 @@ it('customizes what’s under a heading in a subnav, and moves it out, but not t
     ]);
 });
 
-it('moves something from beneath an item into a section, children and all, and back again', function () {
+it('moves something from beneath an item into a section, children and all, and back again', function (): void {
     $tree = fn () => [
         new NavItem()->id('nav-users')->label('Users')->href('/admin/users')->subnav([
             new NavItem()->id('nav-users-admins')->label('Admins')->href('/admin/users/admins')->subnav([
@@ -208,7 +208,7 @@ it('moves something from beneath an item into a section, children and all, and b
     expect($customizer->diff($tree(), $edited))->toBe([]);
 });
 
-it('drops links to anything but control panel paths and web, mail and phone URLs, however deep they’re posted', function () {
+it('drops links to anything but control panel paths and web, mail and phone URLs, however deep they’re posted', function (): void {
     $customizer = new NavCustomizer;
     $edited = postedTree($customizer->resolve(customizerTree(), []));
     $edited[1]['children'][0]['children'][0]['children'] = [
@@ -221,7 +221,7 @@ it('drops links to anything but control panel paths and web, mail and phone URLs
         ->not->toHaveKey('custom-bad000');
 });
 
-it('drops created items whose ids couldn’t be project config keys', function () {
+it('drops created items whose ids couldn’t be project config keys', function (): void {
     $customizer = new NavCustomizer;
     $edited = [
         ...postedTree($customizer->resolve(customizerTree(), [])),
@@ -232,7 +232,7 @@ it('drops created items whose ids couldn’t be project config keys', function (
     expect(array_keys($customizer->diff(customizerTree(), $edited)['items']))->toBe(['custom-shop00']);
 });
 
-it('layers a group’s navigation over the default one, saving only what the group changes, undoing included', function () {
+it('layers a group’s navigation over the default one, saving only what the group changes, undoing included', function (): void {
     $customizer = new NavCustomizer;
     $default = ['items' => [
         'nav-dashboard' => ['label' => 'Home'],

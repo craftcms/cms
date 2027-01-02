@@ -3,7 +3,7 @@
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Models\Entry;
 
-it('queries enabled elements by default', function () {
+it('queries enabled elements by default', function (): void {
     $element1 = Entry::factory()->enabled()->create();
 
     Entry::factory()->disabled()->create();
@@ -16,7 +16,7 @@ it('queries enabled elements by default', function () {
     expect(entryQuery()->firstOrFail()->id)->toBe($element1->id);
 });
 
-it('can query archived and statuses', function () {
+it('can query archived and statuses', function (): void {
     $element1 = Entry::factory()->create();
     $element2 = Entry::factory()->archived()->create();
 

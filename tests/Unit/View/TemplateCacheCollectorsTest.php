@@ -8,7 +8,7 @@ use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\Cms\View\TemplateCacheCollectors;
 
-it('keeps dependencies out of the registry and reserves their key', function () {
+it('keeps dependencies out of the registry and reserves their key', function (): void {
     $registry = app(TemplateCacheCollectors::class);
 
     expect($registry->types())->toContain(ResourceCollector::class)
@@ -16,12 +16,12 @@ it('keeps dependencies out of the registry and reserves their key', function () 
         ->and(fn () => $registry->register(DependencyCollector::class))->toThrow(InvalidArgumentException::class);
 });
 
-it('rejects collectors that do not implement the contract', function () {
+it('rejects collectors that do not implement the contract', function (): void {
     expect(fn () => app(TemplateCacheCollectors::class)->register(stdClass::class))
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('rejects duplicate collector keys without partially registering the batch', function () {
+it('rejects duplicate collector keys without partially registering the batch', function (): void {
     $registry = app(TemplateCacheCollectors::class);
 
     expect(fn () => $registry->register(AnotherTemplateCacheCollector::class, DuplicateKeyTemplateCacheCollector::class))

@@ -8,7 +8,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\GarbageCollection\Actions\DeletePartialElements;
 use Illuminate\Support\Facades\DB;
 
-it('deletes elements that are missing data in the element extension table', function () {
+it('deletes elements that are missing data in the element extension table', function (): void {
     $element = Element::factory([
         'type' => Entry::class,
     ])->create();

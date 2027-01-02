@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Address\Models\Address;
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Models\Element as ElementModel;
@@ -41,7 +42,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Tpetry\QueryExpressions\Language\Alias;
 
-it('preserves select expressions bindings and mapped aliases across element types', function (Closure $factory) {
+it('preserves select expressions bindings and mapped aliases across element types', function (Closure $factory): void {
     $element = $factory();
     $query = $element::find()->id($element->id)
         ->select(['id as selectedId', new Alias(new Expression('6 * 7'), 'computedValue')])
@@ -63,7 +64,7 @@ it('preserves select expressions bindings and mapped aliases across element type
     'assets' => fn () => Asset::factory()->createElement(),
     'users' => fn () => User::factory()->createElement(),
     'addresses' => fn () => Address::factory()->createElement(),
-    'content blocks' => function () {
+    'content blocks' => function (): ElementInterface|array|null {
         $field = Field::factory()->create(['type' => ContentBlockField::class]);
         $owner = EntryModel::factory()->create();
         $element = ElementModel::factory()->create(['type' => ContentBlock::class]);
@@ -78,7 +79,7 @@ it('preserves select expressions bindings and mapped aliases across element type
     },
 ]);
 
-it('can run basic queries', function () {
+it('can run basic queries', function (): void {
     expect(entryQuery()->all())->toBeEmpty();
 
     $elements = EntryModel::factory(5)->create();
@@ -102,14 +103,14 @@ it('can run basic queries', function () {
     entryQuery()->findOrFail(999);
 });
 
-it('can create with an array of parameters', function () {
+it('can create with an array of parameters', function (): void {
     EntryModel::factory()->create();
     $entry = EntryModel::factory()->create();
 
     expect(entryQuery(['id' => $entry->id])->count())->toBe(1);
 });
 
-test('trashed', function () {
+test('trashed', function (): void {
     EntryModel::factory(2)->create();
     EntryModel::factory(2)->trashed()->create();
 
@@ -118,7 +119,7 @@ test('trashed', function () {
     expect(entryQuery()->trashed(null)->count())->toBe(4);
 });
 
-it('keeps its own conditions when the query has a top-level orWhere', function () {
+it('keeps its own conditions when the query has a top-level orWhere', function (): void {
     $live = EntryModel::factory()->create();
     $disabled = EntryModel::factory()->for($live->section)->create();
     $trashed = EntryModel::factory()->for($live->section)->trashed()->create();
@@ -136,19 +137,19 @@ it('keeps its own conditions when the query has a top-level orWhere', function (
     expect($ids)->toBe([$live->id]);
 });
 
-it('scopes every execution, count, and pagination total to element query preparation listeners’ conditions', function () {
+it('scopes every execution, count, and pagination total to element query preparation listeners’ conditions', function (): void {
     $allowed = EntryModel::factory()->create();
     $allowedToo = EntryModel::factory()->for($allowed->section)->create();
     $excluded = EntryModel::factory()->for($allowed->section)->create();
     $hidden = EntryModel::factory()->create();
 
-    Event::listen(function (ElementQueryPreparing $event) use ($allowed) {
+    Event::listen(function (ElementQueryPreparing $event) use ($allowed): void {
         if ($event->query instanceof EntryQuery) {
             $event->query->where(fn (EntryQuery $query) => $query->sectionId($allowed->sectionId));
         }
     });
 
-    Event::listen(function (ElementQueryPrepared $event) use ($excluded) {
+    Event::listen(function (ElementQueryPrepared $event) use ($excluded): void {
         if ($event->query instanceof EntryQuery) {
             $event->query->where('id', '!=', $excluded->id);
         }
@@ -165,7 +166,7 @@ it('scopes every execution, count, and pagination total to element query prepara
         ->and(entryQuery()->whereIn('elements.id', entryQuery()->select('elements.id'))->count())->toBe(2);
 });
 
-it('compares bound dates in UTC', function () {
+it('compares bound dates in UTC', function (): void {
     expect(now()->getOffset())->not->toBe(0);
 
     $past = EntryModel::factory()->create(['postDate' => Query::prepareDateForDb(now()->subHour())]);
@@ -176,7 +177,7 @@ it('compares bound dates in UTC', function () {
         ->and(entryQuery()->status(null)->whereBetween('entries.postDate', [now()->subMinutes(90), now()])->ids())->toBe([$past->id]);
 });
 
-it('reads value() from the first element', function () {
+it('reads value() from the first element', function (): void {
     $result = EntryModel::factory()->withField('teaser', PlainText::class, value: 'Teaser B')->createElementWithFields();
     $b = $result->element;
     $a = EntryModel::factory()->state(['typeId' => $b->typeId, 'sectionId' => $b->sectionId])->createElement();
@@ -199,7 +200,7 @@ it('reads value() from the first element', function () {
         ->toBe([['A', 'Teaser A'], ['B', 'Teaser B']]);
 });
 
-it('plucks and aggregates mapped columns and custom fields', function () {
+it('plucks and aggregates mapped columns and custom fields', function (): void {
     $result = EntryModel::factory()->withField('num', Number::class, value: 5)->createElementWithFields();
     $first = $result->element;
     $second = EntryModel::factory()->withFieldLayout(FieldLayout::factory()->forField($result->fields->get('num')))->createElement();
@@ -229,7 +230,7 @@ it('plucks and aggregates mapped columns and custom fields', function () {
         ->toBe(collect(entryQuery()->revisions()->status(null)->orderByDesc('revisionNum')->all())->pluck('id')->all());
 });
 
-it('uses element queries as subqueries', function () {
+it('uses element queries as subqueries', function (): void {
     [$a, $b, $c] = EntryModel::factory(3)->create()->pluck('id')->all();
     $subquery = fn () => entryQuery()->id([$a, $b])->select('elements.id');
     $query = fn () => entryQuery()->id([$a, $b, $c])->orderBy('elements.id');
@@ -245,7 +246,7 @@ it('uses element queries as subqueries', function () {
         ->and($query()->select(['enabled'])->groupBy('enabled')->reorder('enabled')->asArray()->get())->toHaveCount(1);
 });
 
-it('cursor paginates elements by date columns', function () {
+it('cursor paginates elements by date columns', function (): void {
     expect(now()->getOffset())->not->toBe(0);
 
     $ids = collect(['2026-01-03', '2026-01-01', '2026-01-02'])
@@ -278,7 +279,7 @@ it('cursor paginates elements by date columns', function () {
         ->and(fn () => entryQuery()->id($ids->all())->orderByRaw('elements.id desc')->cursorPaginate(1))->toThrow(InvalidArgumentException::class);
 });
 
-it('resolves mapped columns and custom fields in where clauses and groupBy', function () {
+it('resolves mapped columns and custom fields in where clauses and groupBy', function (): void {
     $result = EntryModel::factory()
         ->withField('teaser', PlainText::class, value: 'Alpha AI')
         ->withField('num', Number::class, value: 5)
@@ -310,7 +311,7 @@ it('resolves mapped columns and custom fields in where clauses and groupBy', fun
         ->and($query()->groupBy('num')->reorder('num')->pluck('num')->map(fn ($num) => (int) $num)->all())->toBe([5, 10, 20]);
 });
 
-it('passes element queries to where() closures', function () {
+it('passes element queries to where() closures', function (): void {
     $result = EntryModel::factory()
         ->withField('role', PlainText::class, value: 'admin')
         ->withField('num', Number::class, value: 1)
@@ -344,7 +345,7 @@ it('passes element queries to where() closures', function () {
         ->and($query()->where('elements.id', $viewer)->orWhere(fn (Builder $q) => $q->where('elements.id', $editor))->ids())->toBe([$editor, $viewer]);
 });
 
-it('applies params set after the query has run', function () {
+it('applies params set after the query has run', function (): void {
     $result = EntryModel::factory()->withField('teaser', PlainText::class, value: 'Beta')->createElementWithFields();
     $beta = $result->element->id;
     [$a, $b] = EntryModel::factory(2)->create()->pluck('id')->all();
@@ -358,7 +359,7 @@ it('applies params set after the query has run', function () {
         ->and($query->reorder('elements.id', 'desc')->ids())->toBe([$b, $a]);
 });
 
-it('unions element queries and orders the combined result', function () {
+it('unions element queries and orders the combined result', function (): void {
     [$a, $b, $c] = EntryModel::factory(3)->create()->pluck('id')->all();
     $query = entryQuery()->id($a)->union(entryQuery()->id([$b, $c]));
 
@@ -366,7 +367,7 @@ it('unions element queries and orders the combined result', function () {
         ->and($query->orderByDesc('id')->get()->pluck('id')->all())->toBe([$c, $b, $a]);
 });
 
-it('selects the columns passed to get() unless the query has its own select', function () {
+it('selects the columns passed to get() unless the query has its own select', function (): void {
     $result = EntryModel::factory()->withField('teaser', PlainText::class, value: 'Hi')->createElementWithFields();
     $id = $result->element->id;
     $title = $result->element->title;
@@ -378,11 +379,11 @@ it('selects the columns passed to get() unless the query has its own select', fu
         ->and(entryQuery()->id($id)->asArray()->orderBy('elements.id')->cursorPaginate(1, ['elements.id'])->items())->toBe([['id' => $id]]);
 });
 
-it('chunks and lazily iterates by id', function () {
+it('chunks and lazily iterates by id', function (): void {
     $ids = EntryModel::factory(3)->create()->pluck('id')->all();
     $chunks = [];
 
-    entryQuery()->id($ids)->chunkById(2, function ($chunk) use (&$chunks) {
+    entryQuery()->id($ids)->chunkById(2, function ($chunk) use (&$chunks): void {
         $chunks[] = $chunk->pluck('id')->all();
     });
 
@@ -390,7 +391,7 @@ it('chunks and lazily iterates by id', function () {
         ->and(entryQuery()->id($ids)->asArray()->lazyByIdDesc(2)->pluck('id')->all())->toBe(array_reverse($ids));
 });
 
-it('ignores inner query pagination when getting a pagination count', function () {
+it('ignores inner query pagination when getting a pagination count', function (): void {
     EntryModel::factory(5)->create();
 
     $query = entryQuery()->offset(2)->limit(2);
@@ -399,7 +400,7 @@ it('ignores inner query pagination when getting a pagination count', function ()
     expect($query->get())->toHaveCount(2);
 });
 
-it('sources concrete element queries from their element tables first', function (callable $queryFactory, string $sourceTable) {
+it('sources concrete element queries from their element tables first', function (callable $queryFactory, string $sourceTable): void {
     /** @var Builder $builder */
     $builder = $queryFactory();
 
@@ -433,7 +434,7 @@ it('sources concrete element queries from their element tables first', function 
     'contentblocks' => [fn () => new ContentBlockQuery()->getQuery(), 'contentblocks'],
 ]);
 
-it('reads elements first on MySQL only when draft or revision IDs are required', function (Closure $query, string $firstTable) {
+it('reads elements first on MySQL only when draft or revision IDs are required', function (Closure $query, string $firstTable): void {
     expect($query()->toSql())->toStartWith('select ')->toMatch('/ from `'.$firstTable.'`(?: as `\w+`)? straight_join /');
 })->skip(fn () => ! DB::isMysql(), 'Only MySQL straight-joins elements.')->with([
     'drafts of an element' => [fn () => Entry::find()->draftOf(5)->status(null), 'elements'],
@@ -448,7 +449,7 @@ it('reads elements first on MySQL only when draft or revision IDs are required',
     'not a draft ID' => [fn () => Entry::find()->drafts(null)->whereNot(fn (Builder $q) => $q->where('elements.draftId', 5)), 'entries'],
 ]);
 
-it('keeps a replaced source table when looking up drafts', function () {
+it('keeps a replaced source table when looking up drafts', function (): void {
     $entry = EntryModel::factory()->createElement();
     $draft = app(Drafts::class)->createDraft($entry);
 
@@ -457,7 +458,7 @@ it('keeps a replaced source table when looking up drafts', function () {
         ->and(Entry::find()->fromRaw('('.DB::table(Table::ENTRIES)->where('id', '<>', $draft->id)->toRawSql().') as '.DB::getQueryGrammar()->wrapTable('entries'))->draftOf($entry->id)->status(null)->ids())->toBe([]);
 });
 
-it('keeps an index hint on the source table when looking up drafts', function () {
+it('keeps an index hint on the source table when looking up drafts', function (): void {
     $entry = EntryModel::factory()->createElement();
     $draft = app(Drafts::class)->createDraft($entry);
 
@@ -466,15 +467,15 @@ it('keeps an index hint on the source table when looking up drafts', function ()
     expect(Entry::find()->useIndex($typeIdIndex)->draftOf($entry->id)->status(null)->ids())->toBe([$draft->id]);
 })->skip(fn () => ! DB::isMysql(), 'Only MySQL compiles index hints this way.');
 
-it('does not duplicate pending before query callbacks when cloned while preparing', function () {
+it('does not duplicate pending before query callbacks when cloned while preparing', function (): void {
     $query = new ElementQuery;
     $clone = null;
 
-    $query->beforeQuery(function (ElementQuery $query) use (&$clone) {
+    $query->beforeQuery(function (ElementQuery $query) use (&$clone): void {
         $clone ??= clone $query;
     });
 
-    $query->beforeQuery(function (ElementQuery $query) {
+    $query->beforeQuery(function (ElementQuery $query): void {
         $query->getQuery()->leftJoin('search_marker as search_marker', 'search_marker.id', '=', 'elements.id');
     });
 
@@ -490,7 +491,7 @@ it('does not duplicate pending before query callbacks when cloned while preparin
     expect($markerJoins)->toHaveCount(1);
 });
 
-it('uses clone criteria without changing the original query', function (Closure $factory, array $initial, array $changed, bool $executed, bool $cloneFirst) {
+it('uses clone criteria without changing the original query', function (Closure $factory, array $initial, array $changed, bool $executed, bool $cloneFirst): void {
     $this->freezeTime();
 
     $original = $factory($initial);
@@ -520,7 +521,7 @@ it('uses clone criteria without changing the original query', function (Closure 
     'entry ref' => [entryQuery(...), ['ref' => 'news/first'], ['ref' => 'news/second']],
 ])->with([false, true])->with([false, true]);
 
-it('preserves extension callback binding and passes the executing query', function () {
+it('preserves extension callback binding and passes the executing query', function (): void {
     $context = $this;
     $original = entryQuery();
     $clone = null;
@@ -535,7 +536,7 @@ it('preserves extension callback binding and passes the executing query', functi
     expect($clone->applyAfterQueryCallbacks(collect())->all())->toBe(['legacy', 'extension']);
 });
 
-it('orders by custom field handles across field layouts', function (string $fieldType, array $values, bool $multipleLayouts) {
+it('orders by custom field handles across field layouts', function (string $fieldType, array $values, bool $multipleLayouts): void {
     $result = EntryModel::factory()
         ->withField('sortValue', $fieldType, value: $values[0])
         ->createElementWithFields();
@@ -568,7 +569,7 @@ it('orders by custom field handles across field layouts', function (string $fiel
     'number' => [Number::class, [10, 2, 30]],
 ])->with([false, true]);
 
-it('orders by rand() and random() on every database', function () {
+it('orders by rand() and random() on every database', function (): void {
     $ids = EntryModel::factory(3)->create()->pluck('id')->sort()->values()->all();
     $query = fn () => Entry::find()->id($ids);
 
@@ -579,7 +580,7 @@ it('orders by rand() and random() on every database', function () {
     expect($query()->orderBy(['random()' => SORT_ASC])->ids())->toEqualCanonicalizing($ids);
 });
 
-it('orders latest() and oldest() by the creation date', function () {
+it('orders latest() and oldest() by the creation date', function (): void {
     $ids = EntryModel::factory(3)->create()->pluck('id')->all();
 
     foreach (['2026-01-02', '2026-01-03', '2026-01-01'] as $i => $day) {
@@ -590,7 +591,7 @@ it('orders latest() and oldest() by the creation date', function () {
         ->and(entryQuery()->id($ids)->oldest()->ids())->toBe([$ids[2], $ids[0], $ids[1]]);
 });
 
-it('ignores query builder methods in criteria', function (string $key, mixed $value) {
+it('ignores query builder methods in criteria', function (string $key, mixed $value): void {
     $ids = EntryModel::factory(2)->create()->pluck('id')->all();
     $query = entryQuery()->id($ids)->orderBy('elements.id');
 
@@ -608,7 +609,7 @@ it('ignores query builder methods in criteria', function (string $key, mixed $va
     'setResultOverride' => ['setResultOverride', []],
 ]);
 
-it('applies params, and params a subclass adds, from criteria', function () {
+it('applies params, and params a subclass adds, from criteria', function (): void {
     $ids = EntryModel::factory(4)->create()->pluck('id')->all();
 
     $query = new class extends EntryQuery
@@ -632,7 +633,7 @@ it('applies params, and params a subclass adds, from criteria', function () {
         ->and($query->canSetProperty('Section'))->toBeTrue();
 });
 
-it('only treats these methods as params without a param attribute', function (string $queryClass, array $expected) {
+it('only treats these methods as params without a param attribute', function (string $queryClass, array $expected): void {
     $query = new $queryClass;
 
     // Params that are declared with an attribute, or listed by the base query class
@@ -689,7 +690,7 @@ it('only treats these methods as params without a param attribute', function (st
     ]],
 ]);
 
-it('scopes macros to the query class they are registered on', function () {
+it('scopes macros to the query class they are registered on', function (): void {
     EntryQuery::macro('entryOnly', fn () => static::class);
     ElementQuery::macro('everyQuery', fn () => $this::class);
 
@@ -706,7 +707,7 @@ it('scopes macros to the query class they are registered on', function () {
     expect(EntryQuery::hasMacro('entryOnly'))->toBeFalse();
 });
 
-it('starts element queries from static calls on element classes, after macros', function () {
+it('starts element queries from static calls on element classes, after macros', function (): void {
     [$a, $b] = EntryModel::factory(2)->create()->pluck('id')->all();
     Entry::macro('macroWins', fn () => 'macro');
     UserElement::macro('userOnly', fn () => 'user');
@@ -731,7 +732,7 @@ it('starts element queries from static calls on element classes, after macros', 
     expect(UserElement::hasMacro('userOnly'))->toBeFalse();
 });
 
-it('rejects other SQL expressions passed as strings', function (Closure $query) {
+it('rejects other SQL expressions passed as strings', function (Closure $query): void {
     $entry = EntryModel::factory()->create();
 
     expect(fn () => $query(Entry::find()->id($entry->id))->all())

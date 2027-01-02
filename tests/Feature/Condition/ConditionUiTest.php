@@ -35,7 +35,7 @@ class UiMoneyConditionRule extends MoneyFieldConditionRule
     }
 }
 
-it('round trips date control values in their timezone', function () {
+it('round trips date control values in their timezone', function (): void {
     Cms::config()->timezone = 'Europe/Brussels';
     $rule = app(Conditions::class)->createConditionRule([
         'class' => DateCreatedConditionRule::class,
@@ -50,7 +50,7 @@ it('round trips date control values in their timezone', function () {
     expect($rule->getConfig()['startDate'])->toBe('2026-09-08T00:00:00+02:00');
 });
 
-it('round trips money input values as decimal condition values', function () {
+it('round trips money input values as decimal condition values', function (): void {
     $rule = app(Conditions::class)->createConditionRule([
         'class' => UiMoneyConditionRule::class,
         'fieldUid' => 'a767fd6f-b381-4a60-913f-22a8f7349da8',
@@ -67,7 +67,7 @@ it('round trips money input values as decimal condition values', function () {
     expect((float) $payload->values['maxValue'])->toBe(20.75);
 });
 
-it('preserves the country and custom administrative areas', function () {
+it('preserves the country and custom administrative areas', function (): void {
     $rule = new AdministrativeAreaConditionRule([
         'countryCode' => 'US',
         'values' => ['CA', 'Custom region'],
@@ -81,7 +81,7 @@ it('preserves the country and custom administrative areas', function () {
     expect($regions->control->props['requireOptionMatch'] ?? false)->toBeFalse();
 });
 
-it('clears an option membership field through its empty sentinel', function () {
+it('clears an option membership field through its empty sentinel', function (): void {
     $rule = app(Conditions::class)->createConditionRule([
         'class' => StatusConditionRule::class,
         'values' => '',
@@ -89,7 +89,7 @@ it('clears an option membership field through its empty sentinel', function () {
     expect($rule->getValues())->toBe([]);
 });
 
-it('keeps disabled related elements selected when rendering a condition', function () {
+it('keeps disabled related elements selected when rendering a condition', function (): void {
     $entry = CraftCms\Cms\Entry\Models\Entry::factory()->title('Disabled entry')->create();
     $entry->element->update(['enabled' => false]);
     $rule = new RelatedToConditionRule;
@@ -101,7 +101,7 @@ it('keeps disabled related elements selected when rendering a condition', functi
     expect(array_column($selector->control->props['elements'], 'id'))->toBe([$entry->id]);
 });
 
-it('accepts empty date control values', function (?string $date) {
+it('accepts empty date control values', function (?string $date): void {
     $rule = app(Conditions::class)->createConditionRule([
         'class' => DateCreatedConditionRule::class,
         'rangeType' => 'range',
@@ -113,7 +113,7 @@ it('accepts empty date control values', function (?string $date) {
     expect($rule->getConfig()['endDate'])->toBeNull();
 })->with(['empty string' => '', 'normalized null' => null]);
 
-it('includes saved authors in the element selector', function () {
+it('includes saved authors in the element selector', function (): void {
     $author = User::factory()->create();
     $rule = new EntryCondition(Entry::class)->createConditionRule(AuthorConditionRule::class);
     $rule->setElementIds([$author->id]);
@@ -124,7 +124,7 @@ it('includes saved authors in the element selector', function () {
     expect(array_column($selector->control->props['elements'], 'id'))->toBe([$author->id]);
 });
 
-it('provides the current text or number values to the UI', function (string $class, string $operator, array $values) {
+it('provides the current text or number values to the UI', function (string $class, string $operator, array $values): void {
     $rule = new ElementCondition(Entry::class)->createConditionRule([
         'class' => $class,
         'operator' => $operator,
@@ -139,7 +139,7 @@ it('provides the current text or number values to the UI', function (string $cla
     'number range' => [IdConditionRule::class, 'between', ['value' => '10', 'maxValue' => '20']],
 ]);
 
-it('omits text values for empty operators', function (string $operator) {
+it('omits text values for empty operators', function (string $operator): void {
     $rule = new ElementCondition(Entry::class)->createConditionRule([
         'class' => TitleConditionRule::class,
         'operator' => $operator,
@@ -150,7 +150,7 @@ it('omits text values for empty operators', function (string $operator) {
     expect($payload->values)->not->toHaveKey('value');
 })->with(['empty', 'notempty']);
 
-it('visually hides condition rule field labels', function () {
+it('visually hides condition rule field labels', function (): void {
     $rule = app(Conditions::class)->createConditionRule([
         'class' => TitleConditionRule::class,
         'operator' => '=',
@@ -164,7 +164,7 @@ it('visually hides condition rule field labels', function () {
         ->toBe(array_fill(0, count($fields), true));
 });
 
-it('keeps condition rule date field labels visible', function () {
+it('keeps condition rule date field labels visible', function (): void {
     $rule = app(Conditions::class)->createConditionRule([
         'class' => DateCreatedConditionRule::class,
         'rangeType' => 'range',

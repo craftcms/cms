@@ -28,6 +28,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -40,16 +41,16 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-test('render elements validates required payload', function () {
+test('render elements validates required payload', function (): void {
     postJson(action([RenderController::class, 'elements']))
         ->assertJsonValidationErrors(['elements']);
 });
 
-test('render elements rejects invalid element ids', function () {
+test('render elements rejects invalid element ids', function (): void {
     postJson(action([RenderController::class, 'elements']), [
         'elements' => [
             [
@@ -62,7 +63,7 @@ test('render elements rejects invalid element ids', function () {
     ])->assertBadRequest();
 });
 
-test('render elements returns chip html for entries', function () {
+test('render elements returns chip html for entries', function (): void {
     $entry = EntryModel::factory()->create();
 
     $response = postJson(action([RenderController::class, 'elements']), [
@@ -84,7 +85,7 @@ test('render elements returns chip html for entries', function () {
         ->assertJsonPath("elements.{$entry->id}.default", fn (string $html) => str_contains($html, 'chip') && str_contains($html, (string) $entry->id));
 });
 
-test('re-rendered chips keep their appearance', function () {
+test('re-rendered chips keep their appearance', function (): void {
     $entry = EntryModel::factory()->create();
     $element = Entry::find()->id($entry->id)->status(null)->one();
 
@@ -107,7 +108,7 @@ test('re-rendered chips keep their appearance', function () {
         ->toBe('plain');
 });
 
-test('rendered nested element cards include the nested actions for their owner', function () {
+test('rendered nested element cards include the nested actions for their owner', function (): void {
     $address = createOwnedAddress();
 
     postJson(action([RenderController::class, 'elements']), [
@@ -133,7 +134,7 @@ test('rendered nested element cards include the nested actions for their owner',
         );
 });
 
-test('client-supplied configs cannot request the nested actions without ownership', function () {
+test('client-supplied configs cannot request the nested actions without ownership', function (): void {
     $address = createOwnedAddress();
 
     postJson(action([RenderController::class, 'elements']), [
@@ -177,12 +178,12 @@ function createOwnedAddress(): Address
     return $address;
 }
 
-test('render components validates required payload', function () {
+test('render components validates required payload', function (): void {
     postJson(action([RenderController::class, 'components']))
         ->assertJsonValidationErrors(['components']);
 });
 
-test('render components requires a menu ID for menu items', function () {
+test('render components requires a menu ID for menu items', function (): void {
     postJson(action([RenderController::class, 'components']), [
         'components' => [
             ['type' => SectionData::class, 'id' => Section::factory()->create()->getKey(), 'instances' => [[]]],
@@ -191,7 +192,7 @@ test('render components requires a menu ID for menu items', function () {
     ])->assertJsonValidationErrors('menuId');
 });
 
-test('render components refreshes a field after its type changes', function () {
+test('render components refreshes a field after its type changes', function (): void {
     $field = new PlainText(['name' => 'Summary', 'handle' => 'summary']);
     Fields::saveField($field);
 
@@ -205,7 +206,7 @@ test('render components refreshes a field after its type changes', function () {
     expect($chip->attr('data-type'))->toBe(PlainText::class);
 });
 
-test('render components skips unresolved component types', function () {
+test('render components skips unresolved component types', function (): void {
     $response = postJson(action([RenderController::class, 'components']), [
         'components' => [
             [
@@ -226,7 +227,7 @@ test('render components skips unresolved component types', function () {
         );
 });
 
-test('render components returns chip and menu item html for sections', function (array $order) {
+test('render components returns chip and menu item html for sections', function (array $order): void {
     $sections = collect(['Articles', 'News'])->map(fn (string $name) => Section::factory()->create([
         'name' => $name,
         'handle' => strtolower($name),
@@ -269,7 +270,7 @@ test('render components returns chip and menu item html for sections', function 
     'ID then label then unmodified' => [[2, 0, 1]],
 ]);
 
-test('render components ignores overrides other than the name, handle, and description', function () {
+test('render components ignores overrides other than the name, handle, and description', function (): void {
     $entryType = EntryType::factory()->create(['icon' => 'house']);
 
     $html = postJson(action([RenderController::class, 'components']), [
@@ -287,7 +288,7 @@ test('render components ignores overrides other than the name, handle, and descr
         ->and($chip->filter('craft-icon[slot="icon"]')->attr('name'))->toBe('house');
 });
 
-test('render components returns a volume chip', function () {
+test('render components returns a volume chip', function (): void {
     $id = Volume::factory()->create(['name' => 'Photos'])->getKey();
 
     $html = postJson(action([RenderController::class, 'components']), [
@@ -301,7 +302,7 @@ test('render components returns a volume chip', function () {
         ->and($chip->attr('data-id'))->toBe((string) $id);
 });
 
-test('render components rejects types that are not chippable', function (string $type) {
+test('render components rejects types that are not chippable', function (string $type): void {
     postJson(action([RenderController::class, 'components']), [
         'components' => [
             [
@@ -316,20 +317,20 @@ test('render components rejects types that are not chippable', function (string 
     'interface extending Chippable' => [FieldInterface::class],
 ]);
 
-test('render markdown validates required flavor', function () {
+test('render markdown validates required flavor', function (): void {
     postJson(action([RenderController::class, 'markdown']), [
         'markdown' => '**bold**',
     ])->assertJsonValidationErrors(['flavor']);
 });
 
-test('render markdown rejects invalid flavors', function () {
+test('render markdown rejects invalid flavors', function (): void {
     postJson(action([RenderController::class, 'markdown']), [
         'markdown' => '**bold**',
         'flavor' => MarkdownService::FLAVOR_PRE_ENCODED,
     ])->assertJsonValidationErrors(['flavor']);
 });
 
-test('render markdown returns html using the requested flavor', function () {
+test('render markdown returns html using the requested flavor', function (): void {
     postJson(action([RenderController::class, 'markdown']), [
         'markdown' => "line one\nline two",
         'flavor' => MarkdownService::FLAVOR_GFM_COMMENT,
@@ -338,7 +339,7 @@ test('render markdown returns html using the requested flavor', function () {
     ]);
 });
 
-test('render markdown can return inline-only html', function () {
+test('render markdown can return inline-only html', function (): void {
     postJson(action([RenderController::class, 'markdown']), [
         'markdown' => '**bold**',
         'flavor' => MarkdownService::FLAVOR_GFM,
@@ -348,7 +349,7 @@ test('render markdown can return inline-only html', function () {
     ]);
 });
 
-test('render markdown encodes markdown before parsing', function () {
+test('render markdown encodes markdown before parsing', function (): void {
     postJson(action([RenderController::class, 'markdown']), [
         'markdown' => '<b>**bold**</b>',
         'flavor' => MarkdownService::FLAVOR_GFM,
@@ -358,7 +359,7 @@ test('render markdown encodes markdown before parsing', function () {
     ]);
 });
 
-test('render markdown sanitizes preview html when requested', function () {
+test('render markdown sanitizes preview html when requested', function (): void {
     HtmlSanitizers::extend('paragraphs-only', new HtmlSanitizer(
         (new HtmlSanitizerConfig)->allowElement('p')
     ));
@@ -373,7 +374,7 @@ test('render markdown sanitizes preview html when requested', function () {
     ]);
 });
 
-test('render markdown uses the field’s html sanitizer settings', function () {
+test('render markdown uses the field’s html sanitizer settings', function (): void {
     HtmlSanitizers::extend('paragraphs-only', ['allow_elements' => ['p' => []]]);
     $field = new MarkdownField([
         'name' => 'Body',
@@ -395,7 +396,7 @@ test('render markdown uses the field’s html sanitizer settings', function () {
         ->and(str_ends_with($html, "<p>The end</p>\n"))->toBeTrue();
 });
 
-test('render markdown sanitizes previews of fields that don’t sanitize when requested', function () {
+test('render markdown sanitizes previews of fields that don’t sanitize when requested', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'unsanitizedBody',
@@ -416,7 +417,7 @@ test('render markdown sanitizes previews of fields that don’t sanitize when re
         ->and($image->attr('onerror'))->toBeNull();
 });
 
-test('render markdown renders GFM tables', function () {
+test('render markdown renders GFM tables', function (): void {
     postJson(action([RenderController::class, 'markdown']), [
         'markdown' => "## Heading\n\n| A | B |\n| - | - |\n| 1 | 2 |",
         'flavor' => MarkdownService::FLAVOR_GFM,
@@ -425,9 +426,9 @@ test('render markdown renders GFM tables', function () {
     ]);
 });
 
-test('refetching elements leaves messages and broadcasts queued for the next page', function (array $action, Closure $body) {
+test('refetching elements leaves messages and broadcasts queued for the next page', function (array $action, Closure $body): void {
     $entry = EntryModel::factory()->create();
-    Route::middleware('web')->post('/test-save', function () {
+    Route::middleware('web')->post('/test-save', function (): RedirectResponse {
         request()->attributes->set('isCpRequest', true);
         Flash::success('Entry saved.');
         session()->broadcastToJs(['event' => 'saveElement', 'id' => 1]);

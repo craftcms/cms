@@ -17,7 +17,7 @@ use Laravel\Passport\Passport;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $user = User::query()->firstOrFail();
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
@@ -28,7 +28,7 @@ beforeEach(function () {
     EntryTypes::refreshEntryTypes();
 });
 
-it('searches across element types through MCP', function () {
+it('searches across element types through MCP', function (): void {
     $query = 'cross type needle';
     $user = User::query()->firstOrFail();
 

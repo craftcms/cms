@@ -5,8 +5,8 @@ declare(strict_types=1);
 use CraftCms\Cms\Cp\Components\Lightswitch;
 use CraftCms\Cms\Cp\Enums\Size;
 
-describe('host attributes', function () {
-    it('renders defaults without redundant attributes', function () {
+describe('host attributes', function (): void {
+    it('renders defaults without redundant attributes', function (): void {
         $html = Lightswitch::make()->toHtml();
 
         expect($html)->toStartWith('<craft-switch>')
@@ -14,7 +14,7 @@ describe('host attributes', function () {
             ->and($html)->not->toContain('indeterminate');
     });
 
-    it('renders state and non-default posting values', function () {
+    it('renders state and non-default posting values', function (): void {
         $html = Lightswitch::make()
             ->on()
             ->value('yes')
@@ -26,7 +26,7 @@ describe('host attributes', function () {
             ->and($html)->toContain('size="small"');
     });
 
-    it('merges extra button attributes over computed defaults', function () {
+    it('merges extra button attributes over computed defaults', function (): void {
         $html = Lightswitch::make()
             ->id('ls')
             ->buttonAttributes(['data-test' => '1', 'class' => 'extra', 'role' => 'other-role'])
@@ -37,7 +37,7 @@ describe('host attributes', function () {
             ->and($html)->toContain('role="other-role"');
     });
 
-    it('only renders on-label when it differs from the label', function () {
+    it('only renders on-label when it differs from the label', function (): void {
         $sameLabels = Lightswitch::make()->label('Enabled')->onLabel('Enabled')->toHtml();
         $distinctLabels = Lightswitch::make()->label('Status')->onLabel('Live')->offLabel('Draft')->toHtml();
 
@@ -47,7 +47,7 @@ describe('host attributes', function () {
             ->and($distinctLabels)->toContain('off-label="Draft"');
     });
 
-    it('clamps indeterminate to off switches', function () {
+    it('clamps indeterminate to off switches', function (): void {
         $off = Lightswitch::make()->indeterminate()->toHtml();
         $on = Lightswitch::make()->on()->indeterminate()->toHtml();
 
@@ -56,8 +56,8 @@ describe('host attributes', function () {
     });
 });
 
-describe('switch button', function () {
-    it('renders the slotted button with switch semantics', function () {
+describe('switch button', function (): void {
+    it('renders the slotted button with switch semantics', function (): void {
         $html = Lightswitch::make()->id('my-switch')->on()->toHtml();
 
         expect($html)->toContain('<craft-switch-button')
@@ -68,12 +68,12 @@ describe('switch button', function () {
             ->and($html)->toContain('size="medium"');
     });
 
-    it('exposes aria-checked=mixed when indeterminate', function () {
+    it('exposes aria-checked=mixed when indeterminate', function (): void {
         expect(Lightswitch::make()->indeterminate()->toHtml())
             ->toContain('aria-checked="mixed"');
     });
 
-    it('wires toggle targets for Craft.FieldToggle', function () {
+    it('wires toggle targets for Craft.FieldToggle', function (): void {
         $html = Lightswitch::make()
             ->toggle('#settings')
             ->reverseToggle('other-settings')
@@ -84,7 +84,7 @@ describe('switch button', function () {
             ->and($html)->toContain('data-reverse-target="other-settings"');
     });
 
-    it('wires external label and description associations', function () {
+    it('wires external label and description associations', function (): void {
         $html = Lightswitch::make()
             ->labelledBy('a-label')
             ->describedBy('a-description')
@@ -95,8 +95,8 @@ describe('switch button', function () {
     });
 });
 
-describe('hidden input', function () {
-    it('posts value when on, indeterminate value when indeterminate, empty when off', function () {
+describe('hidden input', function (): void {
+    it('posts value when on, indeterminate value when indeterminate, empty when off', function (): void {
         $on = Lightswitch::make()->name('enabled')->on()->toHtml();
         $indeterminate = Lightswitch::make()->name('enabled')->indeterminate()->toHtml();
         $off = Lightswitch::make()->name('enabled')->toHtml();
@@ -106,13 +106,13 @@ describe('hidden input', function () {
             ->and($off)->toContainTag('input', ['type' => 'hidden', 'name' => 'enabled', 'value' => '', 'slot' => 'hidden-input']);
     });
 
-    it('renders no hidden input without a name', function () {
+    it('renders no hidden input without a name', function (): void {
         expect(Lightswitch::make()->on()->toHtml())
             ->not->toContain('type="hidden"');
     });
 });
 
-it('renders markdown instructions into the help-text slot', function () {
+it('renders markdown instructions into the help-text slot', function (): void {
     $html = Lightswitch::make()->instructions('Some **bold** text')->toHtml();
 
     expect($html)->toContain('slot="help-text"')

@@ -10,14 +10,14 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Site::factory()->create(['handle' => 'french', 'baseUrl' => 'https://localhost/fr']);
     Site::factory()->create(['handle' => 'other', 'baseUrl' => 'https://other.test/de']);
     Sites::refreshSites();
 
     Route::get('app-target', fn () => 'app')->name('test.app');
 
-    Route::middleware(['craft', 'craft.web'])->group(function () {
+    Route::middleware(['craft', 'craft.web'])->group(function (): void {
         Route::get('/', fn () => 'home:'.Sites::getCurrentSite()->handle)->name('test.home');
         Route::get('target', fn () => 'target:'.Sites::getCurrentSite()->handle)->name('test.target');
         Route::get('sites/{site}', fn (string $site) => $site)->name('test.site-param');
@@ -53,7 +53,7 @@ beforeEach(function () {
     Route::setRoutes($routes);
 });
 
-it('generates site route URLs under the current site’s base URL', function () {
+it('generates site route URLs under the current site’s base URL', function (): void {
     $cp = 'https://localhost/'.Cms::config()->routing->cpTrigger.'/dashboard';
 
     expect($this->get('https://localhost/fr/links')->json())->toMatchArray([
@@ -81,20 +81,20 @@ it('generates site route URLs under the current site’s base URL', function () 
     ]);
 });
 
-it('generates other sites’ URLs with their own scheme', function () {
+it('generates other sites’ URLs with their own scheme', function (): void {
     expect($this->get('http://localhost/fr/links')->json())->toMatchArray([
         'other' => 'https://other.test/de/target',
         'siteParam' => 'http://localhost/fr/sites/other',
     ]);
 });
 
-it('generates the next request’s URLs from its own origin', function () {
+it('generates the next request’s URLs from its own origin', function (): void {
     $this->get('https://localhost/fr/links');
 
     expect($this->get('https://other.test/links')->json('url'))->toBe('https://other.test/target');
 });
 
-it('resolves the URLs it generates for the site', function () {
+it('resolves the URLs it generates for the site', function (): void {
     $links = $this->get('https://localhost/fr/links')->json();
 
     $this->get($links['route'])->assertContent('target:french');

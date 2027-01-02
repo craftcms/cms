@@ -13,7 +13,7 @@ use CraftCms\Cms\View\TemplateRoots;
 use Illuminate\Support\Facades\File;
 use Twig\Error\LoaderError;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-template-resolver-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir);
 
@@ -24,30 +24,30 @@ beforeEach(function () {
     Cms::setIsInstalled(false);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
-describe('exists', function () {
-    it('returns true when template file exists', function () {
+describe('exists', function (): void {
+    it('returns true when template file exists', function (): void {
         file_put_contents($this->tempDir.'/my-template.twig', 'hello');
 
         expect($this->resolver->exists('my-template'))->toBeTrue();
     });
 
-    it('returns false when template does not exist', function () {
+    it('returns false when template does not exist', function (): void {
         expect($this->resolver->exists('nonexistent'))->toBeFalse();
     });
 
-    it('returns false for templates with NUL bytes', function () {
+    it('returns false for templates with NUL bytes', function (): void {
         expect($this->resolver->exists("bad\0template"))->toBeFalse();
     });
 
-    it('returns false for path traversal attempts', function () {
+    it('returns false for path traversal attempts', function (): void {
         expect($this->resolver->exists('../../../etc/passwd'))->toBeFalse();
     });
 
-    it('accepts explicit template mode parameter', function () {
+    it('accepts explicit template mode parameter', function (): void {
         file_put_contents($this->tempDir.'/site-template.html', 'site content');
 
         TemplateMode::set(TemplateMode::Cp);
@@ -55,7 +55,7 @@ describe('exists', function () {
         expect($this->resolver->exists('site-template', TemplateMode::Site))->toBeTrue();
     });
 
-    it('filters private templates when publicOnly is true', function () {
+    it('filters private templates when publicOnly is true', function (): void {
         mkdir($this->tempDir.'/_private', 0777, true);
         file_put_contents($this->tempDir.'/_private/secret.twig', 'secret');
 
@@ -65,26 +65,26 @@ describe('exists', function () {
     });
 });
 
-describe('resolve', function () {
-    it('resolves exact file path', function () {
+describe('resolve', function (): void {
+    it('resolves exact file path', function (): void {
         file_put_contents($this->tempDir.'/exact-file.html', 'content');
 
         expect($this->resolver->resolve('exact-file.html'))->toBe(Path::normalizePath($this->tempDir.'/exact-file.html'));
     });
 
-    it('resolves template with .twig extension', function () {
+    it('resolves template with .twig extension', function (): void {
         file_put_contents($this->tempDir.'/my-page.twig', 'content');
 
         expect($this->resolver->resolve('my-page'))->toBe(Path::normalizePath($this->tempDir.'/my-page.twig'));
     });
 
-    it('resolves template with .html extension', function () {
+    it('resolves template with .html extension', function (): void {
         file_put_contents($this->tempDir.'/my-page.html', 'content');
 
         expect($this->resolver->resolve('my-page'))->toBe(Path::normalizePath($this->tempDir.'/my-page.html'));
     });
 
-    it('prefers .twig over .html for site mode', function () {
+    it('prefers .twig over .html for site mode', function (): void {
         Cms::config()->templates->defaultExtensions = ['twig', 'html'];
 
         file_put_contents($this->tempDir.'/page.twig', 'twig content');
@@ -98,45 +98,45 @@ describe('resolve', function () {
         expect($this->resolver->resolve('page'))->toBe(Path::normalizePath($this->tempDir.'/page.html'));
     });
 
-    it('resolves index template in directory', function () {
+    it('resolves index template in directory', function (): void {
         mkdir($this->tempDir.'/section', 0777, true);
         file_put_contents($this->tempDir.'/section/index.twig', 'index content');
 
         expect($this->resolver->resolve('section'))->toBe(Path::normalizePath($this->tempDir.'/section/index.twig'));
     });
 
-    it('resolves index.html template in directory', function () {
+    it('resolves index.html template in directory', function (): void {
         mkdir($this->tempDir.'/section', 0777, true);
         file_put_contents($this->tempDir.'/section/index.html', 'index content');
 
         expect($this->resolver->resolve('section'))->toBe(Path::normalizePath($this->tempDir.'/section/index.html'));
     });
 
-    it('resolves empty name to index template (homepage)', function () {
+    it('resolves empty name to index template (homepage)', function (): void {
         file_put_contents($this->tempDir.'/index.twig', 'homepage');
 
         expect($this->resolver->resolve(''))->toBe(Path::normalizePath($this->tempDir.'/index.twig'));
     });
 
-    it('returns false when template does not exist', function () {
+    it('returns false when template does not exist', function (): void {
         expect($this->resolver->resolve('nonexistent'))->toBeFalse();
     });
 
-    it('normalizes backslashes in template names', function () {
+    it('normalizes backslashes in template names', function (): void {
         mkdir($this->tempDir.'/sub', 0777, true);
         file_put_contents($this->tempDir.'/sub/page.twig', 'content');
 
         expect($this->resolver->resolve('sub\\page'))->toBe(Path::normalizePath($this->tempDir.'/sub/page.twig'));
     });
 
-    it('normalizes multiple slashes in template names', function () {
+    it('normalizes multiple slashes in template names', function (): void {
         mkdir($this->tempDir.'/sub', 0777, true);
         file_put_contents($this->tempDir.'/sub/page.twig', 'content');
 
         expect($this->resolver->resolve('sub///page'))->toBe(Path::normalizePath($this->tempDir.'/sub/page.twig'));
     });
 
-    it('resolves the current site after switching sites', function () {
+    it('resolves the current site after switching sites', function (): void {
         Cms::setIsInstalled(true);
         $site = new Site(['handle' => 'a']);
         Sites::shouldReceive('getCurrentSite')->times(3)->andReturn($site);
@@ -150,7 +150,7 @@ describe('resolve', function () {
         }
     });
 
-    it('caches resolved paths for the same template', function () {
+    it('caches resolved paths for the same template', function (): void {
         file_put_contents($this->tempDir.'/cached.twig', 'content');
 
         $first = $this->resolver->resolve('cached');
@@ -160,30 +160,30 @@ describe('resolve', function () {
             ->and($first)->toBe(Path::normalizePath($this->tempDir.'/cached.twig'));
     });
 
-    it('strips NUL bytes during name normalization', function () {
+    it('strips NUL bytes during name normalization', function (): void {
         file_put_contents($this->tempDir.'/badtemplate.twig', 'content');
 
         // NUL bytes are stripped by Str::convertToUtf8, so "bad\0template" resolves as "badtemplate"
         expect($this->resolver->resolve("bad\0template"))->toBe(Path::normalizePath($this->tempDir.'/badtemplate.twig'));
     });
 
-    it('throws LoaderError for path traversal', function () {
+    it('throws LoaderError for path traversal', function (): void {
         $this->resolver->resolve('../../../etc/passwd');
     })->throws(LoaderError::class, 'outside the template folder');
 
-    it('returns false for private templates when publicOnly is true', function () {
+    it('returns false for private templates when publicOnly is true', function (): void {
         file_put_contents($this->tempDir.'/_partial.twig', 'private');
 
         expect($this->resolver->resolve('_partial', publicOnly: true))->toBeFalse();
     });
 
-    it('resolves private templates when publicOnly is false', function () {
+    it('resolves private templates when publicOnly is false', function (): void {
         file_put_contents($this->tempDir.'/_partial.twig', 'private');
 
         expect($this->resolver->resolve('_partial', publicOnly: false))->toBe(Path::normalizePath($this->tempDir.'/_partial.twig'));
     });
 
-    it('uses custom private template trigger from config', function () {
+    it('uses custom private template trigger from config', function (): void {
         file_put_contents($this->tempDir.'/.hidden.twig', 'hidden');
         expect($this->resolver->exists('.hidden', publicOnly: true))->toBeTrue();
 
@@ -194,8 +194,8 @@ describe('resolve', function () {
     });
 });
 
-describe('custom template extensions', function () {
-    it('resolves templates with custom extensions', function () {
+describe('custom template extensions', function (): void {
+    it('resolves templates with custom extensions', function (): void {
         Cms::config()->templates->defaultExtensions = ['htm'];
 
         file_put_contents($this->tempDir.'/page.htm', 'content');
@@ -203,7 +203,7 @@ describe('custom template extensions', function () {
         expect($this->resolver->resolve('page'))->toBe(Path::normalizePath($this->tempDir.'/page.htm'));
     });
 
-    it('does not resolve templates with non-configured extensions', function () {
+    it('does not resolve templates with non-configured extensions', function (): void {
         Cms::config()->templates->defaultExtensions = ['htm'];
 
         file_put_contents($this->tempDir.'/page.twig', 'content');
@@ -214,8 +214,8 @@ describe('custom template extensions', function () {
     });
 });
 
-describe('custom index filenames', function () {
-    it('resolves custom index filenames', function () {
+describe('custom index filenames', function (): void {
+    it('resolves custom index filenames', function (): void {
         Cms::config()->templates->indexFilenames = ['default'];
 
         mkdir($this->tempDir.'/section', 0777, true);
@@ -224,7 +224,7 @@ describe('custom index filenames', function () {
         expect($this->resolver->resolve('section'))->toBe(Path::normalizePath($this->tempDir.'/section/default.twig'));
     });
 
-    it('does not resolve standard index when custom filenames are set', function () {
+    it('does not resolve standard index when custom filenames are set', function (): void {
         mkdir($this->tempDir.'/section', 0777, true);
         file_put_contents($this->tempDir.'/section/index.twig', 'index content');
 
@@ -236,8 +236,8 @@ describe('custom index filenames', function () {
     });
 });
 
-describe('template roots', function () {
-    it('resolves templates from registered template roots', function () {
+describe('template roots', function (): void {
+    it('resolves templates from registered template roots', function (): void {
         $rootDir = $this->tempDir.'/custom-root';
         mkdir($rootDir, 0777, true);
         file_put_contents($rootDir.'/page.twig', 'root content');
@@ -252,7 +252,7 @@ describe('template roots', function () {
         expect($resolver->resolve('myroot/page'))->toBe(Path::normalizePath($rootDir.'/page.twig'));
     });
 
-    it('resolves template root with empty prefix', function () {
+    it('resolves template root with empty prefix', function (): void {
         $rootDir = $this->tempDir.'/fallback-root';
         mkdir($rootDir, 0777, true);
         file_put_contents($rootDir.'/fallback.twig', 'fallback content');
@@ -274,8 +274,8 @@ describe('template roots', function () {
     });
 });
 
-describe('template mode', function () {
-    it('resolves templates in CP mode', function () {
+describe('template mode', function (): void {
+    it('resolves templates in CP mode', function (): void {
         TemplateMode::set(TemplateMode::Cp);
 
         $cpTemplatesPath = TemplateMode::Cp->templatesPath();
@@ -287,7 +287,7 @@ describe('template mode', function () {
         expect($resolver->exists('_layouts/cp'))->toBeTrue();
     });
 
-    it('resolves templates using the specified template mode', function () {
+    it('resolves templates using the specified template mode', function (): void {
         file_put_contents($this->tempDir.'/site-only.twig', 'site content');
 
         TemplateMode::set(TemplateMode::Cp);
@@ -296,7 +296,7 @@ describe('template mode', function () {
         expect($this->resolver->resolve('site-only', TemplateMode::Site))->toBe(Path::normalizePath($this->tempDir.'/site-only.twig'));
     });
 
-    it('restores template mode after resolve with explicit mode', function () {
+    it('restores template mode after resolve with explicit mode', function (): void {
         TemplateMode::set(TemplateMode::Cp);
 
         file_put_contents($this->tempDir.'/test.twig', 'content');
@@ -307,15 +307,15 @@ describe('template mode', function () {
     });
 });
 
-describe('nested templates', function () {
-    it('resolves deeply nested templates', function () {
+describe('nested templates', function (): void {
+    it('resolves deeply nested templates', function (): void {
         mkdir($this->tempDir.'/a/b/c', 0777, true);
         file_put_contents($this->tempDir.'/a/b/c/deep.twig', 'deep content');
 
         expect($this->resolver->resolve('a/b/c/deep'))->toBe(Path::normalizePath($this->tempDir.'/a/b/c/deep.twig'));
     });
 
-    it('resolves nested index templates', function () {
+    it('resolves nested index templates', function (): void {
         mkdir($this->tempDir.'/a/b', 0777, true);
         file_put_contents($this->tempDir.'/a/b/index.twig', 'nested index');
 

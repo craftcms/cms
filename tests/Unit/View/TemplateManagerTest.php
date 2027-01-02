@@ -109,7 +109,7 @@ class TemplateManagerTestTwigRenderer extends TemplateManagerTestRenderer implem
     }
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     TemplateMode::set(TemplateMode::Site);
     app()->forgetScopedInstances();
 
@@ -117,14 +117,14 @@ beforeEach(function () {
     $this->manager = new TemplateManager(app(), $this->resolver, app(PageLifecycle::class));
 });
 
-it('resolves and caches built-in renderers by default, enum, and string names', function () {
+it('resolves and caches built-in renderers by default, enum, and string names', function (): void {
     expect($this->manager->renderer())->toBeInstanceOf(TwigRenderer::class)
         ->and($this->manager->renderer(TemplateEngine::Twig))->toBe($this->manager->renderer())
         ->and($this->manager->renderer(TemplateEngine::Blade))->toBeInstanceOf(BladeRenderer::class)
         ->and($this->manager->renderer('blade'))->toBe($this->manager->renderer(TemplateEngine::Blade));
 });
 
-it('throws for unknown and invalid renderers', function () {
+it('throws for unknown and invalid renderers', function (): void {
     expect(fn () => $this->manager->renderer('missing'))
         ->toThrow(InvalidArgumentException::class);
 
@@ -134,14 +134,14 @@ it('throws for unknown and invalid renderers', function () {
         ->toThrow(UnexpectedValueException::class);
 });
 
-it('requires the registered Twig renderer to implement the Twig contract', function () {
+it('requires the registered Twig renderer to implement the Twig contract', function (): void {
     $this->manager->extend(TemplateEngine::Twig, static fn () => new TemplateManagerTestRenderer);
 
     expect(fn () => $this->manager->renderer(TemplateEngine::Twig))
         ->toThrow(UnexpectedValueException::class);
 });
 
-it('keeps Laravel manager caching semantics when a resolved renderer is replaced', function () {
+it('keeps Laravel manager caching semantics when a resolved renderer is replaced', function (): void {
     $first = new TemplateManagerTestRenderer;
     $second = new TemplateManagerTestRenderer;
 
@@ -158,7 +158,7 @@ it('keeps Laravel manager caching semantics when a resolved renderer is replaced
     expect($this->manager->renderer('custom'))->toBe($second);
 });
 
-it('replays the latest replacement in new manager scopes', function () {
+it('replays the latest replacement in new manager scopes', function (): void {
     $second = new TemplateManagerTestRenderer;
     $manager = app(TemplateManager::class);
 
@@ -170,7 +170,7 @@ it('replays the latest replacement in new manager scopes', function () {
     expect(app(TemplateManager::class)->renderer('custom'))->toBe($second);
 });
 
-it('selects the first supporting renderer and appends custom renderers', function () {
+it('selects the first supporting renderer and appends custom renderers', function (): void {
     $first = new TemplateManagerTestRenderer(['/tmp/example.custom'], 'first');
     $second = new TemplateManagerTestRenderer(['/tmp/example.custom'], 'second');
 
@@ -190,7 +190,7 @@ it('selects the first supporting renderer and appends custom renderers', functio
         ->and($second->renderedTemplates)->toBe([]);
 });
 
-it('keeps a replaced renderer in its existing automatic-selection position', function () {
+it('keeps a replaced renderer in its existing automatic-selection position', function (): void {
     $original = new TemplateManagerTestRenderer(['/tmp/example.custom'], 'original');
     $replacement = new TemplateManagerTestRenderer(['/tmp/example.custom'], 'replacement');
     $second = new TemplateManagerTestRenderer(['/tmp/example.custom'], 'second');
@@ -204,7 +204,7 @@ it('keeps a replaced renderer in its existing automatic-selection position', fun
     expect($this->manager->renderTemplate('example'))->toBe('replacement');
 });
 
-it('falls back to Twig for unmatched configured extensions', function () {
+it('falls back to Twig for unmatched configured extensions', function (): void {
     $twig = new TemplateManagerTestTwigRenderer([], 'twig-fallback');
     $this->manager->extend(TemplateEngine::Twig, static fn () => $twig);
     $this->resolver->shouldReceive('resolve')->andReturn('/tmp/example.txt');
@@ -212,7 +212,7 @@ it('falls back to Twig for unmatched configured extensions', function () {
     expect($this->manager->renderTemplate('example'))->toBe('twig-fallback');
 });
 
-it('honors an explicitly requested renderer without requiring supports', function () {
+it('honors an explicitly requested renderer without requiring supports', function (): void {
     $renderer = new TemplateManagerTestRenderer([], 'explicit');
     $this->manager->extend('custom', static fn () => $renderer);
     $this->resolver->shouldReceive('resolve')->andReturn('/tmp/example.twig');
@@ -220,14 +220,14 @@ it('honors an explicitly requested renderer without requiring supports', functio
     expect($this->manager->renderTemplate('example', renderer: 'custom'))->toBe('explicit');
 });
 
-it('selects the renderer after before-event template mutation', function () {
+it('selects the renderer after before-event template mutation', function (): void {
     $twig = new TemplateManagerTestTwigRenderer(['/tmp/original.twig'], 'twig');
     $blade = new TemplateManagerTestRenderer(['/tmp/mutated.blade.php'], 'blade');
 
     $this->manager->extend(TemplateEngine::Twig, static fn () => $twig);
     $this->manager->extend(TemplateEngine::Blade, static fn () => $blade);
 
-    Event::listen(TemplateRendering::class, function (TemplateRendering $event) {
+    Event::listen(TemplateRendering::class, function (TemplateRendering $event): void {
         $event->template = 'mutated';
     });
 
@@ -238,7 +238,7 @@ it('selects the renderer after before-event template mutation', function () {
         ->andReturn('/tmp/mutated.blade.php');
 
     $renderedRendererName = null;
-    Event::listen(TemplateRendered::class, function (TemplateRendered $event) use (&$renderedRendererName) {
+    Event::listen(TemplateRendered::class, function (TemplateRendered $event) use (&$renderedRendererName): void {
         $renderedRendererName = $event->rendererName;
     });
 
@@ -246,7 +246,7 @@ it('selects the renderer after before-event template mutation', function () {
         ->and($renderedRendererName)->toBe(TemplateEngine::Blade->value);
 });
 
-it('throws a template loader exception for missing templates', function () {
+it('throws a template loader exception for missing templates', function (): void {
     $this->resolver
         ->shouldReceive('resolve')
         ->once()
@@ -257,7 +257,7 @@ it('throws a template loader exception for missing templates', function () {
         ->toThrow(TemplateLoaderException::class);
 });
 
-it('passes public-only resolution through unchanged', function () {
+it('passes public-only resolution through unchanged', function (): void {
     $renderer = new TemplateManagerTestRenderer(['/tmp/example.custom'], 'public');
     $this->manager->extend('custom', static fn () => $renderer);
     $this->resolver

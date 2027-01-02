@@ -6,7 +6,7 @@ use CraftCms\Cms\View\TemplateMode;
 
 use function CraftCms\Cms\renderString;
 
-it('renders the web component from the legacy radio variables', function () {
+it('renders the web component from the legacy radio variables', function (): void {
     $html = renderString(
         "{{ craft.cp.radio({id: 'r', name: 'mode', value: 'auto', label: 'Auto', checked: true})|raw }}",
         templateMode: TemplateMode::Cp,
@@ -21,7 +21,7 @@ it('renders the web component from the legacy radio variables', function () {
         ->and($html)->not->toContain('type="hidden"');
 });
 
-it('renders custom-option mode with the Other label and wrapped text input', function () {
+it('renders custom-option mode with the Other label and wrapped text input', function (): void {
     $html = renderString(
         "{{ craft.cp.radio({id: 'r', name: 'mode', custom: true})|raw }}",
         templateMode: TemplateMode::Cp,

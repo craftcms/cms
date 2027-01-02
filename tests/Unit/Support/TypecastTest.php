@@ -12,7 +12,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\Typecast;
 use Illuminate\Support\MessageBag;
 
-test('scalar properties', function (string $class, string $property, mixed $expected, mixed $value) {
+test('scalar properties', function (string $class, string $property, mixed $expected, mixed $value): void {
     $config = [
         $property => $value,
     ];
@@ -44,7 +44,7 @@ test('scalar properties', function (string $class, string $property, mixed $expe
     [BackupsConfig::class, 'max', 5, 5],
 ]);
 
-test('datetime properties', function () {
+test('datetime properties', function (): void {
     $now = now();
 
     $config = [
@@ -59,14 +59,14 @@ test('datetime properties', function () {
     expect($config['expiryDate'])->toBeNull();
 });
 
-test('can identify datetime properties', function () {
+test('can identify datetime properties', function (): void {
     expect(Typecast::isDateTimeProperty(Entry::class, 'postDate'))->toBeTrue();
     expect(Typecast::isDateTimeProperty(Entry::class, 'expiryDate'))->toBeTrue();
     expect(Typecast::isDateTimeProperty(Entry::class, 'title'))->toBeFalse();
     expect(Typecast::isDateTimeProperty(Entry::class, 'doesNotExist'))->toBeFalse();
 });
 
-test('enum properties', function () {
+test('enum properties', function (): void {
     enum Suit: string
     {
         case Hearts = 'H';
@@ -99,7 +99,7 @@ test('enum properties', function () {
     ]);
 });
 
-test('configure skips properties without public setters', function () {
+test('configure skips properties without public setters', function (): void {
     class AsymmetricSetterModel
     {
         public string $public = 'original';
@@ -127,7 +127,7 @@ test('configure skips properties without public setters', function () {
         ->readOnly->toBe('original');
 });
 
-test('configure skips component validation errors', function () {
+test('configure skips component validation errors', function (): void {
     class TypecastComponent extends Component {}
 
     $component = new TypecastComponent([
@@ -137,7 +137,7 @@ test('configure skips component validation errors', function () {
     expect($component->errors()->isEmpty())->toBeTrue();
 });
 
-test('typed setters take precedence over private backing properties', function () {
+test('typed setters take precedence over private backing properties', function (): void {
     class SetterAcceptsBroaderInputModel extends Component
     {
         public array|string|null $receivedFocalPoint = null;
@@ -164,7 +164,7 @@ test('typed setters take precedence over private backing properties', function (
         ->and($model->focalPoint)->toBe(['x' => 0.5, 'y' => 0.5]);
 });
 
-test('public properties take precedence over setters', function () {
+test('public properties take precedence over setters', function (): void {
     class PublicPropertyWithMixedSetterModel extends Component
     {
         public int $count = 0;
@@ -182,7 +182,7 @@ test('public properties take precedence over setters', function () {
     expect($model->count)->toBe(42);
 });
 
-test('asset focal point strings are preserved for the setter', function () {
+test('asset focal point strings are preserved for the setter', function (): void {
     $config = [
         'focalPoint' => '0.5000;0.5000',
     ];
@@ -194,7 +194,7 @@ test('asset focal point strings are preserved for the setter', function () {
     ]);
 });
 
-test('untyped setters can use private backing property types', function () {
+test('untyped setters can use private backing property types', function (): void {
     class UntypedSetterPrivateBackingModel extends Component
     {
         private ?int $_count = null;
@@ -217,7 +217,7 @@ test('untyped setters can use private backing property types', function () {
     expect($model->count)->toBe(42);
 });
 
-test('setters are used for private backing properties with the same name', function () {
+test('setters are used for private backing properties with the same name', function (): void {
     class SameNamePrivateBackingModel extends Component
     {
         private ?int $count = null;
@@ -240,7 +240,7 @@ test('setters are used for private backing properties with the same name', funct
     expect($model->count)->toBe(42);
 });
 
-test('toIntOrFloat', function (int|float $expected, int|float|string $value) {
+test('toIntOrFloat', function (int|float $expected, int|float|string $value): void {
     expect(Typecast::toIntOrFloat($value))->toBe($expected);
 })->with([
     [5, 5.0],
@@ -253,7 +253,7 @@ test('toIntOrFloat', function (int|float $expected, int|float|string $value) {
     [1e20, '1e20'],
 ]);
 
-test('isIntOrFloat', function (bool $expected, mixed $value) {
+test('isIntOrFloat', function (bool $expected, mixed $value): void {
     expect(Typecast::isIntOrFloat($value))->toBe($expected);
 })->with([
     [true, 0],

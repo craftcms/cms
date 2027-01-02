@@ -9,7 +9,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Support\Facades\DB;
 
-test('whereParam', function (string $column, mixed $param, array $expected) {
+test('whereParam', function (string $column, mixed $param, array $expected): void {
     DB::table(Table::MIGRATIONS)->delete();
 
     foreach (range(1, 5) as $i) {
@@ -39,7 +39,7 @@ test('whereParam', function (string $column, mixed $param, array $expected) {
     ['migration', 'test-1', [1]],
 ]);
 
-test('whereParam treats % and _ as literal characters in LIKE patterns', function (string $param, array $expected) {
+test('whereParam treats % and _ as literal characters in LIKE patterns', function (string $param, array $expected): void {
     DB::table(Table::MIGRATIONS)->delete();
 
     foreach (['save-100%-now', '100-items', 'a_b', 'a1b'] as $i => $migration) {
@@ -59,7 +59,7 @@ test('whereParam treats % and _ as literal characters in LIKE patterns', functio
     'escaped percent' => ['*100\\%*', [1]],
 ]);
 
-test('whereParam includes null JSON values for none-of conditions', function () {
+test('whereParam includes null JSON values for none-of conditions', function (): void {
     DB::table(Table::MIGRATIONS)->delete();
 
     DB::table(Table::MIGRATIONS)->insert([
@@ -101,7 +101,7 @@ test('whereParam includes null JSON values for none-of conditions', function () 
         ->and($stringMatches)->toBe(['included-field-three']);
 });
 
-test('null query params distinguish SQL expressions from JSON column selectors', function () {
+test('null query params distinguish SQL expressions from JSON column selectors', function (): void {
     $ids = [];
     foreach ([null, '{}', '{"value":""}', '{"value":"null"}', '{"value":"present"}'] as $content) {
         $entry = EntryModel::factory()->createElement();
@@ -123,14 +123,14 @@ test('null query params distinguish SQL expressions from JSON column selectors',
         ->toBe(array_slice($ids, 0, 2));
 });
 
-test('whereNumericParam throws if not numeric', function () {
+test('whereNumericParam throws if not numeric', function (): void {
     $this->expectException(InvalidArgumentException::class);
     $this->expectExceptionMessage('Invalid numeric value: foo');
 
     DB::table(Table::MIGRATIONS)->whereNumericParam('batch', 'foo');
 });
 
-test('whereBooleanParam', function () {
+test('whereBooleanParam', function (): void {
     DB::table(Table::MIGRATIONS)->insert([
         'track' => 'false',
         'migration' => 'false',
@@ -155,7 +155,7 @@ test('whereBooleanParam', function () {
     }
 });
 
-test('whereDateParam', function (string $param, array $expected) {
+test('whereDateParam', function (string $param, array $expected): void {
     Volume::factory()->create([
         'name' => 'test-today',
         'dateCreated' => Query::prepareDateForDb(today()),
@@ -188,7 +188,7 @@ test('whereDateParam', function (string $param, array $expected) {
     ['< today, > today', ['test-yesterday', 'test-yesterday-late', 'test-tomorrow']],
 ]);
 
-test('whereDateParam compares DateTime values in UTC', function () {
+test('whereDateParam compares DateTime values in UTC', function (): void {
     Volume::factory()->create([
         'name' => 'test-today',
         'dateCreated' => Query::prepareDateForDb(today()),
@@ -199,7 +199,7 @@ test('whereDateParam compares DateTime values in UTC', function () {
     expect($query->pluck('name')->all())->toEqual(['test-today']);
 });
 
-test('escapeParam', function (string $param, string $expected) {
+test('escapeParam', function (string $param, string $expected): void {
     expect(Query::escapeParam($param))->toBe($expected);
 })->with([
     ['*', '\*'],
@@ -229,7 +229,7 @@ test('escapeParam', function (string $param, string $expected) {
     ['this or that', 'this or that'],
 ]);
 
-test('whereParam matches escaped values', function (string $value) {
+test('whereParam matches escaped values', function (string $value): void {
     DB::table(Table::MIGRATIONS)->delete();
 
     foreach ([$value, 'Jazz', 'then', 'bar', 'x'] as $i => $migration) {
@@ -266,7 +266,7 @@ test('whereParam matches escaped values', function (string $value) {
     ['this or that'],
 ]);
 
-test('whereParam treats unescaped logical operators as operators', function (mixed $param, array $expected) {
+test('whereParam treats unescaped logical operators as operators', function (mixed $param, array $expected): void {
     DB::table(Table::MIGRATIONS)->delete();
 
     foreach (['or', 'and', 'not', 'a', 'b'] as $i => $migration) {
@@ -288,7 +288,7 @@ test('whereParam treats unescaped logical operators as operators', function (mix
     'not a, b' => ['not a, b', ['or', 'and', 'not']],
 ]);
 
-test('escapeCommas', function (string $param, string $expected) {
+test('escapeCommas', function (string $param, string $expected): void {
     expect(Query::escapeCommas($param))->toBe($expected);
 })->with([
     ['foo, bar', 'foo\, bar'],
@@ -296,7 +296,7 @@ test('escapeCommas', function (string $param, string $expected) {
     ['foo\, bar', 'foo\, bar'],
 ]);
 
-test('escapeForLike', function (string $param, string $expected) {
+test('escapeForLike', function (string $param, string $expected): void {
     expect(Query::escapeForLike($param))->toBe($expected);
 })->with([
     ['_foo', '\\_foo'],
@@ -304,7 +304,7 @@ test('escapeForLike', function (string $param, string $expected) {
     ['foo_', 'foo\\_'],
 ]);
 
-test('parseColumnType', function (string $columnType, ?string $expected) {
+test('parseColumnType', function (string $columnType, ?string $expected): void {
     expect(Query::parseColumnType($columnType))->toBe($expected);
 })->with([
     ['STRING(255)', 'string'],
@@ -312,7 +312,7 @@ test('parseColumnType', function (string $columnType, ?string $expected) {
     ['"invalid"', null],
 ]);
 
-test('parseColumnLength', function (string $columnType, ?int $expected) {
+test('parseColumnLength', function (string $columnType, ?int $expected): void {
     expect(Query::parseColumnLength($columnType))->toBe($expected);
 })->with([
     'string with length' => ['STRING(255)', 255],
@@ -322,7 +322,7 @@ test('parseColumnLength', function (string $columnType, ?int $expected) {
     'invalid' => ['"invalid"', null],
 ]);
 
-test('parseColumnPrecisionAndScale', function (string $columnType, ?array $expected) {
+test('parseColumnPrecisionAndScale', function (string $columnType, ?array $expected): void {
     expect(Query::parseColumnPrecisionAndScale($columnType))->toBe($expected);
 })->with([
     'decimal' => ['DECIMAL(14,4)', [14, 4]],
@@ -332,7 +332,7 @@ test('parseColumnPrecisionAndScale', function (string $columnType, ?array $expec
     'invalid' => ['"invalid"', null],
 ]);
 
-test('getSimplifiedColumnType', function (string $columnType, string $expected) {
+test('getSimplifiedColumnType', function (string $columnType, string $expected): void {
     expect(Query::getSimplifiedColumnType($columnType))->toBe($expected);
 })->with([
     'integer is numeric' => ['INTEGER', Query::SIMPLE_TYPE_NUMERIC],
@@ -349,7 +349,7 @@ test('getSimplifiedColumnType', function (string $columnType, string $expected) 
     'json stays json' => ['JSON', Query::TYPE_JSON],
 ]);
 
-test('areColumnTypesCompatible', function (string $typeA, string $typeB, bool $expected) {
+test('areColumnTypesCompatible', function (string $typeA, string $typeB, bool $expected): void {
     expect(Query::areColumnTypesCompatible($typeA, $typeB))->toBe($expected);
 })->with([
     'same type' => ['INTEGER', 'INTEGER', true],
@@ -360,7 +360,7 @@ test('areColumnTypesCompatible', function (string $typeA, string $typeB, bool $e
     'decimal and float' => ['DECIMAL(14,4)', 'FLOAT', true],
 ]);
 
-test('isNumericColumnType', function (string $columnType, bool $expected) {
+test('isNumericColumnType', function (string $columnType, bool $expected): void {
     expect(Query::isNumericColumnType($columnType))->toBe($expected);
 })->with([
     'integer' => ['INTEGER', true],
@@ -372,7 +372,7 @@ test('isNumericColumnType', function (string $columnType, bool $expected) {
     'boolean' => ['BOOLEAN', false],
 ]);
 
-test('isTextualColumnType', function (string $columnType, bool $expected) {
+test('isTextualColumnType', function (string $columnType, bool $expected): void {
     expect(Query::isTextualColumnType($columnType))->toBe($expected);
 })->with([
     'string' => ['STRING(255)', true],
@@ -386,7 +386,7 @@ test('isTextualColumnType', function (string $columnType, bool $expected) {
     'boolean' => ['BOOLEAN', false],
 ]);
 
-test('unescapeParam', function (string $param, string $expected) {
+test('unescapeParam', function (string $param, string $expected): void {
     expect(Query::unescapeParam($param))->toBe($expected);
 })->with([
     'escaped asterisk' => ['\*', '*'],
@@ -406,7 +406,7 @@ test('unescapeParam', function (string $param, string $expected) {
     'backslash before or and punctuation' => ['\or-jazz', '\or-jazz'],
 ]);
 
-test('escapeParam and unescapeParam are inverse operations', function (string $value) {
+test('escapeParam and unescapeParam are inverse operations', function (string $value): void {
     expect(Query::unescapeParam(Query::escapeParam($value)))->toBe($value);
 })->with([
     'asterisk' => ['*'],
@@ -421,7 +421,7 @@ test('escapeParam and unescapeParam are inverse operations', function (string $v
     'not' => ['not'],
 ]);
 
-test('normalizeParam resolves values', function () {
+test('normalizeParam resolves values', function (): void {
     $value = [1, 2, 3];
 
     $result = Query::normalizeParam($value, fn ($item) => $item * 10);
@@ -430,7 +430,7 @@ test('normalizeParam resolves values', function () {
     expect($value)->toBe([10, 20, 30]);
 });
 
-test('normalizeParam preserves operator prefix', function () {
+test('normalizeParam preserves operator prefix', function (): void {
     $value = ['and', 1, 2];
 
     $result = Query::normalizeParam($value, fn ($item) => $item * 10);
@@ -439,7 +439,7 @@ test('normalizeParam preserves operator prefix', function () {
     expect($value)->toBe(['and', 10, 20]);
 });
 
-test('normalizeParam returns false when resolver returns falsy', function () {
+test('normalizeParam returns false when resolver returns falsy', function (): void {
     $value = [1, 2, 3];
 
     $result = Query::normalizeParam($value, fn ($item) => $item === 2 ? null : $item);
@@ -447,7 +447,7 @@ test('normalizeParam returns false when resolver returns falsy', function () {
     expect($result)->toBeFalse();
 });
 
-test('normalizeParam handles null value', function () {
+test('normalizeParam handles null value', function (): void {
     $value = null;
 
     $result = Query::normalizeParam($value, fn ($item) => $item);
@@ -455,7 +455,7 @@ test('normalizeParam handles null value', function () {
     expect($result)->toBeTrue();
 });
 
-test('normalizeParam wraps non-array value', function () {
+test('normalizeParam wraps non-array value', function (): void {
     $value = 5;
 
     $result = Query::normalizeParam($value, fn ($item) => $item * 10);
@@ -464,7 +464,7 @@ test('normalizeParam wraps non-array value', function () {
     expect($value)->toBe([50]);
 });
 
-test('whereMoneyParam', function () {
+test('whereMoneyParam', function (): void {
     DB::table(Table::MIGRATIONS)->delete();
 
     DB::table(Table::MIGRATIONS)->insert([
@@ -500,7 +500,7 @@ test('whereMoneyParam', function () {
     expect($query->pluck('track')->all())->toBe(['money-200', 'money-300']);
 });
 
-test('prepareDateForDb with DateTime', function () {
+test('prepareDateForDb with DateTime', function (): void {
     $date = new DateTime('2024-06-15 14:30:00', new DateTimeZone('America/New_York'));
 
     $result = Query::prepareDateForDb($date);
@@ -509,15 +509,15 @@ test('prepareDateForDb with DateTime', function () {
     expect($result)->toBe('2024-06-15 18:30:00');
 });
 
-test('prepareDateForDb with null returns null', function () {
+test('prepareDateForDb with null returns null', function (): void {
     expect(Query::prepareDateForDb(null))->toBeNull();
 });
 
-test('prepareDateForDb with invalid value returns null', function () {
+test('prepareDateForDb with invalid value returns null', function (): void {
     expect(Query::prepareDateForDb('not-a-date'))->toBeNull();
 });
 
-test('prepareValueForDb passes through scalar values', function (mixed $value, mixed $expected) {
+test('prepareValueForDb passes through scalar values', function (mixed $value, mixed $expected): void {
     expect(Query::prepareValueForDb($value))->toBe($expected);
 })->with([
     'string' => ['hello', 'hello'],
@@ -528,25 +528,25 @@ test('prepareValueForDb passes through scalar values', function (mixed $value, m
     'null' => [null, null],
 ]);
 
-test('prepareValueForDb converts DateTime to UTC string', function () {
+test('prepareValueForDb converts DateTime to UTC string', function (): void {
     $date = new DateTime('2024-06-15 14:30:00', new DateTimeZone('America/New_York'));
 
     expect(Query::prepareValueForDb($date))->toBe('2024-06-15 18:30:00');
 });
 
-test('prepareValueForDb converts ISO-8601 string to UTC date string', function () {
+test('prepareValueForDb converts ISO-8601 string to UTC date string', function (): void {
     $iso = '2024-06-15T14:30:00-04:00';
 
     expect(Query::prepareValueForDb($iso))->toBe('2024-06-15 18:30:00');
 });
 
-test('prepareValueForDb leaves Expression instances alone', function () {
+test('prepareValueForDb leaves Expression instances alone', function (): void {
     $expression = DB::raw('NOW()');
 
     expect(Query::prepareValueForDb($expression))->toBe($expression);
 });
 
-test('prepareValueForDb JSON-encodes arrays for non-JSON columns', function () {
+test('prepareValueForDb JSON-encodes arrays for non-JSON columns', function (): void {
     $value = ['foo' => 'bar', 'baz' => 1];
 
     $result = Query::prepareValueForDb($value);
@@ -554,7 +554,7 @@ test('prepareValueForDb JSON-encodes arrays for non-JSON columns', function () {
     expect($result)->toBe('{"foo":"bar","baz":1}');
 });
 
-test('prepareValueForDb returns array for JSON column type', function () {
+test('prepareValueForDb returns array for JSON column type', function (): void {
     $value = ['foo' => 'bar', 'baz' => 1];
 
     $result = Query::prepareValueForDb($value, Query::TYPE_JSON);
@@ -562,18 +562,18 @@ test('prepareValueForDb returns array for JSON column type', function () {
     expect($result)->toBe(['foo' => 'bar', 'baz' => 1]);
 });
 
-test('prepareValueForDb casts bool to int for numeric column types', function () {
+test('prepareValueForDb casts bool to int for numeric column types', function (): void {
     expect(Query::prepareValueForDb(true, Query::TYPE_INTEGER))->toBe(1);
     expect(Query::prepareValueForDb(false, Query::TYPE_INTEGER))->toBe(0);
     expect(Query::prepareValueForDb(true, Query::TYPE_SMALLINT))->toBe(1);
 });
 
-test('prepareValueForDb does not cast bool for non-numeric columns', function () {
+test('prepareValueForDb does not cast bool for non-numeric columns', function (): void {
     expect(Query::prepareValueForDb(true))->toBeTrue();
     expect(Query::prepareValueForDb(true, Query::TYPE_BOOLEAN))->toBeTrue();
 });
 
-test('prepareValuesForDb processes an array of mixed values', function () {
+test('prepareValuesForDb processes an array of mixed values', function (): void {
     $values = [
         'name' => 'test',
         'count' => 42,
@@ -591,6 +591,6 @@ test('prepareValuesForDb processes an array of mixed values', function () {
     ]);
 });
 
-test('prepareValuesForDb with empty array returns empty array', function () {
+test('prepareValuesForDb with empty array returns empty array', function (): void {
     expect(Query::prepareValuesForDb([]))->toBe([]);
 });

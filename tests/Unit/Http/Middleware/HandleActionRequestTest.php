@@ -7,12 +7,12 @@ use CraftCms\Cms\Http\Middleware\HandleActionRequest;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use Illuminate\Http\Request;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::config()->routing->cpTrigger = 'admin';
     Cms::config()->routing->actionTrigger = 'actions';
 });
 
-it('rebinds rewritten action requests as the current request', function () {
+it('rebinds rewritten action requests as the current request', function (): void {
     $request = Request::create('/admin/utilities/query', 'POST', [
         'action' => 'query/execute',
     ]);
@@ -28,7 +28,7 @@ it('rebinds rewritten action requests as the current request', function () {
         ->and($handledRequest->attributes->get(ActionRoute::class))->toBeInstanceOf(ActionRoute::class);
 });
 
-it('rebinds rewritten root control panel action requests as the current request', function (?string $cpTrigger) {
+it('rebinds rewritten root control panel action requests as the current request', function (?string $cpTrigger): void {
     Cms::config()->routing->cpTrigger = $cpTrigger;
     $request = Request::create('/utilities/query', 'POST', [
         'action' => 'query/execute',
@@ -48,7 +48,7 @@ it('rebinds rewritten root control panel action requests as the current request'
     'slash' => ['/'],
 ]);
 
-it('does not rebind action requests that already use the normalized action uri', function () {
+it('does not rebind action requests that already use the normalized action uri', function (): void {
     $request = Request::create('/admin/actions/query/execute', 'POST');
     app()->instance('request', $request);
 
@@ -61,7 +61,7 @@ it('does not rebind action requests that already use the normalized action uri',
         ->and(request())->toBe($request);
 });
 
-it('does not rebind non-action requests', function () {
+it('does not rebind non-action requests', function (): void {
     $request = Request::create('/admin/utilities/query');
     app()->instance('request', $request);
 

@@ -6,7 +6,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedDraftsAndRevisions;
 use Illuminate\Support\Facades\DB;
 
-it('deletes orphaned data', function (string $table, string $fk, array $data) {
+it('deletes orphaned data', function (string $table, string $fk, array $data): void {
     $tableId = DB::table($table)->insertGetId($data);
 
     expect(DB::table($table)->count())->toBe(1);

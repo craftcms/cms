@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Enums\AssetIndexStatus;
 
-it('defines every valid asset index transition', function () {
+it('defines every valid asset index transition', function (): void {
     $transitions = [
         AssetIndexStatus::Pending->value => [AssetIndexStatus::Processing],
         AssetIndexStatus::Processing->value => [

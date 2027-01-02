@@ -22,7 +22,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     config()->set('filesystems.disks.user-photo-public', [
@@ -36,7 +36,7 @@ beforeEach(function () {
     ]);
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     Auth::logout();
 
     get(action([UserSettingsController::class, 'index']))->assertRedirect();
@@ -44,7 +44,7 @@ it('requires authentication', function () {
     post(action([UserSettingsController::class, 'store']))->assertRedirect();
 });
 
-it('leads each user settings screen with a linked Users crumb', function (string $controller) {
+it('leads each user settings screen with a linked Users crumb', function (string $controller): void {
     Edition::set(Edition::Pro);
 
     get(action([$controller, 'index']))
@@ -61,7 +61,7 @@ it('leads each user settings screen with a linked Users crumb', function (string
     'settings' => UserSettingsController::class,
 ]);
 
-it('requires admin changes to save settings', function () {
+it('requires admin changes to save settings', function (): void {
     Cms::config()->allowAdminChanges = false;
 
     get(action([UserSettingsController::class, 'index']))
@@ -73,7 +73,7 @@ it('requires admin changes to save settings', function () {
     post(action([UserSettingsController::class, 'store']))->assertForbidden();
 });
 
-it('renders the inertia user settings screen', function () {
+it('renders the inertia user settings screen', function (): void {
     get(action([UserSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/users/Settings')
@@ -84,7 +84,7 @@ it('renders the inertia user settings screen', function () {
             ->where('submit.method', 'post')
             ->where('submit.url', action([UserSettingsController::class, 'store']))
             ->where('refreshUrl', action([UserSettingsController::class, 'renderUi']))
-            ->where('ui.nodes', function ($nodes) {
+            ->where('ui.nodes', function ($nodes): bool {
                 $paths = collect($nodes)->pluck('control.path');
 
                 return $paths->contains(['require2fa'])
@@ -94,13 +94,13 @@ it('renders the inertia user settings screen', function () {
         ->assertOk();
 });
 
-it('only shows settings supported by the current edition', function () {
+it('only shows settings supported by the current edition', function (): void {
     Edition::set(Edition::Solo);
 
     get(action([UserSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('refreshUrl', null)
-            ->where('ui.nodes', function ($nodes) {
+            ->where('ui.nodes', function ($nodes): bool {
                 $paths = collect($nodes)->pluck('control.path');
 
                 return $paths->doesntContain(['require2fa'])
@@ -108,7 +108,7 @@ it('only shows settings supported by the current edition', function () {
             }));
 });
 
-it('uses the control panel route for saving settings', function () {
+it('uses the control panel route for saving settings', function (): void {
     post(action([UserSettingsController::class, 'store']))
         ->assertRedirectBack()
         ->assertSessionHasNoErrors();
@@ -120,7 +120,7 @@ it('uses the control panel route for saving settings', function () {
     ))->assertNotFound();
 });
 
-it('exposes all user photo volumes', function () {
+it('exposes all user photo volumes', function (): void {
     $publicVolume = Volume::factory()->create([
         'name' => 'Public Photos',
         'handle' => 'publicPhotos',
@@ -135,7 +135,7 @@ it('exposes all user photo volumes', function () {
 
     get(action([UserSettingsController::class, 'index']))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('ui.nodes', function ($nodes) use ($publicVolume, $privateVolume) {
+            ->where('ui.nodes', function ($nodes) use ($publicVolume, $privateVolume): bool {
                 $control = collect($nodes)
                     ->pluck('control')
                     ->firstWhere('path', ['photoVolumeUid']);
@@ -153,7 +153,7 @@ it('exposes all user photo volumes', function () {
             }));
 });
 
-it('refreshes public registration fields without losing their current values', function () {
+it('refreshes public registration fields without losing their current values', function (): void {
     $values = [
         'photoVolumeUid' => '',
         'photoSubpath' => '',
@@ -186,13 +186,13 @@ it('refreshes public registration fields without losing their current values', f
         ->and($hiddenNode['component'])->toBe('craft:hidden-field');
 });
 
-it('rejects unknown user photo volume uids', function () {
+it('rejects unknown user photo volume uids', function (): void {
     post(action([UserSettingsController::class, 'store']), [
         'photoVolumeUid' => Str::uuid()->toString(),
     ])->assertSessionHasErrors('photoVolumeUid');
 });
 
-it('can save a user photo volume uid', function () {
+it('can save a user photo volume uid', function (): void {
     $privateVolume = Volume::factory()->create([
         'name' => 'Private Photos',
         'handle' => 'privatePhotos',
@@ -210,7 +210,7 @@ it('can save a user photo volume uid', function () {
         ->and(ProjectConfig::get('users.photoSubpath'))->toBe('{username}');
 });
 
-test('require2fa only gets saved when above team edition', function () {
+test('require2fa only gets saved when above team edition', function (): void {
     Edition::set(Edition::Solo);
 
     post(action([UserSettingsController::class, 'store']), [
@@ -229,7 +229,7 @@ test('require2fa only gets saved when above team edition', function () {
     expect(ProjectConfig::get('users.require2fa'))->toBe('all');
 });
 
-it('normalizes selected require2fa groups', function () {
+it('normalizes selected require2fa groups', function (): void {
     Edition::set(Edition::Pro);
     $group = UserGroup::factory()->create();
 
@@ -241,7 +241,7 @@ it('normalizes selected require2fa groups', function () {
     expect(ProjectConfig::get('users.require2fa'))->toBe(['admins', $group->uid]);
 });
 
-it('rejects invalid require2fa values', function () {
+it('rejects invalid require2fa values', function (): void {
     Edition::set(Edition::Pro);
 
     post(action([UserSettingsController::class, 'store']), [
@@ -249,7 +249,7 @@ it('rejects invalid require2fa values', function () {
     ])->assertSessionHasErrors('require2fa');
 });
 
-test('user settings only get saved when above pro edition', function (string $property, mixed $value) {
+test('user settings only get saved when above pro edition', function (string $property, mixed $value): void {
     if ($property === 'defaultGroup') {
         $value = UserGroup::factory()->create()->uid;
     }

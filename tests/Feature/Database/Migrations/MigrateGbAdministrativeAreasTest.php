@@ -6,7 +6,7 @@ use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Database\Table;
 use Illuminate\Support\Facades\DB;
 
-it('stores GB counties from Craft 5 by their ISO codes', function () {
+it('stores GB counties from Craft 5 by their ISO codes', function (): void {
     $ids = collect([
         ['GB', 'Surrey'],
         ['GB', 'Durham, County'],

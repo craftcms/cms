@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cms::setIsInstalled(false);
 });
 
-describe('prepareAssetName', function () {
-    test('returns expected results for various inputs', function (string $expected, string $name, bool $isFilename, bool $preventPluginModifications) {
+describe('prepareAssetName', function (): void {
+    test('returns expected results for various inputs', function (string $expected, string $name, bool $isFilename, bool $preventPluginModifications): void {
         expect(AssetsHelper::prepareAssetName($name, $isFilename, $preventPluginModifications))->toBe($expected);
     })->with([
         'simple name without extension' => ['name', 'name', true, false],
@@ -35,25 +35,25 @@ describe('prepareAssetName', function () {
         'handles filename with multiple dots' => ['my.file.name.jpg', 'my.file.name.jpg', true, false],
     ]);
 
-    test('converts filenames to ascii when config enabled', function () {
+    test('converts filenames to ascii when config enabled', function (): void {
         Cms::config()->assets->convertFilenamesToAscii = true;
 
         expect(AssetsHelper::prepareAssetName('tes§t.text'))->toBe('tesSSt.text');
     });
 
-    test('uses multi-character filenameWordSeparator from config', function () {
+    test('uses multi-character filenameWordSeparator from config', function (): void {
         Cms::config()->assets->filenameWordSeparator = '||';
 
         expect(AssetsHelper::prepareAssetName('te st.notafile'))->toBe('te||st.notafile');
     });
 
-    test('preserves spaces when filenameWordSeparator is false', function () {
+    test('preserves spaces when filenameWordSeparator is false', function (): void {
         Cms::config()->assets->filenameWordSeparator = false;
 
         expect(AssetsHelper::prepareAssetName('t est.notafile'))->toBe('t est.notafile');
     });
 
-    test('fires SetAssetFilename event when isFilename is true', function () {
+    test('fires SetAssetFilename event when isFilename is true', function (): void {
         Event::fake([SetAssetFilename::class]);
 
         AssetsHelper::prepareAssetName('test.jpg');
@@ -61,7 +61,7 @@ describe('prepareAssetName', function () {
         Event::assertDispatched(fn (SetAssetFilename $event) => $event->extension === '.jpg');
     });
 
-    test('does not fire SetAssetFilename event when isFilename is false', function () {
+    test('does not fire SetAssetFilename event when isFilename is false', function (): void {
         Event::fake([SetAssetFilename::class]);
 
         AssetsHelper::prepareAssetName('test folder', false);
@@ -69,7 +69,7 @@ describe('prepareAssetName', function () {
         Event::assertNotDispatched(SetAssetFilename::class);
     });
 
-    test('does not fire SetAssetFilename event when preventPluginModifications is true', function () {
+    test('does not fire SetAssetFilename event when preventPluginModifications is true', function (): void {
         Event::fake([SetAssetFilename::class]);
 
         AssetsHelper::prepareAssetName('test.jpg', true, true);
@@ -77,8 +77,8 @@ describe('prepareAssetName', function () {
         Event::assertNotDispatched(SetAssetFilename::class);
     });
 
-    test('allows event listeners to modify the filename', function () {
-        Event::listen(SetAssetFilename::class, function (SetAssetFilename $event) {
+    test('allows event listeners to modify the filename', function (): void {
+        Event::listen(SetAssetFilename::class, function (SetAssetFilename $event): void {
             $event->filename = 'modified';
         });
 
@@ -87,8 +87,8 @@ describe('prepareAssetName', function () {
         expect($result)->toBe('modified.jpg');
     });
 
-    test('allows event listeners to modify the extension', function () {
-        Event::listen(SetAssetFilename::class, function (SetAssetFilename $event) {
+    test('allows event listeners to modify the extension', function (): void {
+        Event::listen(SetAssetFilename::class, function (SetAssetFilename $event): void {
             $event->extension = '.png';
         });
 
@@ -98,8 +98,8 @@ describe('prepareAssetName', function () {
     });
 });
 
-describe('filename2Title', function () {
-    test('converts filename to title', function (string $filename, string $expected) {
+describe('filename2Title', function (): void {
+    test('converts filename to title', function (string $filename, string $expected): void {
         expect(AssetsHelper::filename2Title($filename))->toBe($expected);
     })->with([
         'simple word' => ['filename', 'Filename'],
@@ -110,7 +110,7 @@ describe('filename2Title', function () {
         'special characters stripped' => ['file.name_is-with chars!@#$%^&*()', 'File name is with chars'],
     ]);
 
-    test('truncates titles longer than 255 characters to their start', function (string $filename, string $expected) {
+    test('truncates titles longer than 255 characters to their start', function (string $filename, string $expected): void {
         expect(AssetsHelper::filename2Title($filename))->toBe($expected);
     })->with([
         'words' => [str_repeat('long-', 60), 'Long'.str_repeat(' long', 50)],
@@ -118,8 +118,8 @@ describe('filename2Title', function () {
     ]);
 });
 
-describe('getFileKindByExtension', function () {
-    test('returns correct kind for known extensions', function (string $file, string $expectedKind) {
+describe('getFileKindByExtension', function (): void {
+    test('returns correct kind for known extensions', function (string $file, string $expectedKind): void {
         expect(AssetsHelper::getFileKindByExtension($file))->toBe($expectedKind);
     })->with([
         'jpg image' => ['photo.jpg', FileKind::Image->value],
@@ -159,30 +159,30 @@ describe('getFileKindByExtension', function () {
         'accdb access' => ['file.accdb', FileKind::Access->value],
     ]);
 
-    test('returns unknown for unrecognized extensions', function () {
+    test('returns unknown for unrecognized extensions', function (): void {
         expect(AssetsHelper::getFileKindByExtension('file.xyz123'))->toBe(FileKind::Unknown->value);
     });
 
-    test('returns unknown for files without extension', function () {
+    test('returns unknown for files without extension', function (): void {
         expect(AssetsHelper::getFileKindByExtension('README'))->toBe(FileKind::Unknown->value);
     });
 
-    test('returns unknown for bare extension name without dot', function () {
+    test('returns unknown for bare extension name without dot', function (): void {
         expect(AssetsHelper::getFileKindByExtension('html'))->toBe(FileKind::Unknown->value);
     });
 
-    test('is case insensitive', function () {
+    test('is case insensitive', function (): void {
         expect(AssetsHelper::getFileKindByExtension('photo.JPG'))->toBe(FileKind::Image->value);
         expect(AssetsHelper::getFileKindByExtension('photo.Png'))->toBe(FileKind::Image->value);
     });
 
-    test('handles full paths', function () {
+    test('handles full paths', function (): void {
         expect(AssetsHelper::getFileKindByExtension('/path/to/photo.jpg'))->toBe(FileKind::Image->value);
     });
 });
 
-describe('getFileKindLabel', function () {
-    test('returns correct label for known kinds', function (string $kind, string $expectedLabel) {
+describe('getFileKindLabel', function (): void {
+    test('returns correct label for known kinds', function (string $kind, string $expectedLabel): void {
         expect(AssetsHelper::getFileKindLabel($kind))->toBe($expectedLabel);
     })->with([
         'access' => ['access', 'Access'],
@@ -195,14 +195,14 @@ describe('getFileKindLabel', function () {
         'compressed' => ['compressed', 'Compressed'],
     ]);
 
-    test('returns unknown for unrecognized kind', function () {
+    test('returns unknown for unrecognized kind', function (): void {
         expect(AssetsHelper::getFileKindLabel('Raaa'))->toBe(FileKind::Unknown->value);
         expect(AssetsHelper::getFileKindLabel('nonexistent_kind'))->toBe(FileKind::Unknown->value);
     });
 });
 
-describe('parseFileLocation', function () {
-    test('parses valid file locations', function (string $location, int $expectedFolderId, string $expectedFilename) {
+describe('parseFileLocation', function (): void {
+    test('parses valid file locations', function (string $location, int $expectedFolderId, string $expectedFilename): void {
         [$folderId, $filename] = AssetsHelper::parseFileLocation($location);
 
         expect($folderId)->toBe($expectedFolderId);
@@ -217,7 +217,7 @@ describe('parseFileLocation', function () {
         'special characters in filename' => ['{folder:2}.!@#$%^&*()', 2, '.!@#$%^&*()'],
     ]);
 
-    test('throws on invalid format', function (string $location) {
+    test('throws on invalid format', function (string $location): void {
         AssetsHelper::parseFileLocation($location);
     })->with([
         'no folder prefix' => ['photo.jpg'],
@@ -227,14 +227,14 @@ describe('parseFileLocation', function () {
         'non-numeric folder id' => ['{folder:string}.'],
     ])->throws(InvalidArgumentException::class);
 
-    test('throws when filename is missing', function () {
+    test('throws when filename is missing', function (): void {
         expect(fn () => AssetsHelper::parseFileLocation('{folder:123}'))
             ->toThrow(InvalidArgumentException::class);
     });
 });
 
-describe('parseSrcsetSize', function () {
-    test('parses valid srcset sizes', function (mixed $input, float $expectedValue, string $expectedUnit) {
+describe('parseSrcsetSize', function (): void {
+    test('parses valid srcset sizes', function (mixed $input, float $expectedValue, string $expectedUnit): void {
         [$value, $unit] = AssetsHelper::parseSrcsetSize($input);
 
         expect($value)->toBe($expectedValue);
@@ -250,7 +250,7 @@ describe('parseSrcsetSize', function () {
         'uppercase X' => ['3X', 3.0, 'x'],
     ]);
 
-    test('throws on invalid string sizes', function (string $input) {
+    test('throws on invalid string sizes', function (string $input): void {
         AssetsHelper::parseSrcsetSize($input);
     })->with([
         'invalid unit' => ['100p'],
@@ -259,21 +259,21 @@ describe('parseSrcsetSize', function () {
         'valid unit with trailing chars' => ['2xo'],
     ])->throws(InvalidArgumentException::class);
 
-    test('treats numeric string as width descriptor', function () {
+    test('treats numeric string as width descriptor', function (): void {
         [$value, $unit] = AssetsHelper::parseSrcsetSize('100');
 
         expect($value)->toBe(100.0);
         expect($unit)->toBe('w');
     });
 
-    test('throws on non-string non-numeric input', function () {
+    test('throws on non-string non-numeric input', function (): void {
         expect(fn () => AssetsHelper::parseSrcsetSize(['100w']))
             ->toThrow(InvalidArgumentException::class);
     });
 });
 
-describe('scaledDimensions', function () {
-    test('scales dimensions correctly', function (array $real, array $max, array $expected) {
+describe('scaledDimensions', function (): void {
+    test('scales dimensions correctly', function (array $real, array $max, array $expected): void {
         [$width, $height] = AssetsHelper::scaledDimensions($real[0], $real[1], $max[0], $max[1]);
 
         expect($width)->toBe($expected[0]);
@@ -288,21 +288,21 @@ describe('scaledDimensions', function () {
         'tall narrow' => [[100, 2000], [400, 400], [20, 400]],
     ]);
 
-    test('handles zero width', function () {
+    test('handles zero width', function (): void {
         [$width, $height] = AssetsHelper::scaledDimensions(0, 100, 200, 200);
 
         expect($width)->toBe(200);
         expect($height)->toBe(200);
     });
 
-    test('handles zero height', function () {
+    test('handles zero height', function (): void {
         [$width, $height] = AssetsHelper::scaledDimensions(100, 0, 200, 200);
 
         expect($width)->toBe(200);
         expect($height)->toBe(200);
     });
 
-    test('handles both dimensions zero', function () {
+    test('handles both dimensions zero', function (): void {
         [$width, $height] = AssetsHelper::scaledDimensions(0, 0, 200, 200);
 
         expect($width)->toBe(200);
@@ -310,8 +310,8 @@ describe('scaledDimensions', function () {
     });
 });
 
-describe('fileTransferList', function () {
-    test('builds transfer list from assets and folder changes', function () {
+describe('fileTransferList', function (): void {
+    test('builds transfer list from assets and folder changes', function (): void {
         $assets = [
             (object) ['id' => 1, 'folderId' => 10],
             (object) ['id' => 2, 'folderId' => 10],
@@ -331,32 +331,32 @@ describe('fileTransferList', function () {
         expect($result[2])->toBe(['assetId' => 3, 'folderId' => 200, 'force' => true]);
     });
 
-    test('returns empty array when no assets provided', function () {
+    test('returns empty array when no assets provided', function (): void {
         expect(AssetsHelper::fileTransferList([], []))->toBe([]);
     });
 });
 
-describe('getMaxUploadSize', function () {
-    test('returns exact config value when it is the smallest limit', function () {
+describe('getMaxUploadSize', function (): void {
+    test('returns exact config value when it is the smallest limit', function (): void {
         Cms::config()->assets->maxUploadFileSize = 1;
 
         expect(AssetsHelper::getMaxUploadSize())->toBe(1);
     });
 
-    test('respects config maxUploadFileSize limit', function () {
+    test('respects config maxUploadFileSize limit', function (): void {
         Cms::config()->assets->maxUploadFileSize = 1024;
 
         $result = AssetsHelper::getMaxUploadSize();
         expect($result)->toBeLessThanOrEqual(1024);
     });
 
-    test('returns a positive number', function () {
+    test('returns a positive number', function (): void {
         $result = AssetsHelper::getMaxUploadSize();
 
         expect($result)->toBeGreaterThan(0);
     });
 
-    test('ignores PHP settings that are 0 or negative', function (int $expected, int $maxUploadFileSize) {
+    test('ignores PHP settings that are 0 or negative', function (int $expected, int $maxUploadFileSize): void {
         // upload_max_filesize and post_max_size can't be changed at runtime, so run the helper in a new PHP process
         $code = <<<'PHP'
             require $argv[1].'/autoload.php';
@@ -386,8 +386,8 @@ describe('getMaxUploadSize', function () {
     ]);
 });
 
-describe('getFileKinds', function () {
-    test('each kind has label and extensions', function () {
+describe('getFileKinds', function (): void {
+    test('each kind has label and extensions', function (): void {
         $kinds = AssetsHelper::getFileKinds();
 
         foreach ($kinds as $info) {
@@ -397,7 +397,7 @@ describe('getFileKinds', function () {
         }
     });
 
-    test('contains expected kinds', function (string $kind) {
+    test('contains expected kinds', function (string $kind): void {
         $kinds = AssetsHelper::getFileKinds();
 
         expect($kinds)->toHaveKey($kind);
@@ -415,7 +415,7 @@ describe('getFileKinds', function () {
         'powerpoint' => [FileKind::Powerpoint->value],
     ]);
 
-    test('results are sorted by label', function () {
+    test('results are sorted by label', function (): void {
         $kinds = AssetsHelper::getFileKinds();
         $labels = array_column($kinds, 'label');
 
@@ -425,7 +425,7 @@ describe('getFileKinds', function () {
         expect($labels)->toBe($sorted);
     });
 
-    test('it merges in extraFileKinds', function () {
+    test('it merges in extraFileKinds', function (): void {
         Cms::config()->assets->extraFileKinds = [
             'stylesheet' => [
                 'label' => 'Stylesheet',
@@ -436,7 +436,7 @@ describe('getFileKinds', function () {
         expect(AssetsHelper::getFileKinds())->toHaveKey('stylesheet');
     });
 
-    test('it includes registered file kinds', function () {
+    test('it includes registered file kinds', function (): void {
         app(AssetFileKinds::class)->register('stylesheet', [
             'label' => 'Stylesheet',
             'extensions' => ['css'],
@@ -448,8 +448,8 @@ describe('getFileKinds', function () {
     });
 });
 
-describe('getAllowedFileKinds', function () {
-    test('returns a subset of all file kinds', function () {
+describe('getAllowedFileKinds', function (): void {
+    test('returns a subset of all file kinds', function (): void {
         $all = AssetsHelper::getFileKinds();
         $allowed = AssetsHelper::getAllowedFileKinds();
 
@@ -460,7 +460,7 @@ describe('getAllowedFileKinds', function () {
         }
     });
 
-    test('only includes kinds with at least one allowed extension', function () {
+    test('only includes kinds with at least one allowed extension', function (): void {
         $allowedExtensions = Cms::config()->assets->allowedFileExtensions;
         $allowedKinds = AssetsHelper::getAllowedFileKinds();
 
@@ -477,33 +477,33 @@ describe('getAllowedFileKinds', function () {
         }
     });
 
-    test('image kind is allowed by default', function () {
+    test('image kind is allowed by default', function (): void {
         $allowed = AssetsHelper::getAllowedFileKinds();
 
         expect($allowed)->toHaveKey(FileKind::Image->value);
     });
 });
 
-describe('iconSvg', function () {
-    test('returns a string for valid extensions', function () {
+describe('iconSvg', function (): void {
+    test('returns a string for valid extensions', function (): void {
         $result = AssetsHelper::iconSvg('pdf');
 
         expect($result)->toBeString();
         expect($result)->not->toBeEmpty();
     });
 
-    test('throws on invalid extension characters', function () {
+    test('throws on invalid extension characters', function (): void {
         AssetsHelper::iconSvg('not/valid');
     })->throws(InvalidArgumentException::class);
 
-    test('returns an icon without a label for an empty extension', function () {
+    test('returns an icon without a label for an empty extension', function (): void {
         $svg = simplexml_load_string(AssetsHelper::iconSvg(''));
 
         expect($svg)->not->toBeFalse()
             ->and((string) $svg->svg->text)->toBe('');
     });
 
-    test('handles various extension lengths', function (string $extension) {
+    test('handles various extension lengths', function (string $extension): void {
         $result = AssetsHelper::iconSvg($extension);
 
         expect($result)->toBeString();
@@ -516,26 +516,26 @@ describe('iconSvg', function () {
     ]);
 });
 
-describe('tempFilePath', function () {
-    test('returns a path in the temp directory', function () {
+describe('tempFilePath', function (): void {
+    test('returns a path in the temp directory', function (): void {
         $path = AssetsHelper::tempFilePath();
 
         expect($path)->toContain(app(Path::class)->temp());
     });
 
-    test('uses default tmp extension', function () {
+    test('uses default tmp extension', function (): void {
         $path = AssetsHelper::tempFilePath();
 
         expect($path)->toEndWith('.tmp');
     });
 
-    test('uses provided extension', function () {
+    test('uses provided extension', function (): void {
         $path = AssetsHelper::tempFilePath('test');
 
         expect($path)->toEndWith('.test');
     });
 
-    test('creates the temp file on disk', function () {
+    test('creates the temp file on disk', function (): void {
         $path = AssetsHelper::tempFilePath();
 
         expect(file_exists($path))->toBeTrue();
@@ -545,8 +545,8 @@ describe('tempFilePath', function () {
     });
 });
 
-describe('INDEX_SKIP_ITEMS_PATTERN', function () {
-    test('matches system files that should be skipped', function (string $path) {
+describe('INDEX_SKIP_ITEMS_PATTERN', function (): void {
+    test('matches system files that should be skipped', function (string $path): void {
         expect(preg_match(AssetsHelper::INDEX_SKIP_ITEMS_PATTERN, $path))->toBe(1);
     })->with([
         'Thumbs.db' => ['Thumbs.db'],
@@ -558,7 +558,7 @@ describe('INDEX_SKIP_ITEMS_PATTERN', function () {
         'nested Thumbs.db' => ['folder/Thumbs.db'],
     ]);
 
-    test('does not match regular files', function (string $path) {
+    test('does not match regular files', function (string $path): void {
         expect(preg_match(AssetsHelper::INDEX_SKIP_ITEMS_PATTERN, $path))->toBe(0);
     })->with([
         'regular jpg' => ['photo.jpg'],
@@ -567,26 +567,26 @@ describe('INDEX_SKIP_ITEMS_PATTERN', function () {
     ]);
 });
 
-test('icon SVGs are well-formed XML, so they can be served as images', function (bool $dark) {
+test('icon SVGs are well-formed XML, so they can be served as images', function (bool $dark): void {
     expect(simplexml_load_string(AssetsHelper::iconSvg('pdf', $dark)))->not->toBeFalse();
 })->with([false, true]);
 
-test('preview text keeps the start of a file’s visible text, with its line breaks and tabs', function () {
+test('preview text keeps the start of a file’s visible text, with its line breaks and tabs', function (): void {
     expect(AssetsHelper::previewText("one\r\n\ttwo\x07\rthree  \n\n"))->toBe("one\n\ttwo\nthree");
 });
 
-test('preview text is capped, without splitting characters', function () {
+test('preview text is capped, without splitting characters', function (): void {
     $text = AssetsHelper::previewText(str_repeat('é', AssetsHelper::PREVIEW_TEXT_LENGTH * 3));
 
     expect(mb_strlen($text))->toBe(AssetsHelper::PREVIEW_TEXT_LENGTH)
         ->and(mb_check_encoding($text, 'UTF-8'))->toBeTrue();
 });
 
-test('preview text is empty for files with nothing to show', function () {
+test('preview text is empty for files with nothing to show', function (): void {
     expect(AssetsHelper::previewText(" \n\x07\n"))->toBe('');
 });
 
-test('preview text SVGs show the text escaped, without an extension label', function (bool $dark) {
+test('preview text SVGs show the text escaped, without an extension label', function (bool $dark): void {
     $xml = simplexml_load_string(AssetsHelper::previewTextSvg("<script>alert(1)</script>\n\tindented", $dark));
 
     expect($xml)->not->toBeFalse()
@@ -596,7 +596,7 @@ test('preview text SVGs show the text escaped, without an extension label', func
         ->and($xml->xpath('//*[local-name()="text"]'))->toBe([]);
 })->with([false, true]);
 
-test('folder icon SVGs come in light and dark blue, and are well-formed XML', function (bool $dark, string $fill) {
+test('folder icon SVGs come in light and dark blue, and are well-formed XML', function (bool $dark, string $fill): void {
     $svg = AssetsHelper::folderIconSvg($dark);
 
     expect(simplexml_load_string($svg))->not->toBeFalse()

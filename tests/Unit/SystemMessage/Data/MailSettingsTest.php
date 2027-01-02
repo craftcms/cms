@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Email\Data\MailSettings;
 
-test('creates from array with all values', function () {
+test('creates from array with all values', function (): void {
     $settings = MailSettings::fromArray([
         'fromEmail' => 'site@example.com',
         'fromName' => 'Site Mailer',
@@ -18,7 +18,7 @@ test('creates from array with all values', function () {
         ->and($settings->mailer)->toBe('smtp');
 });
 
-test('creates from array with partial values', function () {
+test('creates from array with partial values', function (): void {
     $settings = MailSettings::fromArray([
         'fromEmail' => 'site@example.com',
     ]);
@@ -29,7 +29,7 @@ test('creates from array with partial values', function () {
         ->and($settings->mailer)->toBeNull();
 });
 
-test('creates from empty array', function () {
+test('creates from empty array', function (): void {
     $settings = MailSettings::fromArray([]);
 
     expect($settings->fromEmail)->toBeNull()
@@ -38,7 +38,7 @@ test('creates from empty array', function () {
         ->and($settings->mailer)->toBeNull();
 });
 
-test('resolves env values', function () {
+test('resolves env values', function (): void {
     putenv('TEST_FROM_EMAIL=resolved@example.com');
 
     $settings = MailSettings::fromArray([
@@ -51,7 +51,7 @@ test('resolves env values', function () {
     putenv('TEST_FROM_EMAIL');
 });
 
-test('returns null for unset resolved values', function () {
+test('returns null for unset resolved values', function (): void {
     $settings = MailSettings::fromArray([]);
 
     expect($settings->resolvedFromEmail())->toBeNull()
@@ -59,7 +59,7 @@ test('returns null for unset resolved values', function () {
         ->and($settings->resolvedReplyToEmail())->toBeNull();
 });
 
-test('converts to array filtering empty values', function () {
+test('converts to array filtering empty values', function (): void {
     $settings = MailSettings::fromArray([
         'fromEmail' => 'site@example.com',
         'fromName' => null,
@@ -72,7 +72,7 @@ test('converts to array filtering empty values', function () {
     ]);
 });
 
-test('converts to empty array when all values are null', function () {
+test('converts to empty array when all values are null', function (): void {
     $settings = MailSettings::fromArray([]);
 
     expect($settings->toArray())->toBe([]);

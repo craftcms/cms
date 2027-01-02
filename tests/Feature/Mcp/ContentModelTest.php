@@ -12,7 +12,7 @@ use CraftCms\Cms\Mcp\ContentModel\CheckRegistry;
 use CraftCms\Cms\Section\Models\Section;
 use Mcp\Schema\Content\TextContent;
 
-it('reports and limits content-model findings', function () {
+it('reports and limits content-model findings', function (): void {
     $section = Section::factory()->create([
         'name' => 'Empty MCP Section',
         'handle' => 'emptyMcpSection',
@@ -32,7 +32,7 @@ it('reports and limits content-model findings', function () {
         ->and($limited['summary']['empty-sections'])->toBe($result['summary']['empty-sections']);
 });
 
-it('groups numbered Unicode field names without conflating distinct letters', function () {
+it('groups numbered Unicode field names without conflating distinct letters', function (): void {
     Field::factory()->create(['name' => 'Ångström', 'handle' => 'angstrom']);
     Field::factory()->create(['name' => 'ÅNGSTRÖM 2', 'handle' => 'angstromCopy']);
     Field::factory()->create(['name' => 'Öngström', 'handle' => 'ongstrom']);
@@ -46,7 +46,7 @@ it('groups numbered Unicode field names without conflating distinct letters', fu
         ->not->toContain(['angstrom', 'angstromCopy', 'ongstrom']);
 });
 
-it('focuses its audit prompt on matching checks', function () {
+it('focuses its audit prompt on matching checks', function (): void {
     $messages = app(ContentModel::class)->auditPrompt('fields');
 
     expect($messages)->toHaveCount(1)
@@ -54,7 +54,7 @@ it('focuses its audit prompt on matching checks', function () {
         ->and($messages[0]->content->text)->toContain('"checks":["unused-fields","duplicate-field-candidates"]');
 });
 
-it('runs checks registered by plugins', function () {
+it('runs checks registered by plugins', function (): void {
     app(CheckRegistry::class)->register(TestContentModelCheck::class);
 
     $result = app(ContentModel::class)->audit([TestContentModelCheck::id()], limit: 1);
@@ -85,7 +85,7 @@ class TestContentModelCheck implements Check
     }
 }
 
-it('says how images missing alt text can be filled in', function () {
+it('says how images missing alt text can be filled in', function (): void {
     AssetModel::factory()->createElement(['kind' => 'image', 'filename' => 'photo.png']);
     $note = fn (): ?string => app(ContentModel::class)->audit(['missing-alt-text'])['notes']['missing-alt-text'] ?? null;
 

@@ -8,14 +8,14 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Node\Expression\ConstantExpression;
 
-it('compiles', function () {
+it('compiles', function (): void {
     $node = new RequireAdminNode([], [], 1);
     $compiler = new Compiler(new Environment(new ArrayLoader));
 
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with requireAdminChanges', function () {
+it('compiles with requireAdminChanges', function (): void {
     $node = new RequireAdminNode(
         ['requireAdminChanges' => new ConstantExpression(true, 1)],
         [],

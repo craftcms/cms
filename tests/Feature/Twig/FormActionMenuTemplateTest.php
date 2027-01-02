@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use function CraftCms\Cms\template;
 
-it('renders action shortcuts with craft-shortcut', function () {
+it('renders action shortcuts with craft-shortcut', function (): void {
     $html = template('_layouts/components/form-action-menu', [
         'formActions' => [
             ['label' => 'Save and continue editing', 'shortcut' => true],

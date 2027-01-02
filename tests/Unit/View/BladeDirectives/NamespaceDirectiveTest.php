@@ -7,14 +7,14 @@ use CraftCms\Cms\Blade\Directives\NamespaceDirective;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\Context;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TemplateMode::set(TemplateMode::Site);
     app()->forgetScopedInstances();
 
     $this->renderer = app(BladeRenderer::class);
 });
 
-it('namespaces captured Blade output', function () {
+it('namespaces captured Blade output', function (): void {
     $output = $this->renderer->renderString(<<<'BLADE'
 @craftNamespace('settings')
 <label for="title">Title</label><input id="title" name="title">
@@ -27,7 +27,7 @@ BLADE);
         ->toContain('name="settings[title]"');
 });
 
-it('balances namespace directive context after rendering', function () {
+it('balances namespace directive context after rendering', function (): void {
     $this->renderer->renderString(<<<'BLADE'
 @craftNamespace('settings')
 <input name="title">

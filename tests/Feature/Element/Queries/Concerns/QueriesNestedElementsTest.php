@@ -15,7 +15,7 @@ use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-test('nested element query', function () {
+test('nested element query', function (): void {
     $field = Field::factory()->create([
         'type' => ContentBlock::class,
     ]);
@@ -62,7 +62,7 @@ test('nested element query', function () {
     expect($dependency->tags)->toContain('element::'.$entry->id);
 });
 
-test('nested element query supports array filters', function () {
+test('nested element query supports array filters', function (): void {
     $field1 = Field::factory()->create([
         'handle' => 'nestedBlocksOne',
         'type' => ContentBlock::class,
@@ -110,7 +110,7 @@ test('nested element query supports array filters', function () {
     expect(entryQuery()->ownerId([$owner1->id, $owner2->id])->ids())->toEqualCanonicalizing($nestedIds);
 });
 
-test('field(false) only returns entries with no field', function () {
+test('field(false) only returns entries with no field', function (): void {
     $field = Field::factory()->create([
         'type' => ContentBlock::class,
     ]);
@@ -134,13 +134,13 @@ test('field(false) only returns entries with no field', function () {
     expect(entryQuery()->field(false)->ids())->toEqualCanonicalizing([$topLevelEntry->id, $owner->id]);
 });
 
-test('field() with an unknown handle returns no entries', function () {
+test('field() with an unknown handle returns no entries', function (): void {
     Entry::factory()->create();
 
     expect(entryQuery()->field('nonexistentField')->ids())->toBe([]);
 });
 
-test('owner filters preserve shared nested entries and the selected owners sort order', function () {
+test('owner filters preserve shared nested entries and the selected owners sort order', function (): void {
     $field = Field::factory()->create(['type' => ContentBlock::class]);
     Fields::refreshFields();
 
@@ -176,7 +176,7 @@ test('owner filters preserve shared nested entries and the selected owners sort 
     expect(entryQuery()->ownerId($secondaryOwner->id)->siteId($secondSite->id)->ids())->toBe([$first->id]);
 });
 
-test('clones of queried nested entries only look up their own owners', function () {
+test('clones of queried nested entries only look up their own owners', function (): void {
     $field = Field::factory()->create(['type' => ContentBlock::class]);
     Fields::refreshFields();
 
@@ -195,7 +195,7 @@ test('clones of queried nested entries only look up their own owners', function 
     }
 
     $elementQueries = 0;
-    Event::listen(ElementQueryPreparing::class, function () use (&$elementQueries) {
+    Event::listen(ElementQueryPreparing::class, function () use (&$elementQueries): void {
         $elementQueries++;
     });
     $countElementQueries = function (callable $callback) use (&$elementQueries): int {
@@ -210,7 +210,7 @@ test('clones of queried nested entries only look up their own owners', function 
 
     $clone = clone $nestedEntries[3];
     expect($countElementQueries(fn () => expect($clone->getPrimaryOwner()->id)->toBe($primaryOwnerIds[$clone->id])))->toBe(1);
-    expect($countElementQueries(function () use ($nestedEntries, $primaryOwnerIds) {
+    expect($countElementQueries(function () use ($nestedEntries, $primaryOwnerIds): void {
         foreach ($nestedEntries as $nestedEntry) {
             expect($nestedEntry->getPrimaryOwner()->id)->toBe($primaryOwnerIds[$nestedEntry->id]);
         }
@@ -221,7 +221,7 @@ test('clones of queried nested entries only look up their own owners', function 
 
     $clone = clone $nestedEntries[3];
     expect($countElementQueries(fn () => expect($clone->getOwner()->id)->toBe($secondaryOwner->id)))->toBe(1);
-    expect($countElementQueries(function () use ($nestedEntries, $secondaryOwner) {
+    expect($countElementQueries(function () use ($nestedEntries, $secondaryOwner): void {
         foreach ($nestedEntries as $nestedEntry) {
             expect($nestedEntry->getOwner()->id)->toBe($secondaryOwner->id);
         }

@@ -51,7 +51,7 @@ function eventTagsLayout(string $main): string
     return eventTagsPage('{% block head %}{% endblock %}', '{% block begin %}{% endblock %}', $main, '{% block end %}{% endblock %}');
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->templatesPath = Aliases::getAll()['@templates'] ?? null;
     $this->tempDir = sys_get_temp_dir().'/craft-event-tags-test-'.uniqid();
     File::ensureDirectoryExists($this->tempDir);
@@ -60,7 +60,7 @@ beforeEach(function () {
     app()->forgetScopedInstances();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 
     $this->templatesPath === null
@@ -68,7 +68,7 @@ afterEach(function () {
         : Aliases::set('@templates', $this->templatesPath);
 });
 
-it('outputs registered HTML once, in its part of the page', function (array $templates, array $levels, array $mainNeedles = [], array $order = []) {
+it('outputs registered HTML once, in its part of the page', function (array $templates, array $levels, array $mainNeedles = [], array $order = []): void {
     foreach ($templates as $name => $content) {
         File::put($this->tempDir.'/'.$name.(str_contains($name, '.') ? '' : '.twig'), $content);
     }

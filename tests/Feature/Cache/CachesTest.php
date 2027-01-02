@@ -9,7 +9,7 @@ use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 
-it('invalidates tags, skipping empty ones', function () {
+it('invalidates tags, skipping empty ones', function (): void {
     Event::fake([CacheTagsInvalidated::class]);
 
     expect(app(CacheInvalidator::class)->invalidateTags(['nav', '', 'nav', '0']))->toBe(['nav', '0'])
@@ -18,7 +18,7 @@ it('invalidates tags, skipping empty ones', function () {
     Event::assertDispatched(fn (CacheTagsInvalidated $event) => $event->tags === ['nav', '0']);
 });
 
-it('keeps tags it failed to invalidate right away pending, unless there are too many', function () {
+it('keeps tags it failed to invalidate right away pending, unless there are too many', function (): void {
     failCacheStore();
     $many = array_map(fn (int $i) => "many-$i", range(1, 1000));
 
@@ -28,7 +28,7 @@ it('keeps tags it failed to invalidate right away pending, unless there are too 
         ->and(app(CacheInvalidator::class)->hasPending(['many-1']))->toBeFalse();
 });
 
-it('collects tags, elements and the earliest expiry date', function () {
+it('collects tags, elements and the earliest expiry date', function (): void {
     $this->freezeSecond();
     $element = new Entry;
     $element->id = 123;
@@ -48,7 +48,7 @@ it('collects tags, elements and the earliest expiry date', function () {
         ->and($dependencies->getDuration())->toBe(280);
 });
 
-it('expires the collection even when the clock ticks during expireNow()', function () {
+it('expires the collection even when the clock ticks during expireNow()', function (): void {
     $clock = now()->toMutable();
     Date::setTestNow(fn () => $clock->addSecond());
 
@@ -61,7 +61,7 @@ it('expires the collection even when the clock ticks during expireNow()', functi
         ->and($dependencies->getDuration())->toBe(0);
 });
 
-it('returns no tags or expiry date when nothing was collected', function () {
+it('returns no tags or expiry date when nothing was collected', function (): void {
     $dependencies = CacheDependencyCollector::start();
     CacheDependencyCollector::stop($dependencies);
 
@@ -70,7 +70,7 @@ it('returns no tags or expiry date when nothing was collected', function () {
         ->and($dependencies->getDuration())->toBeNull();
 });
 
-it('stops the specified collection and its children but keeps the parent open', function () {
+it('stops the specified collection and its children but keeps the parent open', function (): void {
     $outer = CacheDependencyCollector::start();
     $inner = CacheDependencyCollector::start();
     $child = CacheDependencyCollector::start();

@@ -39,11 +39,11 @@ use Illuminate\Support\Facades\Event;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Date::setTestNow('2026-10-01 12:00:00');
 
     $this->changes = [];
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event): void {
         $this->changes[] = [$event->element->id, $event->oldStatus, $event->newStatus];
     });
 
@@ -60,14 +60,14 @@ beforeEach(function () {
     };
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Date::setTestNow();
 });
 
-it('announces each entry going live once, from the first run in its post date’s minute', function () {
+it('announces each entry going live once, from the first run in its post date’s minute', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:30');
     $invalidatedIds = [];
-    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds) {
+    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds): void {
         $invalidatedIds[] = $event->element?->id;
     });
 
@@ -86,7 +86,7 @@ it('announces each entry going live once, from the first run in its post date’
         ->and($this->changes)->toHaveCount(1);
 });
 
-it('considers an entry live from the start of its post date’s minute, as entry queries do', function () {
+it('considers an entry live from the start of its post date’s minute, as entry queries do', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:04:45');
 
     Date::setTestNow('2026-10-01 12:04:30');
@@ -97,7 +97,7 @@ it('considers an entry live from the start of its post date’s minute, as entry
         ->and(app(ElementStatuses::class)->updateScheduled())->toBe(1);
 });
 
-it('announces a save that changes the status, and not again from the next run', function () {
+it('announces a save that changes the status, and not again from the next run', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
 
     Date::setTestNow('2026-10-01 12:05:20');
@@ -107,10 +107,10 @@ it('announces a save that changes the status, and not again from the next run', 
         ->and($this->changes)->toHaveCount(1);
 });
 
-it('announces a status change once when one transaction saves the entry more than once', function () {
+it('announces a status change once when one transaction saves the entry more than once', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 11:00:00');
 
-    DB::transaction(function () use ($entry) {
+    DB::transaction(function () use ($entry): void {
         expect(Elements::saveElement($entry))->toBeTrue();
         $entry->enabled = false;
         expect(Elements::saveElement($entry))->toBeTrue();
@@ -119,14 +119,14 @@ it('announces a status change once when one transaction saves the entry more tha
     expect($this->changes)->toBe([[$entry->id, Entry::STATUS_LIVE, Entry::STATUS_DISABLED]]);
 });
 
-it('doesn’t announce a save whose savepoint rolled back', function () {
+it('doesn’t announce a save whose savepoint rolled back', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 11:00:00');
 
-    DB::transaction(function () use ($entry) {
+    DB::transaction(function () use ($entry): void {
         expect(Elements::saveElement($entry))->toBeTrue();
 
         try {
-            DB::transaction(function () use ($entry) {
+            DB::transaction(function () use ($entry): never {
                 $entry->postDate = Date::parse('2026-10-01 13:00:00');
                 expect(Elements::saveElement($entry))->toBeTrue();
 
@@ -140,19 +140,19 @@ it('doesn’t announce a save whose savepoint rolled back', function () {
         ->and(Entry::find()->id($entry->id)->status(Entry::STATUS_LIVE)->exists())->toBeTrue();
 });
 
-it('announces a save whose later saves rolled back with their savepoint', function () {
+it('announces a save whose later saves rolled back with their savepoint', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 13:00:00');
     $announcedStatuses = [];
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$announcedStatuses) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$announcedStatuses): void {
         $announcedStatuses[] = $event->element->getStatus();
     });
 
-    DB::transaction(function () use ($entry) {
+    DB::transaction(function () use ($entry): void {
         $entry->postDate = Date::parse('2026-10-01 11:00:00');
         expect(Elements::saveElement($entry))->toBeTrue();
 
         try {
-            DB::transaction(function () use ($entry) {
+            DB::transaction(function () use ($entry): never {
                 $entry->postDate = Date::parse('2026-10-01 13:00:00');
                 expect(Elements::saveElement($entry))->toBeTrue()
                     ->and(Elements::saveElement($entry))->toBeTrue();
@@ -167,7 +167,7 @@ it('announces a save whose later saves rolled back with their savepoint', functi
         ->and($announcedStatuses)->toBe([Entry::STATUS_LIVE]);
 });
 
-it('announces a new entry saved twice in one transaction as new', function () {
+it('announces a new entry saved twice in one transaction as new', function (): void {
     $existing = ($this->scheduledEntry)('2026-10-01 11:00:00');
     $entry = new Entry([
         'sectionId' => $existing->sectionId,
@@ -176,7 +176,7 @@ it('announces a new entry saved twice in one transaction as new', function () {
         'postDate' => Date::parse('2026-10-01 11:00:00'),
     ]);
 
-    DB::transaction(function () use ($entry) {
+    DB::transaction(function () use ($entry): void {
         expect(Elements::saveElement($entry))->toBeTrue()
             ->and(Elements::saveElement($entry))->toBeTrue();
     });
@@ -184,18 +184,18 @@ it('announces a new entry saved twice in one transaction as new', function () {
     expect($this->changes)->toBe([[$entry->id, null, Entry::STATUS_LIVE]]);
 });
 
-it('still announces other entries’ changes after a listener throws', function () {
+it('still announces other entries’ changes after a listener throws', function (): void {
     $first = ($this->scheduledEntry)('2026-10-01 13:00:00');
     $second = ($this->scheduledEntry)('2026-10-01 13:00:00');
     $thrown = false;
-    Event::listen(ElementStatusChanged::class, function () use (&$thrown) {
+    Event::listen(ElementStatusChanged::class, function () use (&$thrown): void {
         if (! $thrown) {
             $thrown = true;
             throw new RuntimeException;
         }
     });
 
-    DB::transaction(function () use ($first, $second) {
+    DB::transaction(function () use ($first, $second): void {
         foreach ([$first, $second] as $entry) {
             $entry->postDate = Date::parse('2026-10-01 11:00:00');
             expect(Elements::saveElement($entry))->toBeTrue();
@@ -208,7 +208,7 @@ it('still announces other entries’ changes after a listener throws', function 
     ]);
 });
 
-it('still announces the other sites after a listener throws for one', function () {
+it('still announces the other sites after a listener throws for one', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -219,13 +219,13 @@ it('still announces the other sites after a listener throws for one', function (
 
     $thrown = false;
     $siteIds = [];
-    Event::listen(ElementStatusChanged::class, function () use (&$thrown) {
+    Event::listen(ElementStatusChanged::class, function () use (&$thrown): void {
         if (! $thrown) {
             $thrown = true;
             throw new RuntimeException;
         }
     });
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteIds) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteIds): void {
         $siteIds[] = $event->element->siteId;
     });
 
@@ -235,7 +235,7 @@ it('still announces the other sites after a listener throws for one', function (
         ->and($siteIds)->toHaveCount(1);
 });
 
-it('still announces the other sites after a listener throws for one, in a transaction', function () {
+it('still announces the other sites after a listener throws for one, in a transaction', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -246,26 +246,26 @@ it('still announces the other sites after a listener throws for one, in a transa
 
     $thrown = false;
     $siteIds = [];
-    Event::listen(ElementStatusChanged::class, function () use (&$thrown) {
+    Event::listen(ElementStatusChanged::class, function () use (&$thrown): void {
         if (! $thrown) {
             $thrown = true;
             throw new RuntimeException;
         }
     });
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteIds) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteIds): void {
         $siteIds[] = $event->element->siteId;
     });
 
     Date::setTestNow('2026-10-01 12:05:00');
 
-    DB::transaction(function () {
+    DB::transaction(function (): void {
         expect(app(ElementStatuses::class)->updateScheduled())->toBe(1);
     });
 
     expect($siteIds)->toHaveCount(1);
 });
 
-it('announces an entry going live in its other sites after one of its sites is deleted', function () {
+it('announces an entry going live in its other sites after one of its sites is deleted', function (): void {
     [$deletedSite, $otherSite] = [Site::factory()->create(), Site::factory()->create()];
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -282,7 +282,7 @@ it('announces an entry going live in its other sites after one of its sites is d
     expect(Elements::saveElement($entry))->toBeTrue();
     $this->changes = [];
     $invalidatedIds = [];
-    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds) {
+    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds): void {
         $invalidatedIds[] = $event->element?->id;
     });
 
@@ -297,10 +297,10 @@ it('announces an entry going live in its other sites after one of its sites is d
         ->and($invalidatedIds)->toBe([$entry->id]);
 });
 
-it('announces a change once when a run and saves of the entry share a transaction', function () {
+it('announces a change once when a run and saves of the entry share a transaction', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
 
-    DB::transaction(function () use ($entry) {
+    DB::transaction(function () use ($entry): void {
         expect(Elements::saveElement($entry))->toBeTrue();
         Date::setTestNow('2026-10-01 12:05:00');
         expect(app(ElementStatuses::class)->updateScheduled())->toBe(1)
@@ -310,15 +310,15 @@ it('announces a change once when a run and saves of the entry share a transactio
     expect($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
 });
 
-it('announces a run’s change with what a later save in its transaction committed', function () {
+it('announces a run’s change with what a later save in its transaction committed', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     $titles = [];
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$titles) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$titles): void {
         $titles[] = $event->element->title;
     });
     Date::setTestNow('2026-10-01 12:05:00');
 
-    DB::transaction(function () use ($entry) {
+    DB::transaction(function () use ($entry): void {
         expect(app(ElementStatuses::class)->updateScheduled())->toBe(1);
         $entry->title = 'Launched';
         expect(Elements::saveElement($entry))->toBeTrue();
@@ -327,9 +327,9 @@ it('announces a run’s change with what a later save in its transaction committ
     expect($titles)->toBe(['Launched']);
 });
 
-it('still announces a run’s change after a cache invalidation listener throws', function () {
+it('still announces a run’s change after a cache invalidation listener throws', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
-    Event::listen(CacheTagsInvalidated::class, function () {
+    Event::listen(CacheTagsInvalidated::class, function (): never {
         throw new RuntimeException;
     });
     Date::setTestNow('2026-10-01 12:05:00');
@@ -338,13 +338,13 @@ it('still announces a run’s change after a cache invalidation listener throws'
         ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
 });
 
-it('announces a run’s own change, not one committed right after it', function () {
+it('announces a run’s own change, not one committed right after it', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     Date::setTestNow('2026-10-01 12:05:00');
 
     // Another request disables the entry right after the run’s status update commits
     $disabled = false;
-    Event::listen(TransactionCommitted::class, function () use (&$disabled, $entry) {
+    Event::listen(TransactionCommitted::class, function () use (&$disabled, $entry): void {
         if (! $disabled) {
             $disabled = true;
             DB::table(Table::ELEMENTS)->where('id', $entry->id)->update(['enabled' => false]);
@@ -355,18 +355,18 @@ it('announces a run’s own change, not one committed right after it', function 
         ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
 });
 
-it('announces a save that a listener saves the entry again inside, in an outer transaction', function () {
+it('announces a save that a listener saves the entry again inside, in an outer transaction', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 11:00:00', enabled: false);
 
     $resaved = false;
-    Event::listen(ElementPersisted::class, function (ElementPersisted $event) use (&$resaved, $entry) {
+    Event::listen(ElementPersisted::class, function (ElementPersisted $event) use (&$resaved, $entry): void {
         if (! $resaved && $event->element->id === $entry->id) {
             $resaved = true;
             expect(Elements::saveElement(Entry::find()->id($entry->id)->status(null)->one()))->toBeTrue();
         }
     });
 
-    DB::transaction(function () use ($entry) {
+    DB::transaction(function () use ($entry): void {
         $entry->enabled = true;
         expect(Elements::saveElement($entry))->toBeTrue();
     });
@@ -375,16 +375,16 @@ it('announces a save that a listener saves the entry again inside, in an outer t
         ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_DISABLED, Entry::STATUS_LIVE]]);
 });
 
-it('doesn’t report invalidated caches for a run that rolls back', function () {
+it('doesn’t report invalidated caches for a run that rolls back', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     $invalidatedIds = [];
-    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds) {
+    Event::listen(CacheTagsInvalidated::class, function (CacheTagsInvalidated $event) use (&$invalidatedIds): void {
         $invalidatedIds[] = $event->element?->id;
     });
     Date::setTestNow('2026-10-01 12:05:00');
 
     try {
-        DB::transaction(function () {
+        DB::transaction(function (): never {
             expect(app(ElementStatuses::class)->updateScheduled())->toBe(1);
 
             throw new RuntimeException;
@@ -397,7 +397,7 @@ it('doesn’t report invalidated caches for a run that rolls back', function () 
         ->and($invalidatedIds)->toBe([$entry->id]);
 });
 
-it('announces an entry propagated to a new site in that site only', function () {
+it('announces an entry propagated to a new site in that site only', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -409,7 +409,7 @@ it('announces an entry propagated to a new site in that site only', function () 
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $otherSite->id)->delete();
 
     $siteChanges = [];
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges): void {
         $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
     });
 
@@ -418,7 +418,7 @@ it('announces an entry propagated to a new site in that site only', function () 
     expect($siteChanges)->toBe([[$otherSite->id, null, Entry::STATUS_LIVE]]);
 });
 
-it('announces an entry propagated to a new site after a cancelled save of it', function () {
+it('announces an entry propagated to a new site after a cancelled save of it', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -429,7 +429,7 @@ it('announces an entry propagated to a new site after a cancelled save of it', f
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $otherSite->id)->delete();
 
     // Cancel the save, but not the propagation below
-    Event::listen(ElementSaving::class, function (ElementSaving $event) {
+    Event::listen(ElementSaving::class, function (ElementSaving $event): void {
         if (! $event->element->propagating) {
             $event->isValid = false;
         }
@@ -437,7 +437,7 @@ it('announces an entry propagated to a new site after a cancelled save of it', f
     expect(Elements::saveElement($entry))->toBeFalse();
 
     $siteChanges = [];
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges): void {
         $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
     });
 
@@ -446,7 +446,7 @@ it('announces an entry propagated to a new site after a cancelled save of it', f
     expect($siteChanges)->toBe([[$otherSite->id, null, Entry::STATUS_LIVE]]);
 });
 
-it('announces an entry being archived in every site', function () {
+it('announces an entry being archived in every site', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -456,7 +456,7 @@ it('announces an entry being archived in every site', function () {
     expect(Elements::saveElement($entry))->toBeTrue();
 
     $siteChanges = [];
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges): void {
         $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
     });
 
@@ -469,7 +469,7 @@ it('announces an entry being archived in every site', function () {
     ]);
 });
 
-it('announces every site when one transaction propagates an entry to two new sites', function () {
+it('announces every site when one transaction propagates an entry to two new sites', function (): void {
     $sites = [Site::factory()->create(), Site::factory()->create()];
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -481,11 +481,11 @@ it('announces every site when one transaction propagates an entry to two new sit
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->whereIn('siteId', $siteIds)->delete();
 
     $siteChanges = [];
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges): void {
         $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
     });
 
-    DB::transaction(function () use ($entry, $siteIds) {
+    DB::transaction(function () use ($entry, $siteIds): void {
         foreach ($siteIds as $siteId) {
             Elements::propagateElement($entry, $siteId);
         }
@@ -497,7 +497,7 @@ it('announces every site when one transaction propagates an entry to two new sit
     ]);
 });
 
-it('announces a disabled entry going live when it’s enabled, not when its post date passes', function () {
+it('announces a disabled entry going live when it’s enabled, not when its post date passes', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00', enabled: false);
 
     Date::setTestNow('2026-10-01 12:06:00');
@@ -509,7 +509,7 @@ it('announces a disabled entry going live when it’s enabled, not when its post
         ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_DISABLED, Entry::STATUS_LIVE]]);
 });
 
-it('doesn’t announce or track drafts and revisions, or the nested entries copied for them', function () {
+it('doesn’t announce or track drafts and revisions, or the nested entries copied for them', function (): void {
     $matrixEntryType = EntryType::factory()->create(['hasTitleField' => true]);
     $matrixField = Field::factory()->create([
         'handle' => 'matrixField',
@@ -540,7 +540,7 @@ it('doesn’t announce or track drafts and revisions, or the nested entries copi
         ->and(app(ElementStatuses::class)->updateScheduled())->toBe(0);
 });
 
-it('doesn’t announce nested entries added or edited in a draft', function () {
+it('doesn’t announce nested entries added or edited in a draft', function (): void {
     $matrixEntryType = EntryType::factory()->create(['hasTitleField' => true]);
     $matrixField = Field::factory()->create([
         'handle' => 'matrixField',
@@ -578,7 +578,7 @@ it('doesn’t announce nested entries added or edited in a draft', function () {
         ->and(DB::table(Table::ENTRIES)->whereIn('id', $draftBlockIds)->pluck('status')->unique()->all())->toBe([Entry::STATUS_LIVE]);
 });
 
-it('announces status changes in every site when a draft is applied', function () {
+it('announces status changes in every site when a draft is applied', function (): void {
     $otherSite = Site::factory()->create();
     Sites::refreshSites();
     $entryType = EntryType::factory()->create();
@@ -588,7 +588,7 @@ it('announces status changes in every site when a draft is applied', function ()
     expect(Elements::saveElement($entry))->toBeTrue();
 
     $siteChanges = [];
-    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges) {
+    Event::listen(ElementStatusChanged::class, function (ElementStatusChanged $event) use (&$siteChanges): void {
         $siteChanges[] = [$event->element->siteId, $event->oldStatus, $event->newStatus];
     });
 
@@ -600,12 +600,12 @@ it('announces status changes in every site when a draft is applied', function ()
     expect($siteChanges)->toBe([[$otherSite->id, Entry::STATUS_DISABLED, Entry::STATUS_LIVE]]);
 });
 
-it('announces a status change once when the scheduled task updates it during a save', function () {
+it('announces a status change once when the scheduled task updates it during a save', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     Date::setTestNow('2026-10-01 12:05:20');
 
     $ran = false;
-    Event::listen(ElementSaving::class, function () use (&$ran) {
+    Event::listen(ElementSaving::class, function () use (&$ran): void {
         if (! $ran) {
             $ran = true;
             expect(app(ElementStatuses::class)->updateScheduled())->toBe(1);
@@ -617,10 +617,10 @@ it('announces a status change once when the scheduled task updates it during a s
         ->and($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
 });
 
-it('announces a status change once when the scheduled task updates it after a save, before the save commits', function () {
+it('announces a status change once when the scheduled task updates it after a save, before the save commits', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
 
-    DB::transaction(function () use ($entry) {
+    DB::transaction(function () use ($entry): void {
         expect(Elements::saveElement($entry))->toBeTrue();
 
         Date::setTestNow('2026-10-01 12:05:20');
@@ -630,7 +630,7 @@ it('announces a status change once when the scheduled task updates it after a sa
     expect($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
 });
 
-it('updates statuses from the craft:update-element-statuses command', function () {
+it('updates statuses from the craft:update-element-statuses command', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     Date::setTestNow('2026-10-01 12:06:00');
 
@@ -641,7 +641,7 @@ it('updates statuses from the craft:update-element-statuses command', function (
     expect($this->changes)->toBe([[$entry->id, Entry::STATUS_PENDING, Entry::STATUS_LIVE]]);
 });
 
-it('leaves stored statuses to craft:update-statuses when staticStatuses is on', function () {
+it('leaves stored statuses to craft:update-statuses when staticStatuses is on', function (): void {
     app(GeneralConfig::class)->staticStatuses = true;
     $entry = ($this->scheduledEntry)('2026-10-01 12:05:00');
     Date::setTestNow('2026-10-01 12:06:00');
@@ -651,7 +651,7 @@ it('leaves stored statuses to craft:update-statuses when staticStatuses is on', 
         ->and(Entry::find()->id($entry->id)->status(Entry::STATUS_PENDING)->exists())->toBeTrue();
 });
 
-it('logs a deprecation when the command runs by a deprecated name, with or without the craft: prefix', function (string $name, bool $deprecated) {
+it('logs a deprecation when the command runs by a deprecated name, with or without the craft: prefix', function (string $name, bool $deprecated): void {
     Deprecator::shouldReceive('log')->times($deprecated ? 1 : 0);
     $console = new ConsoleApplication(app(), app(Dispatcher::class), 'test');
     $console->setAutoExit(false);
@@ -667,7 +667,7 @@ it('logs a deprecation when the command runs by a deprecated name, with or witho
     ['craft:update-statuses', true],
 ]);
 
-it('schedules status updates every minute', function () {
+it('schedules status updates every minute', function (): void {
     $event = collect(app(Schedule::class)->events())
         ->firstOrFail(fn (ScheduledEvent $event) => $event->description === 'craft:update-element-statuses');
 
@@ -675,7 +675,7 @@ it('schedules status updates every minute', function () {
         ->and($event->filtersPass(app()))->toBeTrue();
 });
 
-it('doesn’t update statuses while a Craft update is pending', function () {
+it('doesn’t update statuses while a Craft update is pending', function (): void {
     ($this->scheduledEntry)('2026-10-01 12:05:00');
     Date::setTestNow('2026-10-01 12:05:00');
     Updates::partialMock()->shouldReceive('isCraftUpdatePending')->andReturnTrue();
@@ -686,7 +686,7 @@ it('doesn’t update statuses while a Craft update is pending', function () {
         ->and($this->changes)->toBe([]);
 });
 
-it('announces an entry expiring once, from the first run in its expiry date’s minute', function () {
+it('announces an entry expiring once, from the first run in its expiry date’s minute', function (): void {
     $entry = ($this->scheduledEntry)('2026-10-01 11:00:00');
     $entry->expiryDate = Date::parse('2026-10-01 12:10:30');
     expect(Elements::saveElement($entry))->toBeTrue();

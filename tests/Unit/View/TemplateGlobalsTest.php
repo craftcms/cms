@@ -6,10 +6,10 @@ use CraftCms\Cms\View\Events\TemplateGlobalsResolving;
 use CraftCms\Cms\View\TemplateGlobals;
 use Illuminate\Support\Facades\Event;
 
-it('resolves template globals once per scope', function () {
+it('resolves template globals once per scope', function (): void {
     $resolutions = 0;
 
-    Event::listen(TemplateGlobalsResolving::class, function (TemplateGlobalsResolving $event) use (&$resolutions) {
+    Event::listen(TemplateGlobalsResolving::class, function (TemplateGlobalsResolving $event) use (&$resolutions): void {
         $event->globals['resolution'] = ++$resolutions;
     });
 

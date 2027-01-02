@@ -25,7 +25,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Database\Query\Builder;
 
-it('matchElement with text-based rules', function (string $ruleClass, string $property, string $factoryValue, string $ruleValue, bool $expected) {
+it('matchElement with text-based rules', function (string $ruleClass, string $property, string $factoryValue, string $ruleValue, bool $expected): void {
     $element = AddressModel::factory()->createElement([$property => $factoryValue]);
 
     $condition = new AddressCondition(Address::class);
@@ -57,7 +57,7 @@ it('matchElement with text-based rules', function (string $ruleClass, string $pr
     'full name does not match' => [FullNameConditionRule::class, 'fullName', 'Beta', 'Alpha', false],
 ]);
 
-it('modifyQuery filters addresses by text-based rules', function (string $ruleClass, string $property, string $operator, string $ruleValue, string $matchFactoryValue, string $otherFactoryValue, string $expectedFieldValue) {
+it('modifyQuery filters addresses by text-based rules', function (string $ruleClass, string $property, string $operator, string $ruleValue, string $matchFactoryValue, string $otherFactoryValue, string $expectedFieldValue): void {
     AddressModel::factory()->create([$property => $matchFactoryValue]);
     AddressModel::factory()->create([$property => $otherFactoryValue]);
 
@@ -87,8 +87,8 @@ it('modifyQuery filters addresses by text-based rules', function (string $ruleCl
     'locality begins with' => [LocalityConditionRule::class, 'locality', 'bw', 'Port', 'Portland', 'Seattle', 'Portland'],
 ]);
 
-describe('CountryConditionRule', function () {
-    it('matchElement returns true when country code is selected', function () {
+describe('CountryConditionRule', function (): void {
+    it('matchElement returns true when country code is selected', function (): void {
         $element = AddressModel::factory()->createElement(['countryCode' => 'US']);
 
         $condition = new AddressCondition(Address::class);
@@ -99,7 +99,7 @@ describe('CountryConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('matchElement returns false when country code is not selected', function () {
+    it('matchElement returns false when country code is not selected', function (): void {
         $element = AddressModel::factory()->createElement(['countryCode' => 'CA']);
 
         $condition = new AddressCondition(Address::class);
@@ -110,7 +110,7 @@ describe('CountryConditionRule', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    it('modifyQuery filters addresses by country code', function () {
+    it('modifyQuery filters addresses by country code', function (): void {
         AddressModel::factory()->create(['countryCode' => 'US']);
         AddressModel::factory()->create(['countryCode' => 'CA']);
 
@@ -129,8 +129,8 @@ describe('CountryConditionRule', function () {
     });
 });
 
-describe('AdministrativeAreaConditionRule', function () {
-    it('matchElement returns true when administrative area is selected', function () {
+describe('AdministrativeAreaConditionRule', function (): void {
+    it('matchElement returns true when administrative area is selected', function (): void {
         $element = AddressModel::factory()->createElement(['administrativeArea' => 'CA']);
 
         $condition = new AddressCondition(Address::class);
@@ -141,7 +141,7 @@ describe('AdministrativeAreaConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('matchElement returns false when administrative area is not selected', function () {
+    it('matchElement returns false when administrative area is not selected', function (): void {
         $element = AddressModel::factory()->createElement(['administrativeArea' => 'NY']);
 
         $condition = new AddressCondition(Address::class);
@@ -152,7 +152,7 @@ describe('AdministrativeAreaConditionRule', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    it('modifyQuery filters addresses by administrative area regardless of the countryCode property', function () {
+    it('modifyQuery filters addresses by administrative area regardless of the countryCode property', function (): void {
         AddressModel::factory()->create(['administrativeArea' => 'CA']);
         AddressModel::factory()->create(['administrativeArea' => 'NY']);
 
@@ -171,7 +171,7 @@ describe('AdministrativeAreaConditionRule', function () {
         expect($results[0]->administrativeArea)->toBe('CA');
     });
 
-    it('filters addresses by Oregon, whose code is also a query operator', function (string $operator, array $values, array $expected) {
+    it('filters addresses by Oregon, whose code is also a query operator', function (string $operator, array $values, array $expected): void {
         $addresses = collect(['CA', 'OR', 'WA'])
             ->map(fn (string $area) => AddressModel::factory()->createElement(['countryCode' => 'US', 'administrativeArea' => $area]));
 
@@ -193,7 +193,7 @@ describe('AdministrativeAreaConditionRule', function () {
         'negated' => ['ni', ['OR'], ['CA', 'WA']],
     ]);
 
-    it('normalizes GB county names from Craft 5 to their ISO codes', function () {
+    it('normalizes GB county names from Craft 5 to their ISO codes', function (): void {
         $condition = new AddressCondition(Address::class);
         $rule = $condition->createConditionRule([
             'class' => AdministrativeAreaConditionRule::class,
@@ -215,8 +215,8 @@ describe('AdministrativeAreaConditionRule', function () {
     });
 });
 
-describe('FieldConditionRule', function () {
-    it('matchElement returns true for a top-level address when operator is empty', function () {
+describe('FieldConditionRule', function (): void {
+    it('matchElement returns true for a top-level address when operator is empty', function (): void {
         $element = AddressModel::factory()->createElement();
 
         $condition = new AddressCondition(Address::class);
@@ -226,7 +226,7 @@ describe('FieldConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('matchElement returns false for a top-level address when operator is notempty', function () {
+    it('matchElement returns false for a top-level address when operator is notempty', function (): void {
         $element = AddressModel::factory()->createElement();
 
         $condition = new AddressCondition(Address::class);
@@ -236,7 +236,7 @@ describe('FieldConditionRule', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    it('modifyQuery with empty operator includes top-level addresses with no field', function () {
+    it('modifyQuery with empty operator includes top-level addresses with no field', function (): void {
         $addressModel = AddressModel::factory()->create();
 
         $condition = new AddressCondition(Address::class);
@@ -251,7 +251,7 @@ describe('FieldConditionRule', function () {
         expect($resultIds)->toContain($addressModel->id);
     });
 
-    it('lists the addresses of an owner it matches', function (string $operator, array $expected) {
+    it('lists the addresses of an owner it matches', function (string $operator, array $expected): void {
         $user = UserModel::factory()->createElement();
         [$fieldA, $fieldB] = FieldModel::factory()->count(2)->create(['type' => Addresses::class]);
         Fields::refreshFields();

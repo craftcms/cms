@@ -24,11 +24,11 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\withHeaders;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-it('preserves the header fragments of a Twig page in the Inertia shell', function () {
+it('preserves the header fragments of a Twig page in the Inertia shell', function (): void {
     app(TemplateRoots::class)->register(TemplateMode::Cp, 'test-plugin', dirname(__DIR__, 3).'/Support/templates');
 
     Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
@@ -50,7 +50,7 @@ it('preserves the header fragments of a Twig page in the Inertia shell', functio
             ->where('content', fn (string $html): bool => str_contains($html, '<p>hi</p>')));
 });
 
-it('declares no form actions on a bridged Twig form that has none', function () {
+it('declares no form actions on a bridged Twig form that has none', function (): void {
     app(TemplateRoots::class)->register(TemplateMode::Cp, 'test-plugin', dirname(__DIR__, 3).'/Support/templates');
 
     Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
@@ -89,7 +89,7 @@ dataset('bridgedScreens', [
     ],
 ]);
 
-it('sends a client-side visit to a bridged screen as a hard visit', function (Closure $screen) {
+it('sends a client-side visit to a bridged screen as a hard visit', function (Closure $screen): void {
     $url = $screen();
 
     withHeaders([
@@ -101,7 +101,7 @@ it('sends a client-side visit to a bridged screen as a hard visit', function (Cl
         ->assertHeader(Header::LOCATION, $url);
 })->with('bridgedScreens');
 
-it('loads deferred props on a bridged screen without a hard visit', function (Closure $screen) {
+it('loads deferred props on a bridged screen without a hard visit', function (Closure $screen): void {
     $url = $screen();
 
     app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
@@ -120,7 +120,7 @@ it('loads deferred props on a bridged screen without a hard visit', function (Cl
         ->assertJsonStructure(['props' => ['navSourceBadges']]);
 })->with('bridgedScreens');
 
-it('encrypts a bridged screen’s save shortcut redirect', function () {
+it('encrypts a bridged screen’s save shortcut redirect', function (): void {
     Route::middleware(['craft', 'craft.web', 'craft.cp', 'auth', 'can:accessCp'])
         ->prefix(Cms::config()->routing->cpTrigger)
         ->get('bridged-save-shortcut-test', fn () => new CpScreenResponse()

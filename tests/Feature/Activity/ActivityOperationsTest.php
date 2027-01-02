@@ -22,7 +22,7 @@ function recordUpdate(string $id): ActivityEvent
     return Activities::record(new ElementUpdated(new ActivitySubject('test', $id, 'Test')));
 }
 
-it('groups the events recorded during an operation, and keeps what it was called', function () {
+it('groups the events recorded during an operation, and keeps what it was called', function (): void {
     $before = recordUpdate('before');
     [$first, $second] = Context::scope(
         fn () => [recordUpdate('first'), recordUpdate('second')],
@@ -42,7 +42,7 @@ it('groups the events recorded during an operation, and keeps what it was called
         ->and($after->snapshots)->not->toHaveKey('operation');
 });
 
-it('lets the operation’s type decide whether a viewer gets a link to it', function () {
+it('lets the operation’s type decide whether a viewer gets a link to it', function (): void {
     $event = Context::scope(
         fn () => recordUpdate('first'),
         hidden: [ActivityEventRecorder::ContextOperation => new ActivityOperation(TestBatchOperation::class, 'batch-1', 'Nightly sync')],
@@ -56,7 +56,7 @@ it('lets the operation’s type decide whether a viewer gets a link to it', func
         ->and($operation(false))->toBe(['label' => 'Nightly sync', 'url' => null]);
 });
 
-it('names a bulk action’s operation in the viewer’s language', function () {
+it('names a bulk action’s operation in the viewer’s language', function (): void {
     $event = ElementActionOperation::for(new Delete, Entry::class, 2)->scope(fn () => recordUpdate('first'));
     app()->setLocale('de');
 
@@ -68,7 +68,7 @@ it('names a bulk action’s operation in the viewer’s language', function () {
         ->and($operation)->toBe(['label' => 'Löschen (2 Einträge)', 'url' => null]);
 });
 
-it('only takes operation types that can link to themselves', function () {
+it('only takes operation types that can link to themselves', function (): void {
     new ActivityOperation(stdClass::class, 'batch-1', 'Nightly sync');
 })->throws(InvalidArgumentException::class);
 

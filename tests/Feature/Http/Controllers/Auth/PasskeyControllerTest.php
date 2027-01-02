@@ -13,22 +13,22 @@ use Illuminate\Support\Sleep;
 
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Sleep::fake();
 });
 
-test('requestOptions returns passkey request options', function () {
+test('requestOptions returns passkey request options', function (): void {
     postJson(action([PasskeyController::class, 'requestOptions']))
         ->assertOk()
         ->assertJsonStructure(['options']);
 });
 
-test('login validates required fields', function () {
+test('login validates required fields', function (): void {
     postJson(action([PasskeyController::class, 'login']), [])
         ->assertJsonValidationErrors(['requestOptions', 'authResponse']);
 });
 
-test('login validates the auth response JSON shape', function (string $authResponse) {
+test('login validates the auth response JSON shape', function (string $authResponse): void {
     postJson(action([PasskeyController::class, 'login']), [
         'requestOptions' => Json::encode(['challenge' => 'test']),
         'authResponse' => $authResponse,
@@ -39,7 +39,7 @@ test('login validates the auth response JSON shape', function (string $authRespo
     'non-string credential ID' => [Json::encode(['id' => []])],
 ]);
 
-test('login counts an invalid passkey once', function () {
+test('login counts an invalid passkey once', function (): void {
     Cms::config()->security->maxInvalidLogins = 10;
     config()->set('auth.providers.users.model', UserModel::class);
     Auth::forgetGuards();
@@ -70,7 +70,7 @@ test('login counts an invalid passkey once', function () {
     expect(UserModel::findOrFail($user->id)->invalidLoginCount)->toBe(1);
 });
 
-test('login is limited to five attempts per minute', function () {
+test('login is limited to five attempts per minute', function (): void {
     foreach (range(1, 5) as $attempt) {
         postJson(action([PasskeyController::class, 'login']), [
             'requestOptions' => Json::encode(['challenge' => 'test']),
@@ -84,7 +84,7 @@ test('login is limited to five attempts per minute', function () {
     ])->assertTooManyRequests();
 });
 
-test('login pads failures that do not identify a user with preventUserEnumeration', function (bool $hasRequestOptions) {
+test('login pads failures that do not identify a user with preventUserEnumeration', function (bool $hasRequestOptions): void {
     Cms::config()->security->preventUserEnumeration = true;
     $padding = fakeResponsePadding();
     $start = microtime(true);

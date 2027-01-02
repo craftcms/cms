@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->structure = Structure::factory()->create();
     $this->section = Section::factory()->create([
         'type' => SectionType::Structure,
@@ -37,7 +37,7 @@ beforeEach(function () {
     }
 });
 
-it('previews the same repaired hierarchy that it persists', function (array $levels, ?int $maxLevels, array $expectedLevels, array $expectedOutput, ?string $scenario = null) {
+it('previews the same repaired hierarchy that it persists', function (array $levels, ?int $maxLevels, array $expectedLevels, array $expectedOutput, ?string $scenario = null): void {
     if (DB::getDriverName() === 'mysql' && in_array(-1, $levels, true)) {
         $this->markTestSkipped('MySQL stores structure levels as unsigned integers.');
     }
@@ -126,12 +126,12 @@ it('previews the same repaired hierarchy that it persists', function (array $lev
     ]],
 ]);
 
-it('rolls back the repair when an insertion fails', function (bool $throws) {
+it('rolls back the repair when an insertion fails', function (bool $throws): void {
     $original = $this->structure->structureElements()->orderBy('id')->get()->toArray();
     $transactionLevel = DB::transactionLevel();
     $failedElementId = $this->entries[1]->id;
 
-    Event::listen(StructureElementInserted::class, function (StructureElementInserted $event) use ($failedElementId, $throws) {
+    Event::listen(StructureElementInserted::class, function (StructureElementInserted $event) use ($failedElementId, $throws): void {
         if ($event->element->id !== $failedElementId) {
             return;
         }

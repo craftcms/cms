@@ -13,16 +13,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Facade;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->bulkOps = app(BulkOps::class);
     $this->bulkOpConnection = DB::connection('db2');
 });
 
-it('is scoped within a request', function () {
+it('is scoped within a request', function (): void {
     expect(app(BulkOps::class))->toBe(app(BulkOps::class));
 });
 
-it('starts a bulk op and dispatches before event', function () {
+it('starts a bulk op and dispatches before event', function (): void {
     Event::fake([BulkOpStarting::class]);
 
     $key = $this->bulkOps->start();
@@ -33,13 +33,13 @@ it('starts a bulk op and dispatches before event', function () {
     Event::assertDispatched(fn (BulkOpStarting $event): bool => $event->key === $key);
 });
 
-it('can resume a supplied bulk op key', function () {
+it('can resume a supplied bulk op key', function (): void {
     $this->bulkOps->resume('existing-key');
 
     expect($this->bulkOps->activeKeys())->toBe(['existing-key']);
 });
 
-it('tracks elements in active bulk ops', function () {
+it('tracks elements in active bulk ops', function (): void {
     $entry = Entry::factory()->create();
 
     Entry::factory()->create();
@@ -56,7 +56,7 @@ it('tracks elements in active bulk ops', function () {
             ->value('elementId'))->toBe($entry->id);
 });
 
-it('upserts tracked elements for the same key', function () {
+it('upserts tracked elements for the same key', function (): void {
     $entry = Entry::factory()->create();
 
     $key = $this->bulkOps->start();
@@ -70,7 +70,7 @@ it('upserts tracked elements for the same key', function () {
         ->count())->toBe(1);
 });
 
-it('tracks an element for every active bulk op key', function () {
+it('tracks an element for every active bulk op key', function (): void {
     $entry = Entry::factory()->create();
 
     $firstKey = $this->bulkOps->start();
@@ -84,7 +84,7 @@ it('tracks an element for every active bulk op key', function () {
         ->count())->toBe(2);
 });
 
-it('dispatches after event before cleaning up persisted rows', function () {
+it('dispatches after event before cleaning up persisted rows', function (): void {
     $entry = Entry::factory()->create();
 
     $key = $this->bulkOps->start();
@@ -92,7 +92,7 @@ it('dispatches after event before cleaning up persisted rows', function () {
 
     $rowsVisibleDuringAfterEvent = null;
 
-    Event::listen(BulkOpCompleted::class, function (BulkOpCompleted $event) use (&$rowsVisibleDuringAfterEvent, $key) {
+    Event::listen(BulkOpCompleted::class, function (BulkOpCompleted $event) use (&$rowsVisibleDuringAfterEvent, $key): void {
         if ($event->key !== $key) {
             return;
         }
@@ -110,7 +110,7 @@ it('dispatches after event before cleaning up persisted rows', function () {
         ->and($this->bulkOpConnection->table(Table::ELEMENTS_BULKOPS)->where('key', $key)->count())->toBe(0);
 });
 
-it('ensures a bulk op around a callback when none is active', function () {
+it('ensures a bulk op around a callback when none is active', function (): void {
     Event::fake([
         BulkOpStarting::class,
         BulkOpCompleted::class,
@@ -125,15 +125,15 @@ it('ensures a bulk op around a callback when none is active', function () {
     Event::assertDispatched(fn (BulkOpCompleted $event): bool => $event->key === $key);
 });
 
-it('reuses the outer bulk op for nested ensure calls', function () {
+it('reuses the outer bulk op for nested ensure calls', function (): void {
     $startedKeys = [];
     $endedKeys = [];
 
-    Event::listen(BulkOpStarting::class, function (BulkOpStarting $event) use (&$startedKeys) {
+    Event::listen(BulkOpStarting::class, function (BulkOpStarting $event) use (&$startedKeys): void {
         $startedKeys[] = $event->key;
     });
 
-    Event::listen(BulkOpCompleted::class, function (BulkOpCompleted $event) use (&$endedKeys) {
+    Event::listen(BulkOpCompleted::class, function (BulkOpCompleted $event) use (&$endedKeys): void {
         $endedKeys[] = $event->key;
     });
 
@@ -159,15 +159,15 @@ it('reuses the outer bulk op for nested ensure calls', function () {
         ->and($this->bulkOps->activeKeys())->toBe([]);
 });
 
-it('cleans up the active key when ensure throws', function () {
+it('cleans up the active key when ensure throws', function (): void {
     $endedKeys = [];
 
-    Event::listen(BulkOpCompleted::class, function (BulkOpCompleted $event) use (&$endedKeys) {
+    Event::listen(BulkOpCompleted::class, function (BulkOpCompleted $event) use (&$endedKeys): void {
         $endedKeys[] = $event->key;
     });
 
     try {
-        $this->bulkOps->ensure(function () {
+        $this->bulkOps->ensure(function (): never {
             throw new RuntimeException('bulk op failed');
         });
 
@@ -180,7 +180,7 @@ it('cleans up the active key when ensure throws', function () {
         ->and($this->bulkOps->activeKeys())->toBe([]);
 });
 
-it('skips persistence during updater requests', function () {
+it('skips persistence during updater requests', function (): void {
     $request = Request::create('/news?action=app/update', 'POST');
 
     app()->instance('request', $request);

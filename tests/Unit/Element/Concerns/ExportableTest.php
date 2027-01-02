@@ -8,8 +8,8 @@ use CraftCms\Cms\Element\Exporters\Raw;
 use CraftCms\Cms\Entry\Elements\Entry;
 use Illuminate\Support\Facades\Event;
 
-describe('exporters', function () {
-    test('returns default exporters', function () {
+describe('exporters', function (): void {
+    test('returns default exporters', function (): void {
         $exporters = Entry::exporters('*');
 
         expect($exporters)->toBe([
@@ -18,10 +18,10 @@ describe('exporters', function () {
         ]);
     });
 
-    test('event provides source key', function () {
+    test('event provides source key', function (): void {
         $capturedSource = null;
 
-        Event::listen(function (ElementExportersResolving $event) use (&$capturedSource) {
+        Event::listen(function (ElementExportersResolving $event) use (&$capturedSource): void {
             $capturedSource = $event->source;
         });
 
@@ -30,8 +30,8 @@ describe('exporters', function () {
         expect($capturedSource)->toBe('section:my-section');
     });
 
-    test('event can modify exporters', function () {
-        Event::listen(function (ElementExportersResolving $event) {
+    test('event can modify exporters', function (): void {
+        Event::listen(function (ElementExportersResolving $event): void {
             if ($event->elementType === Entry::class) {
                 $event->exporters = [Raw::class];
             }

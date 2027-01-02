@@ -7,7 +7,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\NativeFields;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 
-it('registers a native field provider under the plugin handle', function () {
+it('registers a native field provider under the plugin handle', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -19,7 +19,7 @@ it('registers a native field provider under the plugin handle', function () {
     expect(app(NativeFields::class)->apply(new FieldLayout))->toContain(EntryTitleField::class);
 });
 
-it('does not register a native field provider by default', function () {
+it('does not register a native field provider by default', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

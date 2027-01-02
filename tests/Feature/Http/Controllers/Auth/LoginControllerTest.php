@@ -49,18 +49,18 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Sleep::fake();
 });
 
-test('showLogin redirects already authenticated users', function () {
+test('showLogin redirects already authenticated users', function (): void {
     actingAs(User::findOne());
 
     get(action([LoginController::class, 'showLogin']))
         ->assertRedirect();
 });
 
-test('showLogin shows the CP login form for guests with site Inertia middleware', function () {
+test('showLogin shows the CP login form for guests with site Inertia middleware', function (): void {
     app()->bind('site.inertia', fn () => new class extends Middleware
     {
         protected $rootView = 'site-app';
@@ -74,7 +74,7 @@ test('showLogin shows the CP login form for guests with site Inertia middleware'
             ->has('craft'));
 });
 
-test('showLogin includes configured OAuth buttons', function (bool $cp) {
+test('showLogin includes configured OAuth buttons', function (bool $cp): void {
     Edition::set(Edition::Pro);
     Cms::config()->routing->loginPath = 'login';
 
@@ -101,7 +101,7 @@ test('showLogin includes configured OAuth buttons', function (bool $cp) {
     'control panel' => true,
 ]);
 
-test('showLogin passes OAuth buttons to a site template, which prints them without the raw filter', function () {
+test('showLogin passes OAuth buttons to a site template, which prints them without the raw filter', function (): void {
     Edition::set(Edition::Pro);
     Cms::config()->routing->loginPath = 'login';
 
@@ -135,7 +135,7 @@ test('showLogin passes OAuth buttons to a site template, which prints them witho
     }
 });
 
-test('showLogin redirects to the 2fa form with the return URL when verify parameter is present', function (bool $cp) {
+test('showLogin redirects to the 2fa form with the return URL when verify parameter is present', function (bool $cp): void {
     Cms::config()->routing->loginPath = 'login';
 
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
@@ -154,7 +154,7 @@ test('showLogin redirects to the 2fa form with the return URL when verify parame
     'control panel' => true,
 ]);
 
-test('control panel sign-in keeps two-step verification in the control panel with a custom site login path', function () {
+test('control panel sign-in keeps two-step verification in the control panel with a custom site login path', function (): void {
     Cms::config()->routing->loginPath = 'member/login';
     Route::setRoutes(new RouteCollection);
     require dirname(__DIR__, 5).'/routes/routes.php';
@@ -168,7 +168,7 @@ test('control panel sign-in keeps two-step verification in the control panel wit
     ])->assertRedirect(cp_url(CpAuthPath::TwoFactorChallenge->value));
 });
 
-test('attemptLogin validates required fields', function () {
+test('attemptLogin validates required fields', function (): void {
     postJson(action([LoginController::class, 'attemptLogin']), [])
         ->assertJsonValidationErrors(['loginName', 'password']);
 
@@ -186,7 +186,7 @@ test('attemptLogin validates required fields', function () {
     ])->assertJsonValidationErrors(['loginName']);
 });
 
-test('attemptLogin counts a wrong password once', function () {
+test('attemptLogin counts a wrong password once', function (): void {
     Cms::config()->security->maxInvalidLogins = 10;
 
     $user = User::findOne();
@@ -199,7 +199,7 @@ test('attemptLogin counts a wrong password once', function () {
     expect(UserModel::findOrFail($user->id)->invalidLoginCount)->toBe(1);
 });
 
-test('attemptLogin is limited to five failed attempts per minute', function () {
+test('attemptLogin is limited to five failed attempts per minute', function (): void {
     $user = User::findOne();
 
     foreach (range(1, 5) as $attempt) {
@@ -215,7 +215,7 @@ test('attemptLogin is limited to five failed attempts per minute', function () {
     ])->assertTooManyRequests();
 });
 
-test('attemptLogin limits full-page login failures', function () {
+test('attemptLogin limits full-page login failures', function (): void {
     $user = User::findOne();
 
     foreach (range(1, 5) as $attempt) {
@@ -231,7 +231,7 @@ test('attemptLogin limits full-page login failures', function () {
     ])->assertTooManyRequests();
 });
 
-test('attemptLogin limits each IP address across accounts to the default rate limit', function () {
+test('attemptLogin limits each IP address across accounts to the default rate limit', function (): void {
     foreach (range(1, 10) as $attempt) {
         postJson(action([LoginController::class, 'attemptLogin']), [
             'loginName' => "user$attempt@example.com",
@@ -245,7 +245,7 @@ test('attemptLogin limits each IP address across accounts to the default rate li
     ])->assertTooManyRequests();
 });
 
-test('attemptLogin only limits attempts per account when defaultRateLimit is disabled', function () {
+test('attemptLogin only limits attempts per account when defaultRateLimit is disabled', function (): void {
     Cms::config()->security->defaultRateLimit = false;
 
     foreach (range(1, 11) as $attempt) {
@@ -256,7 +256,7 @@ test('attemptLogin only limits attempts per account when defaultRateLimit is dis
     }
 });
 
-test('attemptLogin clears failed attempts after valid credentials', function () {
+test('attemptLogin clears failed attempts after valid credentials', function (): void {
     $user = User::findOne();
 
     postJson(action([LoginController::class, 'attemptLogin']), [
@@ -279,7 +279,7 @@ test('attemptLogin clears failed attempts after valid credentials', function () 
     }
 });
 
-test('attemptLogin succeeds with valid credentials', function () {
+test('attemptLogin succeeds with valid credentials', function (): void {
     $user = User::findOne();
 
     postJson(action([LoginController::class, 'attemptLogin']), [
@@ -291,7 +291,7 @@ test('attemptLogin succeeds with valid credentials', function () {
     expect(Auth::id())->toBe($user->id);
 });
 
-test('attemptLogin rehashes a verified password when needed', function () {
+test('attemptLogin rehashes a verified password when needed', function (): void {
     config(['hashing.rehash_on_login' => true]);
     $hash = Hash::make('password', ['rounds' => 5]);
     $user = UserModel::factory()->admin()->create(['password' => $hash]);
@@ -308,7 +308,7 @@ test('attemptLogin rehashes a verified password when needed', function () {
         ->and(Hash::check('password', $storedHash))->toBeTrue();
 });
 
-test('attemptLogin does not ask the password provider to rehash after delegated authentication', function () {
+test('attemptLogin does not ask the password provider to rehash after delegated authentication', function (): void {
     config(['hashing.rehash_on_login' => true]);
     $user = UserModel::factory()->admin()->create();
 
@@ -316,7 +316,7 @@ test('attemptLogin does not ask the password provider to rehash after delegated 
     $provider->shouldNotReceive('rehashPasswordIfRequired');
     craftAuth()->setProvider($provider);
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event): void {
         $event->performAuthentication = false;
     });
 
@@ -328,7 +328,7 @@ test('attemptLogin does not ask the password provider to rehash after delegated 
     expect(Auth::id())->toBe($user->id);
 });
 
-test('attemptLogin does not expose the password hash or remember token in its JSON response', function () {
+test('attemptLogin does not expose the password hash or remember token in its JSON response', function (): void {
     $user = User::findOne();
 
     $json = postJson(action([LoginController::class, 'attemptLogin']), [
@@ -343,7 +343,7 @@ test('attemptLogin does not expose the password hash or remember token in its JS
         ->and(Json::decode(Json::encode(currentUserElement())))->toHaveKey('id', $user->id)->not->toHaveKeys($secrets);
 });
 
-test('control panel logins post to the control panel and redirect to the post-CP-login redirect', function () {
+test('control panel logins post to the control panel and redirect to the post-CP-login redirect', function (): void {
     // A front-end login path is another route to the same action, so URLs generated from the action could point there.
     Route::post('logmein', [LoginController::class, 'attemptLogin']);
     Route::getRoutes()->refreshActionLookups();
@@ -358,7 +358,7 @@ test('control panel logins post to the control panel and redirect to the post-CP
     ])->assertRedirect(cp_url('entries'));
 });
 
-test('front-end logins posted from a subpath site redirect within that site', function (string $url, array $params, string $redirect, string $expected) {
+test('front-end logins posted from a subpath site redirect within that site', function (string $url, array $params, string $redirect, string $expected): void {
     // A configured post-login redirect must not override an explicitly posted redirect.
     Cms::config()->routing->postLoginRedirect = 'welcome';
     Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
@@ -378,7 +378,7 @@ test('front-end logins posted from a subpath site redirect within that site', fu
     'relative redirect' => ['account', 'https://localhost/fr/account'],
 ]);
 
-test('modal login requires refreshing the token before resubmitting a form', function (bool $authenticated) {
+test('modal login requires refreshing the token before resubmitting a form', function (bool $authenticated): void {
     // Laravel skips CSRF verification in the testing environment.
     $this->app->instance('env', 'local');
     $user = User::findOne();
@@ -405,7 +405,7 @@ test('modal login requires refreshing the token before resubmitting a form', fun
         ->assertOk()->assertJson(['confirmed' => true]);
 })->with(['elevated session' => true, 'expired session' => false]);
 
-test('attemptLogin returns returnUrl on success', function () {
+test('attemptLogin returns returnUrl on success', function (): void {
     $user = User::findOne();
 
     postJson(action([LoginController::class, 'attemptLogin']), [
@@ -416,7 +416,7 @@ test('attemptLogin returns returnUrl on success', function () {
         ->assertJsonStructure(['returnUrl']);
 });
 
-test('attemptLogin fails for user without password', function () {
+test('attemptLogin fails for user without password', function (): void {
     $user = User::findOne();
 
     DB::table(Table::USERS)->where('id', $user->id)->update(['password' => null]);
@@ -429,7 +429,7 @@ test('attemptLogin fails for user without password', function () {
     expect(Auth::check())->toBeFalse();
 });
 
-test('logout logs the user out and redirects', function (string $method) {
+test('logout logs the user out and redirects', function (string $method): void {
     actingAs(User::findOne());
 
     expect(Auth::check())->toBeTrue();
@@ -440,7 +440,7 @@ test('logout logs the user out and redirects', function (string $method) {
     expect(Auth::check())->toBeFalse();
 })->with(['get', 'post']);
 
-test('the users/logout action logs the user out', function () {
+test('the users/logout action logs the user out', function (): void {
     actingAs(User::findOne());
 
     postJson('/actions/users/logout')->assertOk();
@@ -454,7 +454,7 @@ test('the users/logout action logs the user out', function () {
     expect(Auth::check())->toBeFalse();
 });
 
-test('logout redirects to the post-logout redirect, not back to the previous page', function () {
+test('logout redirects to the post-logout redirect, not back to the previous page', function (): void {
     Cms::config()->routing->postLogoutRedirect = '';
 
     actingAs(User::findOne());
@@ -467,7 +467,7 @@ test('logout redirects to the post-logout redirect, not back to the previous pag
     expect($response->headers->get('Location'))->toBe('https://localhost');
 });
 
-test('logout honors a configured post-logout redirect', function () {
+test('logout honors a configured post-logout redirect', function (): void {
     Cms::config()->routing->postLogoutRedirect = 'goodbye';
 
     actingAs(User::findOne());
@@ -476,7 +476,7 @@ test('logout honors a configured post-logout redirect', function () {
         ->assertRedirect('https://localhost/goodbye');
 });
 
-test('logout clears itself as the post-login return URL', function (Closure $url) {
+test('logout clears itself as the post-login return URL', function (Closure $url): void {
     session(['url.intended' => $url()]);
 
     get($url())
@@ -488,7 +488,7 @@ test('logout clears itself as the post-login return URL', function (Closure $url
     'site' => fn (): string => '/'.Cms::config()->routing->getLogoutPath(),
 ]);
 
-test('attemptLogin sets the remember cookie only when rememberMe is requested', function (bool $remember) {
+test('attemptLogin sets the remember cookie only when rememberMe is requested', function (bool $remember): void {
     $user = User::findOne();
 
     $response = postJson(action([LoginController::class, 'attemptLogin']), [
@@ -505,7 +505,7 @@ test('attemptLogin sets the remember cookie only when rememberMe is requested', 
     'not remembered' => false,
 ]);
 
-test('signing in with the remember cookie doesn’t start an elevated session', function () {
+test('signing in with the remember cookie doesn’t start an elevated session', function (): void {
     $user = User::findOne();
     $confirmationKey = Cms::config()->security->getPasswordConfirmationKey();
 
@@ -532,7 +532,7 @@ test('signing in with the remember cookie doesn’t start an elevated session', 
         ->and(session()->has($confirmationKey))->toBeFalse();
 });
 
-test('attemptLogin returns user model on success', function () {
+test('attemptLogin returns user model on success', function (): void {
     $user = User::findOne();
 
     postJson(action([LoginController::class, 'attemptLogin']), [
@@ -543,12 +543,12 @@ test('attemptLogin returns user model on success', function () {
         ->assertJsonPath('modelName', 'user');
 });
 
-test('attemptLogin only rehashes passwords it verified', function (string $password, bool $rehashed) {
+test('attemptLogin only rehashes passwords it verified', function (string $password, bool $rehashed): void {
     $user = User::findOne();
     $outdatedHash = Hash::make('craftcms2018!!', ['rounds' => 5]);
     UserModel::whereKey($user->id)->update(['password' => $outdatedHash]);
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event): void {
         $event->performAuthentication = false;
     });
 
@@ -567,7 +567,7 @@ test('attemptLogin only rehashes passwords it verified', function (string $passw
     'unchecked wrong password' => ['wrongpassword', false],
 ]);
 
-test('attemptLogin rehashes legacy $2a$ bcrypt hashes', function () {
+test('attemptLogin rehashes legacy $2a$ bcrypt hashes', function (): void {
     $user = User::findOne();
     $legacyHash = '$2a$'.substr(Hash::make('craftcms2018!!'), 4);
     UserModel::whereKey($user->id)->update(['password' => $legacyHash]);
@@ -583,12 +583,12 @@ test('attemptLogin rehashes legacy $2a$ bcrypt hashes', function () {
         ->and(Hash::check('craftcms2018!!', $storedHash))->toBeTrue();
 });
 
-test('attemptLogin keeps hashes from another algorithm when a listener skipped the password check', function () {
+test('attemptLogin keeps hashes from another algorithm when a listener skipped the password check', function (): void {
     $user = User::findOne();
     $argonHash = Hash::driver('argon2id')->make('craftcms2018!!');
     UserModel::whereKey($user->id)->update(['password' => $argonHash]);
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event): void {
         $event->performAuthentication = false;
     });
 
@@ -600,7 +600,7 @@ test('attemptLogin keeps hashes from another algorithm when a listener skipped t
     expect(UserModel::findOrFail($user->id)->password)->toBe($argonHash);
 });
 
-test('attemptLogin dispatches Failed event on wrong credentials', function () {
+test('attemptLogin dispatches Failed event on wrong credentials', function (): void {
     Event::fake([Failed::class]);
 
     $user = User::findOne();
@@ -614,7 +614,7 @@ test('attemptLogin dispatches Failed event on wrong credentials', function () {
         && $event->credentials['loginName'] === $user->email);
 });
 
-test('attemptLogin validates loginName as email when useEmailAsUsername is true', function () {
+test('attemptLogin validates loginName as email when useEmailAsUsername is true', function (): void {
     Cms::config()->users->useEmailAsUsername = true;
 
     postJson(action([LoginController::class, 'attemptLogin']), [
@@ -623,7 +623,7 @@ test('attemptLogin validates loginName as email when useEmailAsUsername is true'
     ])->assertJsonValidationErrors(['loginName']);
 });
 
-test('attemptLogin accepts username when useEmailAsUsername is false', function () {
+test('attemptLogin accepts username when useEmailAsUsername is false', function (): void {
     Cms::config()->users->useEmailAsUsername = false;
 
     $user = User::findOne();
@@ -636,7 +636,7 @@ test('attemptLogin accepts username when useEmailAsUsername is false', function 
     expect(Auth::check())->toBeTrue();
 });
 
-test('login routes are registered for localized loginPath values', function () {
+test('login routes are registered for localized loginPath values', function (): void {
     Cms::config()->routing->loginPath = ['siteWithCustomPath' => 'aanmelden'];
 
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
@@ -654,7 +654,7 @@ test('login routes are registered for localized loginPath values', function () {
     expect(Auth::check())->toBeTrue();
 });
 
-test('login and logout routes are registered under site base paths', function () {
+test('login and logout routes are registered under site base paths', function (): void {
     Cms::config()->routing->loginPath = 'member/login';
     Cms::config()->routing->logoutPath = 'member/logout';
     Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
@@ -676,7 +676,7 @@ test('login and logout routes are registered under site base paths', function ()
     expect(Auth::check())->toBeFalse();
 });
 
-test('auth middleware redirects guests to the current site’s login path', function () {
+test('auth middleware redirects guests to the current site’s login path', function (): void {
     Cms::config()->routing->loginPath = ['defaultSite' => 'login', 'fr' => 'connexion'];
     Site::factory()->create(['handle' => 'fr', 'baseUrl' => 'https://localhost/fr']);
     Sites::refreshSites();
@@ -686,12 +686,12 @@ test('auth middleware redirects guests to the current site’s login path', func
     get('https://localhost/fr/account')->assertRedirect('https://localhost/fr/connexion');
 });
 
-test('attemptLogin respects LoginUserRetrieving event', function () {
+test('attemptLogin respects LoginUserRetrieving event', function (): void {
     $user = UserModel::factory()->admin()->create([
         'email' => 'event-user@example.com',
     ]);
 
-    Event::listen(LoginUserRetrieving::class, function (LoginUserRetrieving $event) use ($user) {
+    Event::listen(LoginUserRetrieving::class, function (LoginUserRetrieving $event) use ($user): void {
         $event->user = $user;
     });
 
@@ -703,7 +703,7 @@ test('attemptLogin respects LoginUserRetrieving event', function () {
     expect(Auth::id())->toBe($user->id);
 });
 
-test('attemptLogin respects LoginUserRetrieved event', function () {
+test('attemptLogin respects LoginUserRetrieved event', function (): void {
     $original = UserModel::factory()->admin()->create([
         'email' => 'original@example.com',
     ]);
@@ -711,7 +711,7 @@ test('attemptLogin respects LoginUserRetrieved event', function () {
         'email' => 'replacement@example.com',
     ]);
 
-    Event::listen(LoginUserRetrieved::class, function (LoginUserRetrieved $event) use ($replacement) {
+    Event::listen(LoginUserRetrieved::class, function (LoginUserRetrieved $event) use ($replacement): void {
         $event->user = $replacement;
     });
 
@@ -723,7 +723,7 @@ test('attemptLogin respects LoginUserRetrieved event', function () {
     expect(Auth::id())->toBe($replacement->id);
 });
 
-test('attemptLogin pads failed logins to a random total time with preventUserEnumeration', function (bool $userExists) {
+test('attemptLogin pads failed logins to a random total time with preventUserEnumeration', function (bool $userExists): void {
     Cms::config()->security->preventUserEnumeration = true;
     $padding = fakeResponsePadding();
     $start = microtime(true) - 0.5;
@@ -737,7 +737,7 @@ test('attemptLogin pads failed logins to a random total time with preventUserEnu
     expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.0);
 })->with(['existing user' => true, 'unknown user' => false]);
 
-test('attemptLogin does not pad failed logins without preventUserEnumeration', function () {
+test('attemptLogin does not pad failed logins without preventUserEnumeration', function (): void {
     Cms::config()->security->preventUserEnumeration = false;
     $padding = fakeResponsePadding();
     $start = microtime(true);
@@ -751,7 +751,7 @@ test('attemptLogin does not pad failed logins without preventUserEnumeration', f
     expect(($padding->respondedAt ?? microtime(true)) - $start)->toBeLessThan(0.5);
 });
 
-test('showLogin opens the Forgot Password form when asked to', function (array $query, bool $expected) {
+test('showLogin opens the Forgot Password form when asked to', function (array $query, bool $expected): void {
     get(cp_url(CpAuthPath::Login->value, $query))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page

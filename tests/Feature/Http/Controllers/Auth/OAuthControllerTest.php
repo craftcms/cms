@@ -32,7 +32,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.allowPublicRegistration', true);
 
@@ -105,8 +105,8 @@ function oauthControllerHasGroupAssignment(int $userId, int $groupId): bool
         ->exists();
 }
 
-describe('redirect flow', function () {
-    test('redirect preserves the cp callback context and redirects to the provider', function () {
+describe('redirect flow', function (): void {
+    test('redirect preserves the cp callback context and redirects to the provider', function (): void {
         configureOAuthControllerProvider();
 
         get(oauthControllerRedirectUrl(true))
@@ -116,7 +116,7 @@ describe('redirect flow', function () {
             ->and(session('url.intended'))->toContain(app(GeneralConfig::class)->routing->getPostCpLoginRedirect());
     });
 
-    test('redirect sends inertia visits to the provider with a full page load', function () {
+    test('redirect sends inertia visits to the provider with a full page load', function (): void {
         configureOAuthControllerProvider();
 
         get(oauthControllerRedirectUrl(true), ['X-Inertia' => 'true'])
@@ -124,13 +124,13 @@ describe('redirect flow', function () {
             ->assertHeader('X-Inertia-Location', 'https://provider.test/oauth/authorize');
     });
 
-    test('unknown providers return 404', function () {
+    test('unknown providers return 404', function (): void {
         get('oauth/missing')->assertNotFound();
     });
 });
 
-describe('callback flow', function () {
-    test('callback rejects user creation without maintenance access', function (bool $isCpRequest) {
+describe('callback flow', function (): void {
+    test('callback rejects user creation without maintenance access', function (bool $isCpRequest): void {
         configureOAuthControllerProvider([
             'createsUsers' => true,
             'controlsAccess' => true,
@@ -149,7 +149,7 @@ describe('callback flow', function () {
             ->and(Auth::guest())->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 
-    test('redirect and callback work for users who still need to set up 2fa', function (bool $isCpRequest) {
+    test('redirect and callback work for users who still need to set up 2fa', function (bool $isCpRequest): void {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         actingAs($user);
         ProjectConfig::set('users.require2fa', 'all');
@@ -164,7 +164,7 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-pending-2fa', $user->id))->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 
-    test('callback rejects identity connections without control panel maintenance access', function (bool $abandonedCpSignIn) {
+    test('callback rejects identity connections without control panel maintenance access', function (bool $abandonedCpSignIn): void {
         $user = UserModel::factory()
             ->active()
             ->withPermissions(['accessCp'])
@@ -199,7 +199,7 @@ describe('callback flow', function () {
         'after an abandoned cp sign-in with another provider' => true,
     ]);
 
-    test('site callbacks ignore an abandoned identity connection', function (string $provider) {
+    test('site callbacks ignore an abandoned identity connection', function (string $provider): void {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         actingAs($user);
         configureOAuthControllerProvider(['trustsEmail' => true], ['test', 'other']);
@@ -222,7 +222,7 @@ describe('callback flow', function () {
             ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
     })->with(['same provider' => 'test', 'other provider' => 'other']);
 
-    test('stateless control panel sign-ins leave a pending connection alone', function (bool $providerFails) {
+    test('stateless control panel sign-ins leave a pending connection alone', function (bool $providerFails): void {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         app(GeneralConfig::class)->users->oauthProviders([
             'test' => [
@@ -267,7 +267,7 @@ describe('callback flow', function () {
             ->and(array_map(fn (string $key) => session($key), array_keys($oauthState)))->toBe(array_values($oauthState));
     })->with(['provider succeeds' => false, 'provider fails' => true]);
 
-    test('starting a control panel sign-in abandons an unfinished connection', function (bool $providerFails) {
+    test('starting a control panel sign-in abandons an unfinished connection', function (bool $providerFails): void {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         $otherUser = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         configureOAuthControllerProvider(['trustsEmail' => true]);
@@ -300,7 +300,7 @@ describe('callback flow', function () {
             ->and(session()->has('oauth.temp'))->toBeFalse();
     })->with(['provider succeeds' => false, 'provider fails' => true]);
 
-    test('callback creates a new user, links the identity, and assigns groups', function () {
+    test('callback creates a new user, links the identity, and assigns groups', function (): void {
         UserGroups::saveGroup($group = new UserGroup([
             'name' => 'Members',
             'handle' => 'members',
@@ -326,7 +326,7 @@ describe('callback flow', function () {
             ->and(oauthControllerHasGroupAssignment($user->id, $group->id))->toBeTrue();
     });
 
-    test('redirect and callback work under the base path of a site', function () {
+    test('redirect and callback work under the base path of a site', function (): void {
         Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
         Sites::refreshSites();
         Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
@@ -347,7 +347,7 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-fr', $user->id))->toBeTrue();
     });
 
-    test('callback blocks new user creation when policy disallows it', function (array $scenario) {
+    test('callback blocks new user creation when policy disallows it', function (array $scenario): void {
         ProjectConfig::set('users.allowPublicRegistration', $scenario['allowPublicRegistration']);
 
         configureOAuthControllerProvider($scenario['providerConfig']);
@@ -378,7 +378,7 @@ describe('callback flow', function () {
         ]],
     ]);
 
-    test('callback can create a new user when provider user creation is explicitly enabled', function () {
+    test('callback can create a new user when provider user creation is explicitly enabled', function (): void {
         ProjectConfig::set('users.allowPublicRegistration', false);
 
         configureOAuthControllerProvider([
@@ -399,7 +399,7 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-creates-users-enabled', $user->id))->toBeTrue();
     });
 
-    test('callback still links an existing user when public registration is disabled', function () {
+    test('callback still links an existing user when public registration is disabled', function (): void {
         ProjectConfig::set('users.allowPublicRegistration', false);
 
         $user = UserModel::factory()->active()->createElement([
@@ -420,7 +420,7 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-existing-no-registration', $user->id))->toBeTrue();
     });
 
-    test('callback links an existing user by email fallback for trusted providers', function () {
+    test('callback links an existing user by email fallback for trusted providers', function (): void {
         $user = UserModel::factory()->active()->createElement([
             'email' => 'existing@example.com',
             'username' => 'existing-user',
@@ -439,7 +439,7 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-2', $user->id))->toBeTrue();
     });
 
-    test('callback rejects unavailable users', function (array $elementAttributes, array $userAttributes, AuthError $error, ?int $cooldown, bool $isCpRequest) {
+    test('callback rejects unavailable users', function (array $elementAttributes, array $userAttributes, AuthError $error, ?int $cooldown, bool $isCpRequest): void {
         app(GeneralConfig::class)->security->cooldownDuration = $cooldown;
         $user = UserModel::factory()->active()->createElement([
             'email' => 'unavailable@example.com',
@@ -475,7 +475,7 @@ describe('callback flow', function () {
         'reset before CP permission' => [[], ['passwordResetRequired' => true], AuthError::PasswordResetRequired, null],
     ])->with(['site' => false, 'CP' => true]);
 
-    test('callback does not link an existing user by email fallback for untrusted providers', function () {
+    test('callback does not link an existing user by email fallback for untrusted providers', function (): void {
         $user = UserModel::factory()->active()->createElement([
             'email' => 'existing-untrusted@example.com',
             'username' => 'existing-untrusted-user',
@@ -497,7 +497,7 @@ describe('callback flow', function () {
         bool $isCpRequest,
         bool $shouldAuthenticate,
         bool $redirectsToCpLogin,
-    ) {
+    ): void {
         $user = UserModel::factory()->active()->createElement([
             'email' => 'context-user@example.com',
             'username' => 'context-user',
@@ -530,7 +530,7 @@ describe('callback flow', function () {
         'site' => [false, true, false],
     ]);
 
-    test('callback only honors a cp context that this session started with the provider', function (array $signIns, bool $isCpRequest) {
+    test('callback only honors a cp context that this session started with the provider', function (array $signIns, bool $isCpRequest): void {
         configureOAuthControllerProvider(handles: ['test', 'other']);
         FakeOAuthProvider::$exception = new InvalidStateException;
 
@@ -548,7 +548,7 @@ describe('callback flow', function () {
         'cp sign-in, then a sign-in with another provider' => [[[true, 'test'], [false, 'other']], true],
     ]);
 
-    test('callback skips the existing 2fa flow and completes login directly', function () {
+    test('callback skips the existing 2fa flow and completes login directly', function (): void {
         $user = User::findOne();
 
         Authenticator::create([
@@ -569,7 +569,7 @@ describe('callback flow', function () {
             ->and(session('user.id'))->toBeNull();
     });
 
-    test('control panel callback remains accessible during maintenance mode', function () {
+    test('control panel callback remains accessible during maintenance mode', function (): void {
         $user = User::findOne();
 
         configureOAuthControllerProvider([
@@ -586,8 +586,8 @@ describe('callback flow', function () {
     });
 });
 
-describe('customization', function () {
-    test('custom user resolver is used', function () {
+describe('customization', function (): void {
+    test('custom user resolver is used', function (): void {
         $user = UserModel::factory()->active()->createElement([
             'email' => 'custom-resolver@example.com',
             'username' => 'custom-resolver',
@@ -607,7 +607,7 @@ describe('customization', function () {
         expect(Auth::id())->toBe($user->id);
     });
 
-    test('custom identity resolver, user populator, and group resolver are used for new users', function () {
+    test('custom identity resolver, user populator, and group resolver are used for new users', function (): void {
         UserGroups::saveGroup($groupByUid = new UserGroup([
             'name' => 'Custom UID Group',
             'handle' => 'customUidGroup',

@@ -14,23 +14,23 @@ use Illuminate\Support\Facades\Event;
 
 require_once __DIR__.'/ConfigStorageTestHelpers.php';
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->directory = storage_path('framework/testing/project-config/'.uniqid('', true));
     Path::shouldReceive('config')->with('project')->andReturn($this->directory.'/project');
     Path::shouldReceive('configDelta')->with('delta.yaml')->andReturn($this->directory.'/deltas/delta.yaml');
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->directory);
 });
 
-it('returns empty config before installation', function () {
+it('returns empty config before installation', function (): void {
     Context::addHidden('craft.isInstalled', false);
 
     expect(new ConfigStorage()->readDatabase(null))->toBe([]);
 });
 
-it('strips filename handles only when followed by a UUID', function (string $filename, string $key) {
+it('strips filename handles only when followed by a UUID', function (string $filename, string $key): void {
     File::writeToFile($this->directory.'/project/project.yaml', '{}');
     File::writeToFile($this->directory.'/project/fields/'.$filename.'.yaml', 'name: Example');
 
@@ -41,7 +41,7 @@ it('strips filename handles only when followed by a UUID', function (string $fil
     'invalid UUID' => ['example--0123456789abcdef0123456789abcdef0123', 'example--0123456789abcdef0123456789abcdef0123'],
 ]);
 
-it('annotates YAML with the first UUID name on each line', function (string $uid) {
+it('annotates YAML with the first UUID name on each line', function (string $uid): void {
     $otherUid = '6fa459ea-ee8a-4ca4-894e-db77e160355e';
     $storage = new ConfigStorage;
     $storage->writeYaml('project', [
@@ -52,10 +52,10 @@ it('annotates YAML with the first UUID name on each line', function (string $uid
     expect(File::get($this->directory.'/project/project.yaml'))->toContain("example: '$uid $otherUid' # First component");
 })->with(['d62a289c-4a1a-4e4b-955e-3cf9973454e4', 'D62A289C-4A1A-4E4B-955E-3CF9973454E4']);
 
-it('preserves exported files when a yaml written listener fails', function () {
+it('preserves exported files when a yaml written listener fails', function (): void {
     $storage = new ConfigStorage;
     $config = ['system' => ['name' => 'Example']];
-    Event::listen(YamlFilesWritten::class, function () {
+    Event::listen(YamlFilesWritten::class, function (): never {
         throw new RuntimeException('Listener failed');
     });
 
@@ -65,7 +65,7 @@ it('preserves exported files when a yaml written listener fails', function () {
     expect(Cache::has(ProjectConfig::FILE_ISSUES_CACHE_KEY))->toBeFalse();
 });
 
-it('preserves hidden files and directories when replacing YAML exports', function () {
+it('preserves hidden files and directories when replacing YAML exports', function (): void {
     File::writeToFile($this->directory.'/project/.gitignore', 'keep');
     File::writeToFile($this->directory.'/project/.hidden/file.txt', 'keep');
     File::writeToFile($this->directory.'/project/obsolete/file.yaml', 'obsolete: true');
@@ -79,7 +79,7 @@ it('preserves hidden files and directories when replacing YAML exports', functio
     expect($storage->readYaml('project'))->toBe(['system' => ['name' => 'Example']]);
 });
 
-it('keeps folders with two entries when directory listings omit . and ..', function () {
+it('keeps folders with two entries when directory listings omit . and ..', function (): void {
     $base = $this->directory.'/project';
     File::writeToFile("$base/sections/old--cccccccc-cccc-4ccc-8ccc-cccccccccccc.yaml", "handle: old\n");
 
@@ -102,7 +102,7 @@ it('keeps folders with two entries when directory listings omit . and ..', funct
         ->and(File::exists("$base/sections"))->toBeFalse();
 })->issue(21934);
 
-it('replaces YAML exports in place, and keeps them when a write fails', function () {
+it('replaces YAML exports in place, and keeps them when a write fails', function (): void {
     $entryTypeUid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     $fieldUid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
     $config = [
@@ -142,7 +142,7 @@ it('replaces YAML exports in place, and keeps them when a write fails', function
         ->and(Cache::get(ProjectConfig::FILE_ISSUES_CACHE_KEY))->toBeTrue();
 })->skipOnWindows();
 
-it('reports project.yaml as missing when it or its folder doesn’t exist', function () {
+it('reports project.yaml as missing when it or its folder doesn’t exist', function (): void {
     $storage = new ConfigStorage;
 
     expect($storage->exists('project'))->toBeFalse();
@@ -152,7 +152,7 @@ it('reports project.yaml as missing when it or its folder doesn’t exist', func
     expect($storage->exists('project'))->toBeFalse();
 });
 
-it('throws when project.yaml’s folder can’t be searched', function () {
+it('throws when project.yaml’s folder can’t be searched', function (): void {
     $storage = new ConfigStorage;
     File::writeToFile($this->directory.'/project/project.yaml', '{}');
     chmod($this->directory.'/project', 0600);
@@ -166,7 +166,7 @@ it('throws when project.yaml’s folder can’t be searched', function () {
     expect($storage->exists('project'))->toBeTrue();
 })->skipOnWindows();
 
-it('uses configured Unix permissions for export and delta directories', function () {
+it('uses configured Unix permissions for export and delta directories', function (): void {
     $mode = Cms::config()->defaultDirMode;
     $mask = umask(0);
     Cms::config()->defaultDirMode = 0700;

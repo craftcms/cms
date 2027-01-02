@@ -10,7 +10,7 @@ use CraftCms\Cms\Support\Facades\Sections;
 
 use function Pest\Laravel\artisan;
 
-it('refuses to merge an entry type into itself', function () {
+it('refuses to merge an entry type into itself', function (): void {
     $entryTypes = app(EntryTypes::class);
     $entryType = EntryType::factory()->create(['handle' => 'article']);
     $section = Section::factory()->withEntryTypes($entryType)->create(['type' => SectionType::Channel]);

@@ -14,7 +14,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('embeds reusable component settings under separate paths without changing the component', function () {
+it('embeds reusable component settings under separate paths without changing the component', function (): void {
     $apiKey = Text::make('apiKey')->value('default');
     $settings = Group::make('credentials', [Field::make('API key', $apiKey)]);
     $ui = Ui::make([
@@ -52,7 +52,7 @@ it('embeds reusable component settings under separate paths without changing the
         ->and($apiKey->path())->toBe('apiKey');
 });
 
-it('renders scoped inputs with their labels and validation errors without a wrapper', function () {
+it('renders scoped inputs with their labels and validation errors without a wrapper', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Scope::make('settings', [
             Field::make('API key', Text::make('apiKey'))->required(),
@@ -74,7 +74,7 @@ it('renders scoped inputs with their labels and validation errors without a wrap
         ->and($crawler->text())->toContain('Enter a valid API key.');
 });
 
-it('keeps an enclosing nested control atomic when a scope declares a smaller delta group', function () {
+it('keeps an enclosing nested control atomic when a scope declares a smaller delta group', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Content', ContentBlock::make('content')->ui(Ui::make([
             Scope::make('settings', [

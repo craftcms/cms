@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\artisan;
 
-it('warns when dropping all tables from an empty database', function () {
-    withIsolatedSqliteConnectionForDropAllTables(function () {
+it('warns when dropping all tables from an empty database', function (): void {
+    withIsolatedSqliteConnectionForDropAllTables(function (): void {
         $exitCode = artisan('craft:db:drop-all-tables')
             ->expectsOutputToContain('No existing database tables found.')
             ->run();
@@ -20,15 +20,15 @@ it('warns when dropping all tables from an empty database', function () {
     });
 });
 
-it('drops all tables from an isolated database', function () {
-    withIsolatedSqliteConnectionForDropAllTables(function (string $connectionName) {
+it('drops all tables from an isolated database', function (): void {
+    withIsolatedSqliteConnectionForDropAllTables(function (string $connectionName): void {
         $schema = Schema::connection($connectionName);
 
-        $schema->create('drop_me_parent', function (Blueprint $table) {
+        $schema->create('drop_me_parent', function (Blueprint $table): void {
             $table->id();
         });
 
-        $schema->create('drop_me_child', function (Blueprint $table) {
+        $schema->create('drop_me_child', function (Blueprint $table): void {
             $table->foreignId('drop_me_parent_id')->constrained('drop_me_parent');
         });
 

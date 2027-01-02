@@ -18,7 +18,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app(GeneralConfig::class)->staticStatuses = true;
 
     $this->entryType = EntryType::factory()->create();
@@ -27,11 +27,11 @@ beforeEach(function () {
     ]);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     DateTimeHelper::resume();
 });
 
-it('updates stale live, pending, and expired entry statuses', function () {
+it('updates stale live, pending, and expired entry statuses', function (): void {
     DateTimeHelper::pause(new DateTime('2026-03-24 12:00:00', new DateTimeZone('UTC')));
 
     $live = EntryModel::factory()
@@ -75,7 +75,7 @@ it('updates stale live, pending, and expired entry statuses', function () {
         ->and(DB::table(Table::ENTRIES)->where('id', $expired->id)->value('status'))->toBe(EntryElement::STATUS_EXPIRED);
 });
 
-it('treats entries without a post date as pending', function () {
+it('treats entries without a post date as pending', function (): void {
     DateTimeHelper::pause(new DateTime('2026-03-24 12:00:00', new DateTimeZone('UTC')));
 
     $storedLive = EntryModel::factory()
@@ -105,14 +105,14 @@ it('treats entries without a post date as pending', function () {
         ->and(DB::table(Table::ENTRIES)->where('id', $pastExpiry->id)->value('status'))->toBe(EntryElement::STATUS_PENDING);
 });
 
-it('supports the legacy aliases', function (string $command) {
+it('supports the legacy aliases', function (string $command): void {
     $this->artisan($command)->assertSuccessful();
 })->with([
     'legacy alias' => 'craft:update-statuses',
     'legacy action alias' => 'craft:update-statuses/index',
 ]);
 
-it('continues after a save failure and still succeeds', function () {
+it('continues after a save failure and still succeeds', function (): void {
     DateTimeHelper::pause(new DateTime('2026-03-24 12:00:00', new DateTimeZone('UTC')));
 
     $failingEntry = EntryModel::factory()
@@ -131,7 +131,7 @@ it('continues after a save failure and still succeeds', function () {
             'postDate' => '2026-03-24 10:30:00',
         ]);
 
-    Event::listen(ElementLifecycleSaving::class, function (ElementLifecycleSaving $event) use ($failingEntry) {
+    Event::listen(ElementLifecycleSaving::class, function (ElementLifecycleSaving $event) use ($failingEntry): void {
         if ($event->element->id !== $failingEntry->id) {
             return;
         }
@@ -151,7 +151,7 @@ it('continues after a save failure and still succeeds', function () {
         ->and(DB::table(Table::ENTRIES)->where('id', $healthyEntry->id)->value('status'))->toBe(EntryElement::STATUS_LIVE);
 });
 
-it('skips entries that already have the correct stored status', function () {
+it('skips entries that already have the correct stored status', function (): void {
     DateTimeHelper::pause(new DateTime('2026-03-24 12:00:00', new DateTimeZone('UTC')));
 
     $unchangedEntry = EntryModel::factory()
@@ -169,7 +169,7 @@ it('skips entries that already have the correct stored status', function () {
     expect(DB::table(Table::ENTRIES)->where('id', $unchangedEntry->id)->value('status'))->toBe(EntryElement::STATUS_LIVE);
 });
 
-it('reports entries owned by a revision as skipped revisions', function () {
+it('reports entries owned by a revision as skipped revisions', function (): void {
     DateTimeHelper::pause(new DateTime('2026-03-24 12:00:00', new DateTimeZone('UTC')));
 
     $field = Field::factory()->create(['type' => ContentBlock::class]);

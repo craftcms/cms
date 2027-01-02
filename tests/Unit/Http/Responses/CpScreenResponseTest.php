@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Twig\Markup;
 
-it('renders UI form state and submission props in pages and slideouts', function (bool $resolved, string $accept, string $mode) {
+it('renders UI form state and submission props in pages and slideouts', function (bool $resolved, string $accept, string $mode): void {
     $ui = Ui::make([
         Field::make('Title', Text::make('title')->value('Default title')),
     ]);
@@ -62,9 +62,9 @@ it('renders UI form state and submission props in pages and slideouts', function
 })->with(['definition' => false, 'payload' => true])
     ->with(['page' => ['text/html', 'page'], 'slideout' => ['application/json', 'slideout']]);
 
-it('lets FormActionsResolving listeners change the screen and page form actions', function (string $accept, string $mode) {
+it('lets FormActionsResolving listeners change the screen and page form actions', function (string $accept, string $mode): void {
     $seen = null;
-    Event::listen(function (FormActionsResolving $event) use (&$seen) {
+    Event::listen(function (FormActionsResolving $event) use (&$seen): void {
         $seen = array_column($event->formActions, 'label');
         $event->formActions = [
             ...array_filter($event->formActions, fn (array $action) => $action['label'] !== 'Delete'),
@@ -90,7 +90,7 @@ it('lets FormActionsResolving listeners change the screen and page form actions'
         ->and(array_column($response->json('props.formActions'), 'label'))->toBe(['Save and add another', 'Save and view']);
 })->with(['page' => ['text/html', 'page'], 'slideout' => ['application/json', 'slideout']]);
 
-it('accepts markup for html sections', function (string $method, string $property) {
+it('accepts markup for html sections', function (string $method, string $property): void {
     $markup = new Markup('<div>HTML</div>', 'UTF-8');
     $response = new CpScreenResponse;
 
@@ -106,12 +106,12 @@ it('accepts markup for html sections', function (string $method, string $propert
     ['errorSummary', 'errorSummary'],
 ]);
 
-it('restores the namespace after response preparation', function (string $class, string $prepare, ?string $outer, bool $throws) {
+it('restores the namespace after response preparation', function (string $class, string $prepare, ?string $outer, bool $throws): void {
     InputNamespace::set($outer);
     $request = Request::create('/', server: ['HTTP_ACCEPT' => 'application/json', 'HTTP_X_CRAFT_CONTAINER_ID' => 'container']);
     $response = new $class;
     $namespace = null;
-    $response->{$prepare}(function ($prepared, $containerId) use ($response, $throws, &$namespace) {
+    $response->{$prepare}(function ($prepared, $containerId) use ($response, $throws, &$namespace): void {
         expect($prepared)->toBe($response)->and($containerId)->toBe('container');
         $namespace = InputNamespace::get();
         expect($namespace)->toBeString()->toHaveLength(10);

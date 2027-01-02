@@ -14,7 +14,7 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 
-test('content block field merges nested field errors onto the element', function () {
+test('content block field merges nested field errors onto the element', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Inner Text',
         'handle' => 'innerText',
@@ -64,7 +64,7 @@ test('content block field merges nested field errors onto the element', function
         ->not->toHaveKey('contentBlock.innerText');
 });
 
-test('content block field preserves nested values through element validation', function () {
+test('content block field preserves nested values through element validation', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Inner Text',
         'handle' => 'innerText',
@@ -121,7 +121,7 @@ test('content block field preserves nested values through element validation', f
         ->toBe('Nested content block value');
 });
 
-test('matrix field preserves nested values through element validation', function () {
+test('matrix field preserves nested values through element validation', function (): void {
     $innerField = Field::factory()->create([
         'name' => 'Inner Text',
         'handle' => 'innerText',

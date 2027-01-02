@@ -6,8 +6,8 @@ use CraftCms\Cms\Component\Contracts\Statusable;
 use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\Shared\Enums\Color;
 
-describe('statusIndicatorHtml', function () {
-    it('renders the draft icon for draft status', function () {
+describe('statusIndicatorHtml', function (): void {
+    it('renders the draft icon for draft status', function (): void {
         $html = app(StatusHtml::class)->statusIndicatorHtml('draft');
 
         expect($html)->toContain('<craft-icon')
@@ -15,7 +15,7 @@ describe('statusIndicatorHtml', function () {
             ->and($html)->toContain('label="Status: Draft"');
     });
 
-    it('renders standard status class and aria label', function () {
+    it('renders standard status class and aria label', function (): void {
         $html = app(StatusHtml::class)->statusIndicatorHtml('enabled', [
             'label' => 'Enabled',
         ]);
@@ -26,7 +26,7 @@ describe('statusIndicatorHtml', function () {
             ->and($html)->not->toContain('appearance=');
     });
 
-    it('fills each state with its status colors', function (string $status, string $fill) {
+    it('fills each state with its status colors', function (string $status, string $fill): void {
         expect(app(StatusHtml::class)->statusIndicatorHtml($status))->toContain("fill=\"$fill\"");
     })->with([
         ['live', 'live'],
@@ -39,7 +39,7 @@ describe('statusIndicatorHtml', function () {
         ['amber', 'amber'],
     ]);
 
-    it('fills any other state with the color it names, or gray', function (string $status, string $fill) {
+    it('fills any other state with the color it names, or gray', function (string $status, string $fill): void {
         expect(app(StatusHtml::class)->statusIndicatorHtml($status))->toContain("fill=\"$fill\"");
     })->with([
         ['turquoise', 'teal'],
@@ -48,15 +48,15 @@ describe('statusIndicatorHtml', function () {
         ['unknown', 'gray'],
     ]);
 
-    it('passes an appearance through to the indicator', function () {
+    it('passes an appearance through to the indicator', function (): void {
         $html = app(StatusHtml::class)->statusIndicatorHtml('enabled', appearance: 'solid');
 
         expect($html)->toContain('appearance="solid"');
     });
 });
 
-describe('component status helpers', function () {
-    it('renders status indicator from component statuses', function () {
+describe('component status helpers', function (): void {
+    it('renders status indicator from component statuses', function (): void {
         $component = new class implements Statusable
         {
             public static function statuses(): array
@@ -77,7 +77,7 @@ describe('component status helpers', function () {
             ->and($html)->toContain('shape="triangle"');
     });
 
-    it('renders no status indicator for components without a status', function () {
+    it('renders no status indicator for components without a status', function (): void {
         $component = new class implements Statusable
         {
             public static function statuses(): array
@@ -94,7 +94,7 @@ describe('component status helpers', function () {
         expect(app(StatusHtml::class)->componentStatusIndicatorHtml($component))->toBeNull();
     });
 
-    it('renders component status label and edited status label', function () {
+    it('renders component status label and edited status label', function (): void {
         $component = new class implements Statusable
         {
             public static function statuses(): array

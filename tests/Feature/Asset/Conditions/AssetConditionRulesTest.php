@@ -29,12 +29,12 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 });
 
-describe('SavableConditionRule', function () {
-    it('matchElement returns true when value matches the acting user’s save permission', function () {
+describe('SavableConditionRule', function (): void {
+    it('matchElement returns true when value matches the acting user’s save permission', function (): void {
         $asset = AssetModel::factory()->createElement();
 
         $condition = new AssetCondition(Asset::class);
@@ -44,7 +44,7 @@ describe('SavableConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when value does not match the acting user’s save permission', function () {
+    it('matchElement returns false when value does not match the acting user’s save permission', function (): void {
         $asset = AssetModel::factory()->createElement();
 
         $condition = new AssetCondition(Asset::class);
@@ -54,7 +54,7 @@ describe('SavableConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery returns savable assets for the acting user', function () {
+    it('modifyQuery returns savable assets for the acting user', function (): void {
         AssetModel::factory()->createElement();
 
         $condition = new AssetCondition(Asset::class);
@@ -68,8 +68,8 @@ describe('SavableConditionRule', function () {
     });
 });
 
-describe('FileTypeConditionRule', function () {
-    it('matchElement returns true when the kind is in the selected values', function () {
+describe('FileTypeConditionRule', function (): void {
+    it('matchElement returns true when the kind is in the selected values', function (): void {
         $asset = AssetModel::factory()->createElement(['kind' => 'image', 'filename' => 'photo.jpg']);
 
         $condition = new AssetCondition(Asset::class);
@@ -80,7 +80,7 @@ describe('FileTypeConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when the kind is not in the selected values', function () {
+    it('matchElement returns false when the kind is not in the selected values', function (): void {
         $asset = AssetModel::factory()->createElement(['kind' => 'video', 'filename' => 'clip.mov']);
 
         $condition = new AssetCondition(Asset::class);
@@ -91,7 +91,7 @@ describe('FileTypeConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by file type', function () {
+    it('modifyQuery filters assets by file type', function (): void {
         AssetModel::factory()->create(['kind' => 'image', 'filename' => 'photo.jpg']);
         AssetModel::factory()->create(['kind' => 'video', 'filename' => 'clip.mov']);
 
@@ -108,8 +108,8 @@ describe('FileTypeConditionRule', function () {
     });
 });
 
-describe('ImageTypeConditionRule', function () {
-    beforeEach(function () {
+describe('ImageTypeConditionRule', function (): void {
+    beforeEach(function (): void {
         $this->logo = AssetModel::factory()->createElement(['kind' => 'image', 'filename' => 'logo.png']);
         $this->photo = AssetModel::factory()->createElement(['kind' => 'image', 'filename' => 'photo.jpg']);
         AssetModel::whereKey($this->logo->id)->update(['analysis' => json_encode(['type' => 'logo'])]);
@@ -121,12 +121,12 @@ describe('ImageTypeConditionRule', function () {
         $this->rule->values = ['logo'];
     });
 
-    it('matchElement returns whether the image type is in the selected values', function () {
+    it('matchElement returns whether the image type is in the selected values', function (): void {
         expect($this->rule->matchElement(Asset::find()->id($this->logo->id)->one()))->toBeTrue()
             ->and($this->rule->matchElement(Asset::find()->id($this->photo->id)->one()))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by image type', function () {
+    it('modifyQuery filters assets by image type', function (): void {
         $query = Asset::find();
         $query->where(fn (Builder $builder) => $this->rule->modifyQuery($builder, $query));
 
@@ -134,8 +134,8 @@ describe('ImageTypeConditionRule', function () {
     });
 });
 
-describe('UploaderConditionRule', function () {
-    it('matchElement returns true when the uploader is in the selected values', function () {
+describe('UploaderConditionRule', function (): void {
+    it('matchElement returns true when the uploader is in the selected values', function (): void {
         $uploader = UserModel::factory()->create();
         $asset = AssetModel::factory()->createElement(['uploaderId' => $uploader->id]);
 
@@ -146,7 +146,7 @@ describe('UploaderConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when the uploader is not in the selected values', function () {
+    it('matchElement returns false when the uploader is not in the selected values', function (): void {
         $uploader = UserModel::factory()->create();
         $otherUploader = UserModel::factory()->create();
         $asset = AssetModel::factory()->createElement(['uploaderId' => $uploader->id]);
@@ -158,7 +158,7 @@ describe('UploaderConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by uploader', function () {
+    it('modifyQuery filters assets by uploader', function (): void {
         $uploader1 = UserModel::factory()->create();
         $uploader2 = UserModel::factory()->create();
         AssetModel::factory()->create(['uploaderId' => $uploader1->id]);
@@ -175,7 +175,7 @@ describe('UploaderConditionRule', function () {
             ->and($query->one()->uploaderId)->toBe($uploader1->id);
     });
 
-    it('only matches the first uploader when its template outputs several IDs', function () {
+    it('only matches the first uploader when its template outputs several IDs', function (): void {
         $uploader1 = UserModel::factory()->create();
         $uploader2 = UserModel::factory()->create();
         $asset1 = AssetModel::factory()->createElement(['uploaderId' => $uploader1->id]);
@@ -194,8 +194,8 @@ describe('UploaderConditionRule', function () {
     });
 });
 
-describe('FileSizeConditionRule', function () {
-    it('matchElement returns true when the asset has a size', function () {
+describe('FileSizeConditionRule', function (): void {
+    it('matchElement returns true when the asset has a size', function (): void {
         $asset = AssetModel::factory()->createElement(['size' => 1024]);
 
         $condition = new AssetCondition(Asset::class);
@@ -207,7 +207,7 @@ describe('FileSizeConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when the asset has no size', function () {
+    it('matchElement returns false when the asset has no size', function (): void {
         $asset = AssetModel::factory()->createElement(['size' => 0]);
 
         $condition = new AssetCondition(Asset::class);
@@ -219,7 +219,7 @@ describe('FileSizeConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('matchElement returns false when the asset’s size does not match', function () {
+    it('matchElement returns false when the asset’s size does not match', function (): void {
         $asset = AssetModel::factory()->createElement(['size' => 2048]);
 
         $condition = new AssetCondition(Asset::class);
@@ -231,7 +231,7 @@ describe('FileSizeConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by file size', function () {
+    it('modifyQuery filters assets by file size', function (): void {
         AssetModel::factory()->create(['size' => 1024]);
         AssetModel::factory()->create(['size' => 2048]);
 
@@ -248,7 +248,7 @@ describe('FileSizeConditionRule', function () {
             ->and($query->one()->size)->toBe(1024);
     });
 
-    it('modifyQuery and matchElement agree', function (string $unit, string $operator, string|array $value, string $maxValue, array $expected) {
+    it('modifyQuery and matchElement agree', function (string $unit, string $operator, string|array $value, string $maxValue, array $expected): void {
         $asset = AssetModel::factory()->createElement();
 
         $condition = new AssetCondition(Asset::class);
@@ -307,8 +307,8 @@ describe('FileSizeConditionRule', function () {
     ]);
 });
 
-describe('DateModifiedConditionRule', function () {
-    it('matchElement returns true with not-empty when the asset has a dateModified', function () {
+describe('DateModifiedConditionRule', function (): void {
+    it('matchElement returns true with not-empty when the asset has a dateModified', function (): void {
         $asset = AssetModel::factory()->createElement(['dateModified' => new DateTime('2025-06-15')]);
 
         $condition = new AssetCondition(Asset::class);
@@ -318,7 +318,7 @@ describe('DateModifiedConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false with empty when the asset has a dateModified', function () {
+    it('matchElement returns false with empty when the asset has a dateModified', function (): void {
         $asset = AssetModel::factory()->createElement(['dateModified' => new DateTime('2025-06-15')]);
 
         $condition = new AssetCondition(Asset::class);
@@ -328,7 +328,7 @@ describe('DateModifiedConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery with not-empty only returns assets with a dateModified', function () {
+    it('modifyQuery with not-empty only returns assets with a dateModified', function (): void {
         AssetModel::factory()->createElement(['dateModified' => new DateTime('2025-06-15')]);
         AssetModel::factory()->createElement();
 
@@ -343,8 +343,8 @@ describe('DateModifiedConditionRule', function () {
     });
 });
 
-describe('FilenameConditionRule', function () {
-    it('matchElement returns true when the filename matches', function () {
+describe('FilenameConditionRule', function (): void {
+    it('matchElement returns true when the filename matches', function (): void {
         $asset = AssetModel::factory()->createElement(['filename' => 'photo.jpg']);
 
         $condition = new AssetCondition(Asset::class);
@@ -355,7 +355,7 @@ describe('FilenameConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when the filename does not match', function () {
+    it('matchElement returns false when the filename does not match', function (): void {
         $asset = AssetModel::factory()->createElement(['filename' => 'other.jpg']);
 
         $condition = new AssetCondition(Asset::class);
@@ -366,7 +366,7 @@ describe('FilenameConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by filename', function () {
+    it('modifyQuery filters assets by filename', function (): void {
         AssetModel::factory()->create(['filename' => 'photo.jpg']);
         AssetModel::factory()->create(['filename' => 'other.jpg']);
 
@@ -383,8 +383,8 @@ describe('FilenameConditionRule', function () {
     });
 });
 
-describe('HeightConditionRule', function () {
-    it('matchElement returns true when the height matches', function () {
+describe('HeightConditionRule', function (): void {
+    it('matchElement returns true when the height matches', function (): void {
         $asset = AssetModel::factory()->createElement(['height' => 800, 'width' => 600]);
 
         $condition = new AssetCondition(Asset::class);
@@ -395,7 +395,7 @@ describe('HeightConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when the height does not match', function () {
+    it('matchElement returns false when the height does not match', function (): void {
         $asset = AssetModel::factory()->createElement(['height' => 400, 'width' => 600]);
 
         $condition = new AssetCondition(Asset::class);
@@ -406,7 +406,7 @@ describe('HeightConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by height', function () {
+    it('modifyQuery filters assets by height', function (): void {
         AssetModel::factory()->create(['height' => 800, 'width' => 600]);
         AssetModel::factory()->create(['height' => 400, 'width' => 600]);
 
@@ -423,8 +423,8 @@ describe('HeightConditionRule', function () {
     });
 });
 
-describe('VolumeConditionRule', function () {
-    it('matchElement returns true when the asset’s volume is in the selected values', function () {
+describe('VolumeConditionRule', function (): void {
+    it('matchElement returns true when the asset’s volume is in the selected values', function (): void {
         $volume1 = Volume::factory()->create(['disk' => 'test-disk']);
         $folder1 = VolumeFolderModel::factory()->create(['volumeId' => $volume1->id]);
         $asset = AssetModel::factory()->createElement(['volumeId' => $volume1->id, 'folderId' => $folder1->id]);
@@ -439,7 +439,7 @@ describe('VolumeConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when the asset’s volume is not in the selected values', function () {
+    it('matchElement returns false when the asset’s volume is not in the selected values', function (): void {
         $volume1 = Volume::factory()->create(['disk' => 'test-disk']);
         $volume2 = Volume::factory()->create(['disk' => 'test-disk']);
         $folder2 = VolumeFolderModel::factory()->create(['volumeId' => $volume2->id]);
@@ -455,7 +455,7 @@ describe('VolumeConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by volume', function () {
+    it('modifyQuery filters assets by volume', function (): void {
         $volume1 = Volume::factory()->create(['disk' => 'test-disk']);
         $volume2 = Volume::factory()->create(['disk' => 'test-disk']);
         $folder1 = VolumeFolderModel::factory()->create(['volumeId' => $volume1->id]);
@@ -477,7 +477,7 @@ describe('VolumeConditionRule', function () {
             ->and($query->one()->volumeId)->toBe($volume1->id);
     });
 
-    it('modifyQuery excludes assets in the selected volumes', function () {
+    it('modifyQuery excludes assets in the selected volumes', function (): void {
         $volume1 = Volume::factory()->create(['disk' => 'test-disk']);
         $volume2 = Volume::factory()->create(['disk' => 'test-disk']);
         $folder1 = VolumeFolderModel::factory()->create(['volumeId' => $volume1->id]);
@@ -507,8 +507,8 @@ describe('VolumeConditionRule', function () {
     });
 });
 
-describe('WidthConditionRule', function () {
-    it('matchElement returns true when the width matches', function () {
+describe('WidthConditionRule', function (): void {
+    it('matchElement returns true when the width matches', function (): void {
         $asset = AssetModel::factory()->createElement(['width' => 600, 'height' => 800]);
 
         $condition = new AssetCondition(Asset::class);
@@ -519,7 +519,7 @@ describe('WidthConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when the width does not match', function () {
+    it('matchElement returns false when the width does not match', function (): void {
         $asset = AssetModel::factory()->createElement(['width' => 300, 'height' => 800]);
 
         $condition = new AssetCondition(Asset::class);
@@ -530,7 +530,7 @@ describe('WidthConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by width', function () {
+    it('modifyQuery filters assets by width', function (): void {
         AssetModel::factory()->create(['width' => 600, 'height' => 800]);
         AssetModel::factory()->create(['width' => 300, 'height' => 800]);
 
@@ -547,8 +547,8 @@ describe('WidthConditionRule', function () {
     });
 });
 
-describe('HasAltConditionRule', function () {
-    it('matchElement returns true when the asset has alternative text', function () {
+describe('HasAltConditionRule', function (): void {
+    it('matchElement returns true when the asset has alternative text', function (): void {
         $model = AssetModel::factory()->create();
         $model->sites()->attach(Site::all(), ['alt' => 'Some description']);
         $asset = Asset::find()->id($model->id)->one();
@@ -560,7 +560,7 @@ describe('HasAltConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when the asset has no alternative text', function () {
+    it('matchElement returns false when the asset has no alternative text', function (): void {
         $asset = AssetModel::factory()->createElement();
 
         $condition = new AssetCondition(Asset::class);
@@ -570,7 +570,7 @@ describe('HasAltConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery filters assets by whether they have alternative text', function () {
+    it('modifyQuery filters assets by whether they have alternative text', function (): void {
         $model = AssetModel::factory()->create();
         $model->sites()->attach(Site::all(), ['alt' => 'Some description']);
         AssetModel::factory()->create();
@@ -586,8 +586,8 @@ describe('HasAltConditionRule', function () {
     });
 });
 
-describe('ViewableConditionRule', function () {
-    it('matchElement returns true when value matches the acting user’s view permission', function () {
+describe('ViewableConditionRule', function (): void {
+    it('matchElement returns true when value matches the acting user’s view permission', function (): void {
         $asset = AssetModel::factory()->createElement();
 
         $condition = new AssetCondition(Asset::class);
@@ -597,7 +597,7 @@ describe('ViewableConditionRule', function () {
         expect($rule->matchElement($asset))->toBeTrue();
     });
 
-    it('matchElement returns false when value does not match the acting user’s view permission', function () {
+    it('matchElement returns false when value does not match the acting user’s view permission', function (): void {
         $asset = AssetModel::factory()->createElement();
 
         $condition = new AssetCondition(Asset::class);
@@ -607,7 +607,7 @@ describe('ViewableConditionRule', function () {
         expect($rule->matchElement($asset))->toBeFalse();
     });
 
-    it('modifyQuery returns viewable assets for the acting user', function () {
+    it('modifyQuery returns viewable assets for the acting user', function (): void {
         AssetModel::factory()->createElement();
 
         $condition = new AssetCondition(Asset::class);

@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->field = Field::factory()->create([
@@ -78,7 +78,7 @@ function createRelatedEntrySource(Section $section, EntryType $entryType, FieldL
     return entryQuery()->id($entryModel->id)->status(null)->firstOrFail();
 }
 
-test('replaces related field values with the prevailing element id', function () {
+test('replaces related field values with the prevailing element id', function (): void {
     $source = createRelatedEntrySource($this->section, $this->entryType, $this->fieldLayout);
     $source->setFieldValue('relatedEntries', [$this->mergedEntry->id]);
 
@@ -105,7 +105,7 @@ test('replaces related field values with the prevailing element id', function ()
         && $event->prevailingElementId === $this->prevailingEntry->id);
 });
 
-test('deduplicates related field values when the prevailing element is already selected', function () {
+test('deduplicates related field values when the prevailing element is already selected', function (): void {
     $source = createRelatedEntrySource($this->section, $this->entryType, $this->fieldLayout);
     $source->setFieldValue('relatedEntries', [$this->mergedEntry->id, $this->prevailingEntry->id]);
 
@@ -120,7 +120,7 @@ test('deduplicates related field values when the prevailing element is already s
     expect($reloadedSource->getFieldValue('relatedEntries')->ids())->toBe([$this->prevailingEntry->id]);
 });
 
-test('updates remaining relation rows to the prevailing element id', function () {
+test('updates remaining relation rows to the prevailing element id', function (): void {
     $source = createRelatedEntrySource($this->section, $this->entryType, $this->fieldLayout);
 
     DB::table(Table::RELATIONS)->insert([
@@ -145,7 +145,7 @@ test('updates remaining relation rows to the prevailing element id', function ()
         ->all())->toBe([$this->prevailingEntry->id]);
 });
 
-test('updates structure rows to the prevailing element id', function () {
+test('updates structure rows to the prevailing element id', function (): void {
     $structureId = DB::table(Table::STRUCTURES)->insertGetId([
         'dateCreated' => now(),
         'dateUpdated' => now(),
@@ -173,7 +173,7 @@ test('updates structure rows to the prevailing element id', function () {
         ->all())->toBe([$this->prevailingEntry->id]);
 });
 
-test('deletes duplicate structure rows when the prevailing element is already in the structure', function () {
+test('deletes duplicate structure rows when the prevailing element is already in the structure', function (): void {
     $structureId = DB::table(Table::STRUCTURES)->insertGetId([
         'dateCreated' => now(),
         'dateUpdated' => now(),
@@ -215,7 +215,7 @@ test('deletes duplicate structure rows when the prevailing element is already in
             ->value('elementId'))->toBe($this->prevailingEntry->id);
 });
 
-test('bounds duplicate relation and structure queries', function () {
+test('bounds duplicate relation and structure queries', function (): void {
     $sourceEntries = collect([
         createRelatedEntrySource($this->section, $this->entryType, $this->fieldLayout),
         createRelatedEntrySource($this->section, $this->entryType, $this->fieldLayout),
@@ -265,7 +265,7 @@ test('bounds duplicate relation and structure queries', function () {
     expect($duplicateQueryCount)->toBeLessThanOrEqual(2);
 });
 
-test('dispatches find and replace jobs for entry reference tags', function () {
+test('dispatches find and replace jobs for entry reference tags', function (): void {
     Queue::fake();
 
     app(ElementDeletions::class)->mergeElements($this->mergedEntry, $this->prevailingEntry);
@@ -281,7 +281,7 @@ test('dispatches find and replace jobs for entry reference tags', function () {
     Queue::assertPushed(FindAndReplace::class, 2);
 });
 
-test('queries unique related elements when a relation source site id is null', function () {
+test('queries unique related elements when a relation source site id is null', function (): void {
     $secondSite = Site::factory()->create();
     Sites::refreshSites();
 
@@ -314,7 +314,7 @@ test('queries unique related elements when a relation source site id is null', f
         ->value('targetId'))->toBe($this->prevailingEntry->id);
 });
 
-test('updates child URIs in every site when the prevailing element takes over a structure node', function () {
+test('updates child URIs in every site when the prevailing element takes over a structure node', function (): void {
     $primarySiteId = Sites::getPrimarySite()->id;
     $otherSiteId = Site::factory()->create()->id;
     Sites::refreshSites();

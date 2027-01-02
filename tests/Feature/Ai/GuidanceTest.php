@@ -27,7 +27,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['ai.providers' => ['anthropic' => ['driver' => 'anthropic', 'key' => 'sk-test']]]);
     app()->instance(Settings::class, new Settings([
         'defaults' => ['text' => ['provider' => 'anthropic']],
@@ -39,7 +39,7 @@ beforeEach(function () {
     $this->siteId = Sites::getPrimarySite()->id;
 });
 
-it('saves the guidance for every site and for each site from the utility, and removes emptied guidance', function () {
+it('saves the guidance for every site and for each site from the utility, and removes emptied guidance', function (): void {
     postJson(action([GuidanceController::class, 'store']), ['guidance' => [
         ['siteId' => null, 'body' => ' Write plainly. '],
         ['siteId' => $this->siteId, 'body' => 'Use US spelling.'],
@@ -57,7 +57,7 @@ it('saves the guidance for every site and for each site from the utility, and re
     expect(AgentGuidance::query()->pluck('body')->all())->toBe(['Write plainly.']);
 });
 
-it('only saves the guidance for sites the user can edit, and for every site if they can edit every site', function () {
+it('only saves the guidance for sites the user can edit, and for every site if they can edit every site', function (): void {
     $other = Site::factory()->create(['groupId' => Sites::getPrimarySite()->groupId, 'sortOrder' => 999]);
     Sites::refreshSites();
     $user = UserModel::factory()->withPermissions([
@@ -78,7 +78,7 @@ it('only saves the guidance for sites the user can edit, and for every site if t
         ->and(array_column(AiGuidance::scopes(), 'editable', 'siteId'))->toBe(['' => false, $this->siteId => true, $other->id => false]);
 });
 
-it('only lets users who can use the utility save site guidance', function () {
+it('only lets users who can use the utility save site guidance', function (): void {
     $user = UserModel::factory()->withPermissions(['accessCp', 'accessUtilities'])->create(['admin' => false]);
     actingAs($user->asElement());
 
@@ -87,7 +87,7 @@ it('only lets users who can use the utility save site guidance', function () {
     expect(AgentGuidance::query()->exists())->toBeFalse();
 });
 
-it('keeps showing a single site’s own guidance, which the assistant still follows', function () {
+it('keeps showing a single site’s own guidance, which the assistant still follows', function (): void {
     expect(array_column(AiGuidance::scopes(), 'heading'))->toBe(['Guidance']);
 
     app(Guidance::class)->save(siteId: $this->siteId, userId: null, body: 'Use US spelling.');
@@ -95,7 +95,7 @@ it('keeps showing a single site’s own guidance, which the assistant still foll
     expect(array_column(AiGuidance::scopes(), 'siteId'))->toBe([null, $this->siteId]);
 });
 
-it('only gives users who can use the assistant the account screen for their own guidance', function () {
+it('only gives users who can use the assistant the account screen for their own guidance', function (): void {
     actingAs(UserModel::factory()->withPermissions(['accessCp'])->create(['admin' => false])->asElement());
 
     getJson(action([AccountController::class, 'index']))->assertForbidden();
@@ -104,7 +104,7 @@ it('only gives users who can use the assistant the account screen for their own 
     expect(AgentGuidance::query()->exists())->toBeFalse();
 });
 
-it('saves a user’s own guidance on their account', function () {
+it('saves a user’s own guidance on their account', function (): void {
     $user = UserModel::factory()->withPermissions(['accessCp', Assistant::PERMISSION])->create(['admin' => false]);
     actingAs($user->asElement());
 
@@ -114,7 +114,7 @@ it('saves a user’s own guidance on their account', function () {
         ->and(app(Guidance::class)->forAllSites())->toBeNull();
 });
 
-it('gives the assistant the guidance for every site, for the site the user is working in, and the user’s', function (bool $editorOpen, bool $controlPanelSite, ?string $siteGuidance) {
+it('gives the assistant the guidance for every site, for the site the user is working in, and the user’s', function (bool $editorOpen, bool $controlPanelSite, ?string $siteGuidance): void {
     $other = Site::factory()->create();
     Sites::refreshSites();
     $guidance = app(Guidance::class);
@@ -161,7 +161,7 @@ it('gives the assistant the guidance for every site, for the site the user is wo
     'no site' => [false, false, null],
 ]);
 
-it('returns the guidance to MCP clients, for a site the user can edit', function () {
+it('returns the guidance to MCP clients, for a site the user can edit', function (): void {
     enableMcp();
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
@@ -191,7 +191,7 @@ it('returns the guidance to MCP clients, for a site the user can edit', function
         ->assertDontSee('Use British spelling.');
 });
 
-it('lets MCP clients save the guidance for the sites the user can edit, and the user’s own', function () {
+it('lets MCP clients save the guidance for the sites the user can edit, and the user’s own', function (): void {
     enableMcp();
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
@@ -222,7 +222,7 @@ it('lets MCP clients save the guidance for the sites the user can edit, and the 
         ->assertJsonPath('result.structuredContent', ['guidance' => null]);
 });
 
-it('only offers MCP clients the site guidance to save if the user can use the utility', function () {
+it('only offers MCP clients the site guidance to save if the user can use the utility', function (): void {
     enableMcp();
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);

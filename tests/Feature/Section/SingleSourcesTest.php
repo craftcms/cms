@@ -14,7 +14,7 @@ use CraftCms\Cms\User\Elements\User;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
@@ -39,7 +39,7 @@ function entrySourceKeys(): array
     return app(ElementSources::class)->getSources(Entry::class)->pluck('key')->filter()->values()->all();
 }
 
-it('gives each single a source of its own, under a Singles heading', function () {
+it('gives each single a source of its own, under a Singles heading', function (): void {
     $single = singleSection('contact');
 
     $sources = app(ElementSources::class)->getSources(Entry::class);
@@ -54,13 +54,13 @@ it('gives each single a source of its own, under a Singles heading', function ()
         ->and(entrySourceKeys())->not->toContain('singles');
 });
 
-it('links a single by its handle', function () {
+it('links a single by its handle', function (): void {
     $single = Sections::getSectionById(singleSection('contact')->id);
 
     expect($single->getCpIndexUri())->toBe('content/entries/contact');
 });
 
-it('enables a new single’s source when the sources were customized', function () {
+it('enables a new single’s source when the sources were customized', function (): void {
     entrySources([
         ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
     ]);
@@ -71,14 +71,14 @@ it('enables a new single’s source when the sources were customized', function 
     expect(entrySourceKeys())->toContain("section:$single->uid");
 });
 
-describe('crumbs', function () {
-    beforeEach(function () {
+describe('crumbs', function (): void {
+    beforeEach(function (): void {
         $this->contact = singleSection('contact');
         $this->entry = EntryModel::factory()->forSection($this->contact)->createElement(['title' => 'Northwind']);
         $this->news = Section::factory()->create(['type' => SectionType::Channel, 'handle' => 'news']);
     });
 
-    it('leads with the page when the single shares it', function () {
+    it('leads with the page when the single shares it', function (): void {
         entrySources([
             ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
             ['type' => ElementSources::TYPE_NATIVE, 'key' => "section:{$this->contact->uid}", 'page' => 'Globals'],
@@ -92,7 +92,7 @@ describe('crumbs', function () {
             ->and(parse_url($crumbs[0]['href'], PHP_URL_PATH))->toEndWith('/content/globals');
     });
 
-    it('has none when the single is its page’s only source', function () {
+    it('has none when the single is its page’s only source', function (): void {
         entrySources([
             ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
             ['type' => ElementSources::TYPE_NATIVE, 'key' => "section:{$this->contact->uid}", 'page' => 'Contact'],
@@ -101,7 +101,7 @@ describe('crumbs', function () {
         expect(Entry::find()->id($this->entry->id)->one()->getCrumbs())->toBe([]);
     });
 
-    it('only has the page when the single’s source is disabled', function () {
+    it('only has the page when the single’s source is disabled', function (): void {
         entrySources([
             ['type' => ElementSources::TYPE_NATIVE, 'key' => '*', 'page' => 'Entries'],
             ['type' => ElementSources::TYPE_NATIVE, 'key' => "section:{$this->contact->uid}", 'page' => 'Entries', 'disabled' => true],

@@ -17,7 +17,7 @@ function flashRequest(bool $cp, array $headers = []): void
     app()->instance('request', $request);
 }
 
-it('collects control panel messages into one list with ids and default settings', function () {
+it('collects control panel messages into one list with ids and default settings', function (): void {
     flashRequest(cp: true);
 
     Flash::success('Entry saved.');
@@ -37,7 +37,7 @@ it('collects control panel messages into one list with ids and default settings'
         ->and(session()->has('success'))->toBeFalse();
 });
 
-it('keeps plain session keys for site requests', function () {
+it('keeps plain session keys for site requests', function (): void {
     flashRequest(cp: false);
 
     Flash::error('Could not sign in.');
@@ -47,7 +47,7 @@ it('keeps plain session keys for site requests', function () {
         ->and(Flash::getError())->toBe('Could not sign in.');
 });
 
-it('includes messages flashed straight to plain keys on control panel requests', function () {
+it('includes messages flashed straight to plain keys on control panel requests', function (): void {
     flashRequest(cp: true);
 
     Flash::success('Site saved.');
@@ -61,7 +61,7 @@ it('includes messages flashed straight to plain keys on control panel requests',
         ->and(Flash::getError())->toBe('Plugin error.');
 });
 
-it('returns the latest message of a type from the getters', function () {
+it('returns the latest message of a type from the getters', function (): void {
     flashRequest(cp: true);
 
     Flash::success('First.');
@@ -71,7 +71,7 @@ it('returns the latest message of a type from the getters', function () {
         ->and(Flash::getNotice())->toBeNull();
 });
 
-it('targets messages at the inline outlet the request names', function () {
+it('targets messages at the inline outlet the request names', function (): void {
     flashRequest(cp: true, headers: [Flash::TARGET_HEADER => 'email-test']);
 
     Flash::success('Email sent.');
@@ -80,7 +80,7 @@ it('targets messages at the inline outlet the request names', function () {
     expect(array_column(Flash::all(), 'target'))->toBe(['email-test', 'login']);
 });
 
-it('ignores malformed target headers', function () {
+it('ignores malformed target headers', function (): void {
     flashRequest(cp: true, headers: [Flash::TARGET_HEADER => '<script>']);
 
     Flash::success('Saved.');

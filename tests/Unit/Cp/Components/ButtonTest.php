@@ -7,8 +7,8 @@ use CraftCms\Cms\Cp\Enums\ButtonVariant;
 use CraftCms\Cms\Cp\Enums\Size;
 use Illuminate\Support\HtmlString;
 
-describe('attributes', function () {
-    it('renders variant, size, and icon', function () {
+describe('attributes', function (): void {
+    it('renders variant, size, and icon', function (): void {
         $html = Button::make()
             ->variant(ButtonVariant::Outline)
             ->size(Size::Small)
@@ -22,23 +22,23 @@ describe('attributes', function () {
             ->and($html)->toContain('icon="trash"');
     });
 
-    it('renders the inherit flag when set', function () {
+    it('renders the inherit flag when set', function (): void {
         expect(Button::make()->toHtml())->not->toContain('inherit');
         expect(Button::make()->inherit()->toHtml())->toContain('inherit');
     });
 
-    it('always renders an explicit type', function () {
+    it('always renders an explicit type', function (): void {
         expect(Button::make()->toHtml())->toContain('type="button"');
 
         expect(Button::make()->type('submit')->toHtml())->toContain('type="submit"');
     });
 
-    it('renders the form it acts on', function () {
+    it('renders the form it acts on', function (): void {
         expect(Button::make()->toHtml())->not->toContain('form=');
         expect(Button::make()->type('submit')->form('settings')->toHtml())->toContain('form="settings"');
     });
 
-    it('renders state attributes', function () {
+    it('renders state attributes', function (): void {
         $html = Button::make()->loading()->active()->disabled()->toHtml();
 
         expect($html)->toContain(' loading')
@@ -46,21 +46,21 @@ describe('attributes', function () {
             ->and($html)->toContain(' disabled');
     });
 
-    it('renders the toggle flag only when set', function () {
+    it('renders the toggle flag only when set', function (): void {
         expect(Button::make()->toggle()->active()->toHtml())
             ->toContain(' toggle')
             ->toContain('active="true"')
             ->and(Button::make()->toHtml())->not->toContain('toggle');
     });
 
-    it('renders a shortcut as a key, or as JSON naming its modifiers', function () {
+    it('renders a shortcut as a key, or as JSON naming its modifiers', function (): void {
         expect(Button::make()->shortcut('K')->toHtml())->toContain('shortcut="K"')
             ->and(Button::make()->shortcut(['key' => 'S', 'shift' => true])->toHtml())
             ->toContain('shortcut="{&quot;key&quot;:&quot;S&quot;,&quot;shift&quot;:true}"')
             ->and(Button::make()->toHtml())->not->toContain('shortcut');
     });
 
-    it('renders as a link with href, dropping the type', function () {
+    it('renders as a link with href, dropping the type', function (): void {
         $html = Button::make()
             ->type('submit')
             ->href('https://craftcms.com', '_blank')
@@ -71,12 +71,12 @@ describe('attributes', function () {
             ->and($html)->not->toContain('type=');
     });
 
-    it('renders the accessible name for icon-only buttons', function () {
+    it('renders the accessible name for icon-only buttons', function (): void {
         expect(Button::make()->icon('plus')->accessibleName('Add row')->toHtml())
             ->toContain('aria-label="Add row"');
     });
 
-    it('renders flush valueless for every side, or with the sides it names', function () {
+    it('renders flush valueless for every side, or with the sides it names', function (): void {
         expect(Button::make()->toHtml())->not->toContain('flush');
 
         expect(Button::make()->flush()->toHtml())->toContain(' flush');
@@ -88,8 +88,8 @@ describe('attributes', function () {
     });
 });
 
-describe('slots', function () {
-    it('encodes plain string labels and trusts Htmlable labels', function () {
+describe('slots', function (): void {
+    it('encodes plain string labels and trusts Htmlable labels', function (): void {
         expect(Button::make()->label('Save & close')->toHtml())
             ->toContain('Save &amp; close');
 
@@ -97,7 +97,7 @@ describe('slots', function () {
             ->toContain('<em>Fancy</em>');
     });
 
-    it('renders prefix and suffix content as trusted markup', function () {
+    it('renders prefix and suffix content as trusted markup', function (): void {
         $html = Button::make()
             ->label('Add')
             ->prefix('<craft-icon name="plus"></craft-icon>')
@@ -109,7 +109,7 @@ describe('slots', function () {
     });
 });
 
-test('an aria-label passed as an attribute names an icon-only button', function () {
+test('an aria-label passed as an attribute names an icon-only button', function (): void {
     $html = Button::make()
         ->icon('custom-icons/slideout-left')
         ->attributes(['aria' => ['label' => 'Left']])
@@ -118,7 +118,7 @@ test('an aria-label passed as an attribute names an icon-only button', function 
     expect($html)->toContain('aria-label="Left"');
 });
 
-test('the accessible name wins over an aria-label attribute', function () {
+test('the accessible name wins over an aria-label attribute', function (): void {
     $html = Button::make()
         ->icon('xmark')
         ->accessibleName('Close')

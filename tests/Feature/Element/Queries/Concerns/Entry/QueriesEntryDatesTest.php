@@ -3,7 +3,7 @@
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Support\Query;
 
-test('postDate & expiryDate', function (string $column, mixed $param, int $expectedCount) {
+test('postDate & expiryDate', function (string $column, mixed $param, int $expectedCount): void {
     // Yesterday
     EntryModel::factory()->create([
         $column => Query::prepareDateForDb(today()->subDay()),
@@ -30,7 +30,7 @@ test('postDate & expiryDate', function (string $column, mixed $param, int $expec
     [['and', '> yesterday', '> today'], 1],
 ]);
 
-test('before & after', function () {
+test('before & after', function (): void {
     // Yesterday
     EntryModel::factory()->create([
         'postDate' => Query::prepareDateForDb(today()->subDay()),

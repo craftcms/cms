@@ -109,12 +109,12 @@ dataset('ordered asset cases', [
     ]],
 ]);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->registry = app(HtmlStack::class);
 });
 
-describe('clear', function () {
-    it('resets all state', function () {
+describe('clear', function (): void {
+    it('resets all state', function (): void {
         $this->registry->js('var x = 1');
         $this->registry->css('body { color: red }');
         $this->registry->html('<div>test</div>');
@@ -140,8 +140,8 @@ describe('clear', function () {
     });
 });
 
-describe('js registration', function () {
-    it('registers inline JS at body position by default', function () {
+describe('js registration', function (): void {
+    it('registers inline JS at body position by default', function (): void {
         $this->registry->js('var x = 1');
 
         $body = $this->registry->bodyEndHtml();
@@ -149,7 +149,7 @@ describe('js registration', function () {
         expect($body)->toContain('var x = 1;');
     });
 
-    it('registers inline JS at head position', function () {
+    it('registers inline JS at head position', function (): void {
         $this->registry->js('var x = 1', Position::Head);
 
         $head = $this->registry->headHtml();
@@ -157,7 +157,7 @@ describe('js registration', function () {
         expect($head)->toContain('var x = 1;');
     });
 
-    it('trims and appends semicolons before deduplicating', function () {
+    it('trims and appends semicolons before deduplicating', function (): void {
         $this->registry->js('  var x = 1  ');
         $this->registry->js('var x = 1');
 
@@ -167,7 +167,7 @@ describe('js registration', function () {
             ->and(substr_count($body, 'var x = 1'))->toBe(1);
     });
 
-    it('deduplicates JS by explicit key', function () {
+    it('deduplicates JS by explicit key', function (): void {
         $this->registry->js('var x = 1', key: 'myKey');
         $this->registry->js('var x = 2', key: 'myKey');
 
@@ -178,7 +178,7 @@ describe('js registration', function () {
             ->toContain('var x = 2;');
     });
 
-    it('wraps inline JS in script tags', function () {
+    it('wraps inline JS in script tags', function (): void {
         $this->registry->js('var x = 1');
 
         $body = $this->registry->bodyEndHtml();
@@ -189,7 +189,7 @@ describe('js registration', function () {
             ->toContain('var x = 1;');
     });
 
-    it('renders body end JS without a ready wrapper', function () {
+    it('renders body end JS without a ready wrapper', function (): void {
         $this->registry->js('var x = 1', Position::BodyEnd);
 
         $body = $this->registry->bodyEndHtml();
@@ -198,8 +198,8 @@ describe('js registration', function () {
     });
 });
 
-describe('jsWithVars', function () {
-    it('encodes and injects variables into callback result', function () {
+describe('jsWithVars', function (): void {
+    it('encodes and injects variables into callback result', function (): void {
         $this->registry->jsWithVars(
             fn ($name, $count) => "greet($name, $count)",
             ['Alice', 42],
@@ -213,8 +213,8 @@ describe('jsWithVars', function () {
     });
 });
 
-describe('jsFile registration', function () {
-    it('registers a JS file at body position by default', function () {
+describe('jsFile registration', function (): void {
+    it('registers a JS file at body position by default', function (): void {
         $this->registry->jsFile('/app.js');
 
         $body = $this->registry->bodyEndHtml();
@@ -222,7 +222,7 @@ describe('jsFile registration', function () {
         expect($body)->toContain('<script src="/app.js"></script>');
     });
 
-    it('registers a JS file at head position via options', function () {
+    it('registers a JS file at head position via options', function (): void {
         $this->registry->jsFile('/app.js', ['position' => Position::Head->value]);
 
         $head = $this->registry->headHtml();
@@ -230,7 +230,7 @@ describe('jsFile registration', function () {
         expect($head)->toContain('<script src="/app.js"></script>');
     });
 
-    it('deduplicates by URL when no key is given', function () {
+    it('deduplicates by URL when no key is given', function (): void {
         $this->registry->jsFile('/app.js');
         $this->registry->jsFile('/app.js');
 
@@ -239,7 +239,7 @@ describe('jsFile registration', function () {
         expect(substr_count($body, '/app.js'))->toBe(1);
     });
 
-    it('deduplicates by explicit key', function () {
+    it('deduplicates by explicit key', function (): void {
         $this->registry->jsFile('/v1.js', key: 'app');
         $this->registry->jsFile('/v2.js', key: 'app');
 
@@ -250,7 +250,7 @@ describe('jsFile registration', function () {
             ->toContain('/v2.js');
     });
 
-    it('passes through HTML attributes', function () {
+    it('passes through HTML attributes', function (): void {
         $this->registry->jsFile('/app.js', ['defer' => true]);
 
         $body = $this->registry->bodyEndHtml();
@@ -259,8 +259,8 @@ describe('jsFile registration', function () {
     });
 });
 
-describe('css registration', function () {
-    it('renders a style tag in head', function () {
+describe('css registration', function (): void {
+    it('renders a style tag in head', function (): void {
         $this->registry->css('body { color: red }');
 
         $head = $this->registry->headHtml();
@@ -268,7 +268,7 @@ describe('css registration', function () {
         expect($head)->toContain('<style>body { color: red }</style>');
     });
 
-    it('deduplicates by explicit key', function () {
+    it('deduplicates by explicit key', function (): void {
         $this->registry->css('body { color: red }', key: 'theme');
         $this->registry->css('body { color: blue }', key: 'theme');
 
@@ -281,8 +281,8 @@ describe('css registration', function () {
 
 });
 
-describe('content-hash deduplication', function () {
-    it('deduplicates by content hash', function (string $method, string $content, string $needle, string $output) {
+describe('content-hash deduplication', function (): void {
+    it('deduplicates by content hash', function (string $method, string $content, string $needle, string $output): void {
         $this->registry->{$method}($content);
         $this->registry->{$method}($content);
 
@@ -296,8 +296,8 @@ describe('content-hash deduplication', function () {
     ]);
 });
 
-describe('cssFile registration', function () {
-    it('renders a link tag in head', function () {
+describe('cssFile registration', function (): void {
+    it('renders a link tag in head', function (): void {
         $this->registry->cssFile('/style.css');
 
         $head = $this->registry->headHtml();
@@ -305,7 +305,7 @@ describe('cssFile registration', function () {
         expect($head)->toContain('<link rel="stylesheet" href="/style.css">');
     });
 
-    it('deduplicates by URL', function () {
+    it('deduplicates by URL', function (): void {
         $this->registry->cssFile('/style.css');
         $this->registry->cssFile('/style.css');
 
@@ -316,8 +316,8 @@ describe('cssFile registration', function () {
 
 });
 
-describe('script registration', function () {
-    it('registers a generic script tag at body by default', function () {
+describe('script registration', function (): void {
+    it('registers a generic script tag at body by default', function (): void {
         $this->registry->script('console.log("hi")');
 
         $body = $this->registry->bodyEndHtml();
@@ -325,7 +325,7 @@ describe('script registration', function () {
         expect($body)->toContain('<script>console.log("hi")</script>');
     });
 
-    it('registers a generic script tag at head', function () {
+    it('registers a generic script tag at head', function (): void {
         $this->registry->script('console.log("hi")', Position::Head);
 
         $head = $this->registry->headHtml();
@@ -333,7 +333,7 @@ describe('script registration', function () {
         expect($head)->toContain('<script>console.log("hi")</script>');
     });
 
-    it('passes through HTML attributes', function () {
+    it('passes through HTML attributes', function (): void {
         $this->registry->script('export default {}', Position::BodyEnd, ['type' => 'module']);
 
         $body = $this->registry->bodyEndHtml();
@@ -343,8 +343,8 @@ describe('script registration', function () {
 
 });
 
-describe('scriptWithVars', function () {
-    it('encodes and injects variables', function () {
+describe('scriptWithVars', function (): void {
+    it('encodes and injects variables', function (): void {
         $this->registry->scriptWithVars(
             fn ($config) => "init($config)",
             [['debug' => true]],
@@ -356,8 +356,8 @@ describe('scriptWithVars', function () {
     });
 });
 
-describe('html registration', function () {
-    it('registers arbitrary HTML at body by default', function () {
+describe('html registration', function (): void {
+    it('registers arbitrary HTML at body by default', function (): void {
         $this->registry->html('<div id="portal"></div>');
 
         $body = $this->registry->bodyEndHtml();
@@ -365,7 +365,7 @@ describe('html registration', function () {
         expect($body)->toContain('<div id="portal"></div>');
     });
 
-    it('registers arbitrary HTML at head', function () {
+    it('registers arbitrary HTML at head', function (): void {
         $this->registry->html('<template id="t"></template>', Position::Head);
 
         $head = $this->registry->headHtml();
@@ -375,8 +375,8 @@ describe('html registration', function () {
 
 });
 
-describe('jsImport registration', function () {
-    it('renders an importmap in head', function () {
+describe('jsImport registration', function (): void {
+    it('renders an importmap in head', function (): void {
         $this->registry->jsImport('lodash', '/vendor/lodash.js');
 
         $head = $this->registry->headHtml();
@@ -385,7 +385,7 @@ describe('jsImport registration', function () {
             ->toContain('"lodash":"/vendor/lodash.js"');
     });
 
-    it('combines multiple imports into one importmap', function () {
+    it('combines multiple imports into one importmap', function (): void {
         $this->registry->jsImport('lodash', '/vendor/lodash.js');
         $this->registry->jsImport('vue', '/vendor/vue.js');
 
@@ -398,8 +398,8 @@ describe('jsImport registration', function () {
 
 });
 
-describe('metaTag registration', function () {
-    it('renders a meta tag in head', function () {
+describe('metaTag registration', function (): void {
+    it('renders a meta tag in head', function (): void {
         $this->registry->metaTag(['name' => 'description', 'content' => 'My site']);
 
         $head = $this->registry->headHtml();
@@ -407,7 +407,7 @@ describe('metaTag registration', function () {
         expect($head)->toContain('<meta name="description" content="My site">');
     });
 
-    it('deduplicates by explicit key', function () {
+    it('deduplicates by explicit key', function (): void {
         $this->registry->metaTag(['name' => 'description', 'content' => 'Old'], 'desc');
         $this->registry->metaTag(['name' => 'description', 'content' => 'New'], 'desc');
 
@@ -420,8 +420,8 @@ describe('metaTag registration', function () {
 
 });
 
-describe('linkTag registration', function () {
-    it('renders a link tag in head', function () {
+describe('linkTag registration', function (): void {
+    it('renders a link tag in head', function (): void {
         $this->registry->linkTag(['rel' => 'icon', 'href' => '/favicon.ico']);
 
         $head = $this->registry->headHtml();
@@ -429,7 +429,7 @@ describe('linkTag registration', function () {
         expect($head)->toContain('<link rel="icon" href="/favicon.ico">');
     });
 
-    it('deduplicates by explicit key', function () {
+    it('deduplicates by explicit key', function (): void {
         $this->registry->linkTag(['rel' => 'icon', 'href' => '/old.ico'], 'favicon');
         $this->registry->linkTag(['rel' => 'icon', 'href' => '/new.ico'], 'favicon');
 
@@ -442,8 +442,8 @@ describe('linkTag registration', function () {
 
 });
 
-describe('keyed registration order', function () {
-    it('keeps re-registered keys in their first registration position', function (array $case) {
+describe('keyed registration order', function (): void {
+    it('keeps re-registered keys in their first registration position', function (array $case): void {
         $case['register']($this->registry, 'first', 'first');
         $case['register']($this->registry, 'initial', 'target');
         $case['register']($this->registry, 'middle', 'middle');
@@ -455,8 +455,8 @@ describe('keyed registration order', function () {
     })->with('ordered asset cases');
 });
 
-describe('headHtml output order', function () {
-    it('renders assets in the correct order', function () {
+describe('headHtml output order', function (): void {
+    it('renders assets in the correct order', function (): void {
         $this->registry->jsImport('lib', '/lib.js');
         $this->registry->script('init()', Position::Head);
         $this->registry->html('<noscript>Enable JS</noscript>', Position::Head);
@@ -491,8 +491,8 @@ describe('headHtml output order', function () {
     });
 });
 
-describe('bodyHtml output order', function () {
-    it('renders assets in the correct order', function () {
+describe('bodyHtml output order', function (): void {
+    it('renders assets in the correct order', function (): void {
         $this->registry->script('bodyInit()', Position::BodyEnd);
         $this->registry->html('<div id="app"></div>', Position::BodyEnd);
         $this->registry->jsFile('/body.js');
@@ -511,8 +511,8 @@ describe('bodyHtml output order', function () {
     });
 });
 
-describe('headHtml and bodyHtml clearing', function () {
-    it('clears head assets after rendering by default', function () {
+describe('headHtml and bodyHtml clearing', function (): void {
+    it('clears head assets after rendering by default', function (): void {
         $this->registry->js('var x = 1', Position::Head);
         $this->registry->css('body {}');
 
@@ -523,7 +523,7 @@ describe('headHtml and bodyHtml clearing', function () {
             ->and($second)->toBe('');
     });
 
-    it('preserves head assets when clear is false', function () {
+    it('preserves head assets when clear is false', function (): void {
         $this->registry->js('var x = 1', Position::Head);
 
         $first = $this->registry->headHtml(clear: false);
@@ -533,7 +533,7 @@ describe('headHtml and bodyHtml clearing', function () {
             ->and($first)->not->toBe('');
     });
 
-    it('clears body assets after rendering by default', function () {
+    it('clears body assets after rendering by default', function (): void {
         $this->registry->js('var x = 1');
 
         $first = $this->registry->bodyEndHtml();
@@ -543,7 +543,7 @@ describe('headHtml and bodyHtml clearing', function () {
             ->and($second)->toBe('');
     });
 
-    it('preserves body assets when clear is false', function () {
+    it('preserves body assets when clear is false', function (): void {
         $this->registry->js('var x = 1');
 
         $first = $this->registry->bodyEndHtml(clear: false);
@@ -553,7 +553,7 @@ describe('headHtml and bodyHtml clearing', function () {
             ->and($first)->not->toBe('');
     });
 
-    it('does not clear body assets when rendering head', function () {
+    it('does not clear body assets when rendering head', function (): void {
         $this->registry->js('var headJs = 1', Position::Head);
         $this->registry->js('var bodyJs = 1', Position::BodyEnd);
 
@@ -563,7 +563,7 @@ describe('headHtml and bodyHtml clearing', function () {
         expect($body)->toContain('bodyJs');
     });
 
-    it('does not clear head assets when rendering body', function () {
+    it('does not clear head assets when rendering body', function (): void {
         $this->registry->js('var headJs = 1', Position::Head);
         $this->registry->js('var bodyJs = 1', Position::BodyEnd);
 
@@ -574,14 +574,14 @@ describe('headHtml and bodyHtml clearing', function () {
     });
 });
 
-describe('empty output', function () {
-    it('returns empty string when nothing is registered', function (string $method) {
+describe('empty output', function (): void {
+    it('returns empty string when nothing is registered', function (string $method): void {
         expect($this->registry->{$method}())->toBe('');
     })->with(['headHtml', 'bodyHtml']);
 });
 
-describe('per-key buffer: startBuffer and clearBuffer', function () {
-    it('captures JS registered during a buffer', function () {
+describe('per-key buffer: startBuffer and clearBuffer', function (): void {
+    it('captures JS registered during a buffer', function (): void {
         $this->registry->js('var before = 1');
 
         $this->registry->startBuffer('js');
@@ -593,7 +593,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
             ->and($this->registry->bodyEndHtml())->not->toContain('var during = 1;');
     });
 
-    it('captures CSS registered during a buffer', function () {
+    it('captures CSS registered during a buffer', function (): void {
         $this->registry->css('.before { color: red }');
 
         $this->registry->startBuffer('css');
@@ -605,7 +605,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
             ->and($this->registry->headHtml())->not->toContain('.during');
     });
 
-    it('captures multiple property types simultaneously', function () {
+    it('captures multiple property types simultaneously', function (): void {
         $this->registry->js('var before = 1');
         $this->registry->css('.before {}');
 
@@ -619,7 +619,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
             ->and($this->registry->headHtml())->toContain('.before');
     });
 
-    it('supports nested buffers for the same key', function () {
+    it('supports nested buffers for the same key', function (): void {
         $this->registry->js('var outer = 1');
 
         $this->registry->startBuffer('js');
@@ -645,7 +645,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
         expect($this->registry->bodyEndHtml())->toContain('var outer = 1;');
     });
 
-    it('supports independent buffers for different keys', function () {
+    it('supports independent buffers for different keys', function (): void {
         $this->registry->js('var before = 1');
         $this->registry->css('.before {}');
 
@@ -665,7 +665,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
             ->toContain('.unbuffered');
     });
 
-    it('returns empty arrays when nothing was registered during buffer', function () {
+    it('returns empty arrays when nothing was registered during buffer', function (): void {
         $this->registry->startBuffer(['js', 'css']);
         $captured = $this->registry->clearBuffer(['js', 'css']);
 
@@ -673,7 +673,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
             ->and($captured['css'])->toBe([]);
     });
 
-    it('handles clearBuffer without prior startBuffer gracefully', function () {
+    it('handles clearBuffer without prior startBuffer gracefully', function (): void {
         $this->registry->js('var x = 1');
 
         $captured = $this->registry->clearBuffer('js');
@@ -683,7 +683,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
             ->and($this->registry->bodyEndHtml())->toBe('');
     });
 
-    it('returns the captured state directly when called with a single key', function () {
+    it('returns the captured state directly when called with a single key', function (): void {
         $this->registry->startBuffer('js');
         $this->registry->js('var x = 1');
         $captured = $this->registry->clearBuffer('js');
@@ -694,7 +694,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
             ->and($captured)->not->toHaveKey('js');
     });
 
-    it('returns a keyed array when called with multiple keys', function () {
+    it('returns a keyed array when called with multiple keys', function (): void {
         $this->registry->startBuffer(['js', 'css']);
         $this->registry->js('var x = 1');
         $this->registry->css('.foo {}');
@@ -706,7 +706,7 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
             ->and($captured['js'])->toHaveKey(Position::Ready->value);
     });
 
-    it('returns an empty array when nothing was registered during a single-key buffer', function () {
+    it('returns an empty array when nothing was registered during a single-key buffer', function (): void {
         $this->registry->startBuffer('js');
         $captured = $this->registry->clearBuffer('js');
 
@@ -714,8 +714,8 @@ describe('per-key buffer: startBuffer and clearBuffer', function () {
     });
 });
 
-describe('applyBuffer', function () {
-    it('merges captured buffer state back into the registry', function () {
+describe('applyBuffer', function (): void {
+    it('merges captured buffer state back into the registry', function (): void {
         $this->registry->startBuffer('js');
         $this->registry->js('var buffered = 1');
         $captured = $this->registry->clearBuffer('js');
@@ -725,7 +725,7 @@ describe('applyBuffer', function () {
         expect($this->registry->bodyEndHtml())->toContain('var buffered = 1;');
     });
 
-    it('merges position-keyed properties', function () {
+    it('merges position-keyed properties', function (): void {
         $this->registry->js('var existing = 1');
 
         $this->registry->startBuffer('js');
@@ -741,7 +741,7 @@ describe('applyBuffer', function () {
             ->toContain('var buffered = 1;');
     });
 
-    it('merges flat-keyed properties', function () {
+    it('merges flat-keyed properties', function (): void {
         $this->registry->css('.existing {}');
 
         $this->registry->startBuffer('css');
@@ -757,7 +757,7 @@ describe('applyBuffer', function () {
             ->toContain('.buffered');
     });
 
-    it('keeps re-registered keys in their first registration position when applying a buffer', function (array $case) {
+    it('keeps re-registered keys in their first registration position when applying a buffer', function (array $case): void {
         $case['register']($this->registry, 'first', 'first');
         $case['register']($this->registry, 'initial', 'target');
 
@@ -773,14 +773,14 @@ describe('applyBuffer', function () {
         assertFirstRegistrationOrder($output);
     })->with('ordered asset cases');
 
-    it('handles partial buffer state', function () {
+    it('handles partial buffer state', function (): void {
         // applyBuffer with only some keys should not error
         $this->registry->applyBuffer(['css' => ['mykey' => '<style>.applied {}</style>']]);
 
         expect($this->registry->headHtml())->toContain('.applied');
     });
 
-    it('merges icons from buffer', function () {
+    it('merges icons from buffer', function (): void {
         $this->registry->startBuffer(['js', 'icons']);
         $this->registry->icons(['heart']);
         $captured = $this->registry->clearBuffer(['js', 'icons']);
@@ -789,7 +789,7 @@ describe('applyBuffer', function () {
         expect($captured['icons'])->toContain('heart');
     });
 
-    it('merges jsImports from buffer', function () {
+    it('merges jsImports from buffer', function (): void {
         $this->registry->jsImport('existing', '/existing.js');
 
         $this->registry->startBuffer('jsImports');
@@ -805,7 +805,7 @@ describe('applyBuffer', function () {
             ->toContain('"buffered"');
     });
 
-    it('merges metaTags from buffer', function () {
+    it('merges metaTags from buffer', function (): void {
         $this->registry->metaTag(['name' => 'existing', 'content' => 'yes'], 'existing');
 
         $this->registry->startBuffer('metaTags');
@@ -822,8 +822,8 @@ describe('applyBuffer', function () {
     });
 });
 
-describe('legacy asset registry', function () {
-    it('does not capture queued dependency JS in an active JS buffer', function () {
+describe('legacy asset registry', function (): void {
+    it('does not capture queued dependency JS in an active JS buffer', function (): void {
         $assets = app(InternalAssetRegistry::class);
 
         $this->registry->startJsBuffer();
@@ -838,7 +838,7 @@ describe('legacy asset registry', function () {
             ->and($head)->toContain('/test-buffered-bundle.js');
     });
 
-    it('does not re-emit a bundle already flushed earlier in the same request', function () {
+    it('does not re-emit a bundle already flushed earlier in the same request', function (): void {
         // A bundle should be emitted at most once per request. Multiple render
         // passes in one request (e.g. ElementIndexResource emits headHtml() for
         // both actions and the index) must not duplicate a shared bundle.
@@ -855,7 +855,7 @@ describe('legacy asset registry', function () {
             ->and($second)->not->toContain('window.testBufferedDependency = true;');
     });
 
-    it('does not double-emit a bundle across a captured fragment and the outer render', function () {
+    it('does not double-emit a bundle across a captured fragment and the outer render', function (): void {
         // Regression: a bundle queued before capture() (flushed into the outer
         // render) and re-registered while the fragment renders must land in
         // exactly one of the fragment or the outer output, never both.
@@ -880,8 +880,8 @@ describe('legacy asset registry', function () {
     });
 });
 
-describe('icons', function () {
-    it('deduplicates icon registrations', function () {
+describe('icons', function (): void {
+    it('deduplicates icon registrations', function (): void {
         $this->registry->icons(['heart', 'star']);
         $this->registry->icons(['heart', 'moon']);
 
@@ -899,8 +899,8 @@ describe('icons', function () {
     });
 });
 
-describe('buffer with head and body position separation', function () {
-    it('buffers JS at both positions independently', function () {
+describe('buffer with head and body position separation', function (): void {
+    it('buffers JS at both positions independently', function (): void {
         $this->registry->js('var headBefore = 1', Position::Head);
         $this->registry->js('var bodyBefore = 1', Position::BodyEnd);
 
@@ -918,7 +918,7 @@ describe('buffer with head and body position separation', function () {
             ->and($this->registry->bodyEndHtml())->toContain('bodyBefore');
     });
 
-    it('buffers scripts at both positions', function () {
+    it('buffers scripts at both positions', function (): void {
         $this->registry->startBuffer('scripts');
         $this->registry->script('headScript()', Position::Head);
         $this->registry->script('bodyScript()', Position::BodyEnd);
@@ -928,7 +928,7 @@ describe('buffer with head and body position separation', function () {
             ->and($captured)->toHaveKey(Position::BodyEnd->value);
     });
 
-    it('buffers jsFiles at both positions', function () {
+    it('buffers jsFiles at both positions', function (): void {
         $this->registry->startBuffer('jsFiles');
         $this->registry->jsFile('/head.js', ['position' => Position::Head->value]);
         $this->registry->jsFile('/body.js');
@@ -938,7 +938,7 @@ describe('buffer with head and body position separation', function () {
             ->and($captured)->toHaveKey(Position::BodyEnd->value);
     });
 
-    it('buffers html at both positions', function () {
+    it('buffers html at both positions', function (): void {
         $this->registry->startBuffer('html');
         $this->registry->html('<div>head</div>', Position::Head);
         $this->registry->html('<div>body</div>', Position::BodyEnd);
@@ -949,8 +949,8 @@ describe('buffer with head and body position separation', function () {
     });
 });
 
-describe('buffer round-trip integrity', function () {
-    it('preserves content through start → register → clear → apply cycle', function () {
+describe('buffer round-trip integrity', function (): void {
+    it('preserves content through start → register → clear → apply cycle', function (): void {
         $this->registry->js('var original = 1');
         $this->registry->css('.original {}');
         $this->registry->cssFile('/original.css');
@@ -998,8 +998,8 @@ describe('buffer round-trip integrity', function () {
     });
 });
 
-describe('deeply nested buffers', function () {
-    it('correctly restores through three levels of nesting', function () {
+describe('deeply nested buffers', function (): void {
+    it('correctly restores through three levels of nesting', function (): void {
         $this->registry->js('var level0 = 1');
 
         $this->registry->startBuffer('js');
@@ -1032,8 +1032,8 @@ describe('deeply nested buffers', function () {
     });
 });
 
-describe('mixed buffer types at different nesting depths', function () {
-    it('buffers JS and CSS at different nesting levels independently', function () {
+describe('mixed buffer types at different nesting depths', function (): void {
+    it('buffers JS and CSS at different nesting levels independently', function (): void {
         $this->registry->js('var jsOuter = 1');
         $this->registry->css('.cssOuter {}');
 
@@ -1066,8 +1066,8 @@ describe('mixed buffer types at different nesting depths', function () {
     });
 });
 
-describe('startCssBuffer / clearCssBuffer', function () {
-    it('captures and restores inline CSS', function () {
+describe('startCssBuffer / clearCssBuffer', function (): void {
+    it('captures and restores inline CSS', function (): void {
         $this->registry->css('.before {}');
 
         $this->registry->startCssBuffer();
@@ -1080,8 +1080,8 @@ describe('startCssBuffer / clearCssBuffer', function () {
     });
 });
 
-describe('startCssFileBuffer / clearCssFileBuffer', function () {
-    it('captures and restores CSS file registrations', function () {
+describe('startCssFileBuffer / clearCssFileBuffer', function (): void {
+    it('captures and restores CSS file registrations', function (): void {
         $this->registry->cssFile('/before.css');
 
         $this->registry->startCssFileBuffer();
@@ -1094,8 +1094,8 @@ describe('startCssFileBuffer / clearCssFileBuffer', function () {
     });
 });
 
-describe('startHtmlBuffer / clearHtmlBuffer', function () {
-    it('captures and restores HTML registrations', function () {
+describe('startHtmlBuffer / clearHtmlBuffer', function (): void {
+    it('captures and restores HTML registrations', function (): void {
         $this->registry->html('<div>before</div>');
 
         $this->registry->startHtmlBuffer();
@@ -1108,8 +1108,8 @@ describe('startHtmlBuffer / clearHtmlBuffer', function () {
     });
 });
 
-describe('startJsBuffer / clearJsBuffer', function () {
-    it('captures and restores inline JS', function () {
+describe('startJsBuffer / clearJsBuffer', function (): void {
+    it('captures and restores inline JS', function (): void {
         $this->registry->js('var before = 1');
 
         $this->registry->startJsBuffer();
@@ -1122,8 +1122,8 @@ describe('startJsBuffer / clearJsBuffer', function () {
     });
 });
 
-describe('startJsFileBuffer / clearJsFileBuffer', function () {
-    it('captures and restores JS file registrations', function () {
+describe('startJsFileBuffer / clearJsFileBuffer', function (): void {
+    it('captures and restores JS file registrations', function (): void {
         $this->registry->jsFile('/before.js');
 
         $this->registry->startJsFileBuffer();
@@ -1136,8 +1136,8 @@ describe('startJsFileBuffer / clearJsFileBuffer', function () {
     });
 });
 
-describe('startJsImportBuffer / clearJsImportBuffer', function () {
-    it('captures and restores JS import registrations', function () {
+describe('startJsImportBuffer / clearJsImportBuffer', function (): void {
+    it('captures and restores JS import registrations', function (): void {
         $this->registry->jsImport('before', '/before.js');
 
         $this->registry->startJsImportBuffer();
@@ -1150,8 +1150,8 @@ describe('startJsImportBuffer / clearJsImportBuffer', function () {
     });
 });
 
-describe('startMetaTagBuffer / clearMetaTagBuffer', function () {
-    it('captures and restores meta tag registrations', function () {
+describe('startMetaTagBuffer / clearMetaTagBuffer', function (): void {
+    it('captures and restores meta tag registrations', function (): void {
         $this->registry->metaTag(['name' => 'before', 'content' => 'yes'], 'before');
 
         $this->registry->startMetaTagBuffer();
@@ -1164,8 +1164,8 @@ describe('startMetaTagBuffer / clearMetaTagBuffer', function () {
     });
 });
 
-describe('startScriptBuffer / clearScriptBuffer', function () {
-    it('captures and restores script registrations', function () {
+describe('startScriptBuffer / clearScriptBuffer', function (): void {
+    it('captures and restores script registrations', function (): void {
         $this->registry->script('before()');
 
         $this->registry->startScriptBuffer();
@@ -1178,8 +1178,8 @@ describe('startScriptBuffer / clearScriptBuffer', function () {
     });
 });
 
-describe('clearJsBuffer', function () {
-    it('returns combined JS wrapped in a script tag by default', function () {
+describe('clearJsBuffer', function (): void {
+    it('returns combined JS wrapped in a script tag by default', function (): void {
         $this->registry->startBuffer('js');
         $this->registry->js('var x = 1');
         $this->registry->js('var y = 2');
@@ -1192,7 +1192,7 @@ describe('clearJsBuffer', function () {
             ->and($result)->toContain('var y = 2;');
     });
 
-    it('returns combined JS without script tag when scriptTag is false', function () {
+    it('returns combined JS without script tag when scriptTag is false', function (): void {
         $this->registry->startBuffer('js');
         $this->registry->js('var x = 1');
         $this->registry->js('var y = 2');
@@ -1205,7 +1205,7 @@ describe('clearJsBuffer', function () {
             ->and($result)->toContain('var y = 2;');
     });
 
-    it('combines JS from both head and body positions', function () {
+    it('combines JS from both head and body positions', function (): void {
         $this->registry->startBuffer('js');
         $this->registry->js('var headJs = 1', Position::Head);
         $this->registry->js('var bodyJs = 2', Position::BodyEnd);
@@ -1217,7 +1217,7 @@ describe('clearJsBuffer', function () {
             ->and($result)->toContain('var bodyJs = 2;');
     });
 
-    it('returns position-keyed array when combine is false', function () {
+    it('returns position-keyed array when combine is false', function (): void {
         $this->registry->startBuffer('js');
         $this->registry->js('var headJs = 1', Position::Head);
         $this->registry->js('var bodyJs = 2', Position::BodyEnd);
@@ -1231,7 +1231,7 @@ describe('clearJsBuffer', function () {
             ->and($result[Position::BodyEnd->value])->toContain('var bodyJs = 2;');
     });
 
-    it('wraps each position in script tags when combine is false and scriptTag is true', function () {
+    it('wraps each position in script tags when combine is false and scriptTag is true', function (): void {
         $this->registry->startBuffer('js');
         $this->registry->js('var headJs = 1', Position::Head);
         $this->registry->js('var bodyJs = 2', Position::BodyEnd);
@@ -1245,7 +1245,7 @@ describe('clearJsBuffer', function () {
             ->and($result[Position::BodyEnd->value])->toContain('var bodyJs = 2;');
     });
 
-    it('returns an empty string when buffer has no JS', function () {
+    it('returns an empty string when buffer has no JS', function (): void {
         $this->registry->startBuffer('js');
 
         $result = $this->registry->clearJsBuffer();

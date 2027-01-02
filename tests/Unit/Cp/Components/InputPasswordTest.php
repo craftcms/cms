@@ -6,8 +6,8 @@ use CraftCms\Cms\Cp\Components\InputPassword;
 use CraftCms\Cms\Cp\FormFields;
 use Illuminate\Validation\Rules\Password;
 
-describe('input-password', function () {
-    it('renders a craft-input-password with a slotted password input', function () {
+describe('input-password', function (): void {
+    it('renders a craft-input-password with a slotted password input', function (): void {
         $html = InputPassword::make()
             ->id('new-password')
             ->name('newPassword')
@@ -20,7 +20,7 @@ describe('input-password', function () {
             ->and($html)->toContain('name="newPassword"');
     });
 
-    it('keeps the type off the host but on the native input', function () {
+    it('keeps the type off the host but on the native input', function (): void {
         $html = InputPassword::make()->id('p')->toHtml();
 
         // The component owns the type (password ⇄ text via the reveal toggle),
@@ -32,13 +32,13 @@ describe('input-password', function () {
             ->and($html)->toContain('type="password"');
     });
 
-    it('carries the host name, like craft-input', function () {
+    it('carries the host name, like craft-input', function (): void {
         $html = InputPassword::make()->id('p')->name('newPassword')->toHtml();
 
         expect($html)->toContain('<craft-input-password name="newPassword">');
     });
 
-    it('renders disabled and readonly state', function () {
+    it('renders disabled and readonly state', function (): void {
         $html = InputPassword::make()->id('p')->disabled()->readOnly()->toHtml();
 
         expect($html)->toContain(' disabled')
@@ -46,8 +46,8 @@ describe('input-password', function () {
     });
 });
 
-describe('FormFields::passwordFromConfig', function () {
-    it('maps the legacy password config onto the component', function () {
+describe('FormFields::passwordFromConfig', function (): void {
+    it('maps the legacy password config onto the component', function (): void {
         $html = FormFields::passwordFromConfig([
             'id' => 'newPassword',
             'name' => 'newPassword',
@@ -63,7 +63,7 @@ describe('FormFields::passwordFromConfig', function () {
             ->and($html)->toContain('password');
     });
 
-    it('forces the password type regardless of a configured type', function () {
+    it('forces the password type regardless of a configured type', function (): void {
         $html = FormFields::passwordFromConfig(['id' => 'p', 'type' => 'text'])->toHtml();
 
         expect($html)->toContain('type="password"')

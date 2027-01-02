@@ -67,7 +67,7 @@ function argumentsOnDefinedFieldsSchema(): Schema
     ]);
 }
 
-it('only refuses arguments that GraphQL can’t validate', function (string $query, array $refused) {
+it('only refuses arguments that GraphQL can’t validate', function (string $query, array $refused): void {
     $errors = DocumentValidator::validate(argumentsOnDefinedFieldsSchema(), Parser::parse($query), [new ArgumentsOnDefinedFields]);
 
     // The names of the fields whose arguments are refused, in the order they're selected
@@ -163,7 +163,7 @@ it('only refuses arguments that GraphQL can’t validate', function (string $que
     ],
 ]);
 
-it('is used in place of FieldsOnCorrectType, in and out of debug mode', function (bool $debug) {
+it('is used in place of FieldsOnCorrectType, in and out of debug mode', function (bool $debug): void {
     $ruleClasses = array_map(
         fn (object $rule): string => $rule::class,
         app(Gql::class)->getValidationRules($debug),

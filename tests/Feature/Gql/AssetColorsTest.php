@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Gql\Arguments\Mutations\Asset as AssetMutationArguments;
 
-it('queries an image’s colors', function (?array $stored, ?array $expected) {
+it('queries an image’s colors', function (?array $stored, ?array $expected): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     Asset::whereKey($asset->id)->update(['analysis' => $stored === null ? null : json_encode(['colors' => $stored])]);
     gqlActivateFullAccessSchema();
@@ -32,7 +32,7 @@ it('queries an image’s colors', function (?array $stored, ?array $expected) {
     'not sampled yet' => [null, null],
 ]);
 
-it('queries an image’s placeholder data URL', function () {
+it('queries an image’s placeholder data URL', function (): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     Asset::whereKey($asset->id)->update(['analysis' => json_encode(['colors' => ['dominant' => '#3a6ea5', 'grid' => [['#3a6ea5']]]])]);
     gqlActivateFullAccessSchema();
@@ -42,7 +42,7 @@ it('queries an image’s placeholder data URL', function () {
         ->assertJsonPath('data.asset.placeholderDataUrl', fn (?string $url): bool => str_starts_with((string) $url, 'data:image/png;base64,'));
 });
 
-it('has no placeholder data URL for an image whose colors aren’t known', function () {
+it('has no placeholder data URL for an image whose colors aren’t known', function (): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     gqlActivateFullAccessSchema();
 
@@ -51,7 +51,7 @@ it('has no placeholder data URL for an image whose colors aren’t known', funct
         ->assertJsonPath('data.asset.placeholderDataUrl', null);
 });
 
-it('queries an image’s BlurHash', function (?array $stored, bool $hasHash) {
+it('queries an image’s BlurHash', function (?array $stored, bool $hasHash): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     Asset::whereKey($asset->id)->update(['analysis' => $stored === null ? null : json_encode(['colors' => $stored])]);
     gqlActivateFullAccessSchema();
@@ -64,7 +64,7 @@ it('queries an image’s BlurHash', function (?array $stored, bool $hasHash) {
     'not sampled yet' => [null, false],
 ]);
 
-it('can’t be set by mutations', function () {
+it('can’t be set by mutations', function (): void {
     expect(AssetMutationArguments::getArguments())
         ->not->toHaveKey('colors')
         ->not->toHaveKey('analysis')
@@ -72,7 +72,7 @@ it('can’t be set by mutations', function () {
         ->not->toHaveKey('blurhash');
 });
 
-it('queries an image’s palette and the names of its colors', function () {
+it('queries an image’s palette and the names of its colors', function (): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     Asset::whereKey($asset->id)->update(['analysis' => json_encode(['colors' => ['dominant' => '#c81e28', 'grid' => [], 'palette' => ['#c81e28', '#1e50c8', '#e01818'], 'weights' => [0.5, 0.3, 0.2]]])]);
     gqlActivateFullAccessSchema();
@@ -84,7 +84,7 @@ it('queries an image’s palette and the names of its colors', function () {
         ->assertJsonPath('data.asset.analysis.colors.weights', [0.5, 0.3, 0.2]);
 });
 
-it('queries how light an image’s regions are, and which text color is legible over them', function () {
+it('queries how light an image’s regions are, and which text color is legible over them', function (): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     $luminance = [[[0.0, 0.05], [0.01, 0.04]], [[0.8, 1.0], [0.9, 1.0]]];
     Asset::whereKey($asset->id)->update(['analysis' => json_encode(['colors' => ['grid' => [['#000000', '#000000'], ['#ffffff', '#ffffff']], 'luminance' => $luminance]])]);
@@ -97,7 +97,7 @@ it('queries how light an image’s regions are, and which text color is legible 
         ->assertJsonPath('data.asset.analysis.colors.anywhere', ['color' => '#ffffff', 'contrast' => 1]);
 });
 
-it('queries an image’s hash', function () {
+it('queries an image’s hash', function (): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     Asset::whereKey($asset->id)->update(['analysis' => json_encode(['hash' => 'fcfbf8e7ecdad4a3'])]);
     gqlActivateFullAccessSchema();
@@ -107,7 +107,7 @@ it('queries an image’s hash', function () {
         ->assertJsonPath('data.asset.analysis.hash', 'fcfbf8e7ecdad4a3');
 });
 
-it('queries an image’s embedded metadata', function () {
+it('queries an image’s embedded metadata', function (): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     Asset::whereKey($asset->id)->update(['analysis' => json_encode(['metadata' => ['creator' => 'Ada Park', 'keywords' => ['harbor']]])]);
     gqlActivateFullAccessSchema();
@@ -117,7 +117,7 @@ it('queries an image’s embedded metadata', function () {
         ->assertJsonPath('data.asset.analysis.metadata', ['creator' => 'Ada Park', 'copyright' => null, 'keywords' => ['harbor']]);
 });
 
-it('queries where an image was taken by place name, but not by its coordinates', function () {
+it('queries where an image was taken by place name, but not by its coordinates', function (): void {
     $asset = Asset::factory()->createElement(['kind' => 'image']);
     Asset::whereKey($asset->id)->update(['analysis' => json_encode(['metadata' => [
         'city' => 'Vienna', 'country' => 'Austria', 'latitude' => 48.2, 'longitude' => 16.37,

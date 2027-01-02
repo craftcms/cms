@@ -9,7 +9,7 @@ use CraftCms\Cms\GarbageCollection\Actions\DeleteOrphanedSearchIndexes;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
 
-it('deletes orphaned data', function () {
+it('deletes orphaned data', function (): void {
     $element = Element::factory()->create();
     $field = Field::factory()->create();
 

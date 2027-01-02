@@ -21,7 +21,7 @@ function uidsIn(array $nodes): array
     ));
 }
 
-it('offers to reapply everything when nothing is pending', function () {
+it('offers to reapply everything when nothing is pending', function (): void {
     app(ProjectConfigService::class)->regenerateExternalConfig();
 
     $uids = uidsIn(projectConfigUi()['nodes']);
@@ -31,13 +31,13 @@ it('offers to reapply everything when nothing is pending', function () {
         ->not->toContain('changes-diff');
 });
 
-it('leaves out rebuilding when the config is read-only', function () {
+it('leaves out rebuilding when the config is read-only', function (): void {
     app(ProjectConfigService::class)->readOnly = true;
 
     expect(array_column(projectConfigUi()['nodes'], 'uid'))->toBe(['changes', 'loaded']);
 });
 
-it('shows the loaded config as YAML to highlight', function () {
+it('shows the loaded config as YAML to highlight', function (): void {
     $loaded = collect(uidsIn(projectConfigUi()['nodes']));
     $config = collect(projectConfigUi()['nodes'][2]['children'])->firstWhere('uid', 'loaded-config');
 

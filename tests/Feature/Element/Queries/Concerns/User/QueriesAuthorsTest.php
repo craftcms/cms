@@ -6,7 +6,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
 
-it('can query users by having authored entries', function () {
+it('can query users by having authored entries', function (): void {
     $entry = Entry::factory()->create();
     $entryElement = Elements::getElementById($entry->id);
 

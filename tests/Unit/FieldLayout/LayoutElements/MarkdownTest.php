@@ -10,7 +10,7 @@ use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 
-it('uses the pre-encoded flavor for encoded layout markdown', function () {
+it('uses the pre-encoded flavor for encoded layout markdown', function (): void {
     $element = new Markdown([
         'uid' => 'markdown-test',
         'content' => '`<b>`',
@@ -25,7 +25,7 @@ it('uses the pre-encoded flavor for encoded layout markdown', function () {
 });
 
 // https://github.com/craftcms/cms/issues/20408
-it('translates the content with the site translation category', function () {
+it('translates the content with the site translation category', function (): void {
     Cms::config()->translationDebugOutput();
 
     $element = new Markdown([

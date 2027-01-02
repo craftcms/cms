@@ -40,8 +40,8 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-describe('SectionConditionRule', function () {
-    it('matches an element in the selected section', function () {
+describe('SectionConditionRule', function (): void {
+    it('matches an element in the selected section', function (): void {
         $section1 = Section::factory()->create(['type' => SectionType::Channel]);
         $section2 = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
@@ -59,7 +59,7 @@ describe('SectionConditionRule', function () {
         expect($rule->matchElement($element1))->toBeTrue();
     });
 
-    it('does not match an element in a different section', function () {
+    it('does not match an element in a different section', function (): void {
         $section1 = Section::factory()->create(['type' => SectionType::Channel]);
         $section2 = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
@@ -77,7 +77,7 @@ describe('SectionConditionRule', function () {
         expect($rule->matchElement($element2))->toBeFalse();
     });
 
-    it('supports not_in operator to exclude sections', function () {
+    it('supports not_in operator to exclude sections', function (): void {
         $section1 = Section::factory()->create(['type' => SectionType::Channel]);
         $section2 = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
@@ -97,7 +97,7 @@ describe('SectionConditionRule', function () {
         expect($rule->matchElement($element2))->toBeTrue();
     });
 
-    it('supports not_empty operator to match entries with any section', function () {
+    it('supports not_empty operator to match entries with any section', function (): void {
         $section = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
         EntryModel::factory()->forSection($section)->create();
@@ -111,7 +111,7 @@ describe('SectionConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('modifies the query', function (string $operator, array $expected) {
+    it('modifies the query', function (string $operator, array $expected): void {
         $sections = [
             'news' => Section::factory()->create(['type' => SectionType::Channel]),
             'blog' => Section::factory()->create(['type' => SectionType::Channel]),
@@ -140,7 +140,7 @@ describe('SectionConditionRule', function () {
         'not empty' => ['notempty', ['news', 'blog', 'pages']],
     ]);
 
-    it('doesn’t match sectionless entries, which its query leaves out', function () {
+    it('doesn’t match sectionless entries, which its query leaves out', function (): void {
         $section = Section::factory()->create(['type' => SectionType::Channel]);
         Sections::refreshSections();
 
@@ -153,7 +153,7 @@ describe('SectionConditionRule', function () {
     });
 });
 
-it('leaves the query’s structure settings alone, since other rules in an “or” group can match other sections', function (string $ruleClass, Closure $values) {
+it('leaves the query’s structure settings alone, since other rules in an “or” group can match other sections', function (string $ruleClass, Closure $values): void {
     $structure = Section::factory()->create([
         'type' => SectionType::Structure,
         'structureId' => Structure::factory()->create()->id,
@@ -182,15 +182,15 @@ it('leaves the query’s structure settings alone, since other rules in an “or
     'section type' => [SectionTypeConditionRule::class, fn () => [SectionType::Structure->value]],
 ]);
 
-describe('SectionTypeConditionRule', function () {
-    beforeEach(function () {
+describe('SectionTypeConditionRule', function (): void {
+    beforeEach(function (): void {
         $this->single = EntryModel::factory()->forSection(Section::factory()->create(['type' => SectionType::Single]))->create();
         $this->channel = EntryModel::factory()->forSection(Section::factory()->create(['type' => SectionType::Channel]))->create();
         $this->structure = EntryModel::factory()->forSection(Section::factory()->create(['type' => SectionType::Structure]))->create();
         Sections::refreshSections();
     });
 
-    it('matches and queries entries in sections of the selected types', function (string $operator, array $expected) {
+    it('matches and queries entries in sections of the selected types', function (string $operator, array $expected): void {
         $condition = new EntryCondition(Entry::class);
         $rule = $condition->createConditionRule(SectionTypeConditionRule::class);
         $rule->operator = $operator;
@@ -214,7 +214,7 @@ describe('SectionTypeConditionRule', function () {
         'not in' => ['ni', ['channel']],
     ]);
 
-    it('doesn’t match sectionless entries, which its query leaves out', function () {
+    it('doesn’t match sectionless entries, which its query leaves out', function (): void {
         $condition = new EntryCondition(Entry::class);
         $rule = $condition->createConditionRule(SectionTypeConditionRule::class);
         $rule->operator = 'ni';
@@ -224,8 +224,8 @@ describe('SectionTypeConditionRule', function () {
     });
 });
 
-describe('TypeConditionRule', function () {
-    it('matches an element with the selected entry type', function () {
+describe('TypeConditionRule', function (): void {
+    it('matches an element with the selected entry type', function (): void {
         $entryType1 = EntryType::factory()->create();
         $entryType2 = EntryType::factory()->create();
 
@@ -243,7 +243,7 @@ describe('TypeConditionRule', function () {
         expect($rule->matchElement($element1))->toBeTrue();
     });
 
-    it('does not match an element with a different entry type', function () {
+    it('does not match an element with a different entry type', function (): void {
         $entryType1 = EntryType::factory()->create();
         $entryType2 = EntryType::factory()->create();
 
@@ -261,7 +261,7 @@ describe('TypeConditionRule', function () {
         expect($rule->matchElement($element2))->toBeFalse();
     });
 
-    it('supports not_in operator to exclude entry types', function () {
+    it('supports not_in operator to exclude entry types', function (): void {
         $entryType1 = EntryType::factory()->create();
         $entryType2 = EntryType::factory()->create();
 
@@ -282,7 +282,7 @@ describe('TypeConditionRule', function () {
         expect($rule->matchElement($element2))->toBeTrue();
     });
 
-    it('filters query to only entries with the selected entry type', function () {
+    it('filters query to only entries with the selected entry type', function (): void {
         $entryType1 = EntryType::factory()->create();
         $entryType2 = EntryType::factory()->create();
 
@@ -305,7 +305,7 @@ describe('TypeConditionRule', function () {
         expect($results[0]->id)->toBe($entry1->id);
     });
 
-    it('filters query to entries without the selected entry types', function () {
+    it('filters query to entries without the selected entry types', function (): void {
         $entryType1 = EntryType::factory()->create();
         $entryType2 = EntryType::factory()->create();
 
@@ -333,8 +333,8 @@ describe('TypeConditionRule', function () {
     });
 });
 
-describe('AuthorConditionRule', function () {
-    it('matches an element with the selected author', function () {
+describe('AuthorConditionRule', function (): void {
+    it('matches an element with the selected author', function (): void {
         $author = UserModel::factory()->create();
 
         $entry = EntryModel::factory()->create();
@@ -352,7 +352,7 @@ describe('AuthorConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('does not match an element with a different author', function () {
+    it('does not match an element with a different author', function (): void {
         $author1 = UserModel::factory()->create();
         $author2 = UserModel::factory()->create();
 
@@ -371,7 +371,7 @@ describe('AuthorConditionRule', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    it('filters query to only entries by the selected author', function () {
+    it('filters query to only entries by the selected author', function (): void {
         $author1 = UserModel::factory()->create();
         $author2 = UserModel::factory()->create();
 
@@ -403,7 +403,7 @@ describe('AuthorConditionRule', function () {
         expect($results[0]->getAuthorId())->toBe($author1->id);
     });
 
-    it('leaves entries alone when its author template resolves to no IDs', function () {
+    it('leaves entries alone when its author template resolves to no IDs', function (): void {
         $entry = EntryModel::factory()->createElement();
         DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $entry->id)->delete();
         $entry = Entry::find()->id($entry->id)->one();
@@ -421,7 +421,7 @@ describe('AuthorConditionRule', function () {
             ->and($query->ids())->toBe([$entry->id]);
     });
 
-    it('lets entries through an OR group when its author template resolves to no IDs', function () {
+    it('lets entries through an OR group when its author template resolves to no IDs', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         $condition = new EntryCondition(Entry::class);
@@ -437,7 +437,7 @@ describe('AuthorConditionRule', function () {
             ->and($query->ids())->toBe([$entry->id]);
     });
 
-    it('keeps rules that filter nothing but match nothing out of OR groups', function () {
+    it('keeps rules that filter nothing but match nothing out of OR groups', function (): void {
         $entry = EntryModel::factory()->createElement();
 
         $condition = new EntryCondition(Entry::class);
@@ -454,8 +454,8 @@ describe('AuthorConditionRule', function () {
     });
 });
 
-describe('PostDateConditionRule', function () {
-    it('matchElement with PostDateConditionRule', function (string $postDate, bool $expected) {
+describe('PostDateConditionRule', function (): void {
+    it('matchElement with PostDateConditionRule', function (string $postDate, bool $expected): void {
         $entry = EntryModel::factory()->create([
             'postDate' => new DateTime($postDate),
         ]);
@@ -474,7 +474,7 @@ describe('PostDateConditionRule', function () {
         'does not match element with post date outside range' => ['2025-03-01', false],
     ]);
 
-    it('filters query by post date range', function () {
+    it('filters query by post date range', function (): void {
         EntryModel::factory()->create([
             'postDate' => new DateTime('2025-06-15'),
         ]);
@@ -499,8 +499,8 @@ describe('PostDateConditionRule', function () {
     });
 });
 
-describe('ExpiryDateConditionRule', function () {
-    it('matchElement with ExpiryDateConditionRule', function (Closure $createEntry, string $rangeType, bool $useStatusNull, bool $expected) {
+describe('ExpiryDateConditionRule', function (): void {
+    it('matchElement with ExpiryDateConditionRule', function (Closure $createEntry, string $rangeType, bool $useStatusNull, bool $expected): void {
         $entry = $createEntry();
 
         $condition = new EntryCondition(Entry::class);
@@ -520,7 +520,7 @@ describe('ExpiryDateConditionRule', function () {
         'empty matches entry without expiry date' => [fn () => EntryModel::factory()->create(), 'empty', false, true],
     ]);
 
-    it('filters query to only entries with an expiry date', function () {
+    it('filters query to only entries with an expiry date', function (): void {
         $expiredEntry = EntryModel::factory()->expired()->create();
         EntryModel::factory()->create();
 
@@ -538,23 +538,23 @@ describe('ExpiryDateConditionRule', function () {
     });
 });
 
-describe('AuthorGroupConditionRule', function () {
-    beforeEach(function () {
+describe('AuthorGroupConditionRule', function (): void {
+    beforeEach(function (): void {
         DB::table(Table::USERGROUPS)->delete();
         Edition::set(Edition::Pro);
     });
 
-    it('isSelectable returns true when groups exist', function () {
+    it('isSelectable returns true when groups exist', function (): void {
         UserGroupModel::factory()->create();
 
         expect(AuthorGroupConditionRule::isSelectable())->toBeTrue();
     });
 
-    it('isSelectable returns false when no groups exist', function () {
+    it('isSelectable returns false when no groups exist', function (): void {
         expect(AuthorGroupConditionRule::isSelectable())->toBeFalse();
     });
 
-    it('keeps saved Author Group rules after every group is deleted', function () {
+    it('keeps saved Author Group rules after every group is deleted', function (): void {
         $group = UserGroupModel::factory()->create();
         EntryModel::factory()->create();
         Sections::refreshSections();
@@ -577,7 +577,7 @@ describe('AuthorGroupConditionRule', function () {
             ->not->toContain(AuthorGroupConditionRule::class);
     });
 
-    it('keeps saved “is not one of” Author Group rules in “any” groups after every group is deleted', function () {
+    it('keeps saved “is not one of” Author Group rules in “any” groups after every group is deleted', function (): void {
         $group = UserGroupModel::factory()->create();
         EntryModel::factory()->create();
         Sections::refreshSections();
@@ -598,7 +598,7 @@ describe('AuthorGroupConditionRule', function () {
             ->and($query->count())->toBe(Entry::find()->count());
     });
 
-    it('matches an element whose author is in the selected group', function () {
+    it('matches an element whose author is in the selected group', function (): void {
         $group = UserGroupModel::factory()->create();
         $author = UserModel::factory()->create();
         $group->users()->attach($author);
@@ -619,7 +619,7 @@ describe('AuthorGroupConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('does not match an element whose author is not in the selected group', function () {
+    it('does not match an element whose author is not in the selected group', function (): void {
         $group = UserGroupModel::factory()->create();
         $author = UserModel::factory()->create();
 
@@ -639,7 +639,7 @@ describe('AuthorGroupConditionRule', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    it('filters query to only entries authored by a member of the selected group', function () {
+    it('filters query to only entries authored by a member of the selected group', function (): void {
         $group = UserGroupModel::factory()->create();
         $author = UserModel::factory()->create();
         $otherAuthor = UserModel::factory()->create();
@@ -675,12 +675,12 @@ describe('AuthorGroupConditionRule', function () {
     });
 });
 
-describe('SavableConditionRule', function () {
-    beforeEach(function () {
+describe('SavableConditionRule', function (): void {
+    beforeEach(function (): void {
         actingAs(UserModel::factory()->create(['admin' => true]));
     });
 
-    it('matches an element the acting user can save', function () {
+    it('matches an element the acting user can save', function (): void {
         $entry = EntryModel::factory()->create();
         Sections::refreshSections();
         $element = Entry::find()->id($entry->id)->one();
@@ -692,7 +692,7 @@ describe('SavableConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('modifies query without throwing and returns results for the acting user', function () {
+    it('modifies query without throwing and returns results for the acting user', function (): void {
         EntryModel::factory()->create();
         Sections::refreshSections();
 
@@ -707,12 +707,12 @@ describe('SavableConditionRule', function () {
     });
 });
 
-describe('ViewableConditionRule', function () {
-    beforeEach(function () {
+describe('ViewableConditionRule', function (): void {
+    beforeEach(function (): void {
         actingAs(UserModel::factory()->create(['admin' => true]));
     });
 
-    it('matches an element the acting user can view', function () {
+    it('matches an element the acting user can view', function (): void {
         $entry = EntryModel::factory()->create();
         Sections::refreshSections();
         $element = Entry::find()->id($entry->id)->one();
@@ -724,7 +724,7 @@ describe('ViewableConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('modifies query without throwing and returns results for the acting user', function () {
+    it('modifies query without throwing and returns results for the acting user', function (): void {
         EntryModel::factory()->create();
         Sections::refreshSections();
 
@@ -739,8 +739,8 @@ describe('ViewableConditionRule', function () {
     });
 });
 
-describe('FieldConditionRule', function () {
-    it('matches a top-level entry with the empty operator', function () {
+describe('FieldConditionRule', function (): void {
+    it('matches a top-level entry with the empty operator', function (): void {
         $entry = EntryModel::factory()->create();
         Sections::refreshSections();
         $element = Entry::find()->id($entry->id)->one();
@@ -752,7 +752,7 @@ describe('FieldConditionRule', function () {
         expect($rule->matchElement($element))->toBeTrue();
     });
 
-    it('does not match a top-level entry with the not_empty operator', function () {
+    it('does not match a top-level entry with the not_empty operator', function (): void {
         $entry = EntryModel::factory()->create();
         Sections::refreshSections();
         $element = Entry::find()->id($entry->id)->one();
@@ -764,7 +764,7 @@ describe('FieldConditionRule', function () {
         expect($rule->matchElement($element))->toBeFalse();
     });
 
-    it('filters query to top-level entries with the empty operator', function () {
+    it('filters query to top-level entries with the empty operator', function (): void {
         $entry = EntryModel::factory()->create();
         Sections::refreshSections();
 
@@ -780,7 +780,7 @@ describe('FieldConditionRule', function () {
         expect(collect($results)->pluck('id')->toArray())->toContain($entry->id);
     });
 
-    it('lists no entries with the not_empty operator when there are no nested entry fields', function () {
+    it('lists no entries with the not_empty operator when there are no nested entry fields', function (): void {
         $entry = EntryModel::factory()->create();
         Sections::refreshSections();
 
@@ -794,7 +794,7 @@ describe('FieldConditionRule', function () {
         expect($query->ids())->toBe([]);
     });
 
-    it('lists the entries it matches', function (string $operator, array $expected) {
+    it('lists the entries it matches', function (string $operator, array $expected): void {
         $owner = EntryModel::factory()->create();
         [$fieldA, $fieldB] = FieldModel::factory()->count(2)->create(['type' => Matrix::class]);
         Fields::refreshFields();

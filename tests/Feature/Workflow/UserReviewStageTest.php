@@ -37,7 +37,7 @@ use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 
     $this->author = UserModel::factory()->admin()->createElement(['fullName' => 'Draft Author']);
@@ -55,7 +55,7 @@ beforeEach(function () {
     $this->workflows = app(Workflows::class);
 });
 
-it('carries eligible approvals into a later user review stage and completes it without a duplicate event', function () {
+it('carries eligible approvals into a later user review stage and completes it without a duplicate event', function (): void {
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($this->entry, [
         makeUserReviewStage('Editorial review', $group),
@@ -83,7 +83,7 @@ it('carries eligible approvals into a later user review stage and completes it w
         ->and($this->reviewers[0]->notifications()->count())->toBe(1);
 });
 
-it('applies a draft approved through a carried approval', function () {
+it('applies a draft approved through a carried approval', function (): void {
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($this->entry, [
         makeUserReviewStage('Editorial review', $group),
@@ -111,7 +111,7 @@ it('applies a draft approved through a carried approval', function () {
     expect($run->fresh()->status)->toBe(WorkflowStatus::Published);
 });
 
-it('preserves draft approval on resave unless the command edits a field', function () {
+it('preserves draft approval on resave unless the command edits a field', function (): void {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entry = EntryModel::factory()
@@ -134,7 +134,7 @@ it('preserves draft approval on resave unless the command edits a field', functi
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
 });
 
-it('preserves workflow approval when merging live changes but resets it for subsequent draft edits', function () {
+it('preserves workflow approval when merging live changes but resets it for subsequent draft edits', function (): void {
     $group = userReviewGroup([$this->reviewers[0]]);
     $workflow = userReviewWorkflow($this->entry, [makeUserReviewStage('Review', $group)]);
     $run = submitUserReview($this->workflows, $this->draft, $this->author);
@@ -157,7 +157,7 @@ it('preserves workflow approval when merging live changes but resets it for subs
         ->and($run->fresh()->status)->toBe(WorkflowStatus::Withdrawn);
 });
 
-it('excludes carried reviewers from later review actions and notifications', function () {
+it('excludes carried reviewers from later review actions and notifications', function (): void {
     $firstGroup = userReviewGroup([$this->reviewers[0]]);
     $secondGroup = userReviewGroup([$this->reviewers[0], $this->reviewers[1]]);
     $workflow = userReviewWorkflow($this->entry, [
@@ -187,7 +187,7 @@ it('excludes carried reviewers from later review actions and notifications', fun
         ))->toThrow(WorkflowException::class, 'not available');
 });
 
-it('carries approvals only when the reviewer remains eligible for the destination stage', function () {
+it('carries approvals only when the reviewer remains eligible for the destination stage', function (): void {
     $firstGroup = userReviewGroup([$this->reviewers[0]]);
     $secondGroup = userReviewGroup([$this->reviewers[1]]);
     $workflow = userReviewWorkflow($this->entry, [
@@ -210,7 +210,7 @@ it('carries approvals only when the reviewer remains eligible for the destinatio
         ->and(collect($review->runs)->firstWhere('current')->stages[1]->summaryProps['approvals'])->toBe(0);
 });
 
-it('does not carry approvals into a manually restarted workflow run', function () {
+it('does not carry approvals into a manually restarted workflow run', function (): void {
     $editorial = userReviewGroup([$this->reviewers[0]]);
     $legal = userReviewGroup([$this->reviewers[1]]);
     $workflow = userReviewWorkflow($this->entry, [
@@ -241,7 +241,7 @@ it('does not carry approvals into a manually restarted workflow run', function (
         ->and(collect($review->runs)->firstWhere('current')->stages[0]->summaryProps['approvals'])->toBe(0);
 });
 
-it('deduplicates carried approvals in total mode', function () {
+it('deduplicates carried approvals in total mode', function (): void {
     $firstGroup = userReviewGroup([$this->reviewers[0]]);
     $secondGroup = userReviewGroup([$this->reviewers[0], $this->reviewers[1]]);
     $workflow = userReviewWorkflow($this->entry, [
@@ -263,7 +263,7 @@ it('deduplicates carried approvals in total mode', function () {
         ->and(collect($review->runs)->firstWhere('current')->stages[1]->summaryProps['approvals'])->toBe(1);
 });
 
-it('requires approvals from every selected group in per-group mode', function () {
+it('requires approvals from every selected group in per-group mode', function (): void {
     $editorial = userReviewGroup([$this->reviewers[0], $this->reviewers[1]]);
     $legal = userReviewGroup([$this->reviewers[0], $this->reviewers[2]]);
     $workflow = userReviewWorkflow($this->entry, [
@@ -286,7 +286,7 @@ it('requires approvals from every selected group in per-group mode', function ()
     expect($run->status)->toBe(WorkflowStatus::Approved);
 });
 
-it('keeps a user review stage pending when a configured group no longer exists', function () {
+it('keeps a user review stage pending when a configured group no longer exists', function (): void {
     $group = userReviewGroup([$this->reviewers[0]]);
     userReviewWorkflow($this->entry, [
         makeUserReviewStageForGroups('Final review', [$group], approvalMode: UserReviewApprovalMode::PerGroup),
@@ -302,7 +302,7 @@ it('keeps a user review stage pending when a configured group no longer exists',
 });
 
 /** @param list<array{name: string, type: string, settings: array<string, mixed>}> $stages */
-it('marks the viewer as a reviewer of the current stage, and of the final stage once approved', function () {
+it('marks the viewer as a reviewer of the current stage, and of the final stage once approved', function (): void {
     $workflow = userReviewWorkflow($this->entry, [
         makeUserReviewStage('Editorial review', userReviewGroup([$this->reviewers[0]])),
         makeUserReviewStage('Legal review', userReviewGroup([$this->reviewers[1]])),
@@ -321,7 +321,7 @@ it('marks the viewer as a reviewer of the current stage, and of the final stage 
         ->and($this->workflows->reviewData($this->draft, $this->reviewers[0])->isReviewer)->toBeFalse();
 });
 
-it('marks a reviewer whose approval of the current stage stands', function () {
+it('marks a reviewer whose approval of the current stage stands', function (): void {
     $workflow = userReviewWorkflow($this->entry, [
         makeUserReviewStage('Editorial review', userReviewGroup([$this->reviewers[0], $this->reviewers[1]]), approvals: 2),
     ]);

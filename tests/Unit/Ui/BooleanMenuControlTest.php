@@ -10,11 +10,11 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-afterEach(function () {
+afterEach(function (): void {
     unset($_SERVER['BOOLEAN_MENU_ON'], $_SERVER['BOOLEAN_MENU_OFF'], $_SERVER['BOOLEAN_MENU_TEXT']);
 });
 
-it('offers yes and no as a combobox that requires a match', function () {
+it('offers yes and no as a combobox that requires a match', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([Field::make('Enabled', BooleanMenu::make('enabled'))]),
         new UiContext(values: ['enabled' => '1']),
@@ -32,7 +32,7 @@ it('offers yes and no as a combobox that requires a match', function () {
         ->and($combobox)->toHaveCount(1);
 });
 
-it('lists boolean environment variables with what they resolve to', function () {
+it('lists boolean environment variables with what they resolve to', function (): void {
     $_SERVER['BOOLEAN_MENU_ON'] = 'yes';
     $_SERVER['BOOLEAN_MENU_OFF'] = 'off';
     $_SERVER['BOOLEAN_MENU_TEXT'] = 'not a boolean';
@@ -63,7 +63,7 @@ it('lists boolean environment variables with what they resolve to', function () 
         ->and($payload->values)->toBe(['enabled' => '$BOOLEAN_MENU_ON']);
 });
 
-it('maps a stored value to its option', function (bool|int|string|null $stored, string $option) {
+it('maps a stored value to its option', function (bool|int|string|null $stored, string $option): void {
     expect(BooleanMenu::optionValue($stored))->toBe($option);
 })->with([
     'true' => [true, '1'],

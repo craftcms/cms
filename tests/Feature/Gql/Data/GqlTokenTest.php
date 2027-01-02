@@ -9,7 +9,7 @@ use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Support\Facades\DB;
 
-it('validates required and unique names and access tokens', function () {
+it('validates required and unique names and access tokens', function (): void {
     insertGqlTokenValidationRow([
         'name' => 'Existing Token',
         'accessToken' => 'existing-token',
@@ -38,7 +38,7 @@ it('validates required and unique names and access tokens', function () {
         ->and($required->errors()->has('accessToken'))->toBeTrue();
 });
 
-it('ignores the current id when validating unique names and access tokens', function () {
+it('ignores the current id when validating unique names and access tokens', function (): void {
     $tokenId = insertGqlTokenValidationRow([
         'name' => 'Existing Token',
         'accessToken' => 'existing-token',
@@ -55,7 +55,7 @@ it('ignores the current id when validating unique names and access tokens', func
         ->and($token->errors()->has('accessToken'))->toBeFalse();
 });
 
-it('tracks token state and resolves schema scope', function () {
+it('tracks token state and resolves schema scope', function (): void {
     $schema = new GqlSchema([
         'name' => 'Scoped Schema',
         'scope' => ['sections.news:read'],

@@ -13,25 +13,25 @@ use Symfony\Component\DomCrawler\Crawler;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
 
     postJson(action([UpdatesController::class, 'check']))
         ->assertUnauthorized();
 });
 
-it('can check for updates only if cached', function () {
+it('can check for updates only if cached', function (): void {
     postJson(action([UpdatesController::class, 'check'], ['onlyIfCached' => true]))
         ->assertJson([
             'cached' => false,
         ]);
 });
 
-it('can check for updates without cache', function () {
+it('can check for updates without cache', function (): void {
     postJson(action([UpdatesController::class, 'check'], ['onlyIfCached' => false]))
         ->assertJson([
             'total' => 0,
@@ -40,7 +40,7 @@ it('can check for updates without cache', function () {
         ]);
 });
 
-it('still reports releases but omits update actions without Composer', function () {
+it('still reports releases but omits update actions without Composer', function (): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
 
     postJson(action([UpdatesController::class, 'cache']), [
@@ -57,7 +57,7 @@ it('still reports releases but omits update actions without Composer', function 
         ->assertJsonMissingPath('updates.cms.ctaText');
 });
 
-it('sanitizes formatted update notices before returning them', function () {
+it('sanitizes formatted update notices before returning them', function (): void {
     loadTestPlugin();
 
     $response = postJson(action([UpdatesController::class, 'cache']), [
@@ -88,7 +88,7 @@ it('sanitizes formatted update notices before returning them', function () {
         ->and($notice->filter('a')->text())->toBe('Replacement<script>alert(1)</script>');
 });
 
-it('can include details', function () {
+it('can include details', function (): void {
     postJson(action([UpdatesController::class, 'check'], ['includeDetails' => true]))
         ->assertJson([
             'total' => 0,
@@ -103,7 +103,7 @@ it('can include details', function () {
         ]);
 });
 
-it('can cache new update info', function () {
+it('can cache new update info', function (): void {
     loadTestPlugin();
 
     postJson(action([UpdatesController::class, 'cache'], [
@@ -136,7 +136,7 @@ it('can cache new update info', function () {
         ]);
 });
 
-it('returns whether releases are critical and the advisories they patch', function () {
+it('returns whether releases are critical and the advisories they patch', function (): void {
     $advisory = [
         'ghsaId' => 'GHSA-abcd-efgh-ijkl',
         'cveId' => 'CVE-2026-12345',

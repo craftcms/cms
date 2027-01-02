@@ -9,7 +9,7 @@ use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Tests\TestClasses\Route\ConfiguredEntryController;
 use Illuminate\Database\UniqueConstraintViolationException;
 
-it('uses supplied entry types without creation prompts', function (array $handles, array $expected) {
+it('uses supplied entry types without creation prompts', function (array $handles, array $expected): void {
     EntryType::factory()->create(['name' => 'Article', 'handle' => 'article']);
     EntryType::factory()->create(['name' => 'Page', 'handle' => 'page']);
 
@@ -39,7 +39,7 @@ it('uses supplied entry types without creation prompts', function (array $handle
     'comma separated' => [['page,article'], ['page', 'article']],
 ]);
 
-it('routes entry URLs to a controller action', function () {
+it('routes entry URLs to a controller action', function (): void {
     EntryType::factory()->create(['name' => 'Article', 'handle' => 'article']);
 
     $this->artisan('craft:sections:create', [
@@ -59,7 +59,7 @@ it('routes entry URLs to a controller action', function () {
     }
 });
 
-it('resolves an interactive entry type before saving the section', function (bool $existing, bool $save) {
+it('resolves an interactive entry type before saving the section', function (bool $existing, bool $save): void {
     EntryType::factory()->create(['name' => 'Article', 'handle' => 'article']);
     if (! $save) {
         $this->partialMock(EntryTypes::class)
@@ -89,7 +89,7 @@ it('resolves an interactive entry type before saving the section', function (boo
     }
 })->with([[true, true], [false, true], [false, false]]);
 
-it('disables versioning only when --noVersioning is passed', function (string $option, bool $expected) {
+it('disables versioning only when --noVersioning is passed', function (string $option, bool $expected): void {
     EntryType::factory()->create(['handle' => 'article']);
 
     $exitCode = $this->withoutMockingConsoleOutput()->artisan(
@@ -103,7 +103,7 @@ it('disables versioning only when --noVersioning is passed', function (string $o
     'without the flag' => ['', true],
 ]);
 
-it('rejects invalid entry type handles before creating a section', function () {
+it('rejects invalid entry type handles before creating a section', function (): void {
     $this->artisan('craft:sections:create', ['--entryTypes' => ['missing']])
         ->expectsOutputToContain('Invalid entry type handle: missing')
         ->assertFailed();
@@ -112,7 +112,7 @@ it('rejects invalid entry type handles before creating a section', function () {
         ->and(EntryType::count())->toBe(0);
 });
 
-it('preserves rejection of duplicate entry type assignments', function () {
+it('preserves rejection of duplicate entry type assignments', function (): void {
     EntryType::factory()->create(['handle' => 'article']);
 
     expect(fn () => $this->artisan('craft:sections:create', [
@@ -124,7 +124,7 @@ it('preserves rejection of duplicate entry type assignments', function () {
         ->run())->toThrow(UniqueConstraintViolationException::class);
 });
 
-it('creates a section when the read-only project config confirmation is accepted', function () {
+it('creates a section when the read-only project config confirmation is accepted', function (): void {
     EntryType::factory()->create(['handle' => 'article']);
     app(ProjectConfig::class)->readOnly = true;
 
@@ -140,7 +140,7 @@ it('creates a section when the read-only project config confirmation is accepted
     expect(app(ProjectConfig::class)->readOnly)->toBeTrue();
 });
 
-it('skips the read-only project config confirmation when --force is passed', function () {
+it('skips the read-only project config confirmation when --force is passed', function (): void {
     EntryType::factory()->create(['handle' => 'article']);
     app(ProjectConfig::class)->readOnly = true;
 
@@ -155,7 +155,7 @@ it('skips the read-only project config confirmation when --force is passed', fun
         ->and(app(ProjectConfig::class)->readOnly)->toBeTrue();
 });
 
-it('fails when the section can’t be saved', function () {
+it('fails when the section can’t be saved', function (): void {
     EntryType::factory()->create(['handle' => 'article']);
     Sections::partialMock()->shouldReceive('saveSection')->once()->andReturnFalse();
 
@@ -167,7 +167,7 @@ it('fails when the section can’t be saved', function () {
         ->assertFailed();
 });
 
-it('stops when the read-only project config confirmation is declined', function () {
+it('stops when the read-only project config confirmation is declined', function (): void {
     EntryType::factory()->create(['handle' => 'article']);
     app(ProjectConfig::class)->readOnly = true;
 

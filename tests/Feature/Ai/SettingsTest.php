@@ -53,7 +53,7 @@ it('shows each task’s name, its description in an info icon, and the plugin th
     app(AiTasks::class)->register(DescribeTask::class);
 
     get(route('craft.cp.settings.ai.index'))
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             $columns = $page->toArray()['props']['ui']['nodes'];
             $values = $page->toArray()['props']['ui']['values']['tasks'];
             $summarize = new Crawler($values['test:summarize']['label']);
@@ -168,7 +168,7 @@ it('checks that models can see images when tasks that need vision are saved, and
     AttachmentProbe::assertPromptedTimes(1);
 
     get(route('craft.cp.settings.ai.index'))
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             $props = $page->toArray()['props']['ui'];
 
             expect(new Crawler($props['values']['tasks']['test:altText']['label'])->text())->toContain('Needs vision')

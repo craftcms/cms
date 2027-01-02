@@ -29,7 +29,7 @@ function renderedUsernameInput(UsernameField $field, User $user): Crawler
     return $input;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
     app(GeneralConfig::class)->users->useEmailAsUsername = false;
 
@@ -38,7 +38,7 @@ beforeEach(function () {
         ->createElement();
 });
 
-it('shows other users’ usernames as read-only to non-admins', function () {
+it('shows other users’ usernames as read-only to non-admins', function (): void {
     actingAs($this->editor);
 
     $input = renderedUsernameInput(new UsernameField, UserModel::factory()->createElement());
@@ -48,7 +48,7 @@ it('shows other users’ usernames as read-only to non-admins', function () {
         ->and($input->attr('name'))->toBeNull();
 });
 
-it('lets non-admins edit their own username', function () {
+it('lets non-admins edit their own username', function (): void {
     actingAs($this->editor);
 
     $input = renderedUsernameInput(new UsernameField, $this->editor);
@@ -58,7 +58,7 @@ it('lets non-admins edit their own username', function () {
         ->and($input->attr('name'))->toBe('username');
 });
 
-it('lets admins edit other users’ usernames', function () {
+it('lets admins edit other users’ usernames', function (): void {
     actingAs(UserModel::factory()->admin()->createElement());
 
     $input = renderedUsernameInput(new UsernameField, $this->editor);
@@ -68,7 +68,7 @@ it('lets admins edit other users’ usernames', function () {
         ->and($input->attr('name'))->toBe('username');
 });
 
-it('keeps a disabled username field disabled for non-admins', function () {
+it('keeps a disabled username field disabled for non-admins', function (): void {
     actingAs($this->editor);
 
     $input = renderedUsernameInput(new UsernameField(['disabled' => true]), UserModel::factory()->createElement());

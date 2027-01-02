@@ -19,17 +19,17 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 
     $this->userPermissions = app(UserPermissions::class);
 });
 
-test('getAllPermissions', function () {
+test('getAllPermissions', function (): void {
     expect($this->userPermissions->getAllPermissions())->not()->toBeEmpty();
 });
 
-test('permission groups can be registered and removed', function () {
+test('permission groups can be registered and removed', function (): void {
     expect($this->userPermissions->getAllPermissions()->contains('heading', 'Modern plugin'))->toBeFalse()
         ->and($this->userPermissions->validatePermission('manageModernPlugin'))->toBeFalse();
 
@@ -54,7 +54,7 @@ test('permission groups can be registered and removed', function () {
         ->and($this->userPermissions->validatePermission('manageModernPlugin'))->toBeFalse();
 });
 
-test('getAllPermissions reflects sections created between calls', function () {
+test('getAllPermissions reflects sections created between calls', function (): void {
     $section = Section::factory()->make(['name' => 'Dynamic']);
 
     expect($this->userPermissions->getAllPermissions()->contains('handle', "section:$section->uid"))->toBeFalse();
@@ -65,7 +65,7 @@ test('getAllPermissions reflects sections created between calls', function () {
     expect($this->userPermissions->getAllPermissions()->contains('handle', "section:$section->uid"))->toBeTrue();
 });
 
-test('getAllPermissions contains headings', function (string $heading) {
+test('getAllPermissions contains headings', function (string $heading): void {
     if (str_contains($heading, 'Pages')) {
         Section::factory()->create(['name' => 'Pages']);
     }
@@ -89,7 +89,7 @@ test('getAllPermissions contains headings', function (string $heading) {
     'Utilities',
 ]);
 
-test('permission group handles are independent from display headings', function () {
+test('permission group handles are independent from display headings', function (): void {
     $firstSection = Section::factory()->create(['name' => 'Shared heading']);
     $secondSection = Section::factory()->create(['name' => 'Shared heading']);
 
@@ -100,7 +100,7 @@ test('permission group handles are independent from display headings', function 
         ->and($groups->pluck('heading')->unique())->toHaveCount(1);
 });
 
-test('getAssignablePermissions', function () {
+test('getAssignablePermissions', function (): void {
     $admin = User::find()->one();
 
     actingAs($admin);
@@ -117,7 +117,7 @@ test('getAssignablePermissions', function () {
         ->toEqualCanonicalizing($this->userPermissions->getAssignablePermissions()->toArray());
 });
 
-test('getAssignablePermissions includes existing recipient permissions without a current user', function () {
+test('getAssignablePermissions includes existing recipient permissions without a current user', function (): void {
     auth()->logout();
 
     $recipient = CraftCms\Cms\User\Models\User::factory()->create();
@@ -131,7 +131,7 @@ test('getAssignablePermissions includes existing recipient permissions without a
     expect($permissions)->toContain('accessSiteWhenSystemIsOff');
 });
 
-test('getAssignablePermissions includes permissions held by either the current user or the recipient', function () {
+test('getAssignablePermissions includes permissions held by either the current user or the recipient', function (): void {
     $currentUser = CraftCms\Cms\User\Models\User::factory()->create();
     $this->userPermissions->saveUserPermissions($currentUser->id, ['accessCp', 'viewUsers', 'editUsers', 'registerUsers', 'assignUserPermissions']);
 
@@ -155,7 +155,7 @@ test('getAssignablePermissions includes permissions held by either the current u
         ->not->toContain('deleteUsers', 'moderateUsers');
 });
 
-test('getPermissionsByGroupId & doesGroupHavePermission', function () {
+test('getPermissionsByGroupId & doesGroupHavePermission', function (): void {
     $group = UserGroup::factory()->create();
 
     expect($this->userPermissions->getPermissionsByGroupId(999))->toBeEmpty();
@@ -171,7 +171,7 @@ test('getPermissionsByGroupId & doesGroupHavePermission', function () {
     expect($this->userPermissions->doesGroupHavePermission($group->id, 'accessSiteWhenSystemIsOff'))->toBeTrue();
 });
 
-test('getGroupPermissionsByUserId', function () {
+test('getGroupPermissionsByUserId', function (): void {
     $group = UserGroup::factory()->create();
 
     $user = CraftCms\Cms\User\Models\User::firstOrFail();
@@ -184,7 +184,7 @@ test('getGroupPermissionsByUserId', function () {
     expect($this->userPermissions->getGroupPermissionsByUserId($user->id))->not()->toBeEmpty();
 });
 
-test('saveGroupPermissions saves the Team group’s config with its permissions', function () {
+test('saveGroupPermissions saves the Team group’s config with its permissions', function (): void {
     Edition::set(Edition::Team);
 
     // getTeamGroup() creates the group in the database only
@@ -202,7 +202,7 @@ test('saveGroupPermissions saves the Team group’s config with its permissions'
     ]);
 });
 
-test('rebuilding the project config sorts group permissions like saving them does', function () {
+test('rebuilding the project config sorts group permissions like saving them does', function (): void {
     $group = UserGroup::factory()->create()->refresh();
     $path = ProjectConfig::PATH_USER_GROUPS.'.'.$group->uid.'.permissions';
     $now = now();
@@ -236,7 +236,7 @@ test('rebuilding the project config sorts group permissions like saving them doe
     expect(app(ProjectConfig::class)->get($path))->toBe(['accessCp', 'editUsers', 'viewUsers']);
 });
 
-test('getPermissionsByUserId & doesUserHavePermission', function () {
+test('getPermissionsByUserId & doesUserHavePermission', function (): void {
     $group = UserGroup::factory()->create();
 
     $user = CraftCms\Cms\User\Models\User::firstOrFail();
@@ -251,12 +251,12 @@ test('getPermissionsByUserId & doesUserHavePermission', function () {
     expect($this->userPermissions->doesUserHavePermission($user->id, 'accessSiteWhenSystemIsOff'))->toBeTrue();
 });
 
-test('validatePermission', function () {
+test('validatePermission', function (): void {
     expect($this->userPermissions->validatePermission('invalidPermission'))->toBeFalse();
     expect($this->userPermissions->validatePermission('accessSiteWhenSystemIsOff'))->toBeTrue();
 });
 
-test('the GraphQL API permission is only registered while GraphQL is enabled', function () {
+test('the GraphQL API permission is only registered while GraphQL is enabled', function (): void {
     enableGql();
 
     expect($this->userPermissions->validatePermission('accessMcp'))->toBeTrue()
@@ -268,7 +268,7 @@ test('the GraphQL API permission is only registered while GraphQL is enabled', f
         ->and($this->userPermissions->validatePermission('accessGraphql'))->toBeFalse();
 });
 
-test('saveUserPermissions', function () {
+test('saveUserPermissions', function (): void {
     $user = User::find()->one();
 
     expect($this->userPermissions->doesUserHavePermission($user->id, 'accessSiteWhenSystemIsOff'))->toBeFalse();
@@ -279,7 +279,7 @@ test('saveUserPermissions', function () {
     expect($this->userPermissions->doesUserHavePermission($user->id, 'ACCESSSITEWHENSYSTEMISOFF'))->toBeTrue();
 });
 
-test('permissions are resolved with canonical casing', function () {
+test('permissions are resolved with canonical casing', function (): void {
     $user = User::find()->one();
 
     $this->userPermissions->saveUserPermissions($user->id, ['accesssitewhensystemisoff']);

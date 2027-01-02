@@ -9,7 +9,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('renders Markdown content in a pane only when displayInPane is enabled', function () {
+it('renders Markdown content in a pane only when displayInPane is enabled', function (): void {
     $ui = Ui::make([
         MarkdownContent::make('in-pane', '**Boxed**')->width(50),
         MarkdownContent::make('no-pane', '**Plain**')->displayInPane(false),

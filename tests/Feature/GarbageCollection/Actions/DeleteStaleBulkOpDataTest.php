@@ -6,7 +6,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\GarbageCollection\Actions\DeleteStaleBulkOpData;
 use Illuminate\Support\Facades\DB;
 
-it('deletes stale bulk op data', function (string $table, array $attributes) {
+it('deletes stale bulk op data', function (string $table, array $attributes): void {
     DB::table($table)->insert(array_merge($attributes, [
         'key' => 'op1',
         'timestamp' => now(),

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
-test('upgrades provision a working database queue', function (bool $transitionPending) {
+test('upgrades provision a working database queue', function (bool $transitionPending): void {
     Schema::drop('jobs');
     Schema::drop('job_batches');
     Schema::drop('failed_jobs');
@@ -48,7 +48,7 @@ test('upgrades provision a working database queue', function (bool $transitionPe
     'previously applied queue transition' => false,
 ]);
 
-test('upgrades provision database cache and lock stores', function () {
+test('upgrades provision database cache and lock stores', function (): void {
     Schema::drop(Table::CACHE);
     Schema::drop('cache_locks');
 
@@ -71,8 +71,8 @@ test('upgrades provision database cache and lock stores', function () {
     expect($cache->lock('upgrade-lock', 60)->get())->toBeTrue();
 });
 
-test('password reset upgrades remove legacy verification columns when the token table already exists', function () {
-    Schema::table(Table::USERS, function (Blueprint $table) {
+test('password reset upgrades remove legacy verification columns when the token table already exists', function (): void {
+    Schema::table(Table::USERS, function (Blueprint $table): void {
         $table->string('verificationCode')->nullable();
         $table->dateTime('verificationCodeIssuedDate')->nullable();
     });

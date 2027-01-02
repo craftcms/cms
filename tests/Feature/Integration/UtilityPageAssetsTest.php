@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->cpTrigger = Cms::config()->routing->cpTrigger;
@@ -25,7 +25,7 @@ beforeEach(function () {
  * the root template, which takes the `window.Craft` config from the page data
  * rather than repeating it.
  */
-it('leaves the global CP asset bundle in the root template', function (string $id) {
+it('leaves the global CP asset bundle in the root template', function (string $id): void {
     $html = get("/{$this->cpTrigger}/utilities/{$id}")
         ->assertOk()
         ->getContent();
@@ -42,7 +42,7 @@ it('leaves the global CP asset bundle in the root template', function (string $i
         ->and(substr_count($html, '"asciiCharMap":'))->toBe(1);
 })->with(['system-report', 'php-info', 'deprecation-errors']);
 
-it('keeps a utility’s own assets on the page props', function () {
+it('keeps a utility’s own assets on the page props', function (): void {
     // A utility's own registrations belong on the page props, where
     // AppLayout's `useAppendHtml()` applies them — on the initial render and
     // on subsequent Inertia visits, which never re-render the root template.

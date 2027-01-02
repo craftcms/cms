@@ -5,16 +5,16 @@ declare(strict_types=1);
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::fake();
     app()->forgetInstance(TestPlugin::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     app()->forgetInstance(TestPlugin::class);
 });
 
-it('registers configured event listeners', function () {
+it('registers configured event listeners', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -29,7 +29,7 @@ it('registers configured event listeners', function () {
     Event::assertListening(TestPluginEvent::class, TestPluginListener::class);
 });
 
-it('registers multiple listeners for the same event', function () {
+it('registers multiple listeners for the same event', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

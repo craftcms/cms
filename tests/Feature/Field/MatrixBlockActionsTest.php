@@ -118,14 +118,14 @@ function makeMatrixActionsMultisite(EntryElement $owner): string
 
 beforeEach(fn () => actingAs(User::findOne()));
 
-it('ships each block with its current site status', function () {
+it('ships each block with its current site status', function (): void {
     [$owner, $uid] = matrixActionsFixture();
     $entry = matrixActionsControl($owner)->getValue()['entries'][$uid];
 
     expect($entry['enabledForSite'])->toBeTrue();
 });
 
-it('names each block for when it is folded up', function () {
+it('names each block for when it is folded up', function (): void {
     [$owner, $uid] = matrixActionsFixture();
 
     // The block's own fields aren't on screen once it's collapsed, so its UI
@@ -134,14 +134,14 @@ it('names each block for when it is folded up', function () {
         ->toBe('Block');
 });
 
-it('labels the add button with the field’s create button label', function () {
+it('labels the add button with the field’s create button label', function (): void {
     [$owner] = matrixActionsFixture(['createButtonLabel' => 'Add a section']);
     $control = matrixActionsControl($owner);
 
     expect($control->props($control->getValue())['addLabel'])->toBe('Add a section');
 });
 
-it('builds a menu for each block', function () {
+it('builds a menu for each block', function (): void {
     [$owner, $uid] = matrixActionsFixture();
     $labels = matrixActionLabels(matrixActionsControl($owner), $uid);
 
@@ -156,7 +156,7 @@ it('builds a menu for each block', function () {
         ->toContain('Open in a new tab');
 });
 
-it('identifies localized blocks from their owner’s supported sites', function () {
+it('identifies localized blocks from their owner’s supported sites', function (): void {
     [$owner] = matrixActionsFixture();
     $siteName = makeMatrixActionsMultisite($owner);
     $control = matrixActionsControl($owner);
@@ -164,7 +164,7 @@ it('identifies localized blocks from their owner’s supported sites', function 
     expect($control->props($control->getValue())['siteName'])->toBe($siteName);
 });
 
-it('keeps single-site status actions when the field does not propagate blocks', function () {
+it('keeps single-site status actions when the field does not propagate blocks', function (): void {
     [$owner, $uid] = matrixActionsFixture();
     makeMatrixActionsMultisite($owner);
 
@@ -183,7 +183,7 @@ it('keeps single-site status actions when the field does not propagate blocks', 
         ->not->toContain('Disable globally');
 });
 
-it('keeps a block collapsed across a save', function () {
+it('keeps a block collapsed across a save', function (): void {
     [$owner, $uid] = matrixActionsFixture();
 
     // `collapsed` has no column — it only survives if the posted value is echoed
@@ -198,7 +198,7 @@ it('keeps a block collapsed across a save', function () {
         ->toBeTrue();
 });
 
-it('disables a block when the posted value says so', function () {
+it('disables a block when the posted value says so', function (): void {
     [$owner, $uid] = matrixActionsFixture();
 
     $owner->setFieldValueFromRequest('actionsMatrix', [
@@ -214,7 +214,7 @@ it('disables a block when the posted value says so', function () {
         ->toBeFalse();
 });
 
-it('applies a posted site status without changing the global status', function () {
+it('applies a posted site status without changing the global status', function (): void {
     [$owner, $uid] = matrixActionsFixture();
     makeMatrixActionsMultisite($owner);
 
@@ -237,7 +237,7 @@ it('applies a posted site status without changing the global status', function (
         ->and($entries[0]->getEnabledForSite())->toBeFalse();
 });
 
-it('offers the selection’s actions from the field menu, hidden until blocks are selected', function () {
+it('offers the selection’s actions from the field menu, hidden until blocks are selected', function (): void {
     matrixActionsFixture();
 
     /** @var Matrix $field */
@@ -254,7 +254,7 @@ it('offers the selection’s actions from the field menu, hidden until blocks ar
         ->and(array_map(fn (array $item): string => $item['action']['detail']['action'], $selection))->toBe(['select', 'deselect', 'collapse', 'disable']);
 });
 
-it('groups the field menu items by what they do', function () {
+it('groups the field menu items by what they do', function (): void {
     matrixActionsFixture();
 
     /** @var Matrix $field */
@@ -280,7 +280,7 @@ it('groups the field menu items by what they do', function () {
     ]);
 });
 
-it('counts blocks afresh for Max Entries once the field has rendered', function () {
+it('counts blocks afresh for Max Entries once the field has rendered', function (): void {
     [$owner, $uid] = matrixActionsFixture(['maxEntries' => 2, 'viewMode' => Matrix::VIEW_MODE_CARDS]);
     $block = fn () => entryQuery()->ownerId($owner->id)->status(null)->one();
 

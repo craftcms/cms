@@ -33,11 +33,11 @@ use Illuminate\Support\Sleep;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->drafts = app(Drafts::class);
 });
 
-it('can get editable drafts', function () {
+it('can get editable drafts', function (): void {
     Entry::factory()->create();
 
     $element = EntryElement::findOne();
@@ -51,7 +51,7 @@ it('can get editable drafts', function () {
     expect($this->drafts->getEditableDrafts($element))->not()->toBeEmpty();
 });
 
-it('can create a draft', function () {
+it('can create a draft', function (): void {
     actingAs(User::findOne());
 
     Event::fake([
@@ -78,7 +78,7 @@ it('can create a draft', function () {
     Event::assertDispatchedOnce(DraftCreated::class);
 });
 
-it('can generate unique draft names', function () {
+it('can generate unique draft names', function (): void {
     expect($this->drafts->generateDraftName(1))->toBe('Draft 1');
 
     DB::table(Table::DRAFTS)->insert([
@@ -89,7 +89,7 @@ it('can generate unique draft names', function () {
     expect($this->drafts->generateDraftName(1))->toBe('Draft 2');
 });
 
-it('can save an element as draft', function () {
+it('can save an element as draft', function (): void {
     Entry::factory()->create();
     $element = EntryElement::findOne();
 
@@ -100,7 +100,7 @@ it('can save an element as draft', function () {
     expect($element->getIsDraft())->toBeTrue();
 });
 
-it('can apply a draft', function () {
+it('can apply a draft', function (): void {
     actingAs(User::findOne());
 
     Event::fake([
@@ -132,7 +132,7 @@ it('can apply a draft', function () {
     Event::assertDispatchedOnce(DraftApplied::class);
 });
 
-it('doesn’t apply a draft while another process holds the canonical element’s lock', function () {
+it('doesn’t apply a draft while another process holds the canonical element’s lock', function (): void {
     actingAs(User::findOne());
     Entry::factory()->createElement(['title' => 'Canonical title']);
     $element = EntryElement::findOne();
@@ -153,7 +153,7 @@ it('doesn’t apply a draft while another process holds the canonical element’
         ->and(DB::table(Table::DRAFTS)->count())->toBe(1);
 });
 
-it('applies a draft while the same process holds the canonical element’s lock', function () {
+it('applies a draft while the same process holds the canonical element’s lock', function (): void {
     actingAs(User::findOne());
     Entry::factory()->createElement(['title' => 'Canonical title']);
     $element = EntryElement::findOne();
@@ -167,7 +167,7 @@ it('applies a draft while the same process holds the canonical element’s lock'
         ->and(Cache::lock("element:$element->id", 15)->get())->toBeTrue();
 });
 
-it('holds the canonical element’s lock until the enclosing transaction commits', function () {
+it('holds the canonical element’s lock until the enclosing transaction commits', function (): void {
     actingAs(User::findOne());
     Entry::factory()->createElement(['title' => 'Canonical title']);
     $element = EntryElement::findOne();
@@ -175,7 +175,7 @@ it('holds the canonical element’s lock until the enclosing transaction commits
     $draft->title = 'Draft title';
     Elements::saveElement($draft);
 
-    DB::transaction(function () use ($draft, $element) {
+    DB::transaction(function () use ($draft, $element): void {
         $this->drafts->applyDraft($draft);
 
         expect(Cache::lock("element:$element->id", 15, 'other-process')->get())->toBeFalse();
@@ -184,7 +184,7 @@ it('holds the canonical element’s lock until the enclosing transaction commits
     expect(Cache::lock("element:$element->id", 15, 'other-process')->get())->toBeTrue();
 });
 
-it('merges canonical changes saved after the draft loaded its canonical element', function () {
+it('merges canonical changes saved after the draft loaded its canonical element', function (): void {
     Date::setTestNow('2026-12-01 12:00:00');
     Entry::factory()->createElement(['title' => 'Canonical title']);
     $element = EntryElement::findOne();
@@ -201,7 +201,7 @@ it('merges canonical changes saved after the draft loaded its canonical element'
     expect($draft->title)->toBe('Newer canonical title');
 });
 
-it('keeps canonical changes saved after the draft loaded its canonical element when applying the draft', function () {
+it('keeps canonical changes saved after the draft loaded its canonical element when applying the draft', function (): void {
     actingAs(User::findOne());
     Date::setTestNow('2026-12-01 12:00:00');
     Entry::factory()->createElement(['title' => 'Canonical title', 'slug' => 'canonical-slug']);
@@ -223,7 +223,7 @@ it('keeps canonical changes saved after the draft loaded its canonical element w
         ->and($canonical->slug)->toBe('draft-slug');
 });
 
-it('merges canonical changes into a draft of an archived element', function () {
+it('merges canonical changes into a draft of an archived element', function (): void {
     Date::setTestNow('2026-12-01 12:00:00');
     Entry::factory()->createElement(['title' => 'Canonical title']);
     $element = EntryElement::findOne();
@@ -240,7 +240,7 @@ it('merges canonical changes into a draft of an archived element', function () {
     expect($draft->title)->toBe('Newer canonical title');
 });
 
-it('waits for the canonical element’s lock before merging its changes into a draft', function () {
+it('waits for the canonical element’s lock before merging its changes into a draft', function (): void {
     Sleep::fake(syncWithCarbon: true);
     Entry::factory()->createElement(['title' => 'Canonical title']);
     $element = EntryElement::findOne();
@@ -256,7 +256,7 @@ it('waits for the canonical element’s lock before merging its changes into a d
     }
 });
 
-it('can remove draft data from an element', function () {
+it('can remove draft data from an element', function (): void {
     actingAs(User::findOne());
 
     Entry::factory()->create();
@@ -275,7 +275,7 @@ it('can remove draft data from an element', function () {
     expect($draft->draftId)->toBeNull();
 });
 
-it('loads the new creator of a draft created from a published draft', function () {
+it('loads the new creator of a draft created from a published draft', function (): void {
     $author = User::findOne();
     actingAs($author);
     $editor = CraftCms\Cms\User\Models\User::factory()->createElement();
@@ -297,7 +297,7 @@ it('loads the new creator of a draft created from a published draft', function (
         ->and($draft->getDraftCreator()?->id)->toBe($editor->id);
 });
 
-it('loads the creator of a draft created from an element with an eager-loaded empty creator', function () {
+it('loads the creator of a draft created from an element with an eager-loaded empty creator', function (): void {
     actingAs(User::findOne());
 
     Entry::factory()->create();
@@ -310,7 +310,7 @@ it('loads the creator of a draft created from an element with an eager-loaded em
     expect($draft->getDraftCreator()?->id)->toBe(User::findOne()->id);
 });
 
-it('can replace canonical elements with provisional drafts', function () {
+it('can replace canonical elements with provisional drafts', function (): void {
     actingAs(User::findOne());
 
     Entry::factory()->count(2)->create();
@@ -325,7 +325,7 @@ it('can replace canonical elements with provisional drafts', function () {
         ->and($elementsWithDrafts[1]->id)->toBe($entries[1]->id);
 });
 
-it('can replace canonical elements with provisional drafts for a preview user from context', function () {
+it('can replace canonical elements with provisional drafts for a preview user from context', function (): void {
     $previewUser = User::findOne();
 
     Entry::factory()->create();
@@ -338,7 +338,7 @@ it('can replace canonical elements with provisional drafts for a preview user fr
     expect($this->drafts->withProvisionalDrafts([$entry])[0]->id)->toBe($provisionalDraft->id);
 });
 
-it('can load provisional changes onto canonical elements', function () {
+it('can load provisional changes onto canonical elements', function (): void {
     actingAs(User::findOne());
 
     $field = Field::factory()->create([
@@ -387,7 +387,7 @@ it('can load provisional changes onto canonical elements', function () {
         ->and($entry->getFieldValue('testField'))->toBe('draft field value');
 });
 
-it('loads provisional changes for elements in different sites', function () {
+it('loads provisional changes for elements in different sites', function (): void {
     $user = User::findOne();
     $secondSite = Site::factory()->create();
     $primary = Entry::factory()->createElement(['title' => 'Primary']);
@@ -410,7 +410,7 @@ it('loads provisional changes for elements in different sites', function () {
         ->and($secondary->title)->toEndWith(', edited');
 });
 
-it('gives a new draft its canonical element’s nested entries without an INSERT … SELECT', function () {
+it('gives a new draft its canonical element’s nested entries without an INSERT … SELECT', function (): void {
     actingAs(User::findOne());
 
     $matrixEntryType = EntryType::factory()->create(['handle' => 'matrixBlock', 'hasTitleField' => true]);
@@ -439,7 +439,7 @@ it('gives a new draft its canonical element’s nested entries without an INSERT
         ->all();
 
     $insertSelects = [];
-    DB::listen(function ($query) use (&$insertSelects) {
+    DB::listen(function ($query) use (&$insertSelects): void {
         $sql = strtolower($query->sql);
         if (str_starts_with($sql, 'insert') && str_contains($sql, 'elements_owners') && str_contains($sql, 'select')) {
             $insertSelects[] = $query->sql;
@@ -457,7 +457,7 @@ it('gives a new draft its canonical element’s nested entries without an INSERT
             ->all())->toEqual($canonicalPlacements);
 });
 
-it('preserves matrix nested field values through draft apply', function () {
+it('preserves matrix nested field values through draft apply', function (): void {
     actingAs(User::findOne());
 
     $innerField = Field::factory()->create([
@@ -562,7 +562,7 @@ it('preserves matrix nested field values through draft apply', function () {
         ->toBe('Draft matrix value');
 });
 
-it('invalidates the canonical element’s caches once, after applying a draft commits', function () {
+it('invalidates the canonical element’s caches once, after applying a draft commits', function (): void {
     actingAs(User::findOne());
 
     $entry = Entry::factory()->createElement(['title' => 'Old title']);
@@ -576,12 +576,12 @@ it('invalidates the canonical element’s caches once, after applying a draft co
 
     $outerLevel = DB::transactionLevel();
     $invalidations = [];
-    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations) {
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations): void {
         $invalidations[] = ['level' => DB::transactionLevel(), 'tags' => (array) $event->tags];
     });
 
     $titlesInListener = [];
-    Event::listen(DraftApplied::class, function () use ($cachedTitle, &$titlesInListener) {
+    Event::listen(DraftApplied::class, function () use ($cachedTitle, &$titlesInListener): void {
         $titlesInListener[] = $cachedTitle();
     });
 

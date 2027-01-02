@@ -16,7 +16,7 @@ dataset('multiline', [
     'multiline' => [true, 'craft-textarea'],
 ]);
 
-it('renders the enlarged UI mode as a large control', function (bool $multiline, string $tag) {
+it('renders the enlarged UI mode as a large control', function (bool $multiline, string $tag): void {
     $field = new PlainText(['uiMode' => 'enlarged', 'multiline' => $multiline]);
     $control = $field->uiControl(new FieldContext('text'));
     $payload = app(UiResolver::class)->resolve(Ui::make([UiField::make('Text', $control)]), new UiContext);
@@ -26,7 +26,7 @@ it('renders the enlarged UI mode as a large control', function (bool $multiline,
         ->and($crawler->filter($tag)->attr('size'))->toBe('large');
 })->with('multiline');
 
-it('renders the normal UI mode at the default size', function (bool $multiline, string $tag) {
+it('renders the normal UI mode at the default size', function (bool $multiline, string $tag): void {
     $field = new PlainText(['multiline' => $multiline]);
     $control = $field->uiControl(new FieldContext('text'));
     $payload = app(UiResolver::class)->resolve(Ui::make([UiField::make('Text', $control)]), new UiContext);
@@ -36,7 +36,7 @@ it('renders the normal UI mode at the default size', function (bool $multiline, 
         ->and($crawler->filter($tag)->attr('size'))->toBeNull();
 })->with('multiline');
 
-it('shows the characters left for a character limit', function (bool $multiline, string $tag) {
+it('shows the characters left for a character limit', function (bool $multiline, string $tag): void {
     $field = new PlainText(['charLimit' => 70, 'multiline' => $multiline]);
     $control = $field->uiControl(new FieldContext('text'));
     $payload = app(UiResolver::class)->resolve(Ui::make([UiField::make('Text', $control)]), new UiContext);
@@ -47,7 +47,7 @@ it('shows the characters left for a character limit', function (bool $multiline,
         ->and($host->attr('show-chars-left'))->not->toBeNull();
 })->with('multiline');
 
-it('shows no characters left for a byte limit', function (bool $multiline, string $tag) {
+it('shows no characters left for a byte limit', function (bool $multiline, string $tag): void {
     $field = new PlainText(['byteLimit' => 70, 'multiline' => $multiline]);
     $control = $field->uiControl(new FieldContext('text'));
     $payload = app(UiResolver::class)->resolve(Ui::make([UiField::make('Text', $control)]), new UiContext);

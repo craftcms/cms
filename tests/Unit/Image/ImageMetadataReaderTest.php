@@ -6,11 +6,11 @@ use CraftCms\Cms\Image\Data\ImageMetadata;
 use CraftCms\Cms\Image\ImageMetadataReader;
 use Illuminate\Support\Facades\File;
 
-afterEach(function () {
+afterEach(function (): void {
     deleteMetadataJpegs();
 });
 
-it('reads XMP metadata', function () {
+it('reads XMP metadata', function (): void {
     $path = metadataJpeg(xmpPacket(<<<'XML'
 <dc:title><rdf:Alt><rdf:li xml:lang="fr">Le port</rdf:li><rdf:li xml:lang="x-default">The harbor</rdf:li></rdf:Alt></dc:title>
 <dc:description><rdf:Alt><rdf:li xml:lang="x-default">Boats at dusk</rdf:li></rdf:Alt></dc:description>
@@ -32,13 +32,13 @@ XML, 'photoshop:Credit="Ada Park / Harbor Press" photoshop:DateCreated="2026-05-
     ));
 });
 
-it('reads alt text from either IPTC namespace', function (string $namespace) {
+it('reads alt text from either IPTC namespace', function (string $namespace): void {
     $path = metadataJpeg(xmpPacket("<$namespace:AltTextAccessibility><rdf:Alt><rdf:li xml:lang=\"x-default\">A pier</rdf:li></rdf:Alt></$namespace:AltTextAccessibility>"));
 
     expect(new ImageMetadataReader()->read($path)->altText)->toBe('A pier');
 })->with(['Iptc4xmpCore', 'Iptc4xmpExt']);
 
-it('reads alt text written in other languages', function () {
+it('reads alt text written in other languages', function (): void {
     $path = metadataJpeg(xmpPacket('<Iptc4xmpCore:AltTextAccessibility><rdf:Alt><rdf:li xml:lang="x-default">A pier</rdf:li><rdf:li xml:lang="de">Ein Steg</rdf:li><rdf:li xml:lang="fr-CA">Un quai</rdf:li></rdf:Alt></Iptc4xmpCore:AltTextAccessibility>'));
     $metadata = new ImageMetadataReader()->read($path);
 
@@ -51,7 +51,7 @@ it('reads alt text written in other languages', function () {
         ->and(ImageMetadata::fromArray($metadata->toArray()))->toEqual($metadata);
 });
 
-it('reads XMP packets that end past the first 8 KB of the file', function () {
+it('reads XMP packets that end past the first 8 KB of the file', function (): void {
     // Editing software often writes long packets, such as IPTC’s reference images, whose packets run to about 30 KB
     $padding = '<!-- '.str_repeat('padding ', 2000).'-->';
     $path = metadataJpeg(xmpPacket($padding.'<Iptc4xmpCore:AltTextAccessibility><rdf:Alt><rdf:li xml:lang="x-default">A pier</rdf:li></rdf:Alt></Iptc4xmpCore:AltTextAccessibility>'));
@@ -59,7 +59,7 @@ it('reads XMP packets that end past the first 8 KB of the file', function () {
     expect(new ImageMetadataReader()->read($path)->altText)->toBe('A pier');
 });
 
-it('reads IPTC metadata', function () {
+it('reads IPTC metadata', function (): void {
     $path = metadataJpeg(iptc: [
         '2#005' => 'The harbor',
         '2#120' => 'Boats at dusk',
@@ -82,7 +82,7 @@ it('reads IPTC metadata', function () {
     ));
 });
 
-it('reads EXIF metadata', function () {
+it('reads EXIF metadata', function (): void {
     $path = metadataJpeg(exif: [
         'make' => 'Canon',
         'model' => 'Canon EOS R5',
@@ -101,7 +101,7 @@ it('reads EXIF metadata', function () {
     ));
 })->skip(! function_exists('exif_read_data'), 'Needs the exif extension.');
 
-it('reads GPS coordinates from EXIF, south and west of zero as negative', function () {
+it('reads GPS coordinates from EXIF, south and west of zero as negative', function (): void {
     $path = metadataJpeg(exif: ['gps' => [
         'latitude' => [33, 51, 54.5],
         'latitudeRef' => 'S',
@@ -113,7 +113,7 @@ it('reads GPS coordinates from EXIF, south and west of zero as negative', functi
     expect([$metadata->latitude, $metadata->longitude])->toBe([-33.865139, 151.21]);
 })->skip(! function_exists('exif_read_data'), 'Needs the exif extension.');
 
-it('reads GPS coordinates and place names from XMP, and place names from IPTC', function () {
+it('reads GPS coordinates and place names from XMP, and place names from IPTC', function (): void {
     $xmp = new ImageMetadataReader()->read(metadataJpeg(xmpPacket(
         '<photoshop:City>Vienna</photoshop:City><photoshop:State>Vienna</photoshop:State><photoshop:Country>Austria</photoshop:Country>',
         'exif:GPSLatitude="48,12.5N" exif:GPSLongitude="16,22,12W"',
@@ -125,14 +125,14 @@ it('reads GPS coordinates and place names from XMP, and place names from IPTC', 
         ->and([$iptc->latitude, $iptc->longitude])->toBe([null, null]);
 });
 
-it('only keeps coordinates that are both there and in range', function () {
+it('only keeps coordinates that are both there and in range', function (): void {
     expect(ImageMetadata::fromArray(['latitude' => 48.2, 'longitude' => 16.37])->latitude)->toBe(48.2)
         ->and(ImageMetadata::fromArray(['latitude' => 48.2])->latitude)->toBeNull()
         ->and(ImageMetadata::fromArray(['latitude' => 91, 'longitude' => 16.37])->latitude)->toBeNull()
         ->and(ImageMetadata::fromArray(['latitude' => '48.2', 'longitude' => 16.37])->latitude)->toBeNull();
 });
 
-it('prefers XMP to IPTC, and IPTC to EXIF', function () {
+it('prefers XMP to IPTC, and IPTC to EXIF', function (): void {
     $path = metadataJpeg(
         xmpPacket('<dc:creator><rdf:Seq><rdf:li>From XMP</rdf:li></rdf:Seq></dc:creator>'),
         iptc: ['2#080' => 'From IPTC', '2#116' => 'From IPTC'],
@@ -145,7 +145,7 @@ it('prefers XMP to IPTC, and IPTC to EXIF', function () {
         ->and($metadata->dateTaken)->toBe('2026-05-01T19:42:10');
 })->skip(! function_exists('exif_read_data'), 'Needs the exif extension.');
 
-it('names cameras by their make and model, without repeating the make', function (string $make, string $model, string $camera) {
+it('names cameras by their make and model, without repeating the make', function (string $make, string $model, string $camera): void {
     $path = metadataJpeg(exif: ['make' => $make, 'model' => $model]);
 
     expect(new ImageMetadataReader()->read($path)->camera)->toBe($camera);
@@ -155,13 +155,13 @@ it('names cameras by their make and model, without repeating the make', function
     'model without make' => ['FUJIFILM', 'X-T5', 'FUJIFILM X-T5'],
 ])->skip(! function_exists('exif_read_data'), 'Needs the exif extension.');
 
-it('converts IPTC text to UTF-8', function () {
+it('converts IPTC text to UTF-8', function (): void {
     $path = metadataJpeg(iptc: ['2#120' => mb_convert_encoding('Café terrace', 'ISO-8859-1', 'UTF-8')]);
 
     expect(new ImageMetadataReader()->read($path)->description)->toBe('Café terrace');
 });
 
-it('ignores blank values', function () {
+it('ignores blank values', function (): void {
     $path = metadataJpeg(
         xmpPacket("<Iptc4xmpCore:AltTextAccessibility><rdf:Alt><rdf:li xml:lang=\"x-default\"> \n\t </rdf:li></rdf:Alt></Iptc4xmpCore:AltTextAccessibility>"),
         iptc: ['2#120' => " \n\t "],
@@ -170,7 +170,7 @@ it('ignores blank values', function () {
     expect(new ImageMetadataReader()->read($path))->toEqual(new ImageMetadata);
 });
 
-it('finds nothing in files without metadata, or that aren’t images', function () {
+it('finds nothing in files without metadata, or that aren’t images', function (): void {
     $text = tempnam(sys_get_temp_dir(), 'craft-metadata-');
     file_put_contents($text, 'not an image');
 
@@ -182,7 +182,7 @@ it('finds nothing in files without metadata, or that aren’t images', function 
     }
 });
 
-it('normalizes dates', function (string $value, ?string $date) {
+it('normalizes dates', function (string $value, ?string $date): void {
     expect(new ImageMetadataReader()->date($value))->toBe($date);
 })->with([
     'EXIF' => ['2026:05:01 19:42:10', '2026-05-01T19:42:10'],

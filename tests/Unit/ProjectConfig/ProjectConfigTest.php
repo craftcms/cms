@@ -9,11 +9,11 @@ use CraftCms\Cms\ProjectConfig\Events\ItemUpdated;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Support\ServiceProvider;
 
-it('handles registered project config changes', function (string $method, string $eventClass) {
+it('handles registered project config changes', function (string $method, string $eventClass): void {
     $projectConfig = app(ProjectConfig::class);
     $handled = null;
 
-    $projectConfig->{$method}('plugin.{uid}', function (ConfigEvent $event) use (&$handled) {
+    $projectConfig->{$method}('plugin.{uid}', function (ConfigEvent $event) use (&$handled): void {
         $handled = [$event->tokenMatches, $event->data];
     }, ['plugin' => 'example']);
 
@@ -26,14 +26,14 @@ it('handles registered project config changes', function (string $method, string
     'removal' => ['onRemove', ItemRemoved::class],
 ]);
 
-it('runs equally specific handlers in registration order', function () {
+it('runs equally specific handlers in registration order', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $handled = [];
 
-    $projectConfig->onAdd('plugin.example', function (ConfigEvent $event) use (&$handled) {
+    $projectConfig->onAdd('plugin.example', function (ConfigEvent $event) use (&$handled): void {
         $handled[] = $event->data['handler'];
     }, ['handler' => 'literal']);
-    $projectConfig->onAdd('plugin.{uid}', function (ConfigEvent $event) use (&$handled) {
+    $projectConfig->onAdd('plugin.{uid}', function (ConfigEvent $event) use (&$handled): void {
         $handled[] = $event->data['handler'];
     }, ['handler' => 'token']);
 
@@ -42,7 +42,7 @@ it('runs equally specific handlers in registration order', function () {
     expect($handled)->toBe(['literal', 'token']);
 });
 
-it('runs handlers from least to most specific', function () {
+it('runs handlers from least to most specific', function (): void {
     $projectConfig = app(ProjectConfig::class);
     $handled = [];
 
@@ -51,10 +51,10 @@ it('runs handlers from least to most specific', function () {
     $reflection->getProperty('external')->setValue($projectConfig, ['plugin' => ['example' => true]]);
     $reflection->getProperty('isApplyingExternalChanges')->setValue($projectConfig, true);
 
-    $projectConfig->onAdd('plugin.{uid}', function () use (&$handled) {
+    $projectConfig->onAdd('plugin.{uid}', function () use (&$handled): void {
         $handled[] = 'child';
     });
-    $projectConfig->onAdd('plugin', function () use (&$handled) {
+    $projectConfig->onAdd('plugin', function () use (&$handled): void {
         $handled[] = 'parent';
     });
 
@@ -63,9 +63,9 @@ it('runs handlers from least to most specific', function () {
     expect($handled)->toBe(['parent', 'child']);
 });
 
-it('supports handlers registered by service providers', function () {
+it('supports handlers registered by service providers', function (): void {
     $handled = false;
-    $handler = function () use (&$handled) {
+    $handler = function () use (&$handled): void {
         $handled = true;
     };
 

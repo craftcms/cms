@@ -10,7 +10,7 @@ use CraftCms\Cms\View\TemplateMode;
 use function CraftCms\Cms\renderString;
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $model = EntryTypeModel::factory()->create();
@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->entryType = $entryTypes->getEntryTypeById($model->id);
 });
 
-it('renders a component select from the legacy componentSelect variables', function () {
+it('renders a component select from the legacy componentSelect variables', function (): void {
     $html = renderString(
         "{{ craft.cp.componentSelect({id: 'types', name: 'types[]', options: [entryType], values: [entryType], sortable: false})|raw }}",
         ['entryType' => $this->entryType],
@@ -33,7 +33,7 @@ it('renders a component select from the legacy componentSelect variables', funct
         ->toContainTag('craft-action-item', ['data-id' => $this->entryType->id, 'hidden' => true]);
 });
 
-it('renders an entry type select from the legacy entryTypeSelect variables', function () {
+it('renders an entry type select from the legacy entryTypeSelect variables', function (): void {
     $html = renderString(
         "{{ craft.cp.entryTypeSelect({name: 'entryTypes[]', values: [entryType], allowOverrides: true, create: true})|raw }}",
         ['entryType' => $this->entryType],

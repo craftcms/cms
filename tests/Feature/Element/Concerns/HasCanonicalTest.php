@@ -21,27 +21,27 @@ class TestHasCanonicalElement extends Element
     }
 }
 
-describe('Canonical ID and UID', function () {
-    test('getId returns id', function () {
+describe('Canonical ID and UID', function (): void {
+    test('getId returns id', function (): void {
         $element = new TestHasCanonicalElement;
         $element->id = 123;
         expect($element->getId())->toBe(123);
     });
 
-    test('getCanonicalId returns id if no canonical id set', function () {
+    test('getCanonicalId returns id if no canonical id set', function (): void {
         $element = new TestHasCanonicalElement;
         $element->id = 123;
         expect($element->getCanonicalId())->toBe(123);
     });
 
-    test('getCanonicalId returns canonical id if set', function () {
+    test('getCanonicalId returns canonical id if set', function (): void {
         $element = new TestHasCanonicalElement;
         $element->id = 123;
         $element->setCanonicalId(456);
         expect($element->getCanonicalId())->toBe(456);
     });
 
-    test('setCanonicalId updates canonical id', function () {
+    test('setCanonicalId updates canonical id', function (): void {
         $element = new TestHasCanonicalElement;
         $element->id = 123;
         $element->setCanonicalId(456);
@@ -51,7 +51,7 @@ describe('Canonical ID and UID', function () {
         expect($element->getCanonicalId())->toBe(123);
     });
 
-    test('getCanonicalUid returns query result if not set', function () {
+    test('getCanonicalUid returns query result if not set', function (): void {
         // Setup a real entry to test the query
         actingAs(User::findOne());
         $entryModel = EntryModel::factory()->create();
@@ -70,14 +70,14 @@ describe('Canonical ID and UID', function () {
     });
 });
 
-describe('Is Canonical/Derivative', function () {
-    test('is canonical by default', function () {
+describe('Is Canonical/Derivative', function (): void {
+    test('is canonical by default', function (): void {
         $element = new TestHasCanonicalElement;
         expect($element->getIsCanonical())->toBeTrue();
         expect($element->getIsDerivative())->toBeFalse();
     });
 
-    test('is derivative if canonical id differs from id', function () {
+    test('is derivative if canonical id differs from id', function (): void {
         $element = new TestHasCanonicalElement;
         $element->id = 123;
         $element->setCanonicalId(456);
@@ -86,13 +86,13 @@ describe('Is Canonical/Derivative', function () {
     });
 });
 
-describe('getCanonical', function () {
-    test('returns self if canonical', function () {
+describe('getCanonical', function (): void {
+    test('returns self if canonical', function (): void {
         $element = new TestHasCanonicalElement;
         expect($element->getCanonical())->toBe($element);
     });
 
-    test('fetches canonical from database if not set', function () {
+    test('fetches canonical from database if not set', function (): void {
         actingAs(User::findOne());
         $canonicalModel = EntryModel::factory()->create();
 
@@ -114,14 +114,14 @@ describe('getCanonical', function () {
     });
 });
 
-describe('setCanonical', function () {
-    test('throws exception if element is canonical', function () {
+describe('setCanonical', function (): void {
+    test('throws exception if element is canonical', function (): void {
         $element = new TestHasCanonicalElement;
         $other = new TestHasCanonicalElement;
         expect(fn () => $element->setCanonical($other))->toThrow(NotSupportedException::class);
     });
 
-    test('sets canonical if element is derivative', function () {
+    test('sets canonical if element is derivative', function (): void {
         $element = new TestHasCanonicalElement;
         $element->id = 123;
         $element->setCanonicalId(456);
@@ -134,8 +134,8 @@ describe('setCanonical', function () {
     });
 });
 
-describe('mergeCanonicalChanges', function () {
-    test('merges changes from canonical', function () {
+describe('mergeCanonicalChanges', function (): void {
+    test('merges changes from canonical', function (): void {
         // Create canonical element
         $canonical = new TestHasCanonicalElement;
         $canonical->id = 100;
@@ -170,7 +170,7 @@ describe('mergeCanonicalChanges', function () {
         expect($derivative->testAttr)->toBe('Canonical Value');
     });
 
-    test('does not overwrite modified attributes', function () {
+    test('does not overwrite modified attributes', function (): void {
         // Create canonical element
         $canonical = new TestHasCanonicalElement;
         $canonical->id = 100;

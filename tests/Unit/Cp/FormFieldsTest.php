@@ -29,8 +29,8 @@ class TestAddressForFormFields extends Address
     }
 }
 
-describe('fieldHtml', function () {
-    it('renders the field container and optional label', function () {
+describe('fieldHtml', function (): void {
+    it('renders the field container and optional label', function (): void {
         $html = FormFields::fieldHtml('<input>');
         $labelHtml = FormFields::fieldHtml('<input>', ['label' => 'Label', 'id' => 'id']);
         $blankLabelHtml = FormFields::fieldHtml('<input>', ['label' => '__blank__']);
@@ -43,20 +43,20 @@ describe('fieldHtml', function () {
             ->and($blankLabelHtml)->not->toContain('label=');
     });
 
-    it('renders markup input', function () {
+    it('renders markup input', function (): void {
         $html = FormFields::fieldHtml(new Markup('<input name="title">', 'UTF-8'));
 
         expect($html)->toContain('<input name="title" slot="input">');
     });
 
-    it('supports fieldsets with grouped label semantics', function () {
+    it('supports fieldsets with grouped label semantics', function (): void {
         $html = FormFields::fieldHtml('<input>', ['fieldset' => true, 'label' => 'Label']);
 
         expect($html)->toContain(' fieldset')
             ->and($html)->toContain('label="Label"');
     });
 
-    it('renders instructions, tip, warning, and errors', function () {
+    it('renders instructions, tip, warning, and errors', function (): void {
         $withInstructions = FormFields::fieldHtml('<input>', [
             'instructions' => '**Test**',
         ]);
@@ -81,7 +81,7 @@ describe('fieldHtml', function () {
             ->and($withErrors)->toContain('<li>Very bad</li>');
     });
 
-    it('renders markup warnings', function () {
+    it('renders markup warnings', function (): void {
         $html = FormFields::fieldHtml('<input>', [
             'warning' => new Markup('Config warning', 'UTF-8'),
         ]);
@@ -90,14 +90,14 @@ describe('fieldHtml', function () {
             ->and($html)->toContain('Config warning');
     });
 
-    it('throws for invalid template paths', function () {
+    it('throws for invalid template paths', function (): void {
         expect(fn () => FormFields::fieldHtml('template:invalid/template.twig', []))
             ->toThrow(TemplateLoaderException::class);
     });
 });
 
-describe('elementSelectFieldHtml', function () {
-    it('projects the selector and preserves the empty submission value', function (bool $useCustomElement) {
+describe('elementSelectFieldHtml', function (): void {
+    it('projects the selector and preserves the empty submission value', function (bool $useCustomElement): void {
         $html = FormFields::elementSelectFieldHtml([
             'id' => 'featured-entries',
             'name' => 'featuredEntryIds',
@@ -115,7 +115,7 @@ describe('elementSelectFieldHtml', function () {
             ->and($input->filter('input[type="hidden"][name="featuredEntryIds"][value=""]'))->toHaveCount(1);
     })->with([false, true]);
 
-    it('boots through a custom element rather than an inline script', function (string $elementType, ?string $jsClass, string $element, ?string $inputClass) {
+    it('boots through a custom element rather than an inline script', function (string $elementType, ?string $jsClass, string $element, ?string $inputClass): void {
         $html = FormFields::elementSelectHtml([
             'id' => 'related',
             'name' => 'relatedIds',
@@ -137,7 +137,7 @@ describe('elementSelectFieldHtml', function () {
         'plugin jsClass' => [Entry::class, 'MyPlugin.SelectInput', 'craft-entry-select-input', 'MyPlugin.SelectInput'],
     ]);
 
-    it('renders a plain container when disabled', function () {
+    it('renders a plain container when disabled', function (): void {
         $html = FormFields::elementSelectHtml([
             'id' => 'related',
             'elementType' => Entry::class,
@@ -149,8 +149,8 @@ describe('elementSelectFieldHtml', function () {
     });
 });
 
-describe('customSelectFieldHtml', function () {
-    it('renders the legacy config as a rich select in the field', function () {
+describe('customSelectFieldHtml', function (): void {
+    it('renders the legacy config as a rich select in the field', function (): void {
         $html = FormFields::customSelectFieldHtml([
             'id' => 'entryType',
             'name' => 'typeId',
@@ -171,7 +171,7 @@ describe('customSelectFieldHtml', function () {
             ->and($select->filter('craft-option[selected][value="2"] em')->text())->toBe('News');
     });
 
-    it('checks nothing for an empty value and disables the select', function () {
+    it('checks nothing for an empty value and disables the select', function (): void {
         $html = FormFields::customSelectHtml([
             'name' => 'typeId',
             'value' => '',
@@ -184,8 +184,8 @@ describe('customSelectFieldHtml', function () {
     });
 });
 
-describe('checkboxFieldHtml', function () {
-    it('slots the checkbox host, not its always-post hidden input', function () {
+describe('checkboxFieldHtml', function (): void {
+    it('slots the checkbox host, not its always-post hidden input', function (): void {
         $html = FormFields::checkboxFieldHtml([
             'id' => 'cb',
             'name' => 'enabled',
@@ -198,8 +198,8 @@ describe('checkboxFieldHtml', function () {
     });
 });
 
-describe('dateTimeHtml', function () {
-    it('renders native inputs and owns the form metadata', function () {
+describe('dateTimeHtml', function (): void {
+    it('renders native inputs and owns the form metadata', function (): void {
         $html = app(TemplateManager::class)->renderString(
             '{{ craft.cp.dateTime(_context)|raw }}',
             [
@@ -222,8 +222,8 @@ describe('dateTimeHtml', function () {
     });
 });
 
-describe('dateHtml and timeHtml', function () {
-    it('keeps the value and name, and adds no second input', function (string $method, string $tag, string $type, string $value) {
+describe('dateHtml and timeHtml', function (): void {
+    it('keeps the value and name, and adds no second input', function (string $method, string $tag, string $type, string $value): void {
         $html = app(TemplateManager::class)->renderString(
             "{{ craft.cp.{$method}(_context)|raw }}",
             [
@@ -245,7 +245,7 @@ describe('dateHtml and timeHtml', function () {
         'time' => ['time', 'craft-input-time', 'time', '12:30'],
     ]);
 
-    it('passes inputAttributes through to the input', function () {
+    it('passes inputAttributes through to the input', function (): void {
         $html = app(TemplateManager::class)->renderString(
             '{{ craft.cp.date(_context)|raw }}',
             [
@@ -259,7 +259,7 @@ describe('dateHtml and timeHtml', function () {
         expect($html)->toContainTag('input', ['type' => 'date', 'data-target' => 'picker']);
     });
 
-    it('omits the locale and timezone params when asked to', function () {
+    it('omits the locale and timezone params when asked to', function (): void {
         $html = app(TemplateManager::class)->renderString(
             '{{ craft.cp.date(_context)|raw }}',
             [
@@ -276,14 +276,14 @@ describe('dateHtml and timeHtml', function () {
     });
 });
 
-describe('config deprecations', function () {
-    it('logs a deprecation for unsupported legacy config keys', function (string $method, array $config, string $needle) {
+describe('config deprecations', function (): void {
+    it('logs a deprecation for unsupported legacy config keys', function (string $method, array $config, string $needle): void {
         $logged = false;
 
         $mock = Mockery::mock(Deprecator::class);
         $mock->shouldReceive('log')
             ->once()
-            ->withArgs(function (string $key, string $message) use (&$logged, $needle) {
+            ->withArgs(function (string $key, string $message) use (&$logged, $needle): bool {
                 $logged = true;
 
                 return str_contains($message, $needle);
@@ -298,7 +298,7 @@ describe('config deprecations', function () {
         'button spinner' => ['buttonFromConfig', ['label' => 'Save', 'spinner' => true], 'spinner'],
     ]);
 
-    it('logs nothing for faithfully mapped configs', function () {
+    it('logs nothing for faithfully mapped configs', function (): void {
         $mock = Mockery::mock(Deprecator::class);
         $mock->shouldNotReceive('log');
         app()->scoped(Deprecator::class, fn () => $mock);
@@ -312,8 +312,8 @@ describe('config deprecations', function () {
     });
 });
 
-describe('editable tables', function () {
-    it('preserves keyed legacy cells, per-cell choices, and submitted metadata', function (bool $twig, bool $static) {
+describe('editable tables', function (): void {
+    it('preserves keyed legacy cells, per-cell choices, and submitted metadata', function (bool $twig, bool $static): void {
         $config = [
             'id' => 'sites',
             'name' => 'settings[sites]',
@@ -361,8 +361,8 @@ describe('editable tables', function () {
     ]);
 });
 
-describe('field helper methods', function () {
-    it('renders expected markers', function (string $needle, string $method, array $config = []) {
+describe('field helper methods', function (): void {
+    it('renders expected markers', function (string $needle, string $method, array $config = []): void {
         $html = FormFields::$method($config);
 
         expect($html)->toContain($needle);
@@ -382,7 +382,7 @@ describe('field helper methods', function () {
         ['<textarea', 'textareaFieldHtml'],
     ]);
 
-    it('maps text expander triggers onto text fields', function () {
+    it('maps text expander triggers onto text fields', function (): void {
         $html = FormFields::textFieldHtml([
             'id' => 'path',
             'name' => 'path',
@@ -397,8 +397,8 @@ describe('field helper methods', function () {
     });
 });
 
-describe('addressFieldsHtml', function () {
-    it('renders required markers from the live address ruleset', function () {
+describe('addressFieldsHtml', function (): void {
+    it('renders required markers from the live address ruleset', function (): void {
         $address = new TestAddressForFormFields(['countryCode' => 'US']);
         $originalScenario = $address->ruleset->getScenario();
 
@@ -410,8 +410,8 @@ describe('addressFieldsHtml', function () {
     });
 });
 
-describe('selectizeHtml', function () {
-    it('maps a boolean value onto the boolean option values', function () {
+describe('selectizeHtml', function (): void {
+    it('maps a boolean value onto the boolean option values', function (): void {
         // Legacy configs hand booleans straight through, and the combobox only
         // takes an option value.
         expect(FormFields::selectizeHtml([
@@ -426,7 +426,7 @@ describe('selectizeHtml', function () {
             ]))->toContain(' value="0"');
     });
 
-    it('casts a numeric value to its option value', function () {
+    it('casts a numeric value to its option value', function (): void {
         expect(FormFields::selectizeHtml([
             'name' => 'limit',
             'value' => 25,
@@ -434,7 +434,7 @@ describe('selectizeHtml', function () {
         ]))->toContain(' value="25"');
     });
 
-    it('keeps the native multiple select, which posts an array', function () {
+    it('keeps the native multiple select, which posts an array', function (): void {
         $html = FormFields::selectizeHtml([
             'name' => 'values',
             'values' => ['live', 'pending'],
@@ -455,7 +455,7 @@ describe('selectizeHtml', function () {
             ->and($html)->not->toContain('<craft-combobox');
     });
 
-    it('colors option status dots by their status', function () {
+    it('colors option status dots by their status', function (): void {
         $html = FormFields::selectizeHtml([
             'name' => 'enabled',
             'value' => '1',
@@ -471,7 +471,7 @@ describe('selectizeHtml', function () {
             ->and(html_entity_decode($html))->toContain('"indicator":{"fill":"success"}');
     });
 
-    it('renders a single select as a combobox', function () {
+    it('renders a single select as a combobox', function (): void {
         $html = FormFields::selectizeHtml([
             'name' => 'status',
             'value' => 'live',
@@ -483,8 +483,8 @@ describe('selectizeHtml', function () {
     });
 });
 
-describe('selectHtml', function () {
-    it('renders a craft-select with legacy toggle and container attributes', function () {
+describe('selectHtml', function (): void {
+    it('renders a craft-select with legacy toggle and container attributes', function (): void {
         $html = FormFields::selectHtml([
             'id' => 'type',
             'name' => 'type',
@@ -503,8 +503,8 @@ describe('selectHtml', function () {
     });
 });
 
-describe('moneyInputHtml', function () {
-    it('renders a craft-input-money that posts the value and locale', function () {
+describe('moneyInputHtml', function (): void {
+    it('renders a craft-input-money that posts the value and locale', function (): void {
         $html = FormFields::moneyInputHtml([
             'id' => 'price',
             'name' => 'price',
@@ -521,8 +521,8 @@ describe('moneyInputHtml', function () {
     });
 });
 
-describe('colorSelectHtml', function () {
-    it('lists the named palette with a blank option by default', function () {
+describe('colorSelectHtml', function (): void {
+    it('lists the named palette with a blank option by default', function (): void {
         $html = html_entity_decode(FormFields::colorSelectHtml(['name' => 'color']));
 
         expect($html)
@@ -532,14 +532,14 @@ describe('colorSelectHtml', function () {
             ->not->toContain('"value":"gray"');
     });
 
-    it('selects the value of a Color enum', function () {
+    it('selects the value of a Color enum', function (): void {
         expect(FormFields::colorSelectHtml(['name' => 'color', 'value' => Color::Teal, 'withBlankOption' => false]))
             ->toContain(' value="teal"');
     });
 });
 
-describe('timeZoneHtml', function () {
-    it('lists every time zone', function () {
+describe('timeZoneHtml', function (): void {
+    it('lists every time zone', function (): void {
         $html = html_entity_decode(FormFields::timeZoneHtml(['name' => 'tz', 'value' => 'Europe/Brussels']));
 
         expect($html)
@@ -548,21 +548,21 @@ describe('timeZoneHtml', function () {
     });
 });
 
-describe('iconPickerHtml', function () {
-    it('maps static onto the disabled state', function () {
+describe('iconPickerHtml', function (): void {
+    it('maps static onto the disabled state', function (): void {
         expect(FormFields::iconPickerHtml(['name' => 'icon', 'value' => 'star', 'static' => true]))
             ->toContainTag('craft-icon-picker', ['name' => 'icon', 'value' => 'star', 'disabled' => true]);
     });
 
-    it('passes the allowed icon sets', function () {
+    it('passes the allowed icon sets', function (): void {
         expect(FormFields::iconPickerHtml(['name' => 'icon', 'sets' => ['fontawesome', 'custom']]))
             ->toContainTag('craft-icon-picker', ['sets' => '["fontawesome","custom"]'])
             ->and(FormFields::iconPickerHtml(['name' => 'icon']))->not->toContain(' sets=');
     });
 });
 
-describe('multiSelectHtml', function () {
-    it('posts an array and an empty value when nothing is selected', function () {
+describe('multiSelectHtml', function (): void {
+    it('posts an array and an empty value when nothing is selected', function (): void {
         $html = FormFields::multiSelectHtml([
             'id' => 'ms',
             'name' => 'colors',
@@ -588,8 +588,8 @@ describe('multiSelectHtml', function () {
     });
 });
 
-describe('rangeHtml', function () {
-    it('pairs the slider with a number input and syncs them', function () {
+describe('rangeHtml', function (): void {
+    it('pairs the slider with a number input and syncs them', function (): void {
         $html = FormFields::rangeHtml([
             'id' => 'r',
             'name' => 'amount',

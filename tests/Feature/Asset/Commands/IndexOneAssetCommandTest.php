@@ -9,7 +9,7 @@ use CraftCms\Cms\Database\Table;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->diskRoot = storage_path('framework/testing/index-one-asset-command-test');
     config()->set('filesystems.disks.index-one-asset-command-test', [
         'driver' => 'local',
@@ -21,11 +21,11 @@ beforeEach(function () {
     $this->volume = app(Volumes::class)->getVolumeById($volume->id);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->diskRoot);
 });
 
-it('only deletes missing assets when no listings were skipped', function (bool $fileExists, int $startAt, bool $deleted) {
+it('only deletes missing assets when no listings were skipped', function (bool $fileExists, int $startAt, bool $deleted): void {
     $disk = $this->volume->sourceDisk();
     $disk->put('file.txt', 'file');
     $indexer = app(AssetIndexer::class);

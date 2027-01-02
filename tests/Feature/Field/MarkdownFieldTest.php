@@ -77,7 +77,7 @@ function markdownFieldResolveInfo(string $fieldName): ResolveInfo
     );
 }
 
-it('registers as a native field type compatible with plain text', function () {
+it('registers as a native field type compatible with plain text', function (): void {
     $fields = app(Fields::class);
 
     expect($fields->getAllFieldTypes())->toContain(MarkdownField::class)
@@ -85,7 +85,7 @@ it('registers as a native field type compatible with plain text', function () {
         ->and($fields->getCompatibleFieldTypes(new MarkdownField))->toContain(PlainText::class);
 });
 
-it('validates supported authoring flavors', function () {
+it('validates supported authoring flavors', function (): void {
     expect(Arr::pluck(MarkdownField::flavorOptions(), 'value'))->toContain(
         MarkdownService::FLAVOR_ORIGINAL,
         MarkdownService::FLAVOR_GFM,
@@ -103,7 +103,7 @@ it('validates supported authoring flavors', function () {
         ->and($field->errors()->has('flavor'))->toBeTrue();
 });
 
-it('encodes markdown when configured to encode html', function () {
+it('encodes markdown when configured to encode html', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -114,7 +114,7 @@ it('encodes markdown when configured to encode html', function () {
         ->and($field->normalizeValue('<b>**bold**</b>', null)->getHtml())->toBe("<p>&lt;b&gt;<strong>bold</strong>&lt;/b&gt;</p>\n");
 });
 
-it('can render inline-only markdown', function () {
+it('can render inline-only markdown', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -125,7 +125,7 @@ it('can render inline-only markdown', function () {
         ->and($field->normalizeValue("**bold**\nline", null)->getHtml())->toBe("<strong>bold</strong>\nline");
 });
 
-it('encodes markdown in field previews', function () {
+it('encodes markdown in field previews', function (): void {
     $field = new MarkdownField([
         'encode' => true,
     ]);
@@ -134,7 +134,7 @@ it('encodes markdown in field previews', function () {
         ->toBe("<div class=\"markdown-field-preview\"><p>&lt;b&gt;<strong>bold</strong>&lt;/b&gt;</p>\n</div>");
 });
 
-it('allows extended markdown flavors in field settings', function () {
+it('allows extended markdown flavors in field settings', function (): void {
     app(MarkdownService::class)->extend('custom-field-flavor', new GfmFlavor("<br>\n"));
 
     $field = new MarkdownField([
@@ -148,7 +148,7 @@ it('allows extended markdown flavors in field settings', function () {
         ->and($field->normalizeValue("one\ntwo", null)->getHtml())->toBe("<p>one<br />\ntwo</p>\n");
 });
 
-it('validates configurable toolbar buttons', function () {
+it('validates configurable toolbar buttons', function (): void {
     $toolbarOptions = MarkdownField::toolbarButtonOptions();
 
     expect(Arr::pluck($toolbarOptions, 'value'))->toContain(
@@ -211,7 +211,7 @@ it('validates configurable toolbar buttons', function () {
         ->and(new MarkdownField(['toolbarButtons' => ''])->toolbarButtons)->toBe([]);
 });
 
-it('can disable the editor toolbar', function () {
+it('can disable the editor toolbar', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -222,7 +222,7 @@ it('can disable the editor toolbar', function () {
         ->and($field->uiControl(new FieldContext('body'))->props()['showToolbar'])->toBeFalse();
 });
 
-it('defaults markdown link settings to link field defaults', function () {
+it('defaults markdown link settings to link field defaults', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -233,7 +233,7 @@ it('defaults markdown link settings to link field defaults', function () {
         ->and($field->linkSettingsAdvancedFields)->toBe([]);
 });
 
-it('validates markdown link settings', function () {
+it('validates markdown link settings', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -259,7 +259,7 @@ it('validates markdown link settings', function () {
         ->and($invalidAdvancedField->errors()->has('linkSettings.advancedFields'))->toBeTrue();
 });
 
-it('maps shared link settings to markdown link settings', function () {
+it('maps shared link settings to markdown link settings', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -281,7 +281,7 @@ it('maps shared link settings to markdown link settings', function () {
         ->and($field->linkSettingsAdvancedFields)->toBe(['title']);
 });
 
-it('prefers submitted nested link settings over persisted flat settings', function () {
+it('prefers submitted nested link settings over persisted flat settings', function (): void {
     $field = new MarkdownField([
         'linkSettingsTypes' => ['url'],
         'linkSettingsShowLabelField' => false,
@@ -295,7 +295,7 @@ it('prefers submitted nested link settings over persisted flat settings', functi
         ->and($field->linkSettingsShowLabelField)->toBeTrue();
 });
 
-it('passes the editor stats setting to the UI control', function (bool $showStats) {
+it('passes the editor stats setting to the UI control', function (bool $showStats): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -306,7 +306,7 @@ it('passes the editor stats setting to the UI control', function (bool $showStat
         ->and($field->uiControl(new FieldContext('body'))->props()['showStats'])->toBe($showStats);
 })->with([true, false]);
 
-it('sanitizes rendered html with the configured html sanitizer', function () {
+it('sanitizes rendered html with the configured html sanitizer', function (): void {
     HtmlSanitizers::extend('paragraphs-only', new HtmlSanitizer(
         (new HtmlSanitizerConfig)->allowElement('p')
     ));
@@ -325,7 +325,7 @@ it('sanitizes rendered html with the configured html sanitizer', function () {
         ->and($preview->filter('[onclick], h1')->count())->toBe(0);
 });
 
-it('falls back to the default html sanitizer when the configured one is not registered', function () {
+it('falls back to the default html sanitizer when the configured one is not registered', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -341,7 +341,7 @@ it('falls back to the default html sanitizer when the configured one is not regi
         ->and($preview->filter('[onclick], script')->count())->toBe(0);
 });
 
-it('preserves raw markdown syntax when html sanitization is enabled', function () {
+it('preserves raw markdown syntax when html sanitization is enabled', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -370,7 +370,7 @@ it('preserves raw markdown syntax when html sanitization is enabled', function (
         ->and($value->getRaw())->toBe($markdown);
 });
 
-it('can disable rendered html sanitization', function () {
+it('can disable rendered html sanitization', function (): void {
     $field = new MarkdownField([
         'name' => 'Body',
         'handle' => 'body',
@@ -383,7 +383,7 @@ it('can disable rendered html sanitization', function () {
         ->and($value->getHtml())->toContain('<script>alert(1)</script>');
 });
 
-it('validates html sanitizer settings', function () {
+it('validates html sanitizer settings', function (): void {
     HtmlSanitizers::extend('paragraphs-only', new HtmlSanitizer(
         (new HtmlSanitizerConfig)->allowElement('p')
     ));
@@ -410,7 +410,7 @@ it('validates html sanitizer settings', function () {
         ->and($disabledField->validate())->toBeTrue();
 });
 
-it('validates and applies asset selector volume settings', function () {
+it('validates and applies asset selector volume settings', function (): void {
     $volume = Volume::factory()->create([
         'name' => 'Images',
         'disk' => 'test-disk',
@@ -439,7 +439,7 @@ it('validates and applies asset selector volume settings', function () {
         ->and($invalidField->errors()->has('availableVolumes'))->toBeTrue();
 });
 
-it('uses the All option of the available volumes setting', function () {
+it('uses the All option of the available volumes setting', function (): void {
     Volume::factory()->create(['disk' => 'test-disk']);
     app()->forgetInstance(VolumesService::class);
 
@@ -451,7 +451,7 @@ it('uses the All option of the available volumes setting', function () {
         ->and(array_column($props['options'], 'value'))->not->toContain('*');
 });
 
-it('passes its asset settings to the editor control', function () {
+it('passes its asset settings to the editor control', function (): void {
     actingAs(User::findOne());
     $selectableVolume = Volume::factory()->create(['disk' => 'test-disk']);
     $uploadVolume = Volume::factory()->create(['disk' => 'test-disk']);
@@ -480,7 +480,7 @@ it('passes its asset settings to the editor control', function () {
         ]);
 });
 
-it('gives new Markdown fields a default “Viewable” asset selection condition', function () {
+it('gives new Markdown fields a default “Viewable” asset selection condition', function (): void {
     $field = new MarkdownField(['name' => 'Body', 'handle' => 'body']);
     $condition = $field->getAssetSelectionCondition();
 
@@ -494,7 +494,7 @@ it('gives new Markdown fields a default “Viewable” asset selection condition
         ->and($rules[0]->value)->toBeTrue();
 });
 
-it('respects an explicit asset selection condition', function () {
+it('respects an explicit asset selection condition', function (): void {
     $field = new MarkdownField([
         'id' => 1,
         'name' => 'Body',
@@ -515,7 +515,7 @@ it('respects an explicit asset selection condition', function () {
         ->and($rules[0]->value)->toBeFalse();
 });
 
-it('binds a stored asset selection condition without an element type to assets', function () {
+it('binds a stored asset selection condition without an element type to assets', function (): void {
     // As the `add_selection_conditions_to_link_and_markdown_fields` migration saves it
     $field = new MarkdownField([
         'id' => 1,
@@ -537,7 +537,7 @@ it('binds a stored asset selection condition without an element type to assets',
         ->and($field->getSettings()['assetSelectionCondition']['elementType'])->toBe(AssetElement::class);
 });
 
-it('accepts the asset toolbar button when no volumes exist', function () {
+it('accepts the asset toolbar button when no volumes exist', function (): void {
     Volumes::shouldReceive('getAllVolumes')
         ->andReturn(collect());
     Volumes::shouldReceive('getAllVolumeIds')
@@ -552,7 +552,7 @@ it('accepts the asset toolbar button when no volumes exist', function () {
     expect($field->validate())->toBeTrue();
 });
 
-it('normalizes values without trimming markdown-significant whitespace', function () {
+it('normalizes values without trimming markdown-significant whitespace', function (): void {
     $field = new MarkdownField(['flavor' => MarkdownService::FLAVOR_GFM]);
     $value = $field->normalizeValue("  indented\ntrailing  ", null);
 
@@ -562,7 +562,7 @@ it('normalizes values without trimming markdown-significant whitespace', functio
         ->and($field->normalizeValueFromRequest("line\r\nline", null)->getRaw())->toBe("line\nline");
 });
 
-it('serializes and searches raw markdown', function () {
+it('serializes and searches raw markdown', function (): void {
     $field = new MarkdownField(['flavor' => MarkdownService::FLAVOR_GFM]);
     $value = new MarkdownData('**raw**', MarkdownService::FLAVOR_GFM);
     $searchKeywords = (fn (mixed $value, Entry $element): string => $this->searchKeywords($value, $element))->call($field, $value, new Entry);
@@ -572,7 +572,7 @@ it('serializes and searches raw markdown', function () {
         ->and($searchKeywords)->toBe('**raw**');
 });
 
-it('enforces char and byte limits against raw markdown', function (array $settings, string $value) {
+it('enforces char and byte limits against raw markdown', function (array $settings, string $value): void {
     $result = EntryModel::factory()
         ->withField('body', MarkdownField::class, $settings, value: $value)
         ->createElementWithFields(save: false);
@@ -585,7 +585,7 @@ it('enforces char and byte limits against raw markdown', function (array $settin
     'byte limit' => [['byteLimit' => 4], 'ééé'],
 ]);
 
-it('rejects values whose html the sanitizer would cut short, unless the field raises its limit', function (array $settings, bool $valid) {
+it('rejects values whose html the sanitizer would cut short, unless the field raises its limit', function (array $settings, bool $valid): void {
     $markdown = str_repeat("Café\n\n", 2000).'The end';
     $result = EntryModel::factory()
         ->withField('body', MarkdownField::class, $settings, value: $markdown)
@@ -602,7 +602,7 @@ it('rejects values whose html the sanitizer would cut short, unless the field ra
     'sanitizing disabled' => [['sanitizeHtml' => false], true],
 ]);
 
-it('saves and retrieves markdown field values as markdown data', function () {
+it('saves and retrieves markdown field values as markdown data', function (): void {
     $result = EntryModel::factory()
         ->withField('body', MarkdownField::class, [
             'flavor' => MarkdownService::FLAVOR_GFM_COMMENT,
@@ -616,7 +616,7 @@ it('saves and retrieves markdown field values as markdown data', function () {
         ->and($value->getHtml())->toBe("<p>line one<br />\nline two</p>\n");
 });
 
-it('renders as safe html in twig while raw markdown remains accessible', function () {
+it('renders as safe html in twig while raw markdown remains accessible', function (): void {
     $value = new MarkdownData('**bold**', MarkdownService::FLAVOR_GFM);
     $manager = app(TemplateManager::class);
 
@@ -624,7 +624,7 @@ it('renders as safe html in twig while raw markdown remains accessible', functio
         ->and($manager->renderTwigString('{{ body.raw }}', ['body' => $value], escapeHtml: true))->toBe('**bold**');
 });
 
-it('returns rendered html by default and raw markdown when requested through graphql', function () {
+it('returns rendered html by default and raw markdown when requested through graphql', function (): void {
     $field = new MarkdownField([
         'handle' => 'body',
         'flavor' => MarkdownService::FLAVOR_GFM_COMMENT,
@@ -645,7 +645,7 @@ it('returns rendered html by default and raw markdown when requested through gra
         ->and($type['resolve']($source, ['raw' => true], null, markdownFieldResolveInfo('body')))->toBe("line one\nline two");
 });
 
-it('encodes markdown before resolving graphql html', function () {
+it('encodes markdown before resolving graphql html', function (): void {
     $field = new MarkdownField([
         'handle' => 'body',
         'encode' => true,
@@ -657,7 +657,7 @@ it('encodes markdown before resolving graphql html', function () {
         ->and($type['resolve']($source, ['raw' => true], null, markdownFieldResolveInfo('body')))->toBe('<b>**bold**</b>');
 });
 
-it('resolves inline-only markdown through graphql', function () {
+it('resolves inline-only markdown through graphql', function (): void {
     $field = new MarkdownField([
         'handle' => 'body',
         'inlineOnly' => true,
@@ -668,7 +668,7 @@ it('resolves inline-only markdown through graphql', function () {
     expect($type['resolve']($source, [], null, markdownFieldResolveInfo('body')))->toBe('<strong>bold</strong>');
 });
 
-it('uses a raw markdown string as its graphql mutation input', function () {
+it('uses a raw markdown string as its graphql mutation input', function (): void {
     $field = new MarkdownField(['handle' => 'body']);
 
     expect($field->getContentGqlMutationArgumentType())->toMatchArray([
@@ -677,7 +677,7 @@ it('uses a raw markdown string as its graphql mutation input', function () {
     ]);
 });
 
-it('matches text condition rules against raw markdown', function (string $markdown, string $operator, string $value, bool $expected) {
+it('matches text condition rules against raw markdown', function (string $markdown, string $operator, string $value, bool $expected): void {
     $field = Field::factory()->create(['handle' => 'body', 'type' => MarkdownField::class]);
     $entryModel = EntryModel::factory()
         ->withFieldLayout(FieldLayout::factory()->withContentTab([new CustomField(config: ['fieldUid' => $field->uid])]))

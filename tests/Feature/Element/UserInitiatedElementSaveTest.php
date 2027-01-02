@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->actor = User::factory()->admin()->create();
     actingAs($this->actor);
 
@@ -47,7 +47,7 @@ beforeEach(function () {
     ]);
 });
 
-it('saves approval-gated changes as an attributed draft', function () {
+it('saves approval-gated changes as an attributed draft', function (): void {
     $workflow = Workflow::query()->create([
         'name' => 'Editorial workflow',
         'uid' => Str::uuid7()->toString(),
@@ -78,7 +78,7 @@ it('saves approval-gated changes as an attributed draft', function () {
         ->toBeTrue();
 });
 
-it('saves canonical changes with caller-selected cross-site validation and removes the actor provisional draft', function () {
+it('saves canonical changes with caller-selected cross-site validation and removes the actor provisional draft', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -142,7 +142,7 @@ it('saves canonical changes with caller-selected cross-site validation and remov
         ->toBeTrue();
 });
 
-it('uses live validation for an enabled element', function () {
+it('uses live validation for an enabled element', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -179,7 +179,7 @@ it('uses live validation for an enabled element', function () {
         ->and($result->element->errors()->has('requiredBody'))->toBeTrue();
 });
 
-it('returns exception validation failures without leaking persistence exceptions', function (string $exceptionClass) {
+it('returns exception validation failures without leaking persistence exceptions', function (string $exceptionClass): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -231,7 +231,7 @@ it('returns exception validation failures without leaking persistence exceptions
     'unsupported site' => UnsupportedSiteException::class,
 ]);
 
-it('marks nested elements to update their owner search index before saving', function () {
+it('marks nested elements to update their owner search index before saving', function (): void {
     $address = AddressModel::factory()
         ->withOwnedElement($this->actor->asElement(), 1)
         ->createElement();
@@ -275,7 +275,7 @@ it('marks nested elements to update their owner search index before saving', fun
     expect($elements->updatesOwnerSearchIndex)->toBeTrue();
 });
 
-it('rejects a concurrent save of the same existing element', function () {
+it('rejects a concurrent save of the same existing element', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)
@@ -293,7 +293,7 @@ it('rejects a concurrent save of the same existing element', function () {
     expect(Entry::find()->id($entry->id)->status(null)->one()->title)->toBe('Canonical title');
 });
 
-it('saves a draft while another process holds the canonical element’s lock', function () {
+it('saves a draft while another process holds the canonical element’s lock', function (): void {
     $entry = EntryModel::factory()
         ->forSection($this->section)
         ->forEntryType($this->entryType)

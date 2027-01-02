@@ -11,15 +11,15 @@ use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\Variable\ContextVariable;
 use Twig\Node\TextNode;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Str::createRandomStringsUsing(fn () => 'RANDOM_STRING');
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Str::createRandomStringsNormally();
 });
 
-it('compiles with defaults', function () {
+it('compiles with defaults', function (): void {
     $node = new CacheNode([
         'body' => new TextNode('cached content', 1),
     ], [
@@ -31,7 +31,7 @@ it('compiles with defaults', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with key', function () {
+it('compiles with key', function (): void {
     $node = new CacheNode([
         'body' => new TextNode('cached content', 1),
         'key' => new ConstantExpression('my-cache-key', 1),
@@ -44,7 +44,7 @@ it('compiles with key', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles as global', function () {
+it('compiles as global', function (): void {
     $node = new CacheNode([
         'body' => new TextNode('cached content', 1),
     ], [
@@ -56,7 +56,7 @@ it('compiles as global', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with duration', function () {
+it('compiles with duration', function (): void {
     $node = new CacheNode([
         'body' => new TextNode('cached content', 1),
         'durationNum' => new ConstantExpression(1, 1),
@@ -69,7 +69,7 @@ it('compiles with duration', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with expiration', function () {
+it('compiles with expiration', function (): void {
     $node = new CacheNode([
         'body' => new TextNode('cached content', 1),
         'expiration' => new ContextVariable('expiresAt', 1),
@@ -82,7 +82,7 @@ it('compiles with expiration', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with conditions', function () {
+it('compiles with conditions', function (): void {
     $node = new CacheNode([
         'body' => new TextNode('cached content', 1),
         'conditions' => new ContextVariable('shouldCache', 1),
@@ -95,7 +95,7 @@ it('compiles with conditions', function () {
     expect(trim($compiler->compile($node)->getSource()))->toMatchSnapshot();
 });
 
-it('compiles with ignore conditions', function () {
+it('compiles with ignore conditions', function (): void {
     $node = new CacheNode([
         'body' => new TextNode('cached content', 1),
         'ignoreConditions' => new ContextVariable('skipCache', 1),

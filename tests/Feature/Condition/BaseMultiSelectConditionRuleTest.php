@@ -11,28 +11,28 @@ use Illuminate\Database\Query\Builder;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     $this->condition = new ElementCondition(Entry::class);
 });
 
-describe('setValues', function () {
-    test('accepts an array of values', function () {
+describe('setValues', function (): void {
+    test('accepts an array of values', function (): void {
         $rule = $this->condition->createConditionRule(StatusConditionRule::class);
         $rule->values = ['live', 'pending'];
 
         expect($rule->values)->toBe(['live', 'pending']);
     });
 
-    test('setValues accepts a single string value', function () {
+    test('setValues accepts a single string value', function (): void {
         $rule = $this->condition->createConditionRule(StatusConditionRule::class);
         $rule->setValues('live');
 
         expect($rule->values)->toBe(['live']);
     });
 
-    test('setValues with empty string resets to empty array', function () {
+    test('setValues with empty string resets to empty array', function (): void {
         $rule = $this->condition->createConditionRule(StatusConditionRule::class);
         $rule->values = ['live'];
         $rule->setValues('');
@@ -41,8 +41,8 @@ describe('setValues', function () {
     });
 });
 
-describe('matchElement', function () {
-    it('evaluates element against operator and values', function (string $operator, ?array $values, bool $expected) {
+describe('matchElement', function (): void {
+    it('evaluates element against operator and values', function (string $operator, ?array $values, bool $expected): void {
         $entryModel = EntryModel::factory()->create();
         $entry = Entry::find()->id($entryModel->id)->one();
 
@@ -61,8 +61,8 @@ describe('matchElement', function () {
     ]);
 });
 
-describe('modifyQuery', function () {
-    test('filters query by status with in operator', function () {
+describe('modifyQuery', function (): void {
+    test('filters query by status with in operator', function (): void {
         EntryModel::factory()->count(3)->create();
 
         $rule = $this->condition->createConditionRule(StatusConditionRule::class);
@@ -79,7 +79,7 @@ describe('modifyQuery', function () {
         }
     });
 
-    test('filters query by status with not-in operator', function () {
+    test('filters query by status with not-in operator', function (): void {
         EntryModel::factory()->count(3)->create();
 
         $allCount = Entry::find()->status(null)->count();
@@ -103,8 +103,8 @@ describe('modifyQuery', function () {
     });
 });
 
-describe('getConfig', function () {
-    test('includes class, uid, operator, and values', function () {
+describe('getConfig', function (): void {
+    test('includes class, uid, operator, and values', function (): void {
         $rule = $this->condition->createConditionRule(StatusConditionRule::class);
         $rule->operator = 'in';
         $rule->values = ['live', 'pending'];
@@ -118,7 +118,7 @@ describe('getConfig', function () {
             ->toHaveKey('values', ['live', 'pending']);
     });
 
-    test('includes empty values array when no values set', function () {
+    test('includes empty values array when no values set', function (): void {
         $rule = $this->condition->createConditionRule(StatusConditionRule::class);
 
         $config = $rule->config;
@@ -126,7 +126,7 @@ describe('getConfig', function () {
         expect($config)->toHaveKey('values', []);
     });
 
-    test('includes not-in operator', function () {
+    test('includes not-in operator', function (): void {
         $rule = $this->condition->createConditionRule(StatusConditionRule::class);
         $rule->operator = 'ni';
         $rule->values = ['expired'];

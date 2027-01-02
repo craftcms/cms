@@ -33,7 +33,7 @@ use function CraftCms\Cms\template;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-it('returns no alerts for guests', function () {
+it('returns no alerts for guests', function (): void {
     auth()->logout();
 
     $alerts = app(Alerts::class)->get();
@@ -41,7 +41,7 @@ it('returns no alerts for guests', function () {
     expect($alerts)->toBeArray()->toBeEmpty();
 });
 
-it('alerts admins to AI tasks that can’t run, except on the AI settings screen', function (?string $path, bool $alerted) {
+it('alerts admins to AI tasks that can’t run, except on the AI settings screen', function (?string $path, bool $alerted): void {
     config(['ai.providers' => ['anthropic' => ['driver' => 'anthropic', 'key' => null]]]);
     app(AiTasks::class)->remove(GenerateAltText::class, GenerateTitles::class, DetectFocalPoint::class, TagImage::class, ClassifyImage::class);
     app(AiTasks::class)->register(SummarizeTask::class);
@@ -56,10 +56,10 @@ it('alerts admins to AI tasks that can’t run, except on the AI settings screen
     'the AI settings screen' => ['settings/ai', false],
 ]);
 
-it('merges alerts from CpAlertsResolving listeners', function () {
+it('merges alerts from CpAlertsResolving listeners', function (): void {
     actingAs(User::findOne());
 
-    Event::listen(function (CpAlertsResolving $event) {
+    Event::listen(function (CpAlertsResolving $event): void {
         $event->alerts[] = 'custom alert from event';
     });
 
@@ -69,7 +69,7 @@ it('merges alerts from CpAlertsResolving listeners', function () {
     expect(implode(' ', $contents))->toContain('custom alert from event');
 });
 
-it('offers a Resolve now button for licensing issues a purchase resolves', function () {
+it('offers a Resolve now button for licensing issues a purchase resolves', function (): void {
     Edition::set(Edition::Solo);
     actingAs(User::findOne());
     Cache::put(sprintf('editionTestableDomain@%s', request()->getHost()), false);
@@ -87,7 +87,7 @@ it('offers a Resolve now button for licensing issues a purchase resolves', funct
         ->and($alert['actions'][0]['url'])->toMatch('#/cart/new\?#');
 });
 
-it('gives license issues their actions as alert buttons', function () {
+it('gives license issues their actions as alert buttons', function (): void {
     actingAs(User::findOne());
     Cache::put(Updates::class, new UpdatesData);
     Cache::put(License::CACHE_KEY_LICENSE_INFO_HOST, request()->getHost());
@@ -103,7 +103,7 @@ it('gives license issues their actions as alert buttons', function () {
         ->and($alert['actions'])->toBe([['label' => t('Learn more'), 'url' => 'https://craftcms.com/support/resolving-mismatched-licenses']]);
 });
 
-it('renders an alert’s title and buttons in the Twig layout', function () {
+it('renders an alert’s title and buttons in the Twig layout', function (): void {
     Edition::set(Edition::Solo);
     actingAs(User::findOne());
     Cache::put(sprintf('editionTestableDomain@%s', request()->getHost()), false);
@@ -119,12 +119,12 @@ it('renders an alert’s title and buttons in the Twig layout', function () {
         ->toMatch('#<p class="flex flex-nowrap resolvable-alert-buttons"[^>]*>\s*<craft-button href="[^"]+/cart/new\?[^"]+" variant="outline" size="small" inherit style="[^"]*display: inline-flex !important;[^"]*">'.preg_quote(t('Resolve now'), '#').'</craft-button>\s*</p>#');
 });
 
-it('keeps an alert tag’s own inline styles over the defaults', function () {
+it('keeps an alert tag’s own inline styles over the defaults', function (): void {
     actingAs(User::findOne());
     Cache::put(Updates::class, new UpdatesData);
     Cache::put(License::CACHE_KEY_LICENSE_INFO, []);
 
-    Event::listen(function (CpAlertsResolving $event) {
+    Event::listen(function (CpAlertsResolving $event): void {
         $event->alerts[] = 'Check <span style="color: purple; width: 10px ! IMPORTANT">this</span>.';
     });
 
@@ -134,12 +134,12 @@ it('keeps an alert tag’s own inline styles over the defaults', function () {
         ->toMatch('#<span style="[^"]*width: 10px !important;[^"]*color: purple !important[^"]*">this</span>#');
 });
 
-it('gives a refreshable alert without actions a button row for Refresh in the Twig layout', function () {
+it('gives a refreshable alert without actions a button row for Refresh in the Twig layout', function (): void {
     actingAs(User::findOne());
     Cache::put(Updates::class, new UpdatesData);
     Cache::put(License::CACHE_KEY_LICENSE_INFO, []);
 
-    Event::listen(function (CpAlertsResolving $event) {
+    Event::listen(function (CpAlertsResolving $event): void {
         $event->alerts[] = ['content' => 'Refresh to check again.', 'showIcon' => true, 'refreshable' => true];
     });
 
@@ -147,10 +147,10 @@ it('gives a refreshable alert without actions a button row for Refresh in the Tw
         ->toMatch('#<p class="flex flex-nowrap resolvable-alert-buttons"[^>]*>\s*</p>#');
 });
 
-it('shares alerts with the page only once the license and update info are cached', function (bool $licenseInfoCached, bool $updateInfoCached, bool $deferred) {
+it('shares alerts with the page only once the license and update info are cached', function (bool $licenseInfoCached, bool $updateInfoCached, bool $deferred): void {
     actingAs(User::findOne());
 
-    Event::listen(function (CpAlertsResolving $event) {
+    Event::listen(function (CpAlertsResolving $event): void {
         $event->alerts[] = 'custom alert from event';
     });
 
@@ -181,7 +181,7 @@ it('shares alerts with the page only once the license and update info are cached
     'both cached' => [true, true, false],
 ]);
 
-it('alerts admins when the project config folder can’t be written, instead of failing', function () {
+it('alerts admins when the project config folder can’t be written, instead of failing', function (): void {
     $blocker = config_path('craft/alerts-write-blocker');
     File::ensureDirectoryExists(dirname($blocker));
     File::put($blocker, '');

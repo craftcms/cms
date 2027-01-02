@@ -11,7 +11,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 
-it('returns Craft’s version, edition, trials, and updates', function () {
+it('returns Craft’s version, edition, trials, and updates', function (): void {
     actingAs(User::find()->one());
 
     getJson(action(AboutCraftController::class))
@@ -21,7 +21,7 @@ it('returns Craft’s version, edition, trials, and updates', function () {
         ->assertJsonStructure(['updates' => ['cached', 'total', 'dateFetched']]);
 });
 
-it('leaves out updates for users who can’t update Craft', function () {
+it('leaves out updates for users who can’t update Craft', function (): void {
     actingAs(UserModel::factory()->withPermissions(['accessCp'])->createElement());
 
     getJson(action(AboutCraftController::class))->assertJsonPath('updates', null);

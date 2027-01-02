@@ -6,7 +6,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\UserFactory;
 use Illuminate\Support\Facades\Storage;
 
-it('rejects invalid rebrand paths and files outside the requested image folder', function (string $path) {
+it('rejects invalid rebrand paths and files outside the requested image folder', function (string $path): void {
     $this->actingAs(UserFactory::new()->admin()->create());
     $disk = Storage::fake('rebrand');
     $disk->makeDirectory('logo');

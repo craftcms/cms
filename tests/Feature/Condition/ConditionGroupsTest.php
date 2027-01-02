@@ -9,7 +9,7 @@ use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->condition = new ElementCondition(Entry::class, [
         'conditionRules' => [
             'operator' => 'or',
@@ -24,7 +24,7 @@ beforeEach(function () {
     ]);
 });
 
-it('round trips nested groups and repeated rules supplied to the constructor', function () {
+it('round trips nested groups and repeated rules supplied to the constructor', function (): void {
     $config = $this->condition->getConfig();
     $restored = app(Conditions::class)->createCondition($config);
     $nested = $restored->getConditionRules()->getRules()[1];
@@ -38,7 +38,7 @@ it('round trips nested groups and repeated rules supplied to the constructor', f
     expect($nested->getRules()[0]->getCondition())->toBe($restored);
 });
 
-it('reattaches every descendant when assigning a group to another condition', function () {
+it('reattaches every descendant when assigning a group to another condition', function (): void {
     $second = new ElementCondition(Entry::class);
     $second->setConditionRules($this->condition->getConditionRules());
 
@@ -48,7 +48,7 @@ it('reattaches every descendant when assigning a group to another condition', fu
     expect($nested->getRules()[0]->getCondition())->toBe($second);
 });
 
-it('skips unavailable classes inside nested groups', function () {
+it('skips unavailable classes inside nested groups', function (): void {
     $config = $this->condition->getConfig()['conditionRules'];
     array_unshift($config['rules'][1]['rules'], ['class' => 'Missing\\ConditionRule']);
     $this->condition->setConditionRules($config);
@@ -59,7 +59,7 @@ it('skips unavailable classes inside nested groups', function () {
     expect($rules[0]->value)->toBe('Beta');
 });
 
-it('evaluates nested AND and OR groups in queries and memory', function () {
+it('evaluates nested AND and OR groups in queries and memory', function (): void {
     $entries = collect(['Alpha', 'Beta published', 'Beta draft', 'Gamma'])
         ->map(fn (string $title) => EntryModel::factory()->createElement(['title' => $title]));
 
@@ -71,7 +71,7 @@ it('evaluates nested AND and OR groups in queries and memory', function () {
     expect($entries->filter($this->condition->matchElement(...))->pluck('title')->values()->all())->toBe(['Alpha', 'Beta published']);
 });
 
-it('omits empty nested groups from the portable config', function () {
+it('omits empty nested groups from the portable config', function (): void {
     $original = $this->condition->getConfig()['conditionRules'];
     $config = $original;
     $config['rules'][] = ['operator' => 'and', 'rules' => [['operator' => 'or', 'rules' => []]]];
@@ -80,7 +80,7 @@ it('omits empty nested groups from the portable config', function () {
     expect($this->condition->getConfig()['conditionRules'])->toBe($original);
 });
 
-it('preserves an empty root operator submitted without rule inputs', function () {
+it('preserves an empty root operator submitted without rule inputs', function (): void {
     $condition = app(Conditions::class)->createCondition([
         'class' => ElementCondition::class,
         'elementType' => Entry::class,

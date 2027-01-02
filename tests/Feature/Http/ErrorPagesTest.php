@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->tempDir = sys_get_temp_dir().'/craft-error-pages-test-'.uniqid();
 
     File::ensureDirectoryExists($this->tempDir);
@@ -28,11 +28,11 @@ beforeEach(function () {
     TemplateMode::set(TemplateMode::Site);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->tempDir);
 });
 
-it('renders site error templates for unknown URLs', function (string $file, string $contents) {
+it('renders site error templates for unknown URLs', function (string $file, string $contents): void {
     File::ensureDirectoryExists(dirname("{$this->tempDir}/{$file}"));
     File::put("{$this->tempDir}/{$file}", $contents);
 
@@ -45,7 +45,7 @@ it('renders site error templates for unknown URLs', function (string $file, stri
     'blade' => ['errors/404.blade.php', 'custom-404 code={{ $exception->getStatusCode() }}'],
 ]);
 
-it('does not render private templates requested by URL', function () {
+it('does not render private templates requested by URL', function (): void {
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/_secret.twig", 'secret-template');
     File::put("{$this->tempDir}/errors/404.twig", 'custom-404');
@@ -56,7 +56,7 @@ it('does not render private templates requested by URL', function () {
         ->assertDontSee('secret-template');
 });
 
-it('prefers the current site’s error templates', function () {
+it('prefers the current site’s error templates', function (): void {
     $site = Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
     Sites::refreshSites();
 
@@ -76,7 +76,7 @@ it('prefers the current site’s error templates', function () {
         ->assertDontSee('site-404');
 });
 
-it('renders site error templates for exceptions outside debug mode', function () {
+it('renders site error templates for exceptions outside debug mode', function (): void {
     config(['app.debug' => false]);
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/500.twig", 'custom-500 {{ statusCode }} {{ message }}');
@@ -94,10 +94,10 @@ it('renders site error templates for exceptions outside debug mode', function ()
         ->assertJson(['message' => 'Server Error']);
 });
 
-it('drops cache headers set before an exception', function (bool $debug) {
+it('drops cache headers set before an exception', function (bool $debug): void {
     config(['app.debug' => $debug]);
 
-    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function (): never {
         ResponseHeaders::setCache(3600);
         ResponseHeaders::add('X-Test', 'value');
 
@@ -114,8 +114,8 @@ it('drops cache headers set before an exception', function (bool $debug) {
     'debug mode on' => true,
 ]);
 
-it('drops cache headers set before Laravel renders an exception', function (Throwable $e) {
-    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () use ($e) {
+it('drops cache headers set before Laravel renders an exception', function (Throwable $e): void {
+    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () use ($e): never {
         ResponseHeaders::setCache(3600);
 
         throw $e;
@@ -129,8 +129,8 @@ it('drops cache headers set before Laravel renders an exception', function (Thro
     'validation' => fn () => ValidationException::withMessages(['email' => 'Invalid']),
 ]);
 
-it('drops cache headers set before an exception that renders its own response', function () {
-    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () {
+it('drops cache headers set before an exception that renders its own response', function (): void {
+    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function (): never {
         ResponseHeaders::setCache(3600);
 
         throw new class('Nope') extends RuntimeException
@@ -147,12 +147,12 @@ it('drops cache headers set before an exception that renders its own response', 
     expect($response->headers->get('Cache-Control'))->toBe('no-cache, private');
 });
 
-it('applies cache headers set by the error template', function () {
+it('applies cache headers set by the error template', function (): void {
     config(['app.debug' => false]);
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/404.twig", '{% expires in 1 hour %}Not found');
 
-    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->get('throws', function (): void {
         ResponseHeaders::setCache(60);
         abort(404);
     });
@@ -162,7 +162,7 @@ it('applies cache headers set by the error template', function () {
     expect($response->headers->get('Cache-Control'))->toBe('max-age=3600, public');
 });
 
-it('drops cache headers set by an error template that fails', function () {
+it('drops cache headers set by an error template that fails', function (): void {
     config(['app.debug' => false]);
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/500.twig", '{% expires in 1 hour %}{% exit 500 %}');
@@ -175,7 +175,7 @@ it('drops cache headers set by an error template that fails', function () {
     expect($response->headers->get('Cache-Control'))->toBe('no-cache, private');
 });
 
-it('shows exception details to admins who chose to see them outside debug mode', function () {
+it('shows exception details to admins who chose to see them outside debug mode', function (): void {
     config(['app.debug' => false]);
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/500.twig", 'custom-500');
@@ -194,12 +194,12 @@ it('shows exception details to admins who chose to see them outside debug mode',
     expect(config('app.debug'))->toBeFalse();
 });
 
-it('falls back to offline and catch-all error templates', function () {
+it('falls back to offline and catch-all error templates', function (): void {
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/offline.twig", 'offline {{ statusCode }}');
     File::put("{$this->tempDir}/errors/_error.twig", 'catch-all {{ statusCode }} {{ message }}');
 
-    Route::middleware(['web', 'craft', 'craft.web'])->group(function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->group(function (): void {
         Route::get('forbidden', fn () => abort(403, 'No entry'));
         Route::get('unavailable', fn () => abort(503));
     });
@@ -208,7 +208,7 @@ it('falls back to offline and catch-all error templates', function () {
     $this->get('/unavailable')->assertServiceUnavailable()->assertSee('offline 503');
 });
 
-it('falls back to the control panel’s error page on the site, without linking to the control panel', function () {
+it('falls back to the control panel’s error page on the site, without linking to the control panel', function (): void {
     Route::middleware(['web', 'craft', 'craft.web'])
         ->get('gone', fn () => abort(404, 'Gone fishing'));
 
@@ -219,7 +219,7 @@ it('falls back to the control panel’s error page on the site, without linking 
         ->assertDontSee(Cms::config()->routing->cpTrigger);
 });
 
-it('hides an unexpected exception’s message on the control panel’s error page', function () {
+it('hides an unexpected exception’s message on the control panel’s error page', function (): void {
     config(['app.debug' => false]);
 
     Route::middleware(['web', 'craft', 'craft.web'])
@@ -232,7 +232,7 @@ it('hides an unexpected exception’s message on the control panel’s error pag
         ->assertDontSee('secret details');
 });
 
-it('redirects requests that would 404 using redirect rules', function () {
+it('redirects requests that would 404 using redirect rules', function (): void {
     config(['craft.redirects' => [
         'old/<slug:{slug}>' => 'new/<slug>',
         ['from' => 'Helpdesk.aspx', 'to' => '/account/tickets', 'caseSensitive' => true, 'statusCode' => 301],
@@ -243,7 +243,7 @@ it('redirects requests that would 404 using redirect rules', function () {
     $this->get('/helpdesk.aspx')->assertNotFound();
 });
 
-it('leaves errors on routes outside Craft to Laravel', function () {
+it('leaves errors on routes outside Craft to Laravel', function (): void {
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/404.twig", 'custom-404');
 
@@ -254,7 +254,7 @@ it('leaves errors on routes outside Craft to Laravel', function () {
         ->assertDontSee('custom-404');
 });
 
-it('renders control panel error templates instead of site ones', function () {
+it('renders control panel error templates instead of site ones', function (): void {
     File::ensureDirectoryExists("{$this->tempDir}/errors");
     File::put("{$this->tempDir}/errors/404.twig", 'site-404');
 

@@ -12,11 +12,11 @@ use Illuminate\Http\Request;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->middleware = app(UpdateLocale::class);
 });
 
-it('sets locale for site request based on site language', function () {
+it('sets locale for site request based on site language', function (): void {
     $request = Request::create('/site-page');
 
     $this->middleware->handle($request, fn () => 'passed');
@@ -24,7 +24,7 @@ it('sets locale for site request based on site language', function () {
     expect(app()->getLocale())->toBe(Sites::getCurrentSite()->getLanguage());
 });
 
-it('sets locale for CP request based on user preference', function () {
+it('sets locale for CP request based on user preference', function (): void {
     $user = User::findOne();
     actingAs($user);
 
@@ -38,7 +38,7 @@ it('sets locale for CP request based on user preference', function () {
     expect(app()->getLocale())->toBe('de');
 });
 
-it('uses defaultCpLanguage when user has no language preference', function () {
+it('uses defaultCpLanguage when user has no language preference', function (): void {
     $user = UserModel::factory()->create()->asElement();
     actingAs($user);
 
@@ -52,7 +52,7 @@ it('uses defaultCpLanguage when user has no language preference', function () {
     expect(app()->getLocale())->toBe('fr');
 });
 
-it('uses fallback locale when user preference is invalid', function () {
+it('uses fallback locale when user preference is invalid', function (): void {
     $user = User::findOne();
     actingAs($user);
 

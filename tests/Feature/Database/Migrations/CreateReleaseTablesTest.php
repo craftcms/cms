@@ -14,7 +14,7 @@ function runCreateReleaseTablesMigration(): void
     $migration->up();
 }
 
-it('renames an existing plannedAt column to targetDate, keeping its values', function () {
+it('renames an existing plannedAt column to targetDate, keeping its values', function (): void {
     Schema::table(Table::RELEASES, fn (Blueprint $table) => $table->renameColumn('targetDate', 'plannedAt'));
     DB::table(Table::RELEASES)->insert([
         'name' => 'Launch',
@@ -31,7 +31,7 @@ it('renames an existing plannedAt column to targetDate, keeping its values', fun
         ->and(DB::table(Table::RELEASES)->where('name', 'Launch')->value('targetDate'))->toStartWith('2026-10-16 06:30:00');
 });
 
-it('leaves up-to-date installs alone', function () {
+it('leaves up-to-date installs alone', function (): void {
     runCreateReleaseTablesMigration();
 
     expect(Schema::hasColumn(Table::RELEASES, 'targetDate'))->toBeTrue()

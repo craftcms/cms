@@ -5,8 +5,8 @@ declare(strict_types=1);
 use CraftCms\Cms\Cp\Components\Checkbox;
 use CraftCms\Cms\Cp\Components\CheckboxGroup;
 
-describe('checkbox group', function () {
-    it('renders the container, hidden input, and wrapped checkboxes', function () {
+describe('checkbox group', function (): void {
+    it('renders the container, hidden input, and wrapped checkboxes', function (): void {
         $html = CheckboxGroup::make()
             ->id('colors')
             ->name('colors')
@@ -23,12 +23,12 @@ describe('checkbox group', function () {
             ->and($html)->not->toContain('data-custom');
     });
 
-    it('skips the hidden input without a name', function () {
+    it('skips the hidden input without a name', function (): void {
         expect(CheckboxGroup::make()->id('g')->toHtml())
             ->not->toContain('type="hidden"');
     });
 
-    it('marks custom-option checkboxes on their wrappers', function () {
+    it('marks custom-option checkboxes on their wrappers', function (): void {
         $html = CheckboxGroup::make()
             ->id('g')
             ->options([
@@ -39,7 +39,7 @@ describe('checkbox group', function () {
         expect($html)->toContain('data-custom');
     });
 
-    it('renders the add-option button when a custom option template is set', function () {
+    it('renders the add-option button when a custom option template is set', function (): void {
         $html = CheckboxGroup::make()
             ->id('g')
             ->name('opts')
@@ -50,7 +50,7 @@ describe('checkbox group', function () {
             ->and($html)->toContain('Add option');
     });
 
-    it('omits the add-option button without a template', function () {
+    it('omits the add-option button without a template', function (): void {
         expect(CheckboxGroup::make()->id('g')->name('opts')->toHtml())
             ->not->toContain('add-btn');
     });

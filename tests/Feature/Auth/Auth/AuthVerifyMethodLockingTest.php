@@ -12,15 +12,15 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Session;
 use PragmaRX\Google2FA\Google2FA;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->auth = app(AuthMethods::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Session::flush();
 });
 
-test('verifyMethod returns false without verifying when the per-user lock cannot be acquired', function () {
+test('verifyMethod returns false without verifying when the per-user lock cannot be acquired', function (): void {
     $userModel = User::factory()->create();
     $secret = (new Google2FA)->generateSecretKey();
 
@@ -45,7 +45,7 @@ test('verifyMethod returns false without verifying when the per-user lock cannot
     expect($this->auth->verifyMethod(TOTP::class, $code))->toBeFalse();
 });
 
-test('verifyMethod still verifies successfully when the lock is acquired', function () {
+test('verifyMethod still verifies successfully when the lock is acquired', function (): void {
     $userModel = User::factory()->admin()->create();
     $secret = (new Google2FA)->generateSecretKey();
 

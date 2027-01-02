@@ -6,7 +6,7 @@ use CraftCms\Cms\Twig\Extensions\DateTwigExtension;
 use CraftCms\Cms\Twig\Twig;
 use CraftCms\Cms\View\PageLifecycle;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->pageLifecycle = app(PageLifecycle::class);
     $this->env = app(Twig::class)->create();
 });
@@ -21,8 +21,8 @@ function dateFunctionNames(array $functions): array
     return array_map(fn ($function) => $function->getName(), $functions);
 }
 
-describe('DateTwigExtension', function () {
-    it('registers expected filters and functions', function () {
+describe('DateTwigExtension', function (): void {
+    it('registers expected filters and functions', function (): void {
         $extension = new DateTwigExtension($this->pageLifecycle, $this->env);
 
         expect(dateFilterNames($extension->getFilters()))->toContain(
@@ -36,14 +36,14 @@ describe('DateTwigExtension', function () {
         expect(dateFunctionNames($extension->getFunctions()))->toContain('date');
     });
 
-    it('handles empty timestamp values', function () {
+    it('handles empty timestamp values', function (): void {
         $extension = new DateTwigExtension($this->pageLifecycle, $this->env);
 
         expect($extension->timestampFilter(''))->not()->toBe('');
         expect($extension->timestampFilter(null))->not()->toBe('');
     });
 
-    it('can convert dates via date function', function () {
+    it('can convert dates via date function', function (): void {
         $extension = new DateTwigExtension($this->pageLifecycle, $this->env);
         $date = $extension->dateFunction($this->env, '2026-01-02');
 

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::factory()->admin()->create());
 
     $secondSite = Site::factory()->create(['handle' => 'second', 'name' => 'Second Site']);
@@ -140,7 +140,7 @@ function optimizationsTypeQueryCount(callable $callback, ?int $elementId = null)
     $sql = DB::table(Table::ELEMENTS)->select('type')->where('id', 0)->toSql();
     $count = 0;
 
-    DB::listen(function ($query) use ($sql, $elementId, &$count) {
+    DB::listen(function ($query) use ($sql, $elementId, &$count): void {
         if (str_starts_with($query->sql, $sql) && ($elementId === null || (int) $query->bindings[0] === $elementId)) {
             $count++;
         }
@@ -157,7 +157,7 @@ function optimizationsSetElementType(int $elementId, string $type): void
     DB::table(Table::ELEMENTS)->where('id', $elementId)->update(['type' => $type]);
 }
 
-it('looks up a nested element’s owner type once per save, across all sites', function () {
+it('looks up a nested element’s owner type once per save, across all sites', function (): void {
     $owner = optimizationsOwner(['First', 'Second', 'Third']);
     $owner->setFieldValue('blocks', collect(optimizationsBlocks($owner))
         ->mapWithKeys(fn (EntryElement $block) => [$block->id => [
@@ -177,20 +177,20 @@ it('looks up a nested element’s owner type once per save, across all sites', f
     }
 });
 
-it('doesn’t memoize element types outside of element saves', function () {
+it('doesn’t memoize element types outside of element saves', function (): void {
     $owner = optimizationsOwner([]);
 
-    expect(optimizationsTypeQueryCount(function () use ($owner) {
+    expect(optimizationsTypeQueryCount(function () use ($owner): void {
         Elements::getElementTypeById($owner->id);
         Elements::getElementTypeById($owner->id);
     }))->toBe(2);
 });
 
-it('forgets memoized element types once the outermost save ends', function (string $event, bool $fail) {
+it('forgets memoized element types once the outermost save ends', function (string $event, bool $fail): void {
     $owner = optimizationsOwner([]);
     $other = optimizationsOwner([]);
 
-    Event::listen($event, function (ElementSaved|ElementSaving $event) use ($owner, $other, $fail) {
+    Event::listen($event, function (ElementSaved|ElementSaving $event) use ($owner, $other, $fail): void {
         if ($event->element->id !== $owner->id) {
             return;
         }
@@ -215,13 +215,13 @@ it('forgets memoized element types once the outermost save ends', function (stri
     'failed save' => [ElementSaving::class, true],
 ]);
 
-it('forgets memoized element types when an element is hard-deleted during a save', function () {
+it('forgets memoized element types when an element is hard-deleted during a save', function (): void {
     $owner = optimizationsOwner([]);
     $doomed = optimizationsOwner([]);
     $before = 'not checked';
     $after = 'not checked';
 
-    Event::listen(ElementSaved::class, function (ElementSaved $event) use ($owner, $doomed, &$before, &$after) {
+    Event::listen(ElementSaved::class, function (ElementSaved $event) use ($owner, $doomed, &$before, &$after): void {
         // (The owner is saved for each site it propagates to)
         if ($event->element->id !== $owner->id || $before !== 'not checked') {
             return;
@@ -237,7 +237,7 @@ it('forgets memoized element types when an element is hard-deleted during a save
         ->and($after)->toBeNull();
 });
 
-it('keeps nested elements’ ownership rows in sync when they’re resaved directly', function () {
+it('keeps nested elements’ ownership rows in sync when they’re resaved directly', function (): void {
     $owner = optimizationsOwner(['First', 'Second']);
     [$first, $second] = optimizationsBlocks($owner);
 

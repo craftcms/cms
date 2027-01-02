@@ -33,7 +33,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
 use Symfony\Component\DomCrawler\Crawler;
 
-it('resolves and renders built-in field settings UIs', function (string $type) {
+it('resolves and renders built-in field settings UIs', function (string $type): void {
     $field = Fields::createField($type);
     $context = new UiContext(namespace: 'settings', refreshable: true);
     $ui = $field->settingsUi($context);
@@ -72,7 +72,7 @@ it('resolves and renders built-in field settings UIs', function (string $type) {
     'users' => Users::class,
 ]);
 
-it('preserves the rel advanced field label markup', function () {
+it('preserves the rel advanced field label markup', function (): void {
     $field = Fields::createField(Link::class);
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
@@ -82,7 +82,7 @@ it('preserves the rel advanced field label markup', function () {
     expect($relOption->filter('label code')->text())->toBe('rel');
 });
 
-it('lists allowed link types and advanced fields in their saved order, and lets them be reordered', function (string $type, array $config, string $path, array $advancedFields) {
+it('lists allowed link types and advanced fields in their saved order, and lets them be reordered', function (string $type, array $config, string $path, array $advancedFields): void {
     $field = Fields::createField(['type' => $type, ...$config]);
     $context = new UiContext(namespace: 'settings');
     $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
@@ -110,7 +110,7 @@ it('lists allowed link types and advanced fields in their saved order, and lets 
     ],
 ]);
 
-it('submits link settings together at the enclosing settings scope', function (string $type, string $path) {
+it('submits link settings together at the enclosing settings scope', function (string $type, string $path): void {
     $field = Fields::createField($type);
     $context = new UiContext(namespace: 'settings', refreshable: true);
     $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
@@ -126,7 +126,7 @@ it('submits link settings together at the enclosing settings scope', function (s
     'markdown' => [Markdown::class, 'linkSettings.'],
 ]);
 
-it('leaves out the label field setting when the field does not support it', function () {
+it('leaves out the label field setting when the field does not support it', function (): void {
     $field = new class extends Link
     {
         protected function supportsLinkLabelField(): bool

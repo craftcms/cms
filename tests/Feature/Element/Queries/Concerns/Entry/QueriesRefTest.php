@@ -8,7 +8,7 @@ dataset('falsy-ref-values', [
     '0',
 ]);
 
-it('can query entries by ref', function () {
+it('can query entries by ref', function (): void {
     $entry = Entry::factory()->create();
 
     $element = Elements::getElementById($entry->id);
@@ -18,7 +18,7 @@ it('can query entries by ref', function () {
     expect(entryQuery()->ref("{$element->section->handle}/{$element->slug}")->count())->toBe(1);
 });
 
-it('matches any of several section/slug refs', function () {
+it('matches any of several section/slug refs', function (): void {
     $first = Elements::getElementById(Entry::factory()->create()->id);
     $second = Elements::getElementById(Entry::factory()->create()->id);
     $third = Elements::getElementById(Entry::factory()->create()->id);
@@ -34,7 +34,7 @@ it('matches any of several section/slug refs', function () {
     expect($ids)->toEqualCanonicalizing([$first->id, $second->id]);
 });
 
-it('treats falsy refs as explicit filters', function (mixed $ref) {
+it('treats falsy refs as explicit filters', function (mixed $ref): void {
     $matchingEntry = Entry::factory()->slug('0')->create();
     Entry::factory()->slug('other-entry')->create();
 

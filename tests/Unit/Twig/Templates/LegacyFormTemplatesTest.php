@@ -6,7 +6,7 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateResolver;
 
-it('leaves the legacy form templates to the yii2-adapter', function (string $template) {
+it('leaves the legacy form templates to the yii2-adapter', function (string $template): void {
     expect(app(TemplateResolver::class)->resolve($template, TemplateMode::Cp))->toBeFalse();
 })->with([
     '_includes/forms',
@@ -44,6 +44,6 @@ it('leaves the legacy form templates to the yii2-adapter', function (string $tem
     '_components/fieldtypes/Assets/input',
 ]);
 
-it('ships no legacy form templates', function () {
+it('ships no legacy form templates', function (): void {
     expect(glob(Path::cpTemplates('_includes/forms').'/*') ?: [])->toBe([]);
 });

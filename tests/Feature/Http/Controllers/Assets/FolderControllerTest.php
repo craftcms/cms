@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::findOne());
 
     config()->set('filesystems.disks.test-disk', [
@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
 });
 
-it('requires authentication', function () {
+it('requires authentication', function (): void {
     auth()->logout();
 
     postJson(action([FolderController::class, 'create']), [
@@ -37,7 +37,7 @@ it('requires authentication', function () {
     ])->assertUnauthorized();
 });
 
-it('can create a folder', function () {
+it('can create a folder', function (): void {
     postJson(action([FolderController::class, 'create']), [
         'parentId' => $this->folder->id,
         'folderName' => 'New Folder',
@@ -46,19 +46,19 @@ it('can create a folder', function () {
         ->assertJsonPath('folderName', 'New-Folder');
 });
 
-it('validates create folder input', function () {
+it('validates create folder input', function (): void {
     postJson(action([FolderController::class, 'create']))
         ->assertJsonValidationErrors(['parentId', 'folderName']);
 });
 
-it('returns bad request when creating under a missing parent folder', function () {
+it('returns bad request when creating under a missing parent folder', function (): void {
     postJson(action([FolderController::class, 'create']), [
         'parentId' => 999999,
         'folderName' => 'New Folder',
     ])->assertBadRequest();
 });
 
-it('can delete a folder', function () {
+it('can delete a folder', function (): void {
     $subfolder = VolumeFolderModel::factory()->create([
         'volumeId' => $this->volume->id,
         'parentId' => $this->folder->id,
@@ -70,30 +70,30 @@ it('can delete a folder', function () {
     ])->assertOk();
 });
 
-it('validates delete folder input', function () {
+it('validates delete folder input', function (): void {
     postJson(action([FolderController::class, 'delete']))
         ->assertJsonValidationErrors(['folderId']);
 });
 
-it('returns bad request when deleting a missing folder', function () {
+it('returns bad request when deleting a missing folder', function (): void {
     postJson(action([FolderController::class, 'delete']), [
         'folderId' => 999999,
     ])->assertBadRequest();
 });
 
-it('validates rename folder input', function () {
+it('validates rename folder input', function (): void {
     postJson(action([FolderController::class, 'rename']))
         ->assertJsonValidationErrors(['folderId', 'newName']);
 });
 
-it('returns bad request when renaming a missing folder', function () {
+it('returns bad request when renaming a missing folder', function (): void {
     postJson(action([FolderController::class, 'rename']), [
         'folderId' => 999999,
         'newName' => 'Renamed Folder',
     ])->assertBadRequest();
 });
 
-it('can rename a folder', function () {
+it('can rename a folder', function (): void {
     // Create the actual directory on disk so the rename operation succeeds
     $diskRoot = storage_path('framework/testing/folder-controller-test/test-disk');
     $subfolderPath = $diskRoot.'/subfolder';
@@ -117,7 +117,7 @@ it('can rename a folder', function () {
         ->assertJsonPath('folderUrl', fn (string $url): bool => str_ends_with($url, '/Renamed-Folder'));
 });
 
-it('returns a failure response when a folder can’t be renamed', function (string $folder, string $newName, string $error) {
+it('returns a failure response when a folder can’t be renamed', function (string $folder, string $newName, string $error): void {
     $folders = [
         'root' => $this->folder,
         'subfolder' => VolumeFolderModel::factory()->create([
@@ -148,12 +148,12 @@ it('returns a failure response when a folder can’t be renamed', function (stri
     'volume root' => ['root', 'Renamed Root', 'It’s not possible to rename the top folder of a Volume.'],
 ]);
 
-it('validates move folder input', function () {
+it('validates move folder input', function (): void {
     postJson(action([FolderController::class, 'move']))
         ->assertJsonValidationErrors(['folderId', 'parentId']);
 });
 
-it('returns bad request when moving a missing folder', function (bool $missingSource) {
+it('returns bad request when moving a missing folder', function (bool $missingSource): void {
     $payload = $missingSource
         ? ['folderId' => 999999, 'parentId' => $this->folder->id]
         : ['folderId' => $this->folder->id, 'parentId' => 999999];
@@ -164,7 +164,7 @@ it('returns bad request when moving a missing folder', function (bool $missingSo
     'missing destination' => false,
 ]);
 
-it('rejects moving a folder to an invalid relative location without deleting it', function (string $destination, array $resolution) {
+it('rejects moving a folder to an invalid relative location without deleting it', function (string $destination, array $resolution): void {
     $source = VolumeFolderModel::factory()->create([
         'volumeId' => $this->volume->id,
         'parentId' => $this->folder->id,
@@ -198,7 +198,7 @@ it('rejects moving a folder to an invalid relative location without deleting it'
     'descendant' => ['descendant', []],
 ]);
 
-it('rejects replacing an ancestor folder without deleting its contents', function () {
+it('rejects replacing an ancestor folder without deleting its contents', function (): void {
     $ancestor = VolumeFolderModel::factory()->create([
         'volumeId' => $this->volume->id,
         'parentId' => $this->folder->id,
@@ -231,7 +231,7 @@ it('rejects replacing an ancestor folder without deleting its contents', functio
         ->and(Storage::disk('test-disk')->get($sourcePath))->toBe('source contents');
 });
 
-it('moves only the nested assets of a folder containing an underscore', function () {
+it('moves only the nested assets of a folder containing an underscore', function (): void {
     Storage::fake('test-disk');
     $volume = app(Volumes::class)->getVolumeById($this->volume->id);
     $source = Folders::ensureFolderByFullPathAndVolume('a_b', $volume);
@@ -250,7 +250,7 @@ it('moves only the nested assets of a folder containing an underscore', function
     expect(Folders::getFolderById($response->json('transferList.0.folderId'))->path)->toBe('archive/a_b/sub/');
 });
 
-it('merges into existing children whose stored paths differ in case', function () {
+it('merges into existing children whose stored paths differ in case', function (): void {
     Storage::fake('test-disk');
     $folder = fn (int $parentId, string $path) => VolumeFolderModel::factory()->create([
         'volumeId' => $this->volume->id,
@@ -274,7 +274,7 @@ it('merges into existing children whose stored paths differ in case', function (
     expect(VolumeFolderModel::where('parentId', $existing->id)->sole()->path)->toBe('archive/Photos/trip/day/');
 });
 
-it('can move a folder whose parent has a null path', function () {
+it('can move a folder whose parent has a null path', function (): void {
     $sourceName = fake()->uuid();
     $destinationName = fake()->uuid();
 
@@ -307,7 +307,7 @@ it('can move a folder whose parent has a null path', function () {
         ->exists())->toBeTrue();
 });
 
-it('moves folders even when FolderCreating listeners block new folders', function () {
+it('moves folders even when FolderCreating listeners block new folders', function (): void {
     $sourceName = fake()->uuid();
     $destinationName = fake()->uuid();
     $source = VolumeFolderModel::factory()->create([
@@ -340,7 +340,7 @@ it('moves folders even when FolderCreating listeners block new folders', functio
         ->exists())->toBeTrue();
 });
 
-it('handles folder move conflicts', function () {
+it('handles folder move conflicts', function (): void {
     $subfolder = VolumeFolderModel::factory()->create([
         'volumeId' => $this->volume->id,
         'parentId' => $this->folder->id,

@@ -9,13 +9,14 @@ use CraftCms\Cms\Filesystem\Data\UploadedFile;
 use CraftCms\Cms\Filesystem\Models\UploadSession;
 use CraftCms\Cms\Filesystem\Uploaders\S3Uploader;
 use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter as S3Adapter;
 use League\Flysystem\Filesystem;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     if (! class_exists(S3Client::class)) {
         $this->markTestSkipped('The optional S3 adapter and AWS SDK are not installed.');
     }
@@ -24,7 +25,7 @@ beforeEach(function () {
     $this->client = new S3Client([
         'version' => 'latest', 'region' => 'us-east-1',
         'credentials' => ['key' => 'test', 'secret' => 'test'],
-        'handler' => function (CommandInterface $command) {
+        'handler' => function (CommandInterface $command): PromiseInterface {
             $this->commands[] = $command;
 
             return Create::promiseFor(new Result(match ($command->getName()) {
@@ -46,7 +47,7 @@ beforeEach(function () {
     Storage::shouldReceive('disk')->with('uploads')->andReturn($this->disk);
 });
 
-it('signs direct multipart requests and completes using storage-verified parts', function () {
+it('signs direct multipart requests and completes using storage-verified parts', function (): void {
     $session = new UploadSession(['id' => 'session', 'disk' => 'uploads', 'filename' => 'movie.mp4', 'size' => 8388611]);
     $uploader = app(S3Uploader::class);
     $setup = $uploader->start($session);
@@ -68,7 +69,7 @@ it('signs direct multipart requests and completes using storage-verified parts',
         ]);
 });
 
-it('sizes S3 parts to match the default upload transport', function (int $size, int $chunkSize, int $partCount) {
+it('sizes S3 parts to match the default upload transport', function (int $size, int $chunkSize, int $partCount): void {
     $session = new UploadSession(['id' => 'session', 'disk' => 'uploads', 'filename' => 'movie.mp4', 'size' => $size]);
     $setup = app(S3Uploader::class)->start($session);
     $session->chunkSize = $setup->chunkSize;
@@ -81,7 +82,7 @@ it('sizes S3 parts to match the default upload transport', function (int $size, 
     'over ten thousand minimum-size parts' => [52428800001, 5242881, 10000],
 ]);
 
-it('rejects storage parts that do not match the declared size', function () {
+it('rejects storage parts that do not match the declared size', function (): void {
     $session = new UploadSession(['id' => 'session', 'disk' => 'uploads', 'filename' => 'movie.mp4', 'size' => 8388612]);
     $uploader = app(S3Uploader::class);
     $setup = $uploader->start($session);
@@ -93,7 +94,7 @@ it('rejects storage parts that do not match the declared size', function () {
     expect(array_map(fn ($command) => $command->getName(), $this->commands))->not->toContain('CompleteMultipartUpload');
 });
 
-it('uses multipart storage copies for objects larger than five gib', function () {
+it('uses multipart storage copies for objects larger than five gib', function (): void {
     $this->disk->shouldReceive('getDriver')->andReturn(new Filesystem(
         new S3Adapter($this->client, 'upload-bucket', 'prefix'),
     ));
@@ -106,14 +107,14 @@ it('uses multipart storage copies for objects larger than five gib', function ()
     expect(count(array_filter($names, fn ($name) => $name === 'UploadPartCopy')))->toBeGreaterThan(1);
 });
 
-it('copies between S3 disks that share credentials without downloading the file', function () {
+it('copies between S3 disks that share credentials without downloading the file', function (): void {
     $assets = Mockery::mock(AwsS3V3Adapter::class);
     $assets->shouldReceive('getClient')->andReturn($this->client);
     $assets->shouldReceive('getConfig')->andReturn([
         'bucket' => 'asset-bucket', 'region' => 'us-east-1', 'visibility' => 'public', 'options' => ['CacheControl' => 'max-age=60'],
     ]);
     $assets->shouldReceive('path')->andReturnUsing(fn (string $path) => 'assets/'.$path);
-    $this->client->getHandlerList()->setHandler(function (CommandInterface $command) {
+    $this->client->getHandlerList()->setHandler(function (CommandInterface $command): PromiseInterface {
         $this->commands[] = $command;
 
         return Create::promiseFor(new Result($command->getName() === 'HeadObject' ? ['ContentLength' => 3] : []));
@@ -132,7 +133,7 @@ it('copies between S3 disks that share credentials without downloading the file'
         ->and($copy['MetadataDirective'])->toBe('REPLACE');
 });
 
-it('stores processed bytes when sanitization changed the local file', function () {
+it('stores processed bytes when sanitization changed the local file', function (): void {
     $stream = fopen('php://temp', 'w+b');
     fwrite($stream, 'original');
     rewind($stream);
@@ -154,7 +155,7 @@ it('stores processed bytes when sanitization changed the local file', function (
     }
 });
 
-it('aborts multipart storage and removes the staging prefix', function () {
+it('aborts multipart storage and removes the staging prefix', function (): void {
     $session = new UploadSession(['id' => 'session', 'disk' => 'uploads', 'state' => ['uploadId' => 'multipart-id']]);
     $this->disk->shouldReceive('deleteDirectory')->once()->with('upload-sessions/session')->andReturnTrue();
     app(S3Uploader::class)->abort($session);
@@ -164,7 +165,7 @@ it('aborts multipart storage and removes the staging prefix', function () {
         ->and($this->commands[0]['UploadId'])->toBe('multipart-id');
 });
 
-it('only signs completion after verifying all S3 parts', function () {
+it('only signs completion after verifying all S3 parts', function (): void {
     $session = new UploadSession(['id' => 'session', 'disk' => 'uploads', 'filename' => 'movie.mp4', 'size' => 8388611]);
     $uploader = app(S3Uploader::class);
     $setup = $uploader->start($session);
@@ -179,7 +180,7 @@ it('only signs completion after verifying all S3 parts', function () {
     expect(fn () => $uploader->sign($session, 'POST'))->toThrow(HttpException::class, 'incorrect size');
 });
 
-it('rejects signing a part outside the session', function () {
+it('rejects signing a part outside the session', function (): void {
     $session = new UploadSession(['id' => 'session', 'disk' => 'uploads', 'filename' => 'movie.mp4', 'size' => 3]);
     $uploader = app(S3Uploader::class);
     $setup = $uploader->start($session);
@@ -189,7 +190,7 @@ it('rejects signing a part outside the session', function () {
     expect(fn () => $uploader->sign($session, 'PUT', 2))->toThrow(HttpException::class, 'Invalid upload part');
 });
 
-it('recognizes bytes completed by the browser before Craft finalization', function () {
+it('recognizes bytes completed by the browser before Craft finalization', function (): void {
     $session = new UploadSession(['id' => 'session', 'disk' => 'uploads', 'filename' => 'movie.mp4', 'size' => 3]);
     $this->disk->shouldReceive('exists')->with($session->path())->andReturnTrue();
     $this->disk->shouldReceive('size')->with($session->path())->andReturn(3);

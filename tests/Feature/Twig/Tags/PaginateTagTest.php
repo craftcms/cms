@@ -8,16 +8,16 @@ use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\View\TemplateManager;
 use Illuminate\Pagination\Paginator;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->manager = app(TemplateManager::class);
     Cms::config()->routing->pageTrigger = 'p';
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Paginator::currentPageResolver(fn (string $pageName = 'page') => app('request')->integer($pageName, 1));
 });
 
-it('paginates a query with two-variable syntax', function () {
+it('paginates a query with two-variable syntax', function (): void {
     $result = $this->manager->renderString(
         '{% paginate query as pageInfo, items %}{{ pageInfo.total }}:{{ items|length }}',
         ['query' => User::query()],
@@ -27,7 +27,7 @@ it('paginates a query with two-variable syntax', function () {
     expect(trim((string) $result))->toBe('1:1');
 });
 
-it('paginates with limit', function () {
+it('paginates with limit', function (): void {
     User::factory()->count(4)->create();
 
     $result = $this->manager->renderString(
@@ -40,7 +40,7 @@ it('paginates with limit', function () {
         ->and(trim((string) $result))->toContain('page:2');
 });
 
-it('uses an element query limit as the page size', function () {
+it('uses an element query limit as the page size', function (): void {
     User::factory()->count(4)->create();
     swapUrlRequest('/users?p=2');
 
@@ -52,7 +52,7 @@ it('uses an element query limit as the page size', function () {
     expect(trim((string) $result))->toBe('2/3:2');
 });
 
-it('clamps an out-of-range page to the last page', function () {
+it('clamps an out-of-range page to the last page', function (): void {
     User::factory()->count(4)->create();
     swapUrlRequest('/users?p=9');
 
@@ -64,7 +64,7 @@ it('clamps an out-of-range page to the last page', function () {
     expect(trim((string) $result))->toBe('3/3:1');
 });
 
-it('uses paginate as default info variable with single-variable syntax', function () {
+it('uses paginate as default info variable with single-variable syntax', function (): void {
     $result = $this->manager->renderString(
         '{% paginate query as items %}{{ paginate.total }}',
         ['query' => User::query()],
@@ -73,7 +73,7 @@ it('uses paginate as default info variable with single-variable syntax', functio
     expect(trim((string) $result))->toBe('1');
 });
 
-it('calculates totalPages correctly', function () {
+it('calculates totalPages correctly', function (): void {
     User::factory()->count(9)->create();
 
     $result = $this->manager->renderString(
@@ -85,7 +85,7 @@ it('calculates totalPages correctly', function () {
     expect(trim((string) $result))->toBe('2');
 });
 
-it('uses query-string pagination urls', function () {
+it('uses query-string pagination urls', function (): void {
     User::factory()->count(9)->create();
     swapUrlRequest('/users?p=2');
 
@@ -100,7 +100,7 @@ it('uses query-string pagination urls', function () {
         ->toContain('https://localhost/users?p=4');
 });
 
-it('uses the configured pageTrigger query param in twig pagination', function () {
+it('uses the configured pageTrigger query param in twig pagination', function (): void {
     User::factory()->count(9)->create();
     Cms::config()->routing->pageTrigger = '?page=';
     swapUrlRequest('/users?page=2');
@@ -113,7 +113,7 @@ it('uses the configured pageTrigger query param in twig pagination', function ()
     expect(trim((string) $result))->toContain('https://localhost/users?page=3');
 });
 
-it('does not treat old path-style urls as paginated requests', function () {
+it('does not treat old path-style urls as paginated requests', function (): void {
     User::factory()->count(4)->create();
     swapUrlRequest('/users/p2');
 
@@ -125,7 +125,7 @@ it('does not treat old path-style urls as paginated requests', function () {
     expect(trim((string) $result))->toBe('1');
 });
 
-it('uses the paginator current page resolver', function () {
+it('uses the paginator current page resolver', function (): void {
     User::factory()->count(4)->create();
     swapUrlRequest('/users?page=1');
     Paginator::currentPageResolver(fn () => 2);

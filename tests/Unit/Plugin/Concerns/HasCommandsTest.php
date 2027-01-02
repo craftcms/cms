@@ -7,17 +7,17 @@ use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Events\Dispatcher;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Artisan::forgetBootstrappers();
     app()->forgetInstance(TestPlugin::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Artisan::forgetBootstrappers();
     app()->forgetInstance(TestPlugin::class);
 });
 
-it('registers plugin commands when configured', function () {
+it('registers plugin commands when configured', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -31,7 +31,7 @@ it('registers plugin commands when configured', function () {
     expect($artisan->has('plugin:test'))->toBeTrue();
 });
 
-it('does not register commands when none are configured', function () {
+it('does not register commands when none are configured', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

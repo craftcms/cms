@@ -23,28 +23,28 @@ use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Edition::set(Edition::Pro);
 
     actingAs(User::findOne());
 });
 
-it('requires login', function () {
+it('requires login', function (): void {
     auth()->logout();
 
     get(action([UsersController::class, 'create']))->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
     get(action([UsersController::class, 'edit']))->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
 });
 
-describe('create', function () {
-    test('create redirects to edit screen for new user', function () {
+describe('create', function (): void {
+    test('create redirects to edit screen for new user', function (): void {
         get(action([UsersController::class, 'create']))
             ->assertRedirectContains('users/');
     });
 
     // The draft has no email or username yet, which the editor's metadata has
     // to survive.
-    test('the new draft’s edit screen renders', function () {
+    test('the new draft’s edit screen renders', function (): void {
         $redirect = get(action([UsersController::class, 'create']))->headers->get('Location');
 
         get($redirect)
@@ -54,8 +54,8 @@ describe('create', function () {
                 ->has('metadataHtml'));
     });
 
-    test('create requires proper authorization', function () {
-        Gate::before(function ($user, $ability) {
+    test('create requires proper authorization', function (): void {
+        Gate::before(function ($user, $ability): ?false {
             if ($ability === 'registerUsers') {
                 return false;
             }
@@ -68,14 +68,14 @@ describe('create', function () {
     });
 });
 
-describe('edit', function () {
+describe('edit', function (): void {
     // `action()` resolves this controller action to `myaccount`, which is
     // registered first, so another user's screen has to be addressed by URL.
-    test('edit can show specific user by ID', function () {
+    test('edit can show specific user by ID', function (): void {
         get(cp_url('users/'.User::findOne()->id))->assertOk();
     });
 
-    test('edit renders the Inertia profile page for the current user', function () {
+    test('edit renders the Inertia profile page for the current user', function (): void {
         $user = currentUser();
 
         get(action([UsersController::class, 'edit']))
@@ -93,7 +93,7 @@ describe('edit', function () {
                 ->has('subnav'));
     });
 
-    test('edit renders the same Inertia page for other users', function () {
+    test('edit renders the same Inertia page for other users', function (): void {
         $other = UserFactory::new()->createElement();
 
         get(cp_url("users/$other->id"))
@@ -104,10 +104,10 @@ describe('edit', function () {
                 ->where('title', $other->getUiLabel()));
     });
 
-    test('edit lets listeners modify the payload', function () {
+    test('edit lets listeners modify the payload', function (): void {
         $other = UserFactory::new()->createElement();
 
-        Event::listen(function (ElementEditorPayloadResolving $event) {
+        Event::listen(function (ElementEditorPayloadResolving $event): void {
             $event->data['title'] = "Changed for {$event->element->id} in {$event->containerId}";
         });
 
@@ -117,7 +117,7 @@ describe('edit', function () {
                 ->where('title', "Changed for $other->id in main-form"));
     });
 
-    test('edit posts to the user save action', function () {
+    test('edit posts to the user save action', function (): void {
         get(action([UsersController::class, 'edit']))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('saveUrl', fn (string $url): bool => str_contains($url, 'users/save-user'))
@@ -128,7 +128,7 @@ describe('edit', function () {
     });
 });
 
-it('shows a prevalidated user’s errors on their fields', function () {
+it('shows a prevalidated user’s errors on their fields', function (): void {
     $bio = Field::factory()->create(['name' => 'Bio', 'handle' => 'bio', 'type' => PlainText::class]);
     FieldLayout::factory()->forField($bio, required: true)->create(['type' => User::class]);
     Fields::refreshFields();

@@ -11,7 +11,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-it('drops alpha transformer profiles, everything keyed by their UIDs, and the transform index', function () {
+it('drops alpha transformer profiles, everything keyed by their UIDs, and the transform index', function (): void {
     $volume = VolumeModel::factory()->create();
     $asset = Asset::factory()->createElement(['volumeId' => $volume->id]);
     $profileUid = '0f7dbd20-f39e-57db-8b25-dcadccdd1733';

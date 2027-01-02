@@ -6,11 +6,11 @@ use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 
 use function CraftCms\Cms\t;
 
-beforeEach(function () {
+beforeEach(function (): void {
     app()->forgetInstance(TestPlugin::class);
 });
 
-it('loads translations from the plugin translation directory', function () {
+it('loads translations from the plugin translation directory', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',
@@ -23,7 +23,7 @@ it('loads translations from the plugin translation directory', function () {
         ->and(t('Hello', category: 'test-plugin', locale: 'en-US'))->toBe('Howdy');
 });
 
-it('respects an explicitly configured translation category', function () {
+it('respects an explicitly configured translation category', function (): void {
     $plugin = TestPlugin::create([
         'handle' => 'test-plugin',
         'name' => 'Test Plugin',

@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Storage;
 use League\Flysystem\Filesystem as Flysystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 
-beforeEach(function () {
-    Storage::extend('image-transform-helper-test-fake-remote', function ($app, array $config) {
+beforeEach(function (): void {
+    Storage::extend('image-transform-helper-test-fake-remote', function ($app, array $config): FilesystemAdapter {
         $adapter = new LocalFilesystemAdapter($config['root']);
 
         return new FilesystemAdapter(new Flysystem($adapter), $adapter, $config);
@@ -41,7 +41,7 @@ beforeEach(function () {
     File::deleteDirectory(Path::assetSources());
 });
 
-test('uses original remote sources for transforms and editor previews, then deletes them', function (bool $oldCachedSource) {
+test('uses original remote sources for transforms and editor previews, then deletes them', function (bool $oldCachedSource): void {
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,
         'folderId' => $this->folder->id,
@@ -90,7 +90,7 @@ test('uses original remote sources for transforms and editor previews, then dele
         ->and($disk->get($asset->getPath()))->toBe($original);
 })->with(['downloaded' => false, 'ignoring a downscaled copy an earlier version cached' => true]);
 
-test('downloads remote sources once per request, command, or queued job, into files of their own', function () {
+test('downloads remote sources once per request, command, or queued job, into files of their own', function (): void {
     // Another request's download of a file with the same name
     $otherDownload = Path::temp('get-local-image-source-test.delimiter.other.jpg');
     file_put_contents($otherDownload, 'other download');
@@ -122,7 +122,7 @@ test('downloads remote sources once per request, command, or queued job, into fi
         ->and(file_get_contents($otherDownload))->toBe('other download');
 });
 
-test('downloads remote sources again after their asset’s file is replaced in the same request', function () {
+test('downloads remote sources again after their asset’s file is replaced in the same request', function (): void {
     $this->actingAs(User::findOne());
 
     $asset = AssetModel::factory()->createElement([
@@ -154,7 +154,7 @@ test('downloads remote sources again after their asset’s file is replaced in t
         ->and(file_get_contents($secondSourcePath))->toBe($disk->get($asset->getPath()));
 });
 
-test('deletes its download when downloading the source fails', function (string $failure) {
+test('deletes its download when downloading the source fails', function (string $failure): void {
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,
         'folderId' => $this->folder->id,
@@ -173,7 +173,7 @@ test('deletes its download when downloading the source fails', function (string 
 
     if ($failure === 'download') {
         $remoteDisk = Mockery::mock($disk)->makePartial();
-        $remoteDisk->shouldReceive('readStream')->once()->andReturnUsing(function () use ($tempFilePath, $exception) {
+        $remoteDisk->shouldReceive('readStream')->once()->andReturnUsing(function () use ($tempFilePath, $exception): never {
             file_put_contents($tempFilePath, 'partial download');
             throw $exception;
         });
@@ -194,7 +194,7 @@ test('deletes its download when downloading the source fails', function (string 
     expect(is_file($tempFilePath))->toBeFalse();
 })->with(['empty', 'download']);
 
-test('interleaved downloads keep each others files', function () {
+test('interleaved downloads keep each others files', function (): void {
     $assets = collect(['first', 'second'])->map(fn (string $folder) => AssetModel::factory()->createElement([
         'volumeId' => $this->volume->id,
         'folderId' => VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => $folder.'/'])->id,
@@ -208,7 +208,7 @@ test('interleaved downloads keep each others files', function () {
         return $tempPaths[] = $paths->temp($filename);
     });
     Path::swap($mockPaths);
-    $this->beforeApplicationDestroyed(function () use (&$tempPaths) {
+    $this->beforeApplicationDestroyed(function () use (&$tempPaths): void {
         File::delete($tempPaths);
     });
 

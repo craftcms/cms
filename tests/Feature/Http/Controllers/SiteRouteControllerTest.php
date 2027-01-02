@@ -48,7 +48,7 @@ use Symfony\Component\HttpFoundation\Response;
 use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     TemplateMode::set(TemplateMode::Site);
     Aliases::set('@templates', dirname(__DIR__, 3).'/Support/templates');
 
@@ -56,14 +56,14 @@ beforeEach(function () {
 
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Context::forgetHidden(HandleTokenRequest::HAD_TOKEN_KEY);
 });
 
-it('dispatches matched element invokable controller routes from the set route event', function () {
+it('dispatches matched element invokable controller routes from the set route event', function (): void {
     $entry = createRoutableEntry('invokable-controller-route-entry', 'entries/show');
 
-    Event::listen(function (SetRoute $event) {
+    Event::listen(function (SetRoute $event): void {
         $event->route = new ControllerRoute(InvokableMatchedElementRouteTestController::class);
         $event->handled = true;
     });
@@ -74,11 +74,11 @@ it('dispatches matched element invokable controller routes from the set route ev
         ->assertJsonPath('path', 'invokable-controller-route-entry');
 });
 
-it('fills in the page lifecycle placeholders in views from matched element controller routes', function () {
+it('fills in the page lifecycle placeholders in views from matched element controller routes', function (): void {
     view()->addLocation(dirname(__DIR__, 3).'/Support/templates');
     createRoutableEntry('lifecycle-controller-route-entry', 'entries/show');
 
-    Event::listen(function (SetRoute $event) {
+    Event::listen(function (SetRoute $event): void {
         $event->route = new ControllerRoute(LifecycleMatchedElementRouteTestController::class);
         $event->handled = true;
     });
@@ -92,10 +92,10 @@ it('fills in the page lifecycle placeholders in views from matched element contr
         ->assertDontSee(PageLifecycle::BODY_END_PLACEHOLDER, false);
 });
 
-it('dispatches matched element controller routes through the site fallback', function (string $controller) {
+it('dispatches matched element controller routes through the site fallback', function (string $controller): void {
     $entry = createRoutableEntry('fallback-controller-route-entry', 'entries/show');
 
-    Event::listen(function (SetRoute $event) use ($entry, $controller) {
+    Event::listen(function (SetRoute $event) use ($entry, $controller): void {
         if ($event->element->id !== $entry->id) {
             return;
         }
@@ -116,7 +116,7 @@ it('dispatches matched element controller routes through the site fallback', fun
     'custom callAction' => CallActionMatchedElementRouteTestController::class,
 ]);
 
-it('dispatches a controller configured in section site settings', function (bool $registered) {
+it('dispatches a controller configured in section site settings', function (bool $registered): void {
     $entry = createRoutableEntry('configured-controller', '', ConfiguredEntryController::class.'::class');
 
     if ($registered) {
@@ -133,7 +133,7 @@ it('dispatches a controller configured in section site settings', function (bool
     }
 })->with(['unregistered' => false, 'registered' => true]);
 
-it('injects configured entries into named closures without losing bindings or middleware', function () {
+it('injects configured entries into named closures without losing bindings or middleware', function (): void {
     $entry = createRoutableEntry('configured-closure', '', 'entry.closure');
     Route::bind('slug', fn (string $slug): string => strtoupper($slug));
     Route::get('/{slug}', fn (
@@ -142,7 +142,7 @@ it('injects configured entries into named closures without losing bindings or mi
         Request $request,
         string $suffix = 'default'
     ) => new JsonResponse(['id' => $entry->id, 'slug' => $slug, 'routeSlug' => $request->route('slug'), 'suffix' => $suffix]))->name('entry.closure')->middleware([SubstituteBindings::class, ConfiguredEntryMiddleware::class]);
-    Event::listen(SetRoute::class, function (SetRoute $event) {
+    Event::listen(SetRoute::class, function (SetRoute $event): never {
         throw new RuntimeException('Registered routes must not dispatch SetRoute.');
     });
 
@@ -155,7 +155,7 @@ it('injects configured entries into named closures without losing bindings or mi
         ->assertJsonPath('suffix', 'default');
 });
 
-it('uses the matched registration when a configured controller action has several routes', function () {
+it('uses the matched registration when a configured controller action has several routes', function (): void {
     $entry = createRoutableEntry('configured-action', '', strtoupper(ConfiguredEntryController::class).'::class::SHOW');
     Route::get('/archive/{year}/{slug}', [ConfiguredEntryController::class, 'show']);
     Route::get('/{slug}', [ConfiguredEntryController::class, 'show'])->middleware(ConfiguredEntryMiddleware::class);
@@ -167,7 +167,7 @@ it('uses the matched registration when a configured controller action has severa
         ->assertJsonPath('slug', 'configured-action');
 });
 
-it('keeps ordinary route handling when no eligible entry matches', function () {
+it('keeps ordinary route handling when no eligible entry matches', function (): void {
     $eligible = createRoutableEntry('eligible', '', 'entry.optional');
     createRoutableEntry('other-destination', '', 'entry.other');
     $unpublished = createRoutableEntry('unpublished', '', 'entry.optional');
@@ -185,7 +185,7 @@ it('keeps ordinary route handling when no eligible entry matches', function () {
     $this->get('/required/missing')->assertNotFound();
 });
 
-it('resolves current elements according to parameter type and optionality', function (Closure $handler, bool $compatible, bool $optional) {
+it('resolves current elements according to parameter type and optionality', function (Closure $handler, bool $compatible, bool $optional): void {
     $entry = createRoutableEntry('incompatible-element', '', 'entry.incompatible');
     Route::get('/{slug}', $handler)->name('entry.incompatible');
 
@@ -207,7 +207,7 @@ it('resolves current elements according to parameter type and optionality', func
     'compatible intersection in union' => [fn (string $slug, #[CurrentElement] (Entry&ElementInterface)|null $element = null) => new JsonResponse(['slug' => $slug, 'id' => $element?->id]), true, true],
 ]);
 
-it('routes nested Matrix entries using their per-site destination', function () {
+it('routes nested Matrix entries using their per-site destination', function (): void {
     $site = Site::firstOrFail();
     $type = EntryTypeModel::factory()->withFieldLayout()->create(['hasTitleField' => true]);
     $result = EntryModel::factory()->withField('routedEntries', Matrix::class, [
@@ -224,7 +224,7 @@ it('routes nested Matrix entries using their per-site destination', function () 
     $this->get('/'.$entry->uri)->assertOk()->assertJsonPath('id', $entry->id)->assertJsonPath('slug', 'nested-entry');
 });
 
-it('only renders the templates of live nested Matrix entries', function (array $dates, bool $live) {
+it('only renders the templates of live nested Matrix entries', function (array $dates, bool $live): void {
     $site = Site::firstOrFail();
     $type = EntryTypeModel::factory()->withFieldLayout()->create(['hasTitleField' => true]);
     $result = EntryModel::factory()->withField('templatedEntries', Matrix::class, [
@@ -250,7 +250,7 @@ it('only renders the templates of live nested Matrix entries', function (array $
     'expired' => [['expiryDate' => now()->subDay()], false],
 ]);
 
-it('injects the preview element into its registered route', function () {
+it('injects the preview element into its registered route', function (): void {
     $entry = createRoutableEntry('registered-preview', '', 'entry.preview');
     actingAs(UserModel::firstOrFail());
     SessionAuth::authorize("previewElement:{$entry->id}");
@@ -264,7 +264,7 @@ it('injects the preview element into its registered route', function () {
     $this->get('/registered-preview?token='.$token)->assertOk()->assertJsonPath('id', $entry->id)->assertJsonPath('previewing', true);
 });
 
-it('reports destinations that are missing or do not match the entry URL', function (string $destination, string $message) {
+it('reports destinations that are missing or do not match the entry URL', function (string $destination, string $message): void {
     createRoutableEntry('invalid-destination', '', $destination);
     Route::name('entry.elsewhere')->get('/elsewhere/{slug}', [ConfiguredEntryController::class, 'show']);
     Route::get('/secured', ConfiguredEntryController::class)->middleware('auth');
@@ -278,7 +278,7 @@ it('reports destinations that are missing or do not match the entry URL', functi
     'nonmatching invokable action casing' => [strtoupper(ConfiguredEntryController::class).'@__INVOKE', 'does not match the entry URL'],
 ]);
 
-it('renders matched element template routes for a full request', function () {
+it('renders matched element template routes for a full request', function (): void {
     $entry = createRoutableEntry('full-request-entry', 'entries/show');
 
     $this->get('/full-request-entry')
@@ -286,7 +286,7 @@ it('renders matched element template routes for a full request', function () {
         ->assertSeeText("entry-template:{$entry->id}:full-request-entry", escape: false);
 });
 
-it('prefers fixed routes over matched elements', function () {
+it('prefers fixed routes over matched elements', function (): void {
     createRoutableEntry('fixed-route-entry', 'entries/show');
     createRoutableEntry('configured-elsewhere', '', 'entry.elsewhere');
 
@@ -307,12 +307,12 @@ it('prefers fixed routes over matched elements', function () {
     expect($elementQueries)->toBeEmpty();
 });
 
-it('accepts POST requests to the site fallback instead of throwing a method not allowed exception', function () {
+it('accepts POST requests to the site fallback instead of throwing a method not allowed exception', function (): void {
     $this->post('/some-unmatched-path')
         ->assertNotFound();
 });
 
-it('keeps matched element state out of dehydrated queue context', function () {
+it('keeps matched element state out of dehydrated queue context', function (): void {
     $entry = createRoutableEntry('dehydrated-context-entry', 'entries/show');
 
     $this->get('/dehydrated-context-entry')->assertOk();
@@ -321,7 +321,7 @@ it('keeps matched element state out of dehydrated queue context', function () {
         ->and(fn () => Context::dehydrate())->not->toThrow(Throwable::class);
 });
 
-it('denies anonymous matched element template routes during maintenance mode', function () {
+it('denies anonymous matched element template routes during maintenance mode', function (): void {
     app()->maintenanceMode()->activate([]);
 
     createRoutableEntry('offline-entry', 'entries/show');
@@ -330,7 +330,7 @@ it('denies anonymous matched element template routes during maintenance mode', f
         ->assertServiceUnavailable();
 });
 
-it('allows matched element template routes with a site token during maintenance mode', function () {
+it('allows matched element template routes with a site token during maintenance mode', function (): void {
     app()->maintenanceMode()->activate([]);
 
     $entry = createRoutableEntry('offline-site-token-entry', 'entries/show');
@@ -342,7 +342,7 @@ it('allows matched element template routes with a site token during maintenance 
         ->assertSeeText("entry-template:{$entry->id}:offline-site-token-entry", escape: false);
 });
 
-it('denies matched element template routes with an empty site token during maintenance mode', function () {
+it('denies matched element template routes with an empty site token during maintenance mode', function (): void {
     app()->maintenanceMode()->activate([]);
 
     createRoutableEntry('offline-empty-site-token-entry', 'entries/show');
@@ -351,7 +351,7 @@ it('denies matched element template routes with an empty site token during maint
         ->assertServiceUnavailable();
 });
 
-it('allows matched element template routes with a valid route token during maintenance mode', function () {
+it('allows matched element template routes with a valid route token during maintenance mode', function (): void {
     app()->maintenanceMode()->activate([]);
 
     $entry = createRoutableEntry('offline-route-token-entry', 'entries/show');
@@ -363,7 +363,7 @@ it('allows matched element template routes with a valid route token during maint
         ->assertSeeText("entry-template:{$entry->id}:offline-route-token-entry", escape: false);
 });
 
-it('denies matched element template routes for users without maintenance mode site access', function () {
+it('denies matched element template routes for users without maintenance mode site access', function (): void {
     app()->maintenanceMode()->activate([]);
 
     createRoutableEntry('offline-unpermitted-entry', 'entries/show');
@@ -375,7 +375,7 @@ it('denies matched element template routes for users without maintenance mode si
         ->assertServiceUnavailable();
 });
 
-it('allows session-authenticated users with maintenance mode site access', function () {
+it('allows session-authenticated users with maintenance mode site access', function (): void {
     $entry = createRoutableEntry('offline-session-permitted-entry', 'entries/show');
     $user = UserModel::factory()
         ->withPermissions(['accessCp', 'accessSiteWhenSystemIsOff'])

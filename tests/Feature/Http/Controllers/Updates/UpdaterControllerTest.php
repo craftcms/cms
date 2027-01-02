@@ -29,7 +29,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     actingAs(User::find()->one());
 
     $this->hashedData = Crypt::encrypt(Json::encode([
@@ -57,18 +57,18 @@ dataset('routes', [
     'updateLicenseInfo',
 ]);
 
-it('uses normal CP routes', function (string $action) {
+it('uses normal CP routes', function (string $action): void {
     expect(parse_url(action([UpdaterController::class, $action]), PHP_URL_PATH))
         ->toStartWith(parse_url(cp_url('updates'), PHP_URL_PATH));
 })->with('routes');
 
-it('allows the index route without authentication', function () {
+it('allows the index route without authentication', function (): void {
     auth()->logout();
 
     post(action([UpdaterController::class, 'index']))->assertOk();
 });
 
-test('starting an install requires the performUpdates permission, whatever the query string', function (string $query, array $body, bool $signedIn) {
+test('starting an install requires the performUpdates permission, whatever the query string', function (string $query, array $body, bool $signedIn): void {
     $composer = $this->partialMock(Composer::class);
     $composer->shouldReceive('getIsAvailable')->andReturnTrue();
     $composer->shouldNotReceive('install');
@@ -92,7 +92,7 @@ test('starting an install requires the performUpdates permission, whatever the q
     'control panel user without performUpdates' => [true],
 ]);
 
-test('users who can perform updates can start an install with a query string', function () {
+test('users who can perform updates can start an install with a query string', function (): void {
     post(action([UpdaterController::class, 'index']).'?x=1', [
         'install' => ['craft' => '100.0.0'],
         'packageNames' => ['craft' => 'craftcms/cms'],
@@ -101,7 +101,7 @@ test('users who can perform updates can start an install with a query string', f
             ->where('initialState.nextUrl', action([UpdaterController::class, 'precheck'])));
 });
 
-test('all routes validate data', function (string $action) {
+test('all routes validate data', function (string $action): void {
     if ($action === 'index') {
         postJson(action([UpdaterController::class, $action]), [
             'install' => [],
@@ -119,7 +119,7 @@ test('all routes validate data', function (string $action) {
     ]);
 })->with('routes');
 
-test('finish requires encrypted update data', function () {
+test('finish requires encrypted update data', function (): void {
     auth()->logout();
     app()->maintenanceMode()->activate([]);
 
@@ -129,7 +129,7 @@ test('finish requires encrypted update data', function () {
     get('/')->assertServiceUnavailable();
 });
 
-test('finish only turns off maintenance mode that an update turned on', function (bool $turnedOnByAdmin) {
+test('finish only turns off maintenance mode that an update turned on', function (bool $turnedOnByAdmin): void {
     $maintenance = app(Maintenance::class);
     $turnedOnByAdmin ? $maintenance->set(true, 60) : $maintenance->startUpdate();
     auth()->logout();
@@ -148,7 +148,7 @@ test('finish only turns off maintenance mode that an update turned on', function
     'turned on by an update' => [false],
 ]);
 
-test('a forced update leaves maintenance mode turned on by an admin as it was', function () {
+test('a forced update leaves maintenance mode turned on by an admin as it was', function (): void {
     $maintenance = app(Maintenance::class);
     $maintenance->set(true, 60);
     $data = Crypt::encrypt(Json::encode([
@@ -162,7 +162,7 @@ test('a forced update leaves maintenance mode turned on by an admin as it was', 
         ->and(app()->maintenanceMode()->data()['retry'])->toBe(60);
 });
 
-test('index returns Inertia Updater page', function () {
+test('index returns Inertia Updater page', function (): void {
     post(action([UpdaterController::class, 'index']), [
         'install' => [
             'craft' => '100.0.0',
@@ -181,7 +181,7 @@ test('index returns Inertia Updater page', function () {
         );
 });
 
-test('aborting after a failed backup turns maintenance mode off', function () {
+test('aborting after a failed backup turns maintenance mode off', function (): void {
     $updates = Mockery::mock(app(Updates::class));
     $updates->shouldReceive('areMigrationsPending')->andReturn(true);
     app()->instance(Updates::class, $updates);
@@ -202,7 +202,7 @@ test('aborting after a failed backup turns maintenance mode off', function () {
     expect(app()->isDownForMaintenance())->toBeFalse();
 });
 
-test('finish returns a control panel return URL', function (?string $returnUrl, string $expected) {
+test('finish returns a control panel return URL', function (?string $returnUrl, string $expected): void {
     $returnUrl = $returnUrl === '{cpTrigger}/login'
         ? sprintf('%s/login', Cms::config()->routing->cpTrigger)
         : $returnUrl;
@@ -223,7 +223,7 @@ test('finish returns a control panel return URL', function (?string $returnUrl, 
     'control panel path with trigger' => ['{cpTrigger}/login', 'login'],
 ]);
 
-test('finish preserves full return URLs', function (string $returnUrl) {
+test('finish preserves full return URLs', function (string $returnUrl): void {
     postJson(action([UpdaterController::class, 'finish']), [
         'data' => Crypt::encrypt(Json::encode([
             'returnUrl' => $returnUrl,
@@ -235,7 +235,7 @@ test('finish preserves full return URLs', function (string $returnUrl) {
     'root-relative URL' => ['/admin/login'],
 ]);
 
-test('serverCheck clears compiled views when no migrations are pending', function () {
+test('serverCheck clears compiled views when no migrations are pending', function (): void {
     File::ensureDirectoryExists(config('view.compiled'));
     $staleView = config('view.compiled').'/stale-compiled-view.php';
     File::put($staleView, '<?php echo $headHtml->toHtml(); ?>');
@@ -248,7 +248,7 @@ test('serverCheck clears compiled views when no migrations are pending', functio
     expect(File::exists($staleView))->toBeFalse();
 });
 
-it('renders without the navigation while a Craft update is pending', function () {
+it('renders without the navigation while a Craft update is pending', function (): void {
     // The nav tree is built from sections, volumes and the rest, so a
     // migration that hasn't run yet can leave it querying columns the database
     // doesn't have — on the very screen the update is run from.
@@ -265,7 +265,7 @@ it('renders without the navigation while a Craft update is pending', function ()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('craft.nav', []));
 });
 
-test('reloading the updater page goes to the Updates utility', function (bool $updatePending) {
+test('reloading the updater page goes to the Updates utility', function (bool $updatePending): void {
     if ($updatePending) {
         Info::query()->update(['migrationsHash' => null]);
         Context::forgetHidden('craft.info');
@@ -278,7 +278,7 @@ test('reloading the updater page goes to the Updates utility', function (bool $u
     'no update pending' => [false],
 ]);
 
-test('data encrypted with the app key can’t reach Composer anonymously', function (string $action) {
+test('data encrypted with the app key can’t reach Composer anonymously', function (string $action): void {
     // The `|hash` filter encrypts any string with the app key
     $composer = $this->mock(Composer::class);
     $composer->shouldNotReceive('install');
@@ -294,7 +294,7 @@ test('data encrypted with the app key can’t reach Composer anonymously', funct
     ])->assertForbidden();
 })->with(['composerInstall', 'composerRemove', 'revert']);
 
-test('data encrypted with the app key reaches Composer for users who can perform updates', function () {
+test('data encrypted with the app key reaches Composer for users who can perform updates', function (): void {
     // Updates from a Craft version that predates updater keys hand the next step data encrypted with the app key
     $this->partialMock(Composer::class)
         ->shouldReceive('install')->once()->with(['foo/bar' => '1.0.0'], Mockery::any());
@@ -310,7 +310,7 @@ test('data encrypted with the app key reaches Composer for users who can perform
     expect(Json::decode(Crypt::decrypt($response->json('data'))))->toHaveKey('requirements');
 });
 
-test('Composer actions need updates and admin changes to be allowed', function (string $action, string $setting) {
+test('Composer actions need updates and admin changes to be allowed', function (string $action, string $setting): void {
     $composer = $this->mock(Composer::class);
     $composer->shouldNotReceive('install');
     $composer->shouldNotReceive('uninstall');
@@ -321,7 +321,7 @@ test('Composer actions need updates and admin changes to be allowed', function (
     ])->assertForbidden();
 })->with(['composerInstall', 'composerRemove', 'revert'])->with(['allowUpdates', 'allowAdminChanges']);
 
-test('pending migrations can still be finished anonymously with updates disabled', function () {
+test('pending migrations can still be finished anonymously with updates disabled', function (): void {
     Cms::config()->allowUpdates = false;
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
     auth()->logout();
@@ -345,7 +345,7 @@ test('pending migrations can still be finished anonymously with updates disabled
     Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
 });
 
-test('missing Composer stops self-updates before maintenance mode', function () {
+test('missing Composer stops self-updates before maintenance mode', function (): void {
     $this->partialMock(Composer::class)->shouldReceive('getIsAvailable')->andReturnFalse();
 
     post(action([UpdaterController::class, 'index']), [
@@ -358,7 +358,7 @@ test('missing Composer stops self-updates before maintenance mode', function () 
     expect(app()->isDownForMaintenance())->toBeFalse();
 });
 
-test('Composer steps return an actionable state when Composer disappears', function (string $action) {
+test('Composer steps return an actionable state when Composer disappears', function (string $action): void {
     $composer = $this->partialMock(Composer::class);
     $composer->shouldReceive('getIsAvailable')->andReturnFalse();
     $composer->shouldNotReceive('install');
@@ -371,7 +371,7 @@ test('Composer steps return an actionable state when Composer disappears', funct
         ->assertJsonPath('options.0.nextUrl', action([UpdaterController::class, $action]));
 })->with(['composerInstall', 'composerRemove', 'revert']);
 
-test('retrying a rollback restores previous versions without restarting the update', function () {
+test('retrying a rollback restores previous versions without restarting the update', function (): void {
     $available = false;
     $composer = $this->partialMock(Composer::class);
     $composer->shouldReceive('getIsAvailable')->andReturnUsing(function () use (&$available): bool {
@@ -397,7 +397,7 @@ test('retrying a rollback restores previous versions without restarting the upda
         ->assertJsonPath('status', 'The update was reverted successfully.');
 });
 
-test('updater data can’t be replayed to another updater controller', function () {
+test('updater data can’t be replayed to another updater controller', function (): void {
     $data = post(action([UpdaterController::class, 'index']))->inertiaProps('initialState.data');
 
     postJson(action([UpdaterController::class, 'finish']), ['data' => $data])->assertOk();
@@ -406,7 +406,7 @@ test('updater data can’t be replayed to another updater controller', function 
         ->assertJsonValidationErrors(['data']);
 });
 
-test('precheck rejects data with nothing to update', function () {
+test('precheck rejects data with nothing to update', function (): void {
     // The updater index hands this out anonymously when there's nothing to update
     auth()->logout();
     $data = post(action([UpdaterController::class, 'index']))->inertiaProps('initialState.data');

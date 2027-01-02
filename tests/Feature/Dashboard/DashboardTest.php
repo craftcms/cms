@@ -19,7 +19,7 @@ use Illuminate\Support\Once;
 use function CraftCms\Cms\currentUser;
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->dashboard = app(Dashboard::class);
 
     actingAs(User::find()->one());
@@ -27,7 +27,7 @@ beforeEach(function () {
     WidgetModel::all()->each->delete();
 });
 
-it('can create a widget from config', function () {
+it('can create a widget from config', function (): void {
     $config = [
         'type' => Feed::class,
         'settings' => [
@@ -44,13 +44,13 @@ it('can create a widget from config', function () {
         ->title->toBe('Craft News');
 });
 
-it('can create a widget from type', function () {
+it('can create a widget from type', function (): void {
     $widget = $this->dashboard->createWidget(Feed::class);
 
     expect($widget)->toBeInstanceOf(Feed::class);
 });
 
-it('creates a missing widget for an invalid widget type', function () {
+it('creates a missing widget for an invalid widget type', function (): void {
     $widget = $this->dashboard->createWidget([
         'type' => 'some\\missing\\Widget',
         'settings' => [
@@ -64,7 +64,7 @@ it('creates a missing widget for an invalid widget type', function () {
         ->and($widget->settings)->toBe(['foo' => 'bar']);
 });
 
-it('can get all widgets and adds default widgets', function () {
+it('can get all widgets and adds default widgets', function (): void {
     expect(WidgetModel::count())->toBe(0);
 
     expect($this->dashboard->getAllWidgets())->not()->toBeEmpty();
@@ -72,7 +72,7 @@ it('can get all widgets and adds default widgets', function () {
     expect(WidgetModel::count())->toBeGreaterThan(0);
 });
 
-it('adds the About Craft CMS widget last for admins and users who can update Craft, and not for others', function () {
+it('adds the About Craft CMS widget last for admins and users who can update Craft, and not for others', function (): void {
     expect($this->dashboard->getAllWidgets()->last())->toBeInstanceOf(AboutCraft::class);
 
     actingAs(UserModel::factory()->withPermissions(['accessCp', 'performUpdates'])->createElement());
@@ -88,7 +88,7 @@ it('adds the About Craft CMS widget last for admins and users who can update Cra
         ->not->toContain(AboutCraft::class);
 });
 
-it('returns missing widgets for saved widget types that can no longer be resolved', function () {
+it('returns missing widgets for saved widget types that can no longer be resolved', function (): void {
     $user = currentUser();
     UserModel::where('id', $user->id)->update(['hasDashboard' => true]);
     $user->hasDashboard = true;
@@ -108,7 +108,7 @@ it('returns missing widgets for saved widget types that can no longer be resolve
         ->expectedType->toBe('some\\missing\\Widget');
 });
 
-it('can test if a user has a widget', function () {
+it('can test if a user has a widget', function (): void {
     $user = currentUser();
     UserModel::where('id', $user->id)->update(['hasDashboard' => true]);
     $user->hasDashboard = true;
@@ -128,10 +128,10 @@ it('can test if a user has a widget', function () {
     expect($this->dashboard->doesUserHaveWidget(Feed::class))->toBeTrue();
 });
 
-it('can save a new widget for a user', function () {
+it('can save a new widget for a user', function (): void {
     Event::fake();
-    Event::listen(WidgetSaving::class, function () {});
-    Event::listen(WidgetSaved::class, function () {});
+    Event::listen(WidgetSaving::class, function (): void {});
+    Event::listen(WidgetSaved::class, function (): void {});
 
     expect(WidgetModel::count())->toBe(0);
 
@@ -153,8 +153,8 @@ it('can save a new widget for a user', function () {
     Event::assertDispatchedTimes(WidgetSaved::class, 1);
 });
 
-it('can cancel saving a widget with the event', function () {
-    Event::listen(WidgetSaving::class, function (WidgetSaving $event) {
+it('can cancel saving a widget with the event', function (): void {
+    Event::listen(WidgetSaving::class, function (WidgetSaving $event): void {
         $event->isValid = false;
     });
 
@@ -175,7 +175,7 @@ it('can cancel saving a widget with the event', function () {
     expect(WidgetModel::count())->toBe(0);
 });
 
-it('can delete a widget by id', function () {
+it('can delete a widget by id', function (): void {
     $this->dashboard->saveWidget($widget = $this->dashboard->createWidget([
         'type' => Feed::class,
         'settings' => [
@@ -191,8 +191,8 @@ it('can delete a widget by id', function () {
     expect(WidgetModel::count())->toBe(0);
 });
 
-it('can cancel deleting a widget by id', function () {
-    Event::listen(WidgetDeleting::class, function (WidgetDeleting $event) {
+it('can cancel deleting a widget by id', function (): void {
+    Event::listen(WidgetDeleting::class, function (WidgetDeleting $event): void {
         $event->isValid = false;
     });
 
@@ -211,7 +211,7 @@ it('can cancel deleting a widget by id', function () {
     expect(WidgetModel::count())->toBe(1);
 });
 
-it('can delete a widget by instance', function () {
+it('can delete a widget by instance', function (): void {
     $this->dashboard->saveWidget($widget = $this->dashboard->createWidget([
         'type' => Feed::class,
         'settings' => [
@@ -227,8 +227,8 @@ it('can delete a widget by instance', function () {
     expect(WidgetModel::count())->toBe(0);
 });
 
-it('can cancel deleting a widget by instance', function () {
-    Event::listen(WidgetDeleting::class, function (WidgetDeleting $event) {
+it('can cancel deleting a widget by instance', function (): void {
+    Event::listen(WidgetDeleting::class, function (WidgetDeleting $event): void {
         $event->isValid = false;
     });
 
@@ -247,7 +247,7 @@ it('can cancel deleting a widget by instance', function () {
     expect(WidgetModel::count())->toBe(1);
 });
 
-it('can reorder widgets', function () {
+it('can reorder widgets', function (): void {
     $this->dashboard->saveWidget($widget1 = $this->dashboard->createWidget([
         'type' => Feed::class,
         'settings' => [
@@ -264,7 +264,7 @@ it('can reorder widgets', function () {
     expect(WidgetModel::query()->orderBy('sortOrder')->pluck('id')->all())->toBe([$widget2->id, $widget1->id]);
 });
 
-it('ignores non existing ids', function () {
+it('ignores non existing ids', function (): void {
     $this->dashboard->saveWidget($widget1 = $this->dashboard->createWidget([
         'type' => Feed::class,
         'settings' => [
@@ -281,7 +281,7 @@ it('ignores non existing ids', function () {
     expect(WidgetModel::query()->orderBy('sortOrder')->pluck('id')->all())->toBe([$widget2->id, $widget1->id]);
 });
 
-it('can change the colspan of a widget', function () {
+it('can change the colspan of a widget', function (): void {
     $this->dashboard->saveWidget($widget = $this->dashboard->createWidget([
         'type' => Feed::class,
         'settings' => [

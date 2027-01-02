@@ -49,7 +49,7 @@ function plainTextPayload(): UiPayload
     ));
 }
 
-it('builds complete and incremental node lists with Conditionable authoring', function () {
+it('builds complete and incremental node lists with Conditionable authoring', function (): void {
     $ui = Ui::make([
         Field::make('First', Text::make('first')),
     ])->add(
@@ -80,7 +80,7 @@ it('builds complete and incremental node lists with Conditionable authoring', fu
         ]);
 });
 
-it('rejects identities that cannot reconcile stably', function () {
+it('rejects identities that cannot reconcile stably', function (): void {
     $duplicatePaths = Ui::make([
         Field::make('First', Text::make('same')),
         Field::make('Second', Text::make(['same'])),
@@ -101,7 +101,7 @@ it('rejects identities that cannot reconcile stably', function () {
         ->toThrow(InvalidArgumentException::class, 'Duplicate Node UID');
 });
 
-it('resolves empty Forms', function () {
+it('resolves empty Forms', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make(), new UiContext(namespace: 'settings'));
 
     expect($payload->scope)->toBe(['settings'])
@@ -110,7 +110,7 @@ it('resolves empty Forms', function () {
         ->and($payload->errors)->toBe([]);
 });
 
-it('keeps stable identities for pathless presentational leaves', function () {
+it('keeps stable identities for pathless presentational leaves', function (): void {
     $payload = app(UiResolver::class)->resolve(
         Ui::make([Group::make('presentational')]),
         new UiContext,
@@ -122,7 +122,7 @@ it('keeps stable identities for pathless presentational leaves', function () {
     ]);
 });
 
-it('only serializes reactive controls when enabled', function () {
+it('only serializes reactive controls when enabled', function (): void {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Field::make('Static', Text::make('static')),
         Field::make('Reactive', Text::make('reactive')->reactive()),
@@ -136,7 +136,7 @@ it('only serializes reactive controls when enabled', function () {
         ->and($payload->nodes[2]->props['dependsOn'])->toBe(['reactive']);
 });
 
-it('serializes switch configuration', function () {
+it('serializes switch configuration', function (): void {
     $control = Lightswitch::make('enabled')
         ->indeterminate()
         ->size('small')
@@ -155,7 +155,7 @@ it('serializes switch configuration', function () {
     ]);
 });
 
-it('assigns descendant errors to the longest matching control path, keeping the path they were raised at', function () {
+it('assigns descendant errors to the longest matching control path, keeping the path they were raised at', function (): void {
     $ui = Ui::make([
         Field::make()->control(Text::make('address')->value([])),
         Field::make()->control(Text::make('address.street')),
@@ -172,7 +172,7 @@ it('assigns descendant errors to the longest matching control path, keeping the 
     ]]);
 });
 
-it('resolves Plain Text settings to the shared JSON-safe payload', function () {
+it('resolves Plain Text settings to the shared JSON-safe payload', function (): void {
     $expected = json_decode(
         file_get_contents(__DIR__.'/../../Fixtures/Ui/plain-text-settings.json'),
         true,
@@ -183,7 +183,7 @@ it('resolves Plain Text settings to the shared JSON-safe payload', function () {
         ->and(json_encode(plainTextPayload(), JSON_THROW_ON_ERROR))->toBeString();
 });
 
-it('only includes Initial Rows for multiline fields', function (bool $multiline, bool $included) {
+it('only includes Initial Rows for multiline fields', function (bool $multiline, bool $included): void {
     $payload = app(UiResolver::class)->resolve(
         new PlainText(['multiline' => $multiline])->settingsUi(),
         new UiContext(namespace: 'settings'),
@@ -195,7 +195,7 @@ it('only includes Initial Rows for multiline fields', function (bool $multiline,
     'multiline' => [true, true],
 ]);
 
-it('renders an accessible editable PHP form with ordinary nested names', function () {
+it('renders an accessible editable PHP form with ordinary nested names', function (): void {
     $crawler = new Crawler(app(UiHtmlRenderer::class)->render(plainTextPayload()));
 
     expect($crawler->filter('input[name="settings[placeholder]"][value="Submitted placeholder"]'))->toHaveCount(1)
@@ -207,7 +207,7 @@ it('renders an accessible editable PHP form with ordinary nested names', functio
         ->and($crawler->filter('[role="alert"]')->text())->toContain('The settings could not be saved.');
 });
 
-it('uses the payload renderer for the production Plain Text PHP settings UI', function () {
+it('uses the payload renderer for the production Plain Text PHP settings UI', function (): void {
     $field = new PlainText(['placeholder' => 'Production value', 'multiline' => false]);
     $field->errors()->add('fieldLimit', 'The field limit is invalid.');
     $editableContext = new UiContext(errors: $field->errors()->getMessages());
@@ -228,7 +228,7 @@ it('uses the payload renderer for the production Plain Text PHP settings UI', fu
         ->and($readOnly->filter('[name]'))->toHaveCount(0);
 });
 
-it('displays values without names in non-editable PHP modes', function (string $mode) {
+it('displays values without names in non-editable PHP modes', function (string $mode): void {
     $payload = app(UiResolver::class)->resolve(
         new PlainText(['placeholder' => 'Visible'])->settingsUi(),
         new UiContext(namespace: 'settings', mode: $mode),
@@ -241,8 +241,8 @@ it('displays values without names in non-editable PHP modes', function (string $
         ->and($crawler->filter('craft-switch[disabled]'))->not->toHaveCount(0);
 })->with(['readOnly', 'disabled']);
 
-it('resolves translated copy before either renderer receives the payload', function () {
-    I18N::withLocale('de', null, function () {
+it('resolves translated copy before either renderer receives the payload', function (): void {
+    I18N::withLocale('de', null, function (): void {
         $payload = app(UiResolver::class)->resolve(new PlainText()->settingsUi(), new UiContext);
 
         expect($payload->nodes[0]->props['label'])->toBe('UI-Modus')

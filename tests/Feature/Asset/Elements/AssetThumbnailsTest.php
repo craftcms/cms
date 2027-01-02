@@ -10,7 +10,7 @@ use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Tests\TestClasses\Asset\ControlPanelAssetTransformDriver;
 use Symfony\Component\DomCrawler\Crawler;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('filesystems.disks.test-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-thumbnails-test/test-disk'),
@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->volume = Volume::factory()->create(['disk' => 'test-disk']);
 });
 
-it('uses square bounds and explicit modes regardless of source dimensions or divisibility by 128', function (ImageTransformMode $mode, int $size, int $doubleSize, ?int $width, ?int $height) {
+it('uses square bounds and explicit modes regardless of source dimensions or divisibility by 128', function (ImageTransformMode $mode, int $size, int $doubleSize, ?int $width, ?int $height): void {
     $driver = new ControlPanelAssetTransformDriver;
     $driver->register();
     useAssetTransformer('test');
@@ -47,7 +47,7 @@ it('uses square bounds and explicit modes regardless of source dimensions or div
     'missing dimensions' => [null, null],
 ]);
 
-it('defaults native asset thumbnails to fit', function () {
+it('defaults native asset thumbnails to fit', function (): void {
     $driver = new ControlPanelAssetTransformDriver;
     $driver->register();
     useAssetTransformer('test');
@@ -60,7 +60,7 @@ it('defaults native asset thumbnails to fit', function () {
         ]);
 });
 
-it('gives fit thumbnails the size they’re displayed at, so placeholders match them', function (ImageTransformMode $mode, ?int $width, ?int $height, ?string $thumbWidth, ?string $thumbHeight) {
+it('gives fit thumbnails the size they’re displayed at, so placeholders match them', function (ImageTransformMode $mode, ?int $width, ?int $height, ?string $thumbWidth, ?string $thumbHeight): void {
     new ControlPanelAssetTransformDriver()->register();
     useAssetTransformer('test');
     $asset = Asset::factory()->createElement(['volumeId' => $this->volume->id, 'width' => $width, 'height' => $height]);
@@ -77,7 +77,7 @@ it('gives fit thumbnails the size they’re displayed at, so placeholders match 
     'missing dimensions' => [ImageTransformMode::Fit, null, null, null, null],
 ]);
 
-it('shows image thumbnails’ placeholders while they load', function (?ImageColors $colors, bool $hasPlaceholder) {
+it('shows image thumbnails’ placeholders while they load', function (?ImageColors $colors, bool $hasPlaceholder): void {
     new ControlPanelAssetTransformDriver()->register();
     useAssetTransformer('test');
     $asset = Asset::factory()->createElement(['volumeId' => $this->volume->id]);
