@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\OAuth\Exceptions\ProviderConfigurationException;
 use CraftCms\Cms\Auth\OAuth\OAuth;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserGroups;
+use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Tests\TestClasses\OAuth\CustomButtonRenderer;
 use CraftCms\Cms\Tests\TestClasses\OAuth\CustomUserGroupResolver;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Contracts\Factory;
 
 use function CraftCms\Cms\site_url;
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\startSession;
 
 beforeEach(function () {
@@ -248,6 +253,20 @@ test('named aliases keep credentials scopes and cached drivers isolated', functi
 })->with([false, true]);
 
 describe('button rendering', function () {
+    test('cp callback url uses the control panel url without a site param', function (string $cpTrigger) {
+        Cms::config()->routing->cpTrigger = $cpTrigger;
+        Site::factory()->create(['handle' => 'french', 'baseUrl' => 'https://localhost/fr']);
+        Cms::config()->routing->baseCpUrl = 'https://cp.example.test/';
+        actingAs(UserModel::first());
+        configureOAuthManagerProvider();
+
+        $manager = app(OAuth::class);
+        $provider = $manager->getProviderDefinition('test');
+
+        expect(Url::cpUrl('foo'))->toContain('site=')
+            ->and($manager->callbackPath($provider, true))->toBe("https://cp.example.test/$cpTrigger/oauth/test/callback");
+    })->with(['admin', 'oauth']);
+
     test('default login button uses a single cp trigger', function () {
         configureOAuthManagerProvider();
 
@@ -259,7 +278,7 @@ describe('button rendering', function () {
             ->toContain('/admin/oauth/test/redirect')
             ->not->toContain('/actions/auth/oauth/test')
             ->and($manager->callbackPath($provider, true))
-            ->toContain('/oauth/test/callback?context=cp')
+            ->toEndWith('/admin/oauth/test/callback')
             ->and($manager->getLoginButtons(true)[0]->toHtml())
             ->toContain('Continue with Test OAuth')
             ->toContain('/admin/oauth/test/redirect');

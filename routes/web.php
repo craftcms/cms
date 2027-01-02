@@ -11,6 +11,7 @@ use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
 use CraftCms\Cms\Http\Controllers\SiteRouteController;
+use CraftCms\Cms\Http\Middleware\EnforceLicenses;
 use CraftCms\Cms\Http\Middleware\EnsureTwoFactorChallengeIsRecent;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
@@ -64,6 +65,8 @@ if (OAuth::isAvailable()) {
 
         Route::prefix($routes->cpTriggerRoutePrefix())->middleware('craft.cp')->group(function (): void {
             Route::get('oauth/{provider}/redirect', [OAuthController::class, 'redirect']);
+            // Skip the licensing screen, like the site callback, so the code doesn't expire
+            Route::get('oauth/{provider}/callback', [OAuthController::class, 'callback'])->withoutMiddleware(EnforceLicenses::class);
         });
     });
 }

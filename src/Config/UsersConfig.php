@@ -63,6 +63,11 @@ class UsersConfig extends BaseConfig
      * - `userPopulator`: A custom user populator class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\PopulatesOAuthUser`.
      * - `groupResolver`: A custom initial user-group resolver class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\ResolvesOAuthUserGroups`, returning group IDs, UIDs, or handles.
      * - `buttonRenderer`: A custom login-button renderer class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\RendersOAuthButton`.
+     *
+     * Register these callback URLs with each provider:
+     *
+     * - `{baseCpUrl}/{cpTrigger}/oauth/{handle}/callback` for control panel sign-ins and Sign-in Providers connections
+     * - `{siteUrl}/oauth/{handle}/callback` for front-end sign-ins, with a trailing slash if `addTrailingSlashesToUrls` is enabled
      */
     public array $oauthProviders = [];
 

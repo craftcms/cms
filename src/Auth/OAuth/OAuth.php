@@ -60,8 +60,6 @@ class OAuth
 {
     public const string CONNECT_SESSION_KEY = 'craft.oauth.connect';
 
-    private const string CP_CONTEXT_VALUE = 'cp';
-
     public const array DRIVER_ICONS = [
         'apple' => 'apple',
         'azure' => 'microsoft',
@@ -174,7 +172,7 @@ class OAuth
 
     public function buildProvider(ProviderDefinition $provider, ?bool $isCpRequest = null): SocialiteProvider
     {
-        $isCpRequest ??= $this->isCpRequest();
+        $isCpRequest ??= request()->isCpRequest();
 
         $driver = $provider->providerClass !== null
             ? $this->buildProviderInstance($provider->providerClass, $provider, $isCpRequest)
@@ -202,12 +200,22 @@ class OAuth
         return $isCpRequest ? Url::cpUrl($path) : Url::siteUrl($path);
     }
 
+    /**
+     * Control panel callbacks use the control panel’s URL, which may be on another domain.
+     * They leave out the `site` param, so they match the registered URL.
+     * The trigger is prepended here, since `cpUrl()` skips it when it's `oauth`.
+     */
     public function callbackPath(ProviderDefinition $provider, bool $isCpRequest = false): string
     {
-        return Url::siteUrl(
-            sprintf('oauth/%s/callback', $provider->handle),
-            $isCpRequest ? ['context' => self::CP_CONTEXT_VALUE] : [],
-        );
+        $path = sprintf('oauth/%s/callback', $provider->handle);
+
+        if (! $isCpRequest) {
+            return Url::siteUrl($path);
+        }
+
+        $cpTrigger = trim((string) $this->generalConfig->routing->cpTrigger, '/');
+
+        return Url::removeParam(Url::cpUrl($cpTrigger === '' ? $path : "$cpTrigger/$path"), 'site');
     }
 
     public function resolveIdentity(ProviderDefinition $provider, SocialiteUser $socialiteUser): string
@@ -710,15 +718,5 @@ class OAuth
         }
 
         return $strategy;
-    }
-
-    private function isCpRequest(): bool
-    {
-        $request = request();
-        if ($request->isCpRequest()) {
-            return true;
-        }
-
-        return $request->query('context') === self::CP_CONTEXT_VALUE;
     }
 }
