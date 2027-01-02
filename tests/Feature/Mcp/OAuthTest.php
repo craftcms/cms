@@ -621,8 +621,10 @@ it('rejects authorization requests for another resource', function (array $resou
 it('keeps resource scopes out of Passport’s own authorization route', function (?string $scope, ?string $default, bool $accepted): void {
     // GraphQL’s resource is turned off, but its scopes stay registered with Passport
     enableGql(['authenticatedEnabled' => false]);
-    [$scopes, $defaultScope] = [Passport::$scopes, Passport::$defaultScope];
-    Passport::tokensCan(['app:read' => 'Read the app’s own API.', ...$scopes]);
+    [$scopes, $defaultScope, $inherited] = [Passport::$scopes, Passport::$defaultScope, Passport::$withInheritedScopes];
+    // With inherited scopes, parent scopes such as `mcp` satisfy every `mcp:*` scope
+    Passport::tokensCan(['app:read' => 'Read the app’s own API.', 'mcp' => 'All MCP access.', 'graphql' => 'All GraphQL access.', ...$scopes]);
+    Passport::$withInheritedScopes = true;
     Passport::defaultScopes($default);
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
 
@@ -633,7 +635,7 @@ it('keeps resource scopes out of Passport’s own authorization route', function
     try {
         $response = $this->get(route('passport.authorizations.authorize', mcpAuthorizationParameters($clientId, ['scope' => $scope])));
     } finally {
-        [Passport::$scopes, Passport::$defaultScope] = [$scopes, $defaultScope];
+        [Passport::$scopes, Passport::$defaultScope, Passport::$withInheritedScopes] = [$scopes, $defaultScope, $inherited];
     }
 
     $accepted ? $response->assertOk() : $response->assertStatus(400)->assertJsonPath('error', 'invalid_scope');
@@ -643,6 +645,8 @@ it('keeps resource scopes out of Passport’s own authorization route', function
     'a turned-off resource’s scope' => ['app:read graphql:read', null, false],
     'a resource’s default scope' => [null, 'mcp:read', false],
     'a resource’s default scope, for a blank scope' => ['  ', 'mcp:read', false],
+    'a resource’s parent scope' => ['app:read mcp', null, false],
+    'a turned-off resource’s parent scope' => ['app:read graphql', null, false],
 ]);
 
 it('only approves authorization requests through the route that started them', function (string $approveRoute): void {
