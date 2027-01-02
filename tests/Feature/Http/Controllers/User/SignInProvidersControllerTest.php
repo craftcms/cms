@@ -188,18 +188,6 @@ it('shows the account security nav for sso only users', function () {
             )));
 });
 
-it('marks stateless providers as unavailable for connecting', function () {
-    configureSignInProvider([
-        'stateless' => true,
-    ]);
-
-    get(cp_url('myaccount/sign-in-providers'))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('providers.0.canConnect', false)
-            ->where('providers.0.disabledReason', fn (?string $reason) => str_contains($reason ?? '', 'stateless OAuth')));
-});
-
 it('requires an elevated session to connect a provider', function () {
     configureSignInProvider();
     Session::forget('auth.password_confirmed_at');
@@ -227,17 +215,6 @@ it('does not connect a provider while impersonating', function (bool $impersonat
     'impersonator with permission' => [true],
     'impersonator who lost permission' => [false],
 ]);
-
-it('does not connect stateless providers', function () {
-    configureSignInProvider([
-        'stateless' => true,
-    ]);
-
-    postJson(cp_url('myaccount/sign-in-providers/test/connect'))
-        ->assertUnprocessable();
-
-    expect(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
-});
 
 it('connects a provider to the current user', function () {
     configureSignInProvider();

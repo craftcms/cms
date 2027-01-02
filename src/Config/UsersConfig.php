@@ -53,7 +53,6 @@ class UsersConfig extends BaseConfig
      * - `icon`: The control panel brand icon name.
      * - `scopes`: Additional Socialite scopes.
      * - `with`: Additional Socialite request parameters.
-     * - `stateless`: Whether the provider should bypass Socialite state checks.
      * - `groups`: User group IDs, UIDs, or handles to assign to new users.
      * - `createsUsers`: Whether the provider may create new users when no existing account can be matched. Defaults to the public registration setting when `null` or omitted.
      * - `controlsAccess`: Whether the provider becomes the source of truth for whether users can access Craft. When `true`, anyone the provider lets sign in gets access: Craft saves new users as active and activates any matched user who isn't active, which also lifts suspensions and locks. Disabled and archived users still can't sign in. Defaults to `false`.

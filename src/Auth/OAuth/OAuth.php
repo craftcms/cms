@@ -188,10 +188,6 @@ class OAuth
             $driver->with($provider->with);
         }
 
-        if ($provider->stateless && method_exists($driver, 'stateless')) {
-            $driver->stateless();
-        }
-
         return $driver;
     }
 
@@ -425,6 +421,11 @@ class OAuth
             Deprecator::log("oauthProviders.$handle.activatesUsers", "The `activatesUsers` setting for the `$handle` OAuth provider has been renamed to `controlsAccess`.");
         }
 
+        if (array_key_exists('stateless', $config)) {
+            // Socialite's state check ties each sign-in to the session that started it, which prevents login CSRF
+            Deprecator::log("oauthProviders.$handle.stateless", "The `stateless` setting for the `$handle` OAuth provider is deprecated and no longer has any effect. Craft always verifies the OAuth state.");
+        }
+
         $enabled = (bool) ($config['enabled'] ?? true);
 
         if (! $enabled) {
@@ -448,7 +449,6 @@ class OAuth
             clientId: $clientId,
             clientSecret: $clientSecret,
             icon: $icon,
-            stateless: (bool) ($config['stateless'] ?? false),
             createsUsers: array_key_exists('createsUsers', $config)
                 ? ($config['createsUsers'] === null ? null : (bool) $config['createsUsers'])
                 : null,

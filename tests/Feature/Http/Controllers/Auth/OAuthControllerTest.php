@@ -20,6 +20,7 @@ use CraftCms\Cms\Tests\TestClasses\OAuth\CustomUserGroupResolver;
 use CraftCms\Cms\Tests\TestClasses\OAuth\CustomUserPopulator;
 use CraftCms\Cms\Tests\TestClasses\OAuth\CustomUserResolver;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
+use CraftCms\Cms\Tests\TestClasses\OAuth\StatefulOAuthProvider;
 use CraftCms\Cms\User\Data\UserGroup;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
@@ -130,6 +131,31 @@ describe('redirect flow', function () {
 });
 
 describe('callback flow', function () {
+    test('callback only signs in when this session started the sign-in, even for stateless providers', function (bool $startedSignIn) {
+        configureOAuthControllerProvider([
+            'driver' => StatefulOAuthProvider::class,
+            'stateless' => true,
+            'createsUsers' => true,
+            'controlsAccess' => true,
+        ]);
+        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+            'id' => 'provider-user-state',
+            'email' => 'oauth-state@example.com',
+        ]);
+
+        if ($startedSignIn) {
+            get(oauthControllerRedirectUrl())->assertRedirectContains('state=');
+        }
+
+        get(oauthControllerCallbackUrl().'?'.http_build_query([
+            'code' => 'provider-code',
+            'state' => session('state') ?? 'forged-state',
+        ]));
+
+        expect(Auth::check())->toBe($startedSignIn)
+            ->and(User::find()->email('oauth-state@example.com')->status(null)->exists())->toBe($startedSignIn);
+    })->with(['started sign-in' => true, 'no sign-in' => false]);
+
     test('callback rejects user creation without maintenance access', function (bool $isCpRequest) {
         configureOAuthControllerProvider([
             'createsUsers' => true,
@@ -221,51 +247,6 @@ describe('callback flow', function () {
             ->and(oauthControllerHasLinkedIdentity($provider, 'provider-user-site', $user->id))->toBeTrue()
             ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
     })->with(['same provider' => 'test', 'other provider' => 'other']);
-
-    test('stateless control panel sign-ins leave a pending connection alone', function (bool $providerFails) {
-        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
-        app(GeneralConfig::class)->users->oauthProviders([
-            'test' => [
-                'driver' => FakeOAuthProvider::class,
-                'clientId' => 'client-id',
-                'clientSecret' => 'client-secret',
-            ],
-            'sso' => [
-                'driver' => FakeOAuthProvider::class,
-                'clientId' => 'client-id',
-                'clientSecret' => 'client-secret',
-                'trustsEmail' => true,
-                'stateless' => true,
-            ],
-        ]);
-        $connectRequest = [
-            'provider' => 'test',
-            'userId' => $user->id,
-        ];
-        $oauthState = [
-            'state' => 'connection-state',
-            'code_verifier' => 'connection-verifier',
-            'oauth.temp' => 'connection-temp-credentials',
-        ];
-        session()->put([OAuth::CONNECT_SESSION_KEY => $connectRequest, ...$oauthState]);
-        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
-            'id' => 'provider-sso-user',
-            'email' => $user->email,
-        ]);
-
-        if ($providerFails) {
-            FakeOAuthProvider::$exception = new InvalidStateException;
-        }
-
-        get(oauthControllerRedirectUrl(true, 'sso'))->assertRedirect();
-        get(oauthControllerCallbackUrl(true, 'sso'))->assertRedirect($providerFails
-            ? oauthControllerLoginUrl(true)
-            : Url::cpUrl(app(GeneralConfig::class)->routing->getPostCpLoginRedirect()));
-
-        expect(Auth::id())->toBe($providerFails ? null : $user->id)
-            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest)
-            ->and(array_map(fn (string $key) => session($key), array_keys($oauthState)))->toBe(array_values($oauthState));
-    })->with(['provider succeeds' => false, 'provider fails' => true]);
 
     test('starting a control panel sign-in abandons an unfinished connection', function (bool $providerFails) {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();

@@ -45,7 +45,7 @@ class UserSignInProvidersViewModel implements Arrayable
                     'name' => $provider->name,
                     'icon' => $provider->icon,
                     'connected' => $connected,
-                    'canConnect' => ! $connected && ! $provider->stateless,
+                    'canConnect' => ! $connected,
                     'canDisconnect' => $canDisconnect,
                     'disabledReason' => $this->disabledReason($provider, $connected, $canDisconnect),
                     'disconnectWarning' => $canDisconnect ? t('Are you sure you want to disconnect {provider}?', [
@@ -73,10 +73,6 @@ class UserSignInProvidersViewModel implements Arrayable
             ]);
         }
 
-        if (! $provider->stateless) {
-            return null;
-        }
-
-        return t('This provider can’t be connected because it is configured to use stateless OAuth.');
+        return null;
     }
 }

@@ -30,6 +30,7 @@ readonly class ProviderDefinition
         public string $label,
         public ?string $clientId,
         public ?string $clientSecret,
+        /** @deprecated in 6.0.0-beta.8. Craft always verifies the OAuth state. */
         public bool $stateless = false,
         public ?bool $createsUsers = null,
         public bool $controlsAccess = false,
