@@ -42,6 +42,7 @@
 - Element indexes now add a browser history entry when switching sources or opening asset folders, so the browser’s Back and Forward buttons return to the previous source or folder. ([#12826](https://github.com/craftcms/cms/discussions/12826))
 - The control panel is now available in Croatian, and its Indonesian, Kyrgyz, and Welsh translations are now complete. Previously, most of their strings were shown in English.
 - Fixed a bug where fields’ “Used by” lists didn’t have a consistent order. ([#21260](https://github.com/craftcms/cms/pull/21260))
+- JSON fields now use CodeMirror 6. Screen readers now read their contents and name them after the field, and pressing <kbd>Tab</kbd> now moves focus out of them instead of inserting a tab character. ([#22476](https://github.com/craftcms/cms/issues/22476))
 
 ### Development
 
@@ -154,6 +155,8 @@
 - Added `craft\base\conditions\BaseCondition::selectableConditionRuleTypesFor()`. ([#22028](https://github.com/craftcms/cms/pull/22028))
 - `craft\elements\db\ElementQuery::criteriaAttributes()` and `getCriteria()` no longer include custom field handles that match the query’s own properties. ([#19640](https://github.com/craftcms/cms/pull/19640))
 - Control panel forms can now have a `data-allow-resubmit` attribute, which lets them be submitted again while a previous submission is loading, such as forms that download a file. ([#1972](https://github.com/craftcms/cms/issues/1972))
+- Added `Craft.CodeEditor`, which turns a textarea into a CodeMirror 6 code editor for JSON, JavaScript, or CSS, with optional JSON schema validation and autocomplete. ([#22476](https://github.com/craftcms/cms/issues/22476))
+- `craft\web\assets\codemirror\CodeMirrorAsset` now registers `Craft.CodeEditor` and loads CodeMirror 6 instead of CodeMirror 5, so the `CodeMirror` global no longer exists. Plugins that call `CodeMirror.fromTextArea()` should use `Craft.CodeEditor` instead. ([#22476](https://github.com/craftcms/cms/issues/22476))
 
 ### Performance
 
@@ -187,6 +190,7 @@
 
 ### Dependencies
 
+- Updated CodeMirror to v6. ([#22476](https://github.com/craftcms/cms/issues/22476))
 - Updated `commerceguys/addressing` to v2.3. ([#19488](https://github.com/craftcms/cms/pull/19488))
 - Updated `mcp/sdk` to 0.10. Its classes have moved to the `Mcp\Server`, `Mcp\Client`, and `Mcp\Schema` namespaces, and plugins’ MCP capabilities should update their imports, such as `Mcp\Server\Capability\Attribute\McpTool` and `Mcp\Server\Exception\ToolCallException`. Most 0.9 class names still work, but are deprecated. `Mcp\JsonRpc\MessageFactory` has no alias, and the aliased base exceptions, such as `Mcp\Exception\RuntimeException`, now only match server errors. The MCP server no longer accepts JSON-RPC batches, including from clients using protocol version `2025-03-26`. Tool parameters that aren’t typed `array` now receive JSON objects as `stdClass`. ([#21878](https://github.com/craftcms/cms/pull/21878))
 - Updated `pragmarx/google2fa` to v9. ([#21844](https://github.com/craftcms/cms/pull/21844))

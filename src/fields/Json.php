@@ -110,20 +110,10 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
 (() => {
   const textarea = document.getElementById($id);
   const init = () => {
-    const editor = CodeMirror.fromTextArea(textarea, {
-      mode: {
-        name: 'javascript',
-        json: true,
-      },
-      viewportMargin: Infinity,
+    new Craft.CodeEditor(textarea, {
+      language: 'json',
       readOnly: $static,
-      theme: [
-        'default',
-        $static ? 'readonly' : null,
-      ].filter(v => v).join(' '),
-    });
-    editor.on('change', (editor) => {
-      editor.save();
+      maxHeight: '550px',
     });
   };
 
