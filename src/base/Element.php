@@ -103,6 +103,7 @@ use DateTime;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use JsonSerializable;
 use ReflectionClass;
 use ReflectionMethod;
 use Traversable;
@@ -166,7 +167,7 @@ use yii\web\Response;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-abstract class Element extends Component implements ElementInterface, AllowableInSandbox
+abstract class Element extends Component implements ElementInterface, AllowableInSandbox, JsonSerializable
 {
     use ElementTrait;
     use ArrayableTrait {
@@ -2715,6 +2716,16 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         }
 
         return $arr;
+    }
+
+    /**
+     * Encodes the element with [[fields()]], so `json_encode()` outputs its attributes and custom field values.
+     *
+     * @return array<string,mixed>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->toArray();
     }
 
     public function extraFields(): array

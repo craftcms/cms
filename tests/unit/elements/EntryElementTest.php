@@ -19,6 +19,7 @@ use craft\elements\Entry;
 use craft\elements\User;
 use craft\events\DefineUrlEvent;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Json;
 use craft\helpers\UrlHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
@@ -318,5 +319,20 @@ class EntryElementTest extends TestCase
         $html = $entry->getInlineAttributeInputHtml('authors');
         self::assertStringContainsString('alex', $html);
         self::assertStringNotContainsString('authorIds', $html);
+    }
+
+    public function testJsonEncode(): void
+    {
+        $entry = Entry::find()->section('withUri1')->status(null)->one();
+
+        $fromTwig = Craft::$app->getView()->renderString('{{ entry|json_encode }}', ['entry' => $entry]);
+        $fromPhp = json_encode($entry, JSON_THROW_ON_ERROR);
+
+        foreach ([$fromPhp, $fromTwig] as $json) {
+            $arr = Json::decode($json);
+            self::assertSame($entry->id, $arr['id']);
+            self::assertSame($entry->uid, $arr['uid']);
+            self::assertSame($entry->title, $arr['title']);
+        }
     }
 }
