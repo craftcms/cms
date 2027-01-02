@@ -234,3 +234,187 @@ it('spaces an open section as a plain heading and its fields', async () => {
     0
   );
 });
+
+/** A group from a field layout's Layout Group Marker element. */
+const layoutGroup = (uid: string, props = {}): UiNodePayload => ({
+  type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+  component: 'craft:group',
+  uid,
+  gridItem: true,
+  props: {viewMode: 'inline', width: 100, ...props},
+  children: [field(`${uid}-field`, uid)],
+});
+
+/** The UIDs of the groups with a line above them. */
+const lines = () =>
+  [...document.querySelectorAll<HTMLElement>('.group-container')]
+    .filter((group) => {
+      const {borderTopStyle, borderBottomStyle} = getComputedStyle(group);
+
+      return borderTopStyle === 'solid' && borderBottomStyle === 'none';
+    })
+    .map((group) => group.dataset.uiNode);
+
+async function mountNodes(nodes: UiNodePayload[]) {
+  const container = document.createElement('div');
+  // Not the default gap, so the space around a line has to come from it.
+  container.style.setProperty('--c-field-group-gap', '30px');
+  document.body.append(container);
+  app = createApp({
+    render: () =>
+      h(UiRenderer, {
+        payload: {
+          scope: [],
+          refreshable: false,
+          nodes,
+          values: {},
+          errors: [],
+          globalErrors: [],
+        },
+      }),
+  });
+  const components = createCpComponentRegistry();
+  registerUiComponents(components);
+  components.install(app);
+  app.mount(container);
+  await customElements.whenDefined('craft-field-group');
+  await nextTick();
+}
+
+it('puts a line between stacked inline groups, labelled or not', async () => {
+  await mountNodes([
+    layoutGroup('one'),
+    layoutGroup('two'),
+    layoutGroup('three', {label: 'Three'}),
+  ]);
+
+  expect(lines()).toEqual(['two', 'three']);
+
+  const [one, two] = ['one', 'two'].map((uid) =>
+    document.querySelector(`[data-ui-node="${uid}"]`)!
+  );
+  const line = two!.getBoundingClientRect().top;
+  const above = line - one!.getBoundingClientRect().bottom;
+  const below =
+    two!.querySelector('craft-field')!.getBoundingClientRect().top - line - 1;
+  expect(above).toBe(30);
+  expect(below).toBeCloseTo(above, 0);
+});
+
+it.each([
+  ['inline groups side by side', [{width: 50}, {width: 50}]],
+  ['a full-width group after a narrower one', [{width: 50}, {width: 100}]],
+  ['grouped ones', [{viewMode: 'grouped'}, {viewMode: 'grouped'}]],
+  ['panes', [{viewMode: 'pane'}, {viewMode: 'pane'}]],
+  ['an inline group after a grouped one', [{viewMode: 'grouped'}, {}]],
+  ['a grouped one after an inline group', [{}, {viewMode: 'grouped'}]],
+  [
+    'collapsible groups',
+    [
+      {collapsible: true, label: 'One'},
+      {collapsible: true, label: 'Two'},
+    ],
+  ],
+  ['groups from elsewhere', [{viewMode: undefined}, {viewMode: undefined}]],
+])('puts no line between %s', async (_, groups) => {
+  await mountNodes(
+    groups.map((props, index) => layoutGroup(`group-${index}`, props))
+  );
+
+  expect(document.querySelectorAll('.group-container')).toHaveLength(2);
+  expect(lines()).toEqual([]);
+});
+
+it('names a group with a hidden label', async () => {
+  const props = {label: 'One', labelHidden: true};
+  await mountNodes([
+    layoutGroup('one', props),
+    layoutGroup('two', {...props, collapsible: true}),
+  ]);
+
+  const group = document.querySelector('[data-ui-node="one"]')!;
+  expect(group.querySelector('.group-label')).toBeNull();
+  expect(group.getAttribute('role')).toBe('group');
+  expect(group.getAttribute('aria-label')).toBe('One');
+
+  // A collapsible one still needs its button.
+  const disclosure = document.querySelector('craft-disclosure')!;
+  expect(disclosure.label).toBe('One');
+  expect(disclosure.hasAttribute('aria-label')).toBe(false);
+});
+
+it.each(['grouped', 'pane'])(
+  'puts the label above fields shown as %s',
+  async (viewMode) => {
+    await mountNodes([layoutGroup('one', {viewMode, label: 'One'})]);
+
+    const group = document.querySelector('[data-ui-node="one"]')!;
+    const label = group.querySelector('.group-label')!.getBoundingClientRect();
+    const box = group.querySelector('.ui-node-list')!;
+    const {borderTopStyle, paddingInlineStart} = getComputedStyle(box);
+
+    expect(borderTopStyle).toBe('solid');
+    expect(getComputedStyle(group).borderTopStyle).toBe('none');
+    expect(label.bottom).toBeLessThan(box.getBoundingClientRect().top);
+    // It lines up with what's above and below the group.
+    expect(box.getBoundingClientRect().left).toBe(label.left);
+
+    // A changed field's bar sits on the edge.
+    const probe = document.createElement('div');
+    probe.style.marginInlineStart = 'var(--c-field-indicator-inset)';
+    group.querySelector('craft-field-group')!.append(probe);
+    expect(getComputedStyle(probe).marginInlineStart).toBe(paddingInlineStart);
+  }
+);
+
+it.each([
+  ['inline', '0px', '1px'],
+  ['grouped', '1px', '1px'],
+  ['pane', '1px', '1px'],
+])(
+  'collapses a group shown as %s like any other',
+  async (viewMode, end, start) => {
+    await mountNodes([
+      layoutGroup('one', {viewMode, label: 'One', collapsible: true}),
+    ]);
+
+    const disclosure = document.querySelector('craft-disclosure')!;
+    await disclosure.updateComplete;
+    const box = disclosure.querySelector('.ui-node-list')!;
+    const button = disclosure.querySelector('craft-button')!;
+
+    // Closed, there's only its label, in the usual style.
+    expect(getComputedStyle(box).display).toBe('none');
+    expect(getComputedStyle(button).fontWeight).toBe('400');
+    expect(disclosure.getBoundingClientRect().height).toBeLessThanOrEqual(
+      button.getBoundingClientRect().height
+    );
+
+    disclosure.show();
+    await disclosure.updateComplete;
+    const style = getComputedStyle(box);
+    expect(style.borderInlineStartWidth).toBe(start);
+    expect(style.borderInlineEndWidth).toBe(end);
+  }
+);
+
+it('puts no line between inline groups with a field between them', async () => {
+  await mountNodes([
+    layoutGroup('one'),
+    field('between', 'Between'),
+    layoutGroup('two'),
+  ]);
+
+  expect(lines()).toEqual([]);
+});
+
+it('puts the line between inline groups in a collapsible section too', async () => {
+  await mountNodes([
+    {
+      ...section({expanded: true}),
+      children: [layoutGroup('one'), layoutGroup('two')],
+    },
+  ]);
+
+  expect(lines()).toEqual(['two']);
+});

@@ -6,7 +6,15 @@
   import '@craftcms/ui/components/spinner/spinner';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useMounted} from '@vueuse/core';
-  import {computed, inject, provide, ref, watch, type InjectionKey} from 'vue';
+  import {
+    computed,
+    inject,
+    provide,
+    ref,
+    useId,
+    watch,
+    type InjectionKey,
+  } from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
   import UiLayoutList from './UiLayoutList.vue';
   import {collapsedState, rememberCollapsedState} from './collapsedSections';
@@ -33,6 +41,11 @@
     expanded?: boolean;
     /** Puts a collapsible group's button in a heading — see `Nodes\Group::heading()`. */
     heading?: boolean;
+    /** Sets the group apart from the fields around it — see `Nodes\Group::viewMode()`. */
+    viewMode?: 'inline' | 'grouped' | 'pane';
+    /** The label's level, when it's under a heading that isn't one of the groups it's in. */
+    headingLevel?: number;
+    labelHidden?: boolean;
     /** Renders the group as one field rather than a section — see `Nodes\Group`. */
     asField?: boolean;
     /** Renders a labelled section as a `fieldset` rather than under a heading. */
@@ -71,20 +84,38 @@
   const headingLevelKey: InjectionKey<number> = Symbol.for(
     'craft.ui.groupHeadingLevel'
   );
-  const headingLevel = inject(headingLevelKey, 2);
+  const inheritedHeadingLevel = inject(headingLevelKey, 2);
+  const headingLevel = props.node.props.headingLevel ?? inheritedHeadingLevel;
+  const labelId = useId();
   const isCollapsibleHeading = Boolean(
     props.node.props.collapsible &&
     props.node.props.heading &&
     !props.node.props.asField
   );
+  /** Its label only names it, so there's no heading. */
+  const isLabelHidden = Boolean(
+    props.node.props.label &&
+    props.node.props.labelHidden &&
+    !props.node.props.collapsible &&
+    !props.node.props.asField
+  );
   const isSection = Boolean(
     props.node.props.label &&
+    !isLabelHidden &&
     !props.node.props.asField &&
     (!props.node.props.collapsible || isCollapsibleHeading)
   );
   if (isSection) {
     provide(headingLevelKey, Math.min(headingLevel + 1, 6));
   }
+  /** Its label names it, as nothing else says which fields it holds. */
+  const isNamedGroup = Boolean(
+    props.node.props.viewMode && isSection && !props.node.props.collapsible
+  );
+  /** The box or pane its fields are in, if any. */
+  const isFramed = ['grouped', 'pane'].includes(
+    props.node.props.viewMode ?? ''
+  );
   const refreshingFields = useOptionalUiRenderer()?.refreshingFields;
   const loading = computed(() => {
     if (!props.node.props.dependsOn) {
@@ -286,14 +317,24 @@
       "
       :label="node.props.collapsible ? node.props.label : undefined"
       :heading-level="isCollapsibleHeading ? headingLevel : undefined"
-      :appearance="isCollapsibleHeading ? 'plain' : undefined"
+      :appearance="
+        node.props.collapsible && (isCollapsibleHeading || isFramed)
+          ? 'plain'
+          : undefined
+      "
       :searchable="isCollapsibleHeading || undefined"
+      :role="isNamedGroup || isLabelHidden ? 'group' : undefined"
+      :aria-label="isLabelHidden ? node.props.label : undefined"
+      :aria-labelledby="isNamedGroup ? labelId : undefined"
       .open="node.props.collapsible ? open : undefined"
       :class="{
         [`width-${node.props.width}`]: Boolean(node.props.width),
         hidden: Boolean(node.props.hidden),
         'group-container': true,
         'collapsible-heading': isCollapsibleHeading,
+        [`group-view-mode group-view-mode--${node.props.viewMode}`]: Boolean(
+          node.props.viewMode && (isFramed || !node.props.collapsible)
+        ),
       }"
       :hidden="node.props.hidden || undefined"
       :data-ui-node="node.uid"
@@ -320,11 +361,14 @@
           {{ errorSummary }}
         </strong>
       </div>
-      <template v-if="!node.props.collapsible && node.props.label">
+      <template
+        v-if="!node.props.collapsible && node.props.label && !isLabelHidden"
+      >
         <legend v-if="node.props.fieldset">{{ node.props.label }}</legend>
         <component
           :is="`h${headingLevel}`"
           v-else
+          :id="isNamedGroup ? labelId : undefined"
           :class="{'group-label': true, [`cp-h${headingLevel}`]: true}"
         >
           {{ node.props.label }}
@@ -336,7 +380,11 @@
           node.props.layout ??
           (isCollapsibleHeading ? undefined : {direction: 'vertical'})
         "
-        :field-group="isCollapsibleHeading ? {separated: true} : undefined"
+        :field-group="
+          isCollapsibleHeading || node.props.viewMode
+            ? {separated: true}
+            : undefined
+        "
         :class="{'group-fields-loading': showLoading}"
         :nodes="node.children ?? []"
         :values="values"
@@ -388,6 +436,55 @@
 
   .collapsible-heading > [slot='summary'] {
     margin-block-start: var(--c-spacing-sm);
+  }
+
+  .group-view-mode {
+    /* Columns with long content mustn't widen the grid. */
+    min-inline-size: 0;
+  }
+
+  .group-view-mode > .group-label {
+    margin-block: 0 var(--c-spacing-lg);
+    font-size: var(--c-text-md);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* As a Content Block field's "grouped" and "pane" view modes, with the label
+     above; see `content-block.css`. */
+  .group-view-mode--grouped > .group-label,
+  .group-view-mode--pane > .group-label {
+    margin-block-end: var(--c-spacing-md);
+  }
+
+  .group-view-mode--grouped > .ui-node-list,
+  .group-view-mode--pane > .ui-node-list {
+    /* Puts a changed field's bar on its edge, rather than out in the page's margin. */
+    --c-field-indicator-inset: var(--c-spacing-lg);
+    padding: var(--c-spacing-lg);
+    border: 1px solid var(--c-color-neutral-border-quiet);
+    border-radius: var(--c-radius-md);
+  }
+
+  .group-view-mode--pane > .ui-node-list {
+    background-color: var(--c-surface-sunken);
+  }
+
+  /* A box's edge already sets the columns on both sides of it apart. */
+  .group-view-mode--grouped[data-follows-column]::before,
+  .group-view-mode--pane[data-follows-column]::before,
+  .group-view-mode--grouped + :deep([data-follows-column])::before,
+  .group-view-mode--pane + :deep([data-follows-column])::before {
+    display: none;
+  }
+
+  /* Nothing else shows where one inline group ends and the next one starts. The
+     space under the line is the gap that's above it. */
+  .group-view-mode--inline.width-100 + .group-view-mode--inline.width-100 {
+    padding-block-start: var(
+      --gap,
+      var(--c-field-group-gap, var(--c-spacing-lg))
+    );
+    border-block-start: 1px solid var(--c-color-neutral-border-quiet);
   }
 
   .group-errors {

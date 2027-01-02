@@ -193,6 +193,8 @@ Group::make('advanced-settings', [
 
 When a collapsible group divides up a long form, call `heading()` as well, so its label becomes a heading.
 
+To set a group apart from the fields around it, call `viewMode()` with `Group::VIEW_MODE_GROUPED`, `Group::VIEW_MODE_PANE`, or `Group::VIEW_MODE_INLINE`, which draws a line between adjacent full-width groups.
+
 ::: tip
 Containers can affect how their child nodes are nested in the resulting DOM or accessibility tree, but do not impact nested controls’ paths.
 :::

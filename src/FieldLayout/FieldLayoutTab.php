@@ -15,6 +15,7 @@ use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Heading;
 use CraftCms\Cms\FieldLayout\LayoutElements\HorizontalRule;
+use CraftCms\Cms\FieldLayout\LayoutElements\LayoutGroupMarker;
 use CraftCms\Cms\FieldLayout\LayoutElements\LineBreak;
 use CraftCms\Cms\FieldLayout\LayoutElements\Markdown;
 use CraftCms\Cms\FieldLayout\LayoutElements\Missing;
@@ -385,6 +386,15 @@ class FieldLayoutTab extends FieldLayoutComponent
     public function heading(string $heading, ?Closure $configure = null): static
     {
         $element = Heading::make($heading);
+        $configure?->__invoke($element);
+
+        return $this->add($element);
+    }
+
+    /** @param (Closure(LayoutGroupMarker): mixed)|null $configure */
+    public function layoutGroupMarker(string $label = '', ?Closure $configure = null): static
+    {
+        $element = LayoutGroupMarker::make($label);
         $configure?->__invoke($element);
 
         return $this->add($element);
