@@ -13,6 +13,7 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Testing\TestResponse;
@@ -124,7 +125,7 @@ it('lets users with MCP access grant MCP read and write scopes, but not admin', 
         $tokens = ['mcp:read' => createTestToken(['scopes' => ['mcp:read']]), 'mcp:write' => createTestToken(['scopes' => ['mcp:write']])];
         app(RouteRegistrar::class)->register();
         $listTools = function (string $token): TestResponse {
-            app('auth')->forgetGuards();
+            Auth::forgetGuards();
 
             return $this->withToken($token)->postJson(route('craft.mcp.server'), McpRequest::payload('tools/list'), McpRequest::headers('tools/list'));
         };
