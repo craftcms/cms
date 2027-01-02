@@ -10,6 +10,7 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
+use CraftCms\Cms\Tests\TestClasses\OAuth\StatefulOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
@@ -188,18 +189,6 @@ it('shows the account security nav for sso only users', function () {
             )));
 });
 
-it('marks stateless providers as unavailable for connecting', function () {
-    configureSignInProvider([
-        'stateless' => true,
-    ]);
-
-    get(cp_url('myaccount/sign-in-providers'))
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('providers.0.canConnect', false)
-            ->where('providers.0.disabledReason', fn (?string $reason) => str_contains($reason ?? '', 'stateless OAuth')));
-});
-
 it('requires an elevated session to connect a provider', function () {
     configureSignInProvider();
     Session::forget('auth.password_confirmed_at');
@@ -228,16 +217,32 @@ it('does not connect a provider while impersonating', function (bool $impersonat
     'impersonator who lost permission' => [false],
 ]);
 
-it('does not connect stateless providers', function () {
+it('connects stateless providers only when the callback has the connection’s state', function (bool $validState) {
     configureSignInProvider([
+        'driver' => StatefulOAuthProvider::class,
         'stateless' => true,
     ]);
 
-    postJson(cp_url('myaccount/sign-in-providers/test/connect'))
-        ->assertUnprocessable();
+    $url = postJson(cp_url('myaccount/sign-in-providers/test/connect'))
+        ->assertOk()
+        ->json('url');
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
-    expect(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
-});
+    FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+        'id' => 'provider-user-1',
+        'email' => 'provider-user-1@example.com',
+    ]);
+
+    get('oauth/test/callback?'.http_build_query([
+        'context' => 'cp',
+        'code' => 'provider-code',
+        'state' => $validState ? $query['state'] : 'forged-state',
+    ]))
+        ->assertRedirect(cp_url('myaccount/sign-in-providers'))
+        ->assertCpMessage($validState ? 'success' : 'error');
+
+    expect(signInProviderHasIdentity('provider-user-1'))->toBe($validState);
+})->with(['matching state' => true, 'forged state' => false]);
 
 it('connects a provider to the current user', function () {
     configureSignInProvider();

@@ -53,7 +53,7 @@ readonly class OAuthController extends AuthenticationController
         /**
          * Cancel any unfinished connection, along with its OAuth 1 and 2 state, so a late callback can't finish it.
          */
-        if (! $definition->stateless && $request->session()->has(OAuth::CONNECT_SESSION_KEY)) {
+        if ($request->session()->has(OAuth::CONNECT_SESSION_KEY)) {
             $request->session()->forget([OAuth::CONNECT_SESSION_KEY, 'state', 'code_verifier', 'oauth.temp']);
         }
 
@@ -74,16 +74,11 @@ readonly class OAuthController extends AuthenticationController
 
         $isCpRequest = $this->isCpRequest($request, $definition);
 
-        /**
-         * Connections start in the control panel, and stateless providers can't be connected.
-         */
-        $canConnect = $isCpRequest && ! $definition->stateless;
-
         try {
             $socialiteUser = $oauthManager->buildProvider($definition, $isCpRequest)->user();
             $identity = $oauthManager->resolveIdentity($definition, $socialiteUser);
 
-            if ($canConnect && $connectRequest = $this->pullConnectRequest($request)) {
+            if ($isCpRequest && $connectRequest = $this->pullConnectRequest($request)) {
                 try {
                     $user = $request->craftUser()?->asElement();
 
@@ -189,7 +184,7 @@ readonly class OAuthController extends AuthenticationController
                 previous: $e,
             );
         } catch (Throwable $e) {
-            if ($canConnect && $this->pullConnectRequest($request) !== null) {
+            if ($isCpRequest && $this->pullConnectRequest($request) !== null) {
                 return $this->connectFailedResponse(t('Authentication failed.'), $e);
             }
 

@@ -19,14 +19,11 @@ class FakeOAuthProvider extends AbstractProvider
 
     public static array $withParameters = [];
 
-    public static bool $usedStateless = false;
-
     public static function reset(): void
     {
         self::$fakeUser = null;
         self::$exception = null;
         self::$withParameters = [];
-        self::$usedStateless = false;
     }
 
     public static function fakeUser(array $attributes = []): SocialiteUser
@@ -68,14 +65,6 @@ class FakeOAuthProvider extends AbstractProvider
         self::$withParameters = $parameters;
 
         return parent::with($parameters);
-    }
-
-    #[Override]
-    public function stateless()
-    {
-        self::$usedStateless = true;
-
-        return parent::stateless();
     }
 
     protected function getAuthUrl($state): string

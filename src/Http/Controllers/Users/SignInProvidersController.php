@@ -57,10 +57,6 @@ readonly class SignInProvidersController
 
         abort_if(! $definition = $this->oauth->getProviderDefinition($provider), 404);
 
-        if ($definition->stateless) {
-            abort(422, t('This OAuth provider cannot be connected to an account.'));
-        }
-
         $request->session()->put(OAuth::CONNECT_SESSION_KEY, [
             'provider' => $definition->handle,
             'userId' => $currentUser->getCraftUserId(),
