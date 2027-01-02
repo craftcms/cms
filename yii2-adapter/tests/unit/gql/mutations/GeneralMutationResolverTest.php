@@ -86,7 +86,7 @@ class GeneralMutationResolverTest extends TestCase
         $this->resolver->setValueNormalizer($testKey, $normalizer);
         $this->assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
 
-        $this->resolver->setValueNormalizer($testKey, null);
+        $this->resolver->setValueNormalizer($testKey);
         $this->assertNotSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
     }
 

@@ -325,10 +325,8 @@ class User extends \CraftCms\Yii2Adapter\Web\User
         $impersonator = app(Impersonation::class)->getImpersonator();
         if (!$impersonator) {
             app(AuthMethods::class)->setRememberedUsername(UserElement::find()->id($identity->getId())->firstOrFail());
-        }
 
-        // Update the user record
-        if (!$impersonator) {
+            // Update the user record
             Users::handleValidLogin(UserElement::find()->id($identity->getId())->firstOrFail());
         }
 

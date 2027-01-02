@@ -133,6 +133,6 @@ class LegacyCraftCommand extends Command
             return $input->getRawTokens();
         }
 
-        return new StringInput($this->getName() . ' ' . (string) $input)->getRawTokens();
+        return new StringInput($this->getName() . ' ' . $input)->getRawTokens();
     }
 }

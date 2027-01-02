@@ -113,7 +113,7 @@ abstract class BaseExternalProvider extends BaseProvider
      */
     protected function getRequestUrl(): ?string
     {
-        return Url::actionUrl('sso/request', ['provider' => $this->handle], null);
+        return Url::actionUrl('sso/request', ['provider' => $this->handle]);
     }
 
     /**
@@ -123,7 +123,7 @@ abstract class BaseExternalProvider extends BaseProvider
      */
     protected function getResponseUrl(): ?string
     {
-        return Url::actionUrl('sso/response', ['provider' => $this->handle], null);
+        return Url::actionUrl('sso/response', ['provider' => $this->handle]);
     }
 
     public function getSiteLoginHtml(?string $label = null, ?string $url = null): string
@@ -151,7 +151,7 @@ abstract class BaseExternalProvider extends BaseProvider
         if ($idpIdentifier) {
             $user = Craft::$app->getSso()->findUser(
                 $this,
-                (string) $idpIdentifier
+                $idpIdentifier
             );
 
             if ($user) {
