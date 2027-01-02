@@ -12,7 +12,7 @@ MCP clients discover the _tools_, _resources_, and _prompts_ (collectively, _cap
 
 Craft provides three MCP servers:
 
-- **HTTP (Authenticated)** — Users sign in to Craft and authorize a client using [OAuth](oauth.md). The client then acts as that user, within their [permissions](user-management.md#permissions) and the [access level](#access-levels) they granted it. Any [active user](user-management.md#statuses) can connect, but the exposed capabilities will differ based on their permissions.
+- **HTTP (Authenticated)** — Users sign in to Craft and authorize a client using [OAuth](oauth.md). The client then acts as that user, within their [permissions](user-management.md#permissions) and the [access level](#access-levels) they granted it. Admins and [active users](user-management.md#statuses) with the **Access the authenticated MCP server** permission can connect; their permissions decide which capabilities they get.
 - **HTTP (Public)** — Anyone can connect without signing in, but they only get the capabilities and content an administrator has [approved](#public-server).
 - **stdio** — The `mcp/serve` [console command](cli.md) opens a long-running session over [standard input and output](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio), acting as the specified user. This is useful for assistants running on the same machine as Craft.
 
@@ -68,6 +68,11 @@ To set up the authenticated server:
 1. Add the **Authorization Endpoint** URL (like `https://my-project.ddev.site/admin/mcp/auth`) to your MCP client.
 
 The first time a client connects, it opens a browser window where you sign in to Craft using the normal login process (including [two-factor authentication](user-management.md#authentication)), then approve or deny its request on a consent screen.
+
+Only admins and users with the **Access the authenticated MCP server** (`accessMcp`) permission can connect, plus **Access the control panel** when the endpoint is [in the control panel](#endpoints). Users without `accessMcp` are turned away after signing in.
+Groups that existed when Craft added the permission got it automatically; grant it to newer groups yourself.
+
+[Personal access tokens](oauth.md#personal-access-tokens) can’t include MCP scopes. Clients that can’t open a browser should use the [`stdio` server](#stdio-server) instead.
 
 Craft checks the user’s current account status and permissions on every request, so suspending a user or revoking a permission takes effect immediately. Users can review and revoke the apps they’ve authorized from <Journey path="My Account, Tokens" />, when that screen is [available](oauth.md#personal-access-tokens).
 

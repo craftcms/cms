@@ -105,6 +105,8 @@ class AuthorizationController extends PassportAuthorizationController
             $exception->setPayload([
                 'state' => $authRequest->getState(),
                 ...$exception->getPayload(),
+                // Clients generally show only `error_description`
+                'error_description' => $exception->getHint(),
             ]);
 
             throw new OAuthServerException($exception, $authRequest->getGrantTypeId() === 'implicit');
