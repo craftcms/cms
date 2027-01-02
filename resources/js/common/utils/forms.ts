@@ -75,8 +75,9 @@ function expandPostKey(
     const nextKey = keys[index + 1];
     let child = getValue(parent, key);
     if (!isContainer(child)) {
-      child =
-        !nextKey || Number.parseInt(nextKey) === Number(nextKey) ? [] : {};
+      // Like PHP, only `[]` builds a list. Explicit keys stay keys even when
+      // they're numeric, such as site IDs in `enabledForSite[2]`.
+      child = nextKey ? {} : [];
       setValue(parent, key, child);
     }
 
