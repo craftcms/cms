@@ -12,7 +12,7 @@ MCP clients discover the _tools_, _resources_, and _prompts_ (collectively, _cap
 
 Craft provides three MCP servers:
 
-- **HTTP (Authenticated)** — Users sign in to Craft and authorize a client using [OAuth](oauth.md). The client then acts as that user, within their [permissions](user-management.md#permissions) and the [access level](#access-levels) they granted it. Any [active user](user-management.md#statuses) can connect, but the exposed capabilities will differ based on their permissions.
+- **HTTP (Authenticated)** — Users sign in to Craft and authorize a client using [OAuth](oauth.md). The client then acts as that user, within their [permissions](user-management.md#permissions) and the [access level](#access-levels) they granted it. Admins and users with the **Access the authenticated MCP server** permission can connect, and the exposed capabilities differ based on their other permissions. <Since ver="5.13.0" feature="The “Access the authenticated MCP server” permission" />
 - **HTTP (Public)** — Anyone can connect without signing in, but they only get the capabilities and content an administrator has [approved](#public-server).
 - **stdio** — The `mcp/serve` [console command](cli.md) opens a long-running session over [standard input and output](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio), acting as the specified user. This is useful for assistants running on the same machine as Craft.
 
@@ -69,6 +69,7 @@ To set up the authenticated server:
 
 The first time a client connects, it opens a browser window where you sign in to Craft using the normal login process (including [two-factor authentication](user-management.md#authentication)), then approve or deny its request on a consent screen.
 
+Only admins and users with the **Access the authenticated MCP server** (`accessMcp`) permission can authorize a client. <Since ver="5.13.0" feature="The “Access the authenticated MCP server” permission" />
 Craft checks the user’s current account status and permissions on every request, so suspending a user or revoking a permission takes effect immediately. Users can review and revoke the apps they’ve authorized from <Journey path="My Account, Tokens" />, when that screen is [available](oauth.md#personal-access-tokens).
 
 ### Access Levels
@@ -88,6 +89,35 @@ Access levels only narrow what a client can do—the user’s own permissions st
 If a client authorizes again while the user still has an active token for it, Craft skips the consent screen and keeps the access level the user chose before.
 Clients can send `prompt=consent` to show the screen anyway.
 See [OAuth](oauth.md#scopes-consent-and-token-lifetimes) for more on consent and token lifetimes.
+
+### HTTP Basic Auth <Since ver="5.13.0" feature="HTTP basic auth for the authenticated MCP server" />
+
+Sites behind HTTP basic auth can’t receive an OAuth access token, because the `Authorization` header already holds the basic auth credentials.
+Instead, attach a `craft\filters\BasicHttpAuthLogin` filter to the authenticated endpoint, and Craft signs in the user whose username and password are in those credentials.
+You can attach it to the whole site in `config/app.web.php`, or only to the MCP server via the `filters` [setting](#configuration):
+
+```php
+<?php
+
+return [
+    'filters' => [
+        craft\filters\BasicHttpAuthLogin::class,
+    ],
+];
+```
+
+The filter only applies to site requests, so the authenticated endpoint must be a site route without the control panel trigger (like `/mcp`), requested on a site’s host rather than a separate <config5:baseCpUrl> domain.
+
+Clients send the credentials with each request.
+For example, with Claude Code:
+
+```bash
+claude mcp add --transport http --header "Authorization: Basic <base64 username:password>" my-project https://my-project.ddev.site/mcp
+```
+
+Basic auth requests don’t have OAuth scopes, so the user’s Craft permissions alone determine what the client can do.
+Requests without valid credentials receive a `401` response that asks for basic auth.
+When <config5:requireUserAgentAndIpForSession> is enabled (as it is by default), requests also need a `User-Agent` header.
 
 ## Public Server
 
@@ -136,7 +166,7 @@ Opening an HTTP endpoint in a browser displays its URL along with setup instruct
 claude mcp add --transport http my-project https://my-project.ddev.site/admin/mcp/auth
 ```
 
-HTTP endpoints accept JSON-RPC messages via `POST`. Craft supports both the `initialize` handshake (used by protocol versions through `2025-11-25`) and the per-request metadata used by `2026-07-28`. Handshake clients must return the `Mcp-Session-Id` response header with subsequent requests, and can end their session with a `DELETE` request. Other `GET` requests receive a `405` response.
+HTTP endpoints accept JSON-RPC messages via `POST`, one message per request. JSON-RPC batches get a `400` response, even with protocol version `2025-03-26`. <Since ver="5.13.0" feature="Rejecting JSON-RPC batches" /> Craft supports both the `initialize` handshake (used by protocol versions through `2025-11-25`) and the per-request metadata used by `2026-07-28`. Handshake clients must return the `Mcp-Session-Id` response header with subsequent requests, and can end their session with a `DELETE` request. Other `GET` requests receive a `405` response.
 
 Handshake sessions are stored in Craft’s [cache](../reference/config/app.md#cache) and expire after an hour of inactivity. Clearing caches requires clients to initialize again.
 
@@ -171,7 +201,8 @@ Create `config/mcp.php` to customize the MCP servers:
 use craft\config\McpConfig;
 
 return McpConfig::create()
-    ->instructions('Follow the editorial style guide when changing article content.');
+    ->instructions('Follow the editorial style guide when changing article content.')
+    ->serverInstructions('Content is in Norwegian. Save new entries as drafts.');
 ```
 
 Or, using the array syntax:
@@ -181,15 +212,19 @@ Or, using the array syntax:
 
 return [
     'instructions' => 'Follow the editorial style guide when changing article content.',
+    'serverInstructions' => 'Content is in Norwegian. Save new entries as drafts.',
     'filters' => [],
 ];
 ```
 
 `instructions`
-:   Site-specific guidance appended to the instructions returned by the `info_get` tool.
+:   Site-specific guidance appended to the instructions returned by the `info_get` tool. That tool requires control panel access, so use this for longer or internal guidance.
+
+`serverInstructions` <Since ver="5.13.0" feature="The `serverInstructions` MCP setting" />
+:   Short site-specific guidance added to the instructions the authenticated and `stdio` servers send every client when it connects. The public server doesn’t send it. Every user who can connect receives it—including users without control panel access—so don’t include anything internal. Keep it short, too: some clients truncate these instructions (Claude Code only reads the first 2,048 characters), and Craft’s own connection instructions and those added by plugins count toward that limit.
 
 `filters`
-:   An array of Yii [action filter](https://www.yiiframework.com/doc/guide/2.0/en/structure-filters) definitions that are applied to authenticated MCP requests (like rate limiting).
+:   An array of Yii [action filter](https://www.yiiframework.com/doc/guide/2.0/en/structure-filters) definitions that are applied to authenticated MCP requests (like rate limiting, or [HTTP basic auth](#http-basic-auth)).
 
 These settings can also be set with environment variables prefixed with `CRAFT_MCP_`, like `CRAFT_MCP_INSTRUCTIONS`.
 

@@ -29,6 +29,10 @@
     color: var(--gray-500);
   }
 
+  #composer-warning {
+    margin-block-end: 24px;
+  }
+
   .update {
     & + .update {
       margin-block-start: 24px;

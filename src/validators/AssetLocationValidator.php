@@ -9,6 +9,8 @@
 namespace craft\validators;
 
 use Craft;
+use craft\db\Query;
+use craft\db\Table;
 use craft\elements\Asset;
 use craft\helpers\Assets;
 use craft\helpers\Assets as AssetsHelper;
@@ -111,7 +113,33 @@ class AssetLocationValidator extends Validator
 
         // Prepare the filename
         $filename = AssetsHelper::prepareAssetName($filename);
-        $suggestedFilename = Craft::$app->getAssets()->getNameReplacementInFolder($filename, $folderId);
+
+        // A rename that only changes the case would conflict with the asset itself, so check other assets instead.
+        // Replacements keep the usual check, since they write the new file before deleting the old one.
+        if (
+            !$hasNewFolderId &&
+            $model->id &&
+            !isset($model->tempFilePath) &&
+            mb_convert_case($filename, MB_CASE_FOLD) === mb_convert_case((string)$model->{$this->filenameAttribute}, MB_CASE_FOLD) &&
+            // Compare in PHP, since some databases only ignore the case of ASCII letters
+            !in_array(mb_convert_case($filename, MB_CASE_FOLD), array_map(
+                fn (string $otherFilename): string => mb_convert_case($otherFilename, MB_CASE_FOLD),
+                (new Query())
+                    ->select(['assets.filename'])
+                    ->from(['assets' => Table::ASSETS])
+                    ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
+                    ->where([
+                        'assets.folderId' => $folderId,
+                        'elements.dateDeleted' => null,
+                    ])
+                    ->andWhere(['not', ['assets.id' => $model->id]])
+                    ->column(),
+            ), true)
+        ) {
+            $suggestedFilename = $filename;
+        } else {
+            $suggestedFilename = Craft::$app->getAssets()->getNameReplacementInFolder($filename, $folderId);
+        }
 
         if ($suggestedFilename !== $filename) {
             $model->{$this->conflictingFilenameAttribute} = $filename;

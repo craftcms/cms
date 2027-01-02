@@ -11,11 +11,11 @@ use craft\mcp\attributes\RequiresAdminChanges;
 use craft\models\Site;
 use craft\services\Sites as SiteService;
 use Illuminate\Support\Arr;
-use Mcp\Capability\Attribute\McpResource;
-use Mcp\Capability\Attribute\McpResourceTemplate;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ResourceReadException;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Attribute\McpResource;
+use Mcp\Server\Capability\Attribute\McpResourceTemplate;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ResourceReadException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

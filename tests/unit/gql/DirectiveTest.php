@@ -22,6 +22,7 @@ use craft\gql\directives\Trim;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\types\elements\Asset as GqlAssetType;
 use craft\gql\types\elements\Entry as GqlEntryType;
+use craft\helpers\Gql;
 use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\services\Config;
@@ -30,6 +31,8 @@ use craft\test\mockclasses\gql\MockDirective;
 use craft\test\TestCase;
 use DateTime;
 use DateTimeZone;
+use GraphQL\Language\AST\OperationDefinitionNode;
+use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\ResolveInfo;
 
 class DirectiveTest extends TestCase
@@ -93,6 +96,35 @@ class DirectiveTest extends TestCase
         self::assertEquals($asset->getFilename(), $type->resolveWithDirectives($asset, [], null, $resolveInfo));
     }
 
+    /**
+     * Test that variables within directives’ list arguments are passed to the directives.
+     *
+     * @see https://github.com/craftcms/cms/issues/21641
+     */
+    #[DataProvider('directiveListVariablesDataProvider')]
+    public function testDirectiveListVariables(string $allowed, array $variables, string $result): void
+    {
+        $this->_registerDirective(StripTags::class);
+
+        /** @var OperationDefinitionNode $operation */
+        $operation = Parser::parse("query (\$first: String, \$second: String) { someField @stripTags(allowed: $allowed) }")->definitions[0];
+        $resolveInfo = $this->make(ResolveInfo::class, [
+            'fieldNodes' => $operation->selectionSet->selections,
+            'variableValues' => $variables,
+        ]);
+
+        self::assertSame($result, Gql::applyDirectives(null, $resolveInfo, '<b>b</b><i>i</i><u>u</u>'));
+    }
+
+    public static function directiveListVariablesDataProvider(): array
+    {
+        return [
+            'variable and literal' => ['[$first, "i"]', ['first' => 'b'], '<b>b</b><i>i</i>u'],
+            'multiple variables' => ['[$first, $second]', ['first' => 'b', 'second' => 'u'], '<b>b</b>i<u>u</u>'],
+            'null and unset variables' => ['[$first, $second, "i"]', ['first' => null], 'b<i>i</i>u'],
+        ];
+    }
+
     public static function directiveDataProvider(): array
     {
         $mockDirective = MockDirective::class;
@@ -132,6 +164,14 @@ class DirectiveTest extends TestCase
             [$dateTime, $formatDateTime, [self::_buildDirective($formatDateTime, $dateTimeParameters[2])], $dateTime->setTimezone(new DateTimeZone($dateTimeParameters[2]['timezone']))->format($dateTimeParameters[2]['format'])],
             [$dateTime, $formatDateTime, [self::_buildDirective($formatDateTime, $dateTimeParameters[3])], $dateTime->setTimezone(new DateTimeZone($dateTimeParameters[3]['timezone']))->format($dateTimeParameters[3]['format'])],
             ['what time is it?', $formatDateTime, [self::_buildDirective($formatDateTime, $dateTimeParameters[2])], 'what time is it?'],
+
+            // format date time with output
+            'format-date' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'date', 'timezone' => 'UTC'])], '2026-11-24'],
+            'format-date-php' => [new DateTime('2026-11-24 03:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'date', 'format' => 'd/m/Y', 'timezone' => 'America/New_York'])], '23/11/2026'],
+            'format-time' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'time', 'timezone' => 'UTC'])], '13:45:10+00:00'],
+            'format-time-php' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'time', 'format' => 'H:i', 'timezone' => 'America/New_York'])], '08:45'],
+            'format-date-medium' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'date', 'format' => 'medium', 'locale' => 'en-US', 'timezone' => 'UTC'])], 'Nov 24, 2026'],
+            'format-time-medium' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'time', 'format' => 'medium', 'locale' => 'de', 'timezone' => 'UTC'])], '13:45:10'],
 
             // Markdown
             ['Some *string*', $markDownDirective, [self::_buildDirective($markDownDirective, [])], "<p>Some <em>string</em></p>\n"],

@@ -10,6 +10,7 @@ namespace crafttests\unit\elements\db;
 
 use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\db\Query;
 use craft\db\Table;
 use craft\elements\conditions\HasUrlConditionRule;
 use craft\elements\conditions\TitleConditionRule;
@@ -40,6 +41,29 @@ class EntryQueryTest extends TestCase
                 'class' => EntryFixture::class,
             ],
         ];
+    }
+
+    public function testOverlappingRelationCriteriaMatchEachEntryOnceInQueryOrder(): void
+    {
+        $fieldId = (new Query())->select('id')->from(Table::FIELDS)->scalar();
+        $ids = Entry::find()->orderBy('elements.id')->limit(5)->ids();
+        [$a, $b, $onlyA, $both, $onlyB] = $ids;
+
+        foreach ([[$onlyA, $a], [$a, $both], [$both, $b], [$onlyB, $b]] as [$source, $target]) {
+            Db::insert(Table::RELATIONS, [
+                'fieldId' => $fieldId,
+                'sourceId' => $source,
+                'targetId' => $target,
+                'sortOrder' => 1,
+            ]);
+        }
+
+        $criteria = [$a, ['targetElement' => $b]];
+        $query = fn (): \craft\elements\db\EntryQuery => Entry::find()->id($ids)->orderBy('elements.id DESC');
+
+        self::assertSame([$onlyB, $both, $onlyA], $query()->relatedTo(['or', ...$criteria])->ids());
+        self::assertSame([$both], $query()->relatedTo(['and', ...$criteria])->ids());
+        self::assertSame([$b, $a], $query()->notRelatedTo(['or', ...$criteria])->ids());
     }
 
     #[DataProvider('textAttributes')]

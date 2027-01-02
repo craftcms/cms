@@ -24,6 +24,7 @@ use craft\services\Users;
 use craft\test\EventItem;
 use craft\test\TestCase;
 use crafttests\fixtures\AssetFixture;
+use crafttests\fixtures\SitesFixture;
 use crafttests\fixtures\UserGroupsFixture;
 use DateTime;
 use DateTimeZone;
@@ -64,6 +65,9 @@ class UsersTest extends TestCase
             'user-groups' => [
                 'class' => UserGroupsFixture::class,
             ],
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
         ];
     }
 
@@ -93,6 +97,46 @@ class UsersTest extends TestCase
         $user = $this->getUser($this->activeUser->id);
         self::assertSame('Updated', $user->firstName);
         self::assertSame($photo->id, $user->photoId);
+    }
+
+    public function testTrashingUserKeepsPhoto(): void
+    {
+        [$volume, $photo] = $this->_saveActiveUserPhoto();
+
+        Craft::$app->getElements()->deleteElement($this->activeUser);
+
+        self::assertNotNull(Asset::find()->id($photo->id)->one());
+        self::assertTrue($volume->fileExists($photo->getPath()));
+
+        $user = User::find()->id($this->activeUser->id)->trashed()->status(null)->one();
+        self::assertTrue(Craft::$app->getElements()->restoreElement($user));
+        self::assertSame($photo->id, $this->getUser($user->id)->getPhoto()?->id);
+    }
+
+    #[DataProvider('photoTrashedFirstDataProvider')]
+    public function testHardDeletingUserDeletesPhoto(bool $photoTrashedFirst): void
+    {
+        [$volume, $photo] = $this->_saveActiveUserPhoto($photoTrashedFirst);
+
+        Craft::$app->getElements()->deleteElement($this->activeUser, true);
+
+        self::assertNull(Asset::find()->id($photo->id)->trashed(null)->one());
+        self::assertFalse($volume->fileExists($photo->getPath()));
+    }
+
+    #[DataProvider('photoTrashedFirstDataProvider')]
+    public function testGarbageCollectionDeletesTrashedUsersPhotos(bool $photoTrashedFirst): void
+    {
+        [$volume, $photo] = $this->_saveActiveUserPhoto($photoTrashedFirst);
+        Craft::$app->getElements()->deleteElement($this->activeUser);
+
+        $gc = Craft::$app->getGc();
+        $gc->deleteAllTrashed = true;
+        $gc->hardDeleteElements();
+
+        self::assertNull(User::find()->id($this->activeUser->id)->trashed(null)->status(null)->one());
+        self::assertNull(Asset::find()->id($photo->id)->trashed(null)->one());
+        self::assertFalse($volume->fileExists($photo->getPath()));
     }
 
     /**
@@ -385,6 +429,123 @@ class UsersTest extends TestCase
         ]));
     }
 
+    public function testHandleInvalidLoginSendsAccountLockedEmail(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->invalidLoginWindowDuration = 3600;
+        $generalConfig->cooldownDuration = 300;
+        $generalConfig->setPasswordRequestPath = 'request-password';
+
+        try {
+            // The first invalid login doesn't lock the account, so no email
+            $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(0, $this->tester->grabSentEmails());
+
+            // The second one locks it
+            $this->users->handleInvalidLogin($this->activeUser);
+            $emails = $this->tester->grabSentEmails();
+            self::assertCount(1, $emails);
+            /** @var Message $email */
+            $email = $emails[0];
+            self::assertSame('account_locked', $email->key);
+            self::assertSame([$this->activeUser->email => $this->activeUser->getName()], $email->getTo());
+            self::assertSame('Your account has been locked', $email->getSubject());
+            $body = $email->getSymfonyEmail()->getTextBody();
+            self::assertStringContainsString('You can try signing in again in 5 minutes, or [reset your password](', (string) $body);
+            // Users without control panel access get the setPasswordRequestPath page
+            self::assertStringContainsString('/request-password', (string) $body);
+            // The email doesn't replace any reset or activation code the user already has
+            self::assertNull($this->getUserQuery($this->activeUser->id)['verificationCode']);
+
+            // Further invalid logins while locked don't send another one
+            $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(1, $this->tester->grabSentEmails());
+        } finally {
+            $generalConfig->setPasswordRequestPath = null;
+        }
+    }
+
+    public function testHandleInvalidLoginSkipsAccountLockedEmailForShortCooldown(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->cooldownDuration = 90;
+
+        $this->users->handleInvalidLogin($this->activeUser);
+        $this->users->handleInvalidLogin($this->activeUser);
+
+        self::assertTrue($this->activeUser->locked);
+        self::assertCount(0, $this->tester->grabSentEmails());
+    }
+
+    public function testAccountLockedEmailLinksToCpForgotPasswordForm(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+        $this->activeUser->admin = true;
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again, or [reset your password](', (string) $body);
+        self::assertStringContainsString('/adminustriggerus/login?resetPassword=1', (string) $body);
+    }
+
+    public function testAccountLockedEmailUsesAffiliatedSite(): void
+    {
+        $this->tester->mockCraftMethods('request', [
+            'getIsSiteRequest' => false,
+            'getIsCpRequest' => true,
+        ]);
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        // Only the affiliated site has a Set Password Request page
+        $generalConfig->setPasswordRequestPath = [
+            Craft::$app->getSites()->getCurrentSite()->handle => null,
+            'testSite3' => 'request-password',
+        ];
+        $this->activeUser->affiliatedSiteId = Craft::$app->getSites()->getSiteByHandle('testSite3')->id;
+
+        try {
+            $this->users->sendAccountLockedEmail($this->activeUser);
+        } finally {
+            $generalConfig->setPasswordRequestPath = null;
+        }
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertStringContainsString('(https://domain.com/request-password)', (string) $email->getSymfonyEmail()->getTextBody());
+    }
+
+    public function testAccountLockedEmailFormatsCooldownInRecipientLanguage(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
+        // Only users with control panel access have a preferred language
+        $this->activeUser->admin = true;
+        $this->activeUser->locked = true;
+        $this->activeUser->lockoutDate = new DateTime();
+        $this->users->saveUserPreferences($this->activeUser, ['language' => 'de']);
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertSame('de', $email->language);
+        self::assertStringContainsString('5 Minuten', (string) $email->getSymfonyEmail()->getTextBody());
+    }
+
+    public function testAccountLockedEmailWithoutLink(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again.', (string) $body);
+        self::assertStringNotContainsString('reset your password', (string) $body);
+    }
+
     /**
      * @throws \Exception
      */
@@ -657,6 +818,34 @@ class UsersTest extends TestCase
             'userId' => $userId,
             'token' => $token,
         ]);
+    }
+
+    public static function photoTrashedFirstDataProvider(): array
+    {
+        return [
+            'live photo' => [false],
+            'photo trashed with its file kept' => [true],
+        ];
+    }
+
+    private function _saveActiveUserPhoto(bool $trashPhoto = false): array
+    {
+        $this->tester->haveFixtures(['assets' => AssetFixture::class]);
+        $volume = Asset::find()->filename('shinybrad.png')->one()->getVolume();
+        Craft::$app->getProjectConfig()->set('users.photoVolumeUid', $volume->uid);
+        $tempFile = Craft::$app->getPath()->getTempPath() . '/photo.jpg';
+        copy(dirname(__DIR__, 2) . '/_data/assets/files/background.jpg', $tempFile);
+        $this->users->saveUserPhoto($tempFile, $this->activeUser);
+        $photo = $this->activeUser->getPhoto();
+        self::assertTrue($volume->fileExists($photo->getPath()));
+
+        if ($trashPhoto) {
+            $photo->keepFileOnDelete = true;
+            Craft::$app->getElements()->deleteElement($photo);
+            self::assertTrue($volume->fileExists($photo->getPath()));
+        }
+
+        return [$volume, $photo];
     }
 
     private function _sessionCount(int $userId): int

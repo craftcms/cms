@@ -71,13 +71,14 @@ class Install extends Migration
     public function safeUp(): bool
     {
         if (!$this->_validateProjectConfig($error)) {
-            $message = "Project config validation failed: $error\n\nRun `composer install` or remove your `config/project/` folder and try again.";
+            $message = "Project config validation failed: $error\n\nRun `" . App::composerCommand('install') . "` or remove your `config/project/` folder and try again.";
             echo "\n$message\n\nAborting install.\n\n";
             throw new OperationAbortedException($message);
         }
 
         $this->createTables();
         (new m261007_100000_oauth())->createTables();
+        (new m261117_000000_upload_sessions())->createTables();
         $this->createIndexes();
         $this->addForeignKeys();
         $this->db->getSchema()->refresh();
@@ -859,6 +860,7 @@ class Install extends Migration
 
     public function createIndexes(): void
     {
+        $this->createIndex(null, Table::ADDRESSES, ['primaryOwnerId'], false);
         $this->createIndex(null, Table::ANNOUNCEMENTS, ['userId', 'unread', 'dateRead', 'dateCreated'], false);
         $this->createIndex(null, Table::ANNOUNCEMENTS, ['dateRead'], false);
         $this->createIndex(null, Table::ASSETINDEXDATA, ['sessionId', 'volumeId']);
@@ -1030,6 +1032,12 @@ class Install extends Migration
 
             $sql = 'CREATE INDEX ' . $this->db->quoteTableName($this->db->getIndexName()) . ' ON ' . Table::SEARCHINDEX . ' USING btree(keywords)';
             $this->db->createCommand($sql)->execute();
+
+            // Don’t add a trigram (pg_trgm) index on keywords here or in a migration, even though it speeds up
+            // the LIKE searches in Search::_getSqlFromTerm(). The index makes the database depend on the pg_trgm
+            // extension, which lives in a schema and isn’t part of Craft’s schema-only backups. Backups then fail
+            // to restore into databases without pg_trgm, and `--clean` restores can’t drop a schema that holds
+            // the extension. Sites that want the index can add it themselves. (#21609 was reverted for this.)
         }
     }
 

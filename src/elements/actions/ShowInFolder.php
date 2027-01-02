@@ -49,6 +49,7 @@ class ShowInFolder extends ElementAction
             
             // prevent searching in subfolders - we want the exact folder the asset belongs to
             elementIndex.setSelecetedSourceState('includeSubfolders', false);
+            elementIndex.\$includeSubfoldersCheckbox?.prop('checked', false);
            
             // search for the selected asset's filename
             elementIndex.\$search.val(data.filename);

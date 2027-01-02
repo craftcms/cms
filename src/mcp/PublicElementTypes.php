@@ -6,7 +6,7 @@ namespace craft\mcp;
 
 use craft\base\ElementInterface;
 use craft\mcp\public\ElementType;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 
 /**
  * @since 5.12.0

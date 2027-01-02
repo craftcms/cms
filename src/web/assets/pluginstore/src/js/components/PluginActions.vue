@@ -51,7 +51,7 @@
     <!-- Install/Try -->
     <template v-if="!isPluginInstalled || currentEdition !== edition.handle">
       <form
-        v-if="allowUpdates || isPluginInstalled"
+        v-if="allowUpdates || isPluginInstalled || installBlockedByComposer"
         method="post"
         @submit="onSwitchOrInstallSubmit"
       >
@@ -83,6 +83,7 @@
             type="submit"
             :loading="loading"
             :disabled="
+              installBlockedByComposer ||
               !plugin.latestCompatibleVersion ||
               !plugin.phpVersionCompatible ||
               !isCmsEditionCompatible
@@ -106,6 +107,7 @@
               type="submit"
               :loading="loading"
               :disabled="
+                installBlockedByComposer ||
                 !plugin.latestCompatibleVersion ||
                 !plugin.phpVersionCompatible ||
                 !isCmsEditionCompatible
@@ -126,6 +128,7 @@
             <c-btn
               type="submit"
               :disabled="
+                installBlockedByComposer ||
                 !(
                   (pluginLicenseInfo &&
                     pluginLicenseInfo.isInstalled &&
@@ -157,6 +160,10 @@
           </template>
         </template>
       </form>
+
+      <div v-if="installBlockedByComposer" class="tw-text-gray-600 tw-mt-4">
+        <p>{{ composerUnavailableReason }}</p>
+      </div>
     </template>
 
     <template v-else>
@@ -358,6 +365,15 @@
 
       allowUpdates() {
         return Craft.allowUpdates && Craft.allowAdminChanges;
+      },
+
+      composerUnavailableReason() {
+        return window.composerUnavailableReason;
+      },
+
+      // Installing needs Composer, but switching an installed plugin's edition doesn't
+      installBlockedByComposer() {
+        return !this.isPluginInstalled && !!this.composerUnavailableReason;
       },
 
       csrfTokenName() {

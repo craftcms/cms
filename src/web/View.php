@@ -324,6 +324,13 @@ class View extends \yii\web\View
     private bool $_isRenderingPageTemplate = false;
 
     /**
+     * @var array<array<string,string>> The HTML output by the `beginBody` and `endBody` events for each page being
+     * rendered, indexed by event tag, with the innermost page last
+     * @see _fireEventTag()
+     */
+    private array $_firedEventTags = [];
+
+    /**
      * @var string[]
      * @see registerAssetFiles()
      * @see setRegisteredAssetBundles()
@@ -630,11 +637,14 @@ class View extends \yii\web\View
         $isRenderingPageTemplate = $this->_isRenderingPageTemplate;
         $this->_isRenderingPageTemplate = true;
 
+        $firedEventTagsDepth = count($this->_firedEventTags);
+
         try {
             $this->beginPage();
             echo $this->renderTemplate($template, $variables);
             $this->endPage();
         } finally {
+            array_splice($this->_firedEventTags, $firedEventTagsDepth);
             $this->_isRenderingPageTemplate = $isRenderingPageTemplate;
             $this->setTemplateMode($oldTemplateMode);
             $output = ob_get_clean();
@@ -1552,10 +1562,56 @@ class View extends \yii\web\View
         $this->_jsImports[$key] = $value;
     }
 
+    public function beginPage(): void
+    {
+        $this->_firedEventTags[] = [];
+        parent::beginPage();
+    }
+
+    public function beginBody(): void
+    {
+        echo self::PH_BODY_BEGIN;
+        $this->_fireEventTag('beginBody', self::EVENT_BEGIN_BODY);
+    }
+
     public function endBody(): void
     {
         $this->registerAssetFlashes();
-        parent::endBody();
+        $this->_fireEventTag('endBody', self::EVENT_END_BODY);
+        echo self::PH_BODY_END;
+
+        // Load asset bundles registered since any earlier endBody() call too
+        // (see https://github.com/craftcms/cms/issues/11555)
+        $this->registerAllAssetFiles();
+    }
+
+    /**
+     * Fires an event tag’s event, if it hasn’t fired yet on the page being rendered.
+     *
+     * An event tag can be called more than once, such as when an included template calls `endBody()` and the
+     * layout gets another one added before its `</body>` tag. Its event only fires on the first call, and the
+     * HTML it outputs is kept for [[endPage()]] to output alongside the event tag’s placeholder, in case the first
+     * call’s output gets discarded.
+     * (see https://github.com/craftcms/cms/issues/11533)
+     */
+    private function _fireEventTag(string $name, string $event): void
+    {
+        $page = array_key_last($this->_firedEventTags);
+        if ($page === null) {
+            $this->trigger($event);
+            return;
+        }
+
+        if (isset($this->_firedEventTags[$page][$name])) {
+            return;
+        }
+
+        ob_start();
+        try {
+            $this->trigger($event);
+        } finally {
+            $this->_firedEventTags[$page][$name] = ob_get_clean();
+        }
     }
 
     /**
@@ -2134,7 +2190,46 @@ JS;
             $this->_setJsProperty('registeredAssetBundles', $this->_registeredAssetBundles);
         }
 
+        // Only keep the first placeholder for each event tag, so the page’s HTML isn’t output twice, and output the
+        // events’ HTML next to it (see https://github.com/craftcms/cms/issues/11533)
+        $page = array_key_last($this->_firedEventTags);
+        $content = ob_get_contents();
+
+        if ($page !== null) {
+            // Fire events for placeholders that were output without calling their event tags, such as from a
+            // warm {% cache %} block, and load any asset bundles they registered
+            foreach ([
+                'beginBody' => [self::PH_BODY_BEGIN, self::EVENT_BEGIN_BODY],
+                'endBody' => [self::PH_BODY_END, self::EVENT_END_BODY],
+            ] as $name => [$placeholder, $event]) {
+                if (!isset($this->_firedEventTags[$page][$name]) && str_contains($content, $placeholder)) {
+                    $this->_fireEventTag($name, $event);
+                }
+            }
+            $this->registerAllAssetFiles();
+        }
+
+        $eventHtml = $page !== null ? $this->_firedEventTags[$page] : [];
+        $deduped = $content;
+        foreach ([
+            [self::PH_HEAD, '', ''],
+            [self::PH_BODY_BEGIN, '', $eventHtml['beginBody'] ?? ''],
+            [self::PH_BODY_END, $eventHtml['endBody'] ?? '', ''],
+        ] as [$placeholder, $before, $after]) {
+            $pos = strpos($deduped, $placeholder);
+            if ($pos !== false) {
+                $end = $pos + strlen($placeholder);
+                $deduped = substr($deduped, 0, $pos) . $before . $placeholder . $after .
+                    str_replace($placeholder, '', substr($deduped, $end));
+            }
+        }
+        if ($deduped !== $content) {
+            ob_clean();
+            echo $deduped;
+        }
+
         parent::endPage($ajaxMode);
+        array_pop($this->_firedEventTags);
     }
 
     /**

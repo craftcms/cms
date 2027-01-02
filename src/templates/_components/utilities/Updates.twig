@@ -1,2 +1,9 @@
+{% if currentUser.can('performUpdates') and craft.app.composer.getUnavailableReason(true) %}
+  <div id="composer-warning" class="readable hidden">
+    <blockquote class="note warning">
+      <p>{{ craft.app.composer.getUnavailableReason(true) }}</p>
+    </blockquote>
+  </div>
+{% endif %}
 <div id="graphic" class="spinner big"></div>
 <div id="status">{{ "Checking for updates…"|t('app') }}</div>

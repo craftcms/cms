@@ -54,6 +54,25 @@ class ImagesTest extends TestCase
         );
     }
 
+    #[DataProvider('scaleSvgWithOneDimensionDataProvider')]
+    public function testScaleSvgWithOneDimension(string $svg, string $expectedViewBox): void
+    {
+        $path = $this->sandboxPath . 'one-dimension.svg';
+        file_put_contents($path, $svg);
+
+        /** @var Svg $image */
+        $image = $this->images->loadImage($path);
+        // Control panel thumbnails use the crop mode
+        $image->scaleAndCrop(350, 350);
+
+        $doc = new \DOMDocument();
+        self::assertTrue(@$doc->loadXML($image->getSvgString()), $image->getSvgString());
+        $root = $doc->documentElement;
+        self::assertSame('350px', $root->getAttribute('width'));
+        self::assertSame('350px', $root->getAttribute('height'));
+        self::assertSame($expectedViewBox, $root->getAttribute('viewBox'));
+    }
+
     /**
      * @throws Exception
      */
@@ -113,6 +132,44 @@ class ImagesTest extends TestCase
         $this->images->cleanImage($this->sandboxPath . 'image-rotated-180.jpg');
         $currentExif = $this->images->getExifData($this->sandboxPath . 'image-rotated-180.jpg');
         self::assertArrayNotHasKey('ifd0.Orientation', $currentExif);
+    }
+
+    /**
+     * @throws Exception
+     */
+    #[DataProvider('cleanImageExifOrientationDataProvider')]
+    public function testCleanImageExifOrientation(?int $expected, bool $rotate, bool $preserveExifData): void
+    {
+        $this->_skipIfNoExif();
+        $this->_skipIfNoImagick();
+
+        $config = Craft::$app->getConfig()->getGeneral();
+        $config->rotateImagesOnUploadByExifData = $rotate;
+        $config->preserveExifData = $preserveExifData;
+
+        $path = $this->sandboxPath . 'image-rotated-180.jpg';
+        file_put_contents($path, '<?php echo 1; ?>', FILE_APPEND);
+
+        try {
+            $this->images->cleanImage($path);
+        } finally {
+            $config->rotateImagesOnUploadByExifData = true;
+            $config->preserveExifData = false;
+        }
+
+        // The image is always re-saved, so any embedded code is cleaned
+        self::assertStringNotContainsString('<?php', (string) file_get_contents($path));
+        self::assertSame($expected, $this->images->getExifData($path)['ifd0.Orientation'] ?? null);
+    }
+
+    public static function cleanImageExifOrientationDataProvider(): array
+    {
+        return [
+            'rotate, strip' => [null, true, false],
+            'rotate, preserve' => [0, true, true], // Imagick::ORIENTATION_UNDEFINED
+            'no rotate, strip' => [null, false, false],
+            'no rotate, preserve' => [4, false, true],
+        ];
     }
 
     /**
@@ -180,6 +237,43 @@ class ImagesTest extends TestCase
     }
 
     /**
+     * @param 'gd'|'imagick' $driver
+     */
+    #[DataProvider('imageDriverDataProvider')]
+    public function testPngsGetMaxCompression(string $driver): void
+    {
+        if ($driver === 'imagick' && !$this->images->getCanUseImagick()) {
+            $this->markTestSkipped('Need Imagick to test this function.');
+        }
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $originalDriver = $generalConfig->imageDriver;
+        $generalConfig->imageDriver = $driver;
+        $this->images->init();
+
+        try {
+            // Imagick resizes already get the highest compression level from smartResize(), so don't resize
+            $path = $this->sandboxPath . 'saved.png';
+            $this->images->loadImage($this->path . 'google.png')->saveAs($path);
+        } finally {
+            $generalConfig->imageDriver = $originalDriver;
+            $this->images->init();
+        }
+
+        // The FLEVEL bits of the zlib header are 3 for compression levels 7-9
+        $png = file_get_contents($path);
+        self::assertSame(3, ord($png[strpos($png, 'IDAT') + 5]) >> 6);
+    }
+
+    public static function imageDriverDataProvider(): array
+    {
+        return [
+            ['gd'],
+            ['imagick'],
+        ];
+    }
+
+    /**
      * Tests respect for the transformGifs config setting.
      *
      * @throws Exception
@@ -231,6 +325,17 @@ class ImagesTest extends TestCase
         self::assertNull($this->images->getExifData($this->sandboxPath . 'craft-logo.svg'));
         self::assertFalse($this->images->rotateImageByExifData($this->sandboxPath . 'craft-logo.svg'));
         self::assertFalse($this->images->stripOrientationFromExifData($this->sandboxPath . 'craft-logo.svg'));
+    }
+
+    public static function scaleSvgWithOneDimensionDataProvider(): array
+    {
+        return [
+            ['<svg xmlns="http://www.w3.org/2000/svg" height="800"><circle cx="150" cy="400" r="100"/></svg>', '0 0 800 800'],
+            ['<svg xmlns="http://www.w3.org/2000/svg" width="400"><circle cx="200" cy="75" r="50"/></svg>', '0 0 400 400'],
+            ['<svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"><circle cx="50" cy="25" r="20"/></svg>', '0 0 100 50'],
+            ['<svg xmlns="http://www.w3.org/2000/svg" width="50%" height="800"><circle cx="150" cy="400" r="100"/></svg>', '0 0 800 800'],
+            ['<!-- Example: <svg> --><svg xmlns="http://www.w3.org/2000/svg" height="800" viewBox="0 0 100 50"><circle cx="50" cy="25" r="20"/></svg>', '0 0 100 50'],
+        ];
     }
 
     /**

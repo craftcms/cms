@@ -563,6 +563,10 @@ class Request extends \yii\web\Request
      * Tokens must be sent either as a query string param named after the <config5:siteToken> config setting
      * (`siteToken` by default), or an `X-Craft-Site-Token` HTTP header on the request.
      *
+     * Valid tokens are hashed with [[\craft\services\Security::hashData()]], and contain a site ID and the
+     * Unix timestamp they were created at, separated by a colon (`<siteId>:<timestamp>`). They expire once
+     * the <config5:defaultTokenDuration> has passed.
+     *
      * @return string|null The token, or `null` if there isn’t one.
      * @since 3.6.0
      */
@@ -618,6 +622,45 @@ class Request extends \yii\web\Request
     public function getIsSiteRequest(): bool
     {
         return !$this->_isCpRequest;
+    }
+
+    /**
+     * Returns whether the request comes from a first-party front end listed in the
+     * <config5:statefulDomains> config setting.
+     *
+     * Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
+     *
+     * @since 5.13.0
+     */
+    public function getIsFromStatefulDomain(): bool
+    {
+        $patterns = Craft::$app->getConfig()->getGeneral()->statefulDomains;
+        if (empty($patterns)) {
+            return false;
+        }
+
+        $headers = $this->getHeaders();
+        $origin = $headers->get('Origin');
+        if ($origin === null || $origin === 'null') {
+            $origin = $headers->get('Referer');
+        }
+
+        $parts = $origin ? parse_url($origin) : false;
+        if (empty($parts['host'])) {
+            return false;
+        }
+
+        $domain = strtolower($parts['host'] . (isset($parts['port']) ? ":{$parts['port']}" : ''));
+
+        foreach ($patterns as $pattern) {
+            // Ignore any scheme or trailing slash, so full URLs work too
+            $pattern = strtolower(trim(preg_replace('/^[a-z][a-z\d+.-]*:\/\//i', '', trim((string)$pattern)), '/'));
+            if ($pattern !== '' && preg_match('/^' . str_replace('\*', '.*', preg_quote($pattern, '/')) . '$/', $domain)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -701,16 +744,17 @@ class Request extends \yii\web\Request
      */
     public function getIsPreview(): bool
     {
-        $previewParamValue = $this->getPreviewParam();
-        if (!$previewParamValue) {
-            return false;
-        }
-        if (!Craft::$app->getSecurity()->validateData($previewParamValue)) {
+        if ($this->getToken() === null) {
             return false;
         }
 
-        // If there's a token but it expired, they're looking at the live site
-        return !$this->getHadToken() || $this->getToken() !== null;
+        // Preview tokens identify previews on their own, including action requests made from preview pages
+        if (($this->getTokenRoute()[0] ?? null) === 'preview/preview') {
+            return true;
+        }
+
+        $previewParamValue = $this->getPreviewParam();
+        return $previewParamValue && Craft::$app->getSecurity()->validateData($previewParamValue) !== false;
     }
 
     /**
@@ -1394,6 +1438,51 @@ class Request extends \yii\web\Request
     }
 
     /**
+     * @inheritdoc
+     *
+     * Requests that come from the same origin are accepted without a CSRF token. When the
+     * <config5:csrfOriginOnly> config setting is enabled, CSRF tokens aren’t checked at all.
+     */
+    public function validateCsrfToken($clientSuppliedToken = null): bool
+    {
+        if (
+            !$this->enableCsrfValidation ||
+            in_array($this->getMethod(), $this->csrfTokenSafeMethods, true) ||
+            $this->_isSameOrigin()
+        ) {
+            return true;
+        }
+
+        if (Craft::$app->getConfig()->getGeneral()->csrfOriginOnly) {
+            return false;
+        }
+
+        return parent::validateCsrfToken($clientSuppliedToken);
+    }
+
+    /**
+     * Returns whether the browser says the request comes from the same origin.
+     *
+     * Browsers only send `Sec-Fetch-Site` to HTTPS and `localhost` origins, so `Origin` is checked
+     * for requests without it, such as from plain-HTTP local dev sites like `http://my-site.test`.
+     */
+    private function _isSameOrigin(): bool
+    {
+        $secFetchSite = $this->getHeaders()->get('Sec-Fetch-Site');
+        if ($secFetchSite !== null) {
+            return $secFetchSite === 'same-origin';
+        }
+
+        $origin = $this->getHeaders()->get('Origin');
+        if ($origin === null || $origin === 'null') {
+            return false;
+        }
+
+        $hostInfo = $this->getHostInfo();
+        return $hostInfo !== null && strcasecmp(rtrim($origin, '/'), $hostInfo) === 0;
+    }
+
+    /**
      * Returns whether the request will accept a given content type.
      *
      * @param string $contentType The MIME type. Can include `*` as a wildcard character,
@@ -1675,9 +1764,13 @@ class Request extends \yii\web\Request
         if ($siteToken === null) {
             return null;
         }
-        $siteId = Craft::$app->getSecurity()->validateData($siteToken);
-        if (!is_numeric($siteId)) {
+        $data = Craft::$app->getSecurity()->validateData($siteToken);
+        [$siteId, $timestamp] = array_pad(explode(':', (string)$data, 2), 2, null);
+        if (!is_numeric($siteId) || !is_numeric($timestamp)) {
             throw new BadRequestHttpException('Invalid site token');
+        }
+        if (time() - (int)$timestamp > $this->generalConfig->defaultTokenDuration) {
+            throw new BadRequestHttpException('Expired site token');
         }
         $site = $this->sites->getSiteById((int)$siteId, true);
         if (!$site) {

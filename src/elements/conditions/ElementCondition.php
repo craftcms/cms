@@ -142,6 +142,27 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         return true;
     }
 
+    /**
+     * @var bool Whether [[selectableConditionRules()]] includes rules for the field layouts' fields, which takes loading them.
+     */
+    private bool $_includeFieldRuleTypes = true;
+
+    protected function selectableConditionRuleTypesFor(ConditionRuleInterface $rule): array
+    {
+        if ($rule instanceof FieldConditionRuleInterface || $rule instanceof GeneratedFieldConditionRule) {
+            return parent::selectableConditionRuleTypesFor($rule);
+        }
+
+        // Other rules don't come from the field layouts, so there's no need to load them all to check one.
+        $this->_includeFieldRuleTypes = false;
+
+        try {
+            return $this->resolveSelectableConditionRuleTypes();
+        } finally {
+            $this->_includeFieldRuleTypes = true;
+        }
+    }
+
     protected function selectableConditionRules(): array
     {
         $types = [
@@ -176,39 +197,55 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
                 $types[] = TitleConditionRule::class;
             }
 
-            foreach ($this->getFieldLayouts() as $fieldLayout) {
-                foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
-                    // Discard fields with empty labels
-                    $label = $layoutElement->label();
-                    if ($label === null) {
-                        continue;
-                    }
-                    $field = $layoutElement->getField();
-                    $type = $field->getElementConditionRuleType();
-                    if ($type === null) {
-                        continue;
-                    }
+            if ($this->_includeFieldRuleTypes) {
+                array_push($types, ...$this->_fieldConditionRuleTypes());
+            }
+        }
 
-                    if (is_string($type)) {
-                        $type = ['class' => $type];
-                    }
-                    if (!is_subclass_of($type['class'], FieldConditionRuleInterface::class)) {
-                        throw new InvalidTypeException($type['class'], FieldConditionRuleInterface::class);
-                    }
+        return $types;
+    }
 
-                    $type['fieldUid'] = $field->uid;
-                    $type['layoutElementUid'] = $field->layoutElement->uid;
+    /**
+     * Returns the rule types for the field layouts' custom and generated fields.
+     *
+     * @return array{class:string}[]
+     */
+    private function _fieldConditionRuleTypes(): array
+    {
+        $types = [];
 
-                    $types[] = $type;
+        foreach ($this->getFieldLayouts() as $fieldLayout) {
+            foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
+                // Discard fields with empty labels
+                $label = $layoutElement->label();
+                if ($label === null) {
+                    continue;
+                }
+                $field = $layoutElement->getField();
+                $type = $field->getElementConditionRuleType();
+                if ($type === null) {
+                    continue;
                 }
 
-                foreach ($fieldLayout->getGeneratedFields() as $field) {
-                    if (($field['name'] ?? '') !== '' && ($field['handle'] ?? '') !== '') {
-                        $types[] = [
-                            'class' => GeneratedFieldConditionRule::class,
-                            'fieldUid' => $field['uid'],
-                        ];
-                    }
+                if (is_string($type)) {
+                    $type = ['class' => $type];
+                }
+                if (!is_subclass_of($type['class'], FieldConditionRuleInterface::class)) {
+                    throw new InvalidTypeException($type['class'], FieldConditionRuleInterface::class);
+                }
+
+                $type['fieldUid'] = $field->uid;
+                $type['layoutElementUid'] = $field->layoutElement->uid;
+
+                $types[] = $type;
+            }
+
+            foreach ($fieldLayout->getGeneratedFields() as $field) {
+                if (($field['name'] ?? '') !== '' && ($field['handle'] ?? '') !== '') {
+                    $types[] = [
+                        'class' => GeneratedFieldConditionRule::class,
+                        'fieldUid' => $field['uid'],
+                    ];
                 }
             }
         }

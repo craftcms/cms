@@ -580,6 +580,37 @@ abstract class Controller extends \yii\web\Controller
     }
 
     /**
+     * Returns whether the request authenticates with the session, as a request from a first-party front end listed in
+     * the <config5:statefulDomains> config setting, for actions whose clients otherwise send tokens.
+     *
+     * Those actions disable CSRF validation, as token requests can’t send a CSRF token. Requests from stateful domains
+     * that don’t send a bearer token use the session instead, so their CSRF token is validated, as it is for any other
+     * session request that changes data. Guests that send no CSRF token are treated like any other request.
+     *
+     * @throws BadRequestHttpException if the CSRF token is invalid
+     * @since 5.13.0
+     */
+    public function authenticateStatefulRequest(): bool
+    {
+        if ($this->request->getBearerToken() !== null || !$this->request->getIsFromStatefulDomain()) {
+            return false;
+        }
+
+        // Guests that send no CSRF token, such as cookie-less public requests, are treated like any other request
+        $sentToken = $this->request->getCsrfTokenFromHeader() !== null ||
+            $this->request->getBodyParam($this->request->csrfParam) !== null;
+        if (!static::currentUser() && !$sentToken) {
+            return false;
+        }
+
+        if (!$this->request->validateCsrfToken()) {
+            throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'));
+        }
+
+        return true;
+    }
+
+    /**
      * Throws a 400 error if the current request doesn’t have a valid Craft token.
      *
      * @throws BadRequestHttpException if the request does not have a valid Craft token

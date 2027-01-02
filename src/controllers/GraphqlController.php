@@ -9,6 +9,7 @@
 namespace craft\controllers;
 
 use Craft;
+use craft\elements\User;
 use craft\errors\GqlException;
 use craft\errors\MissingComponentException;
 use craft\helpers\App;
@@ -104,7 +105,7 @@ class GraphqlController extends Controller
         // Add CORS headers
         $headers = $this->response->getHeaders();
         $headers->setDefault('Access-Control-Allow-Credentials', 'true');
-        $headers->setDefault('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Craft-Authorization, X-Craft-Token');
+        $headers->setDefault('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Craft-Authorization, X-Craft-Gql-Token, X-Craft-Token');
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         if (is_array($generalConfig->allowedGraphqlOrigins)) {
@@ -282,9 +283,15 @@ class GraphqlController extends Controller
             return $schema;
         }
 
-        // OAuth requests were authenticated by beforeAction()
-        if (isset($this->_oauthScopes)) {
+        // OAuth requests were authenticated by beforeAction(). When an X-Craft-Gql-Token header is present, its token
+        // determines the schema, so the access token only logs the user in.
+        if (isset($this->_oauthScopes) && !$requestHeaders->has('x-craft-gql-token')) {
             return $gqlService->getSchemaForUser(static::currentUser(), in_array(GqlService::SCOPE_WRITE, $this->_oauthScopes, true));
+        }
+
+        // First-party front ends listed in the statefulDomains config setting authenticate with the session instead
+        if (($schema = $this->_sessionSchema($gqlService)) !== null) {
+            return $schema;
         }
 
         $token = $this->_token($gqlService);
@@ -344,8 +351,66 @@ class GraphqlController extends Controller
         $this->_oauthScopes = $scopes;
     }
 
+    /**
+     * Returns the schema for a request from a first-party front end listed in the statefulDomains config setting.
+     *
+     * Like any other session request from another origin, it must be a `POST` request with a valid CSRF token.
+     * Requests with a GraphQL or OAuth token use that instead. Signed-in users with permission to use the GraphQL API
+     * get the schema for their account, and everyone else gets the public schema. Either way, the schema can use the
+     * session.
+     *
+     * @throws BadRequestHttpException if the CSRF token is missing or invalid
+     */
+    private function _sessionSchema(GqlService $gqlService): ?GqlSchema
+    {
+        if (
+            !$this->request->getIsPost() ||
+            $this->request->getHeaders()->has('x-craft-gql-token') ||
+            !$this->authenticateStatefulRequest()
+        ) {
+            return null;
+        }
+
+        $user = static::currentUser();
+
+        if ($user?->can('accessGraphql')) {
+            $schema = $gqlService->getSchemaForUser($user);
+        } else {
+            $schema = $this->_publicToken($gqlService)?->getSchema();
+            if (!$schema) {
+                return null;
+            }
+            // Don’t change the cached public schema
+            $schema = clone $schema;
+        }
+
+        $schema->session = true;
+
+        // The results can depend on the session, so keep them out of shared caches
+        $this->response->setNoCacheHeaders();
+
+        return $schema;
+    }
+
     private function _token(GqlService $gqlService): ?GqlToken
     {
+        // A GraphQL token in an X-Craft-Gql-Token header takes precedence, so requests can pair it with an OAuth
+        // access token in the Authorization header
+        $headerToken = $this->request->getHeaders()->get('x-craft-gql-token');
+        if ($headerToken !== null) {
+            try {
+                $token = $gqlService->getTokenByAccessToken($headerToken);
+            } catch (InvalidArgumentException) {
+                $token = null;
+            }
+
+            if (!$token?->getIsValid()) {
+                throw new BadRequestHttpException('Invalid X-Craft-Gql-Token header');
+            }
+
+            return $token;
+        }
+
         $bearerToken = $this->request->getBearerToken();
 
         if ($bearerToken) {

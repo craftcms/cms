@@ -748,15 +748,21 @@ class Raster extends Image
                 return $options;
 
             case 'png':
-                // Valid PNG quality settings are 0-9, so normalize and flip, because we're talking about compression
-                // levels, not quality, like jpg and gif.
-                $normalizedQuality = round(($quality * 9) / 100);
-                $normalizedQuality = 9 - $normalizedQuality;
-                if ($normalizedQuality < 0) {
-                    $normalizedQuality = 0;
-                }
-                if ($normalizedQuality > 9) {
+                // PNG compression is lossless, so optimized PNGs always get the highest compression level, like
+                // Imagick's smartResize() gives them.
+                if (Craft::$app->getConfig()->getGeneral()->optimizeImageFilesize) {
                     $normalizedQuality = 9;
+                } else {
+                    // Valid PNG quality settings are 0-9, so normalize and flip, because we're talking about compression
+                    // levels, not quality, like jpg and gif.
+                    $normalizedQuality = round(($quality * 9) / 100);
+                    $normalizedQuality = 9 - $normalizedQuality;
+                    if ($normalizedQuality < 0) {
+                        $normalizedQuality = 0;
+                    }
+                    if ($normalizedQuality > 9) {
+                        $normalizedQuality = 9;
+                    }
                 }
                 $options = [
                     'png_compression_level' => $normalizedQuality,

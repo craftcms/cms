@@ -441,6 +441,26 @@ class ExtensionTest extends TestCase
             'fooBar',
             '{{ "foo bar"|camel }}'
         );
+        $this->testRenderResult(
+            'fooBar',
+            '{{ "foo_bar"|camel }}'
+        );
+        $this->testRenderResult(
+            'helloWorld',
+            '{{ "Hello, world!"|camel }}'
+        );
+        $this->testRenderResult(
+            'httpsExampleComHelloWorldDash',
+            '{{ "https://example.com/hello-world-dash"|camel }}'
+        );
+        $this->testRenderResult(
+            'ßetaTest',
+            '{{ "ßeta test"|camel }}'
+        );
+        $this->testRenderResult(
+            '',
+            '{{ "!?"|camel }}'
+        );
     }
 
     public function testPascalFilter(): void
@@ -456,6 +476,18 @@ class ExtensionTest extends TestCase
         $this->testRenderResult(
             'foo_bar',
             '{{ "foo bar"|snake }}'
+        );
+        $this->testRenderResult(
+            'foo_bar',
+            '{{ "fooBar"|snake }}'
+        );
+        $this->testRenderResult(
+            'hello_world',
+            '{{ "Hello, world!"|snake }}'
+        );
+        $this->testRenderResult(
+            'https_example_com_hello_world_dash',
+            '{{ "https://example.com/hello-world-dash"|snake }}'
         );
     }
 
@@ -1781,6 +1813,14 @@ class ExtensionTest extends TestCase
             '<input type="hidden" name="HACKER_POOF" value="' . Craft::$app->getRequest()->getCsrfToken() . '">',
             '{{ csrfInput() }}'
         );
+
+        // Tokens are never checked in origin-only mode
+        Craft::$app->getConfig()->getGeneral()->csrfOriginOnly = true;
+        try {
+            $this->testRenderResult('', '{{ csrfInput() }}');
+        } finally {
+            Craft::$app->getConfig()->getGeneral()->csrfOriginOnly = false;
+        }
     }
 
     /**

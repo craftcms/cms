@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace craft\mcp;
 
-use Mcp\Capability\Discovery\DiscovererInterface;
-use Mcp\Capability\Discovery\DiscoveryState;
+use Mcp\Server\Capability\Discovery\DiscovererInterface;
+use Mcp\Server\Capability\Discovery\DiscoveryState;
 
 /**
  * @since 5.12.0

@@ -138,9 +138,15 @@ class Html extends \yii\helpers\Html
      */
     public static function csrfInput(array $options = []): string
     {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        if ($generalConfig->enableCsrfProtection && $generalConfig->csrfOriginOnly) {
+            // Tokens are never checked
+            return '';
+        }
+
         $request = Craft::$app->getRequest();
         $async = ArrayHelper::remove($options, 'async')
-            ?? ($request->getIsSiteRequest() && Craft::$app->getConfig()->getGeneral()->asyncCsrfInputs);
+            ?? ($request->getIsSiteRequest() && $generalConfig->asyncCsrfInputs);
 
         if (!$async) {
             Craft::$app->getResponse()->setNoCacheHeaders();
@@ -1191,15 +1197,15 @@ class Html extends \yii\helpers\Html
                 Craft::$app->getErrorHandler()->logException($e);
                 return '';
             }
-            // Only local file paths are allowed, not stream wrapper URLs (`ftp://`, `phar://`, etc.)
-            if (str_contains($svg, '://') || !is_file($svg) || !FileHelper::isSvg($svg)) {
+            $contents = self::svgFileContents($svg);
+            if ($contents === null) {
                 if ($throwException) {
                     throw new InvalidArgumentException("Invalid SVG path: $svg");
                 }
                 Craft::warning("Could not get the contents of $svg: The file doesn't exist", __METHOD__);
                 return '';
             }
-            $svg = file_get_contents($svg);
+            $svg = $contents;
 
             // This came from a file path, so pretty good chance that the SVG can be trusted.
             $sanitize ??= false;
@@ -1233,6 +1239,30 @@ class Html extends \yii\helpers\Html
         }
 
         return $svg;
+    }
+
+    /**
+     * Returns the contents of a local SVG file, or `null` if the path isn’t for one.
+     */
+    private static function svgFileContents(string $path): ?string
+    {
+        // Only local file paths are allowed, not stream wrapper URLs (`ftp://`, `phar://`, etc.)
+        if (str_contains($path, '://') || !is_file($path)) {
+            return null;
+        }
+
+        $contents = null;
+
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') {
+            $contents = file_get_contents($path);
+
+            // Detecting the MIME type is slow, so skip it if the file clearly contains an SVG
+            if (preg_match('/^\s*(?:<\?xml\b[^>]*\?>\s*)?<svg[\s>]/i', $contents)) {
+                return $contents;
+            }
+        }
+
+        return FileHelper::isSvg($path) ? $contents ?? file_get_contents($path) : null;
     }
 
     /**

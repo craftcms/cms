@@ -131,20 +131,19 @@ class ArgumentsOnDefinedFieldsTest extends TestCase
     }
 
     /**
-     * Tests that the rule is only used when `FieldsOnCorrectType`, which refuses the fields themselves, isn’t.
+     * Tests that the rule replaces `FieldsOnCorrectType`, including in debug mode.
      */
-    public function testRuleIsUsedWithoutFieldsOnCorrectType(): void
+    public function testRuleReplacesFieldsOnCorrectType(): void
     {
-        $ruleClasses = fn (bool $debug): array => array_map(
-            fn (object $rule): string => $rule::class,
-            Craft::$app->getGql()->getValidationRules($debug),
-        );
+        foreach ([false, true] as $debug) {
+            $ruleClasses = array_map(
+                fn (object $rule): string => $rule::class,
+                Craft::$app->getGql()->getValidationRules($debug),
+            );
 
-        self::assertContains(ArgumentsOnDefinedFields::class, $ruleClasses(false));
-        self::assertNotContains(FieldsOnCorrectType::class, $ruleClasses(false));
-
-        self::assertNotContains(ArgumentsOnDefinedFields::class, $ruleClasses(true));
-        self::assertContains(FieldsOnCorrectType::class, $ruleClasses(true));
+            self::assertContains(ArgumentsOnDefinedFields::class, $ruleClasses);
+            self::assertNotContains(FieldsOnCorrectType::class, $ruleClasses);
+        }
     }
 
     private static function _schema(): Schema

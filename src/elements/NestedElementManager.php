@@ -28,6 +28,7 @@ use craft\events\BulkElementsEvent;
 use craft\events\DuplicateNestedElementsEvent;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
+use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
 use craft\helpers\ElementHelper;
 use craft\helpers\Html;
@@ -1326,12 +1327,13 @@ JS, [
         }
 
         $revisionsService = Craft::$app->getRevisions();
+        $unchangedRevisionIds = $this->unchangedRevisionIds($elements);
         $elementRevisionIds = [];
         $ownershipData = [];
         $map = [];
 
         foreach ($elements as $element) {
-            $elementRevisionId = $elementRevisionIds[] = $revisionsService->createRevision($element, null, null, [
+            $elementRevisionId = $elementRevisionIds[] = $unchangedRevisionIds[$element->id] ?? $revisionsService->createRevision($element, null, null, [
                 'primaryOwnerId' => $revision->id,
                 'saveOwnership' => false,
             ]);
@@ -1356,6 +1358,70 @@ JS, [
                 'newElementIds' => $map,
             ]));
         }
+    }
+
+    /**
+     * Returns the IDs of the latest revisions of the given nested elements which haven’t changed since then,
+     * indexed by the nested elements’ IDs.
+     *
+     * This makes the same check as [[\craft\services\Revisions::createRevision()]] does before reusing an
+     * element’s latest revision, for all the elements at once.
+     *
+     * @param NestedElementInterface[] $elements
+     * @return array<int, int>
+     */
+    private function unchangedRevisionIds(array $elements): array
+    {
+        if ($elements === []) {
+            return [];
+        }
+
+        $elementsById = ArrayHelper::index($elements, 'id');
+
+        // Ignore orphaned revision rows, like createRevision() does
+        $latestNums = (new Query())
+            ->select(['r.canonicalId', 'num' => 'MAX([[r.num]])'])
+            ->from(['r' => Table::REVISIONS])
+            ->innerJoin(['e' => Table::ELEMENTS], '[[e.revisionId]] = [[r.id]]')
+            ->where(['r.canonicalId' => array_keys($elementsById)])
+            ->groupBy(['r.canonicalId']);
+
+        $latestRevisions = Craft::$app->getDb()->usePrimary(fn () => (new Query())
+            ->select(['e.id', 'r.canonicalId', 'e.dateCreated'])
+            ->from(['e' => Table::ELEMENTS])
+            ->innerJoin(['r' => Table::REVISIONS], '[[r.id]] = [[e.revisionId]]')
+            ->innerJoin(['l' => $latestNums], '[[l.canonicalId]] = [[r.canonicalId]] AND [[l.num]] = [[r.num]]')
+            ->all());
+
+        // Group the revisions that are as recent as their elements by element type and site
+        $candidates = [];
+        foreach ($latestRevisions as $row) {
+            $element = $elementsById[$row['canonicalId']];
+            if (DateTimeHelper::toDateTime($row['dateCreated'])->getTimestamp() === $element->dateUpdated->getTimestamp()) {
+                $candidates[$element::class][$element->siteId][$row['id']] = $element->id;
+            }
+        }
+
+        // Make sure all their data is intact
+        $revisionIds = [];
+        /** @var class-string<ElementInterface> $elementType */
+        foreach ($candidates as $elementType => $candidatesBySite) {
+            foreach ($candidatesBySite as $siteId => $elementIdsByRevisionId) {
+                $existingIds = $elementType::find()
+                    ->id(array_keys($elementIdsByRevisionId))
+                    ->revisions()
+                    ->status(null)
+                    ->siteId($siteId)
+                    ->offset(null)
+                    ->limit(null)
+                    ->ids();
+                foreach ($existingIds as $revisionId) {
+                    $revisionIds[$elementIdsByRevisionId[$revisionId]] = (int)$revisionId;
+                }
+            }
+        }
+
+        return $revisionIds;
     }
 
     /**

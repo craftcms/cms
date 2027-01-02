@@ -14,6 +14,8 @@ use craft\web\View;
 
 /**
  * Asset bundle for the Craft Support widget
+ *
+ * @deprecated in 5.13.0
  */
 class CraftSupportAsset extends AssetBundle
 {

@@ -295,7 +295,13 @@ class Assets extends Component
             throw new AssetOperationException(Craft::t('app', 'It’s not possible to rename the top folder of a Volume.'));
         }
 
+        if ($newName === $folder->name) {
+            return $newName;
+        }
+
+        // Exclude the folder itself, so it can change only the case of its name on case-insensitive databases
         $conflictingFolder = $this->findFolder([
+            'id' => ['not', $folder->id],
             'parentId' => $folder->parentId,
             'name' => $newName,
         ]);
@@ -1071,8 +1077,8 @@ class Assets extends Component
             } elseif (!$fs->directoryExists($folderName)) {
                 $fs->createDirectory($folderName);
             }
-        } catch (Exception) {
-            throw new VolumeException('Unable to create directory for temporary uploads.');
+        } catch (Exception $e) {
+            throw new VolumeException('Unable to create directory for temporary uploads.', previous: $e);
         }
 
         $folder->name = Craft::t('app', 'Temporary Uploads');

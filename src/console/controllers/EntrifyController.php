@@ -18,11 +18,15 @@ use craft\elements\Entry;
 use craft\elements\GlobalSet;
 use craft\elements\Tag;
 use craft\elements\User;
+use craft\events\EntrifyCategoriesEvent;
+use craft\events\EntrifyGlobalSetEvent;
+use craft\events\EntrifyTagsEvent;
 use craft\events\SectionEvent;
 use craft\fields\BaseRelationField;
 use craft\fields\Categories;
 use craft\fields\Entries;
 use craft\fields\Tags;
+use craft\helpers\App;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 use craft\models\CategoryGroup;
@@ -46,6 +50,24 @@ use yii\helpers\Console;
  */
 class EntrifyController extends Controller
 {
+    /**
+     * @event EntrifyCategoriesEvent The event that is triggered after a category group is converted to entries.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_CATEGORIES = 'entrifyCategories';
+
+    /**
+     * @event EntrifyTagsEvent The event that is triggered after a tag group is converted to entries.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_TAGS = 'entrifyTags';
+
+    /**
+     * @event EntrifyGlobalSetEvent The event that is triggered after a global set is converted to a Single section.
+     * @since 5.13.0
+     */
+    public const EVENT_ENTRIFY_GLOBAL_SET = 'entrifyGlobalSet';
+
     /**
      * @var string|null The section handle that entries should be saved in
      */
@@ -275,6 +297,7 @@ class EntrifyController extends Controller
             "deletePeerCategoryDrafts:$categoryGroup->uid" => "deletePeerEntryDrafts:$section->uid",
         ], $sectionCreated);
 
+        $convertedFields = [];
         if (!$projectConfigService->readOnly) {
             if (!$categoryGroup->dateDeleted && $this->confirm("Delete the “{$categoryGroup}” category group?", true)) {
                 $this->do('Deleting category group', function () use ($categoryGroup): void {
@@ -309,12 +332,24 @@ class EntrifyController extends Controller
 
                     $this->success(sprintf('Categories %s converted.', $total === 1 ? 'field' : 'fields'));
                     $projectConfigChanged = true;
+                    $convertedFields = $fields;
                 }
             }
         }
 
         if ($projectConfigChanged) {
             $this->_deployTip('categories', $categoryGroup->handle);
+        }
+
+        if ($this->hasEventHandlers(self::EVENT_ENTRIFY_CATEGORIES)) {
+            $event = new EntrifyCategoriesEvent([
+                'categoryGroup' => $categoryGroup,
+                'section' => $section,
+                'entryType' => $entryType,
+                'fields' => $convertedFields,
+            ]);
+
+            $this->trigger(self::EVENT_ENTRIFY_CATEGORIES, $event);
         }
 
         return ExitCode::OK;
@@ -442,6 +477,7 @@ class EntrifyController extends Controller
 
         $this->success('Tags converted.');
 
+        $convertedFields = [];
         if (!$projectConfigService->readOnly) {
             if (!$tagGroup->dateDeleted && $this->confirm("Delete the “{$tagGroup}” tag group?", true)) {
                 $this->do('Deleting tag group', function () use ($tagGroup): void {
@@ -476,12 +512,24 @@ class EntrifyController extends Controller
 
                     $this->success(sprintf('Tags %s converted.', $total === 1 ? 'field' : 'fields'));
                     $projectConfigChanged = true;
+                    $convertedFields = $fields;
                 }
             }
         }
 
         if ($projectConfigChanged) {
             $this->_deployTip('tags', $tagGroup->handle);
+        }
+
+        if ($this->hasEventHandlers(self::EVENT_ENTRIFY_TAGS)) {
+            $event = new EntrifyTagsEvent([
+                'tagGroup' => $tagGroup,
+                'section' => $section,
+                'entryType' => $entryType,
+                'fields' => $convertedFields,
+            ]);
+
+            $this->trigger(self::EVENT_ENTRIFY_TAGS, $event);
         }
 
         return ExitCode::OK;
@@ -614,6 +662,16 @@ class EntrifyController extends Controller
 
         if ($projectConfigChanged) {
             $this->_deployTip('global-set', $globalSet->handle);
+        }
+
+        if ($this->hasEventHandlers(self::EVENT_ENTRIFY_GLOBAL_SET)) {
+            $event = new EntrifyGlobalSetEvent([
+                'globalSet' => $globalSet,
+                'section' => $section,
+                'entryType' => $entryType,
+            ]);
+
+            $this->trigger(self::EVENT_ENTRIFY_GLOBAL_SET, $event);
         }
 
         return ExitCode::OK;
@@ -792,7 +850,7 @@ class EntrifyController extends Controller
 
     private function _deployTip(string $action, string $handle): void
     {
-        $command = "php craft entrify/$action $handle --section={$this->_section->handle}";
+        $command = App::craftCommand("entrify/$action $handle --section={$this->_section->handle}");
 
         if (!$this->_forSingle) {
             $command .= " --entry-type={$this->_entryType->handle} --author={$this->_author->username}";

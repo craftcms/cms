@@ -75,8 +75,8 @@ class Json extends \yii\helpers\Json
 
         try {
             return static::decode(file_get_contents($file), $asArray);
-        } catch (InvalidArgumentException) {
-            throw new InvalidArgumentException("`$file` doesn’t contain valid JSON.");
+        } catch (InvalidArgumentException $e) {
+            throw new InvalidArgumentException("`$file` doesn’t contain valid JSON.", previous: $e);
         }
     }
 

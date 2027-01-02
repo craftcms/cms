@@ -224,7 +224,7 @@ class UtilitiesController extends Controller
         try {
             $backupPath = Craft::$app->getDb()->backup();
         } catch (Throwable $e) {
-            throw new Exception('Could not create backup: ' . $e->getMessage());
+            throw new Exception('Could not create backup: ' . $e->getMessage(), previous: $e);
         }
 
         if (!is_file($backupPath)) {

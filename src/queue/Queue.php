@@ -23,6 +23,7 @@ use craft\helpers\UrlHelper;
 use craft\i18n\Translation;
 use craft\queue\jobs\Proxy;
 use DateTime;
+use Throwable;
 use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
@@ -525,6 +526,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     public function handleError(ExecEvent $event): bool
     {
+        $executedJobId = $this->_executingJobId;
         $this->_executingJobId = null;
 
         // Have we given up?
@@ -542,6 +544,16 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
                     'id' => $event->id,
                 ], [], false, $this->db);
             });
+
+            // Only clean up after jobs this process ran. When a worker's isolated subprocess
+            // crashes or times out, the worker reports a fresh copy of the job instead.
+            if ($event->job instanceof BaseBatchedJob && (string)$event->id === $executedJobId) {
+                try {
+                    $event->job->handleFailure();
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
+            }
         }
 
         // Don't tell run() to release the job

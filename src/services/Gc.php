@@ -9,6 +9,7 @@
 namespace craft\services;
 
 use Craft;
+use craft\base\ElementContainerFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\config\GeneralConfig;
@@ -116,6 +117,7 @@ class Gc extends Component
         $this->_deleteStaleElementActivity();
         $this->_deleteStaleBulkOpData();
         $this->_deleteStaleOAuthData();
+        $this->_deleteExpiredUploads();
 
         // elements should always go first
         $this->hardDeleteElements();
@@ -234,10 +236,30 @@ class Gc extends Component
 
         $this->_stdout('    > deleting trashed elements ... ');
 
+        // Use one cutoff, so every user that gets purged has had their photo deleted
+        $condition = $this->_hardDeleteCondition();
+
+        // Users keep their photos while they’re in the trash, so delete the photos of the users being purged
+        $photoIds = (new Query())
+            ->select('users.photoId')
+            ->from(['users' => Table::USERS])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[users.id]]')
+            ->where($condition)
+            ->andWhere(['not', ['users.photoId' => null]])
+            ->column();
+
+        foreach (array_chunk($photoIds, self::CHUNK_SIZE) as $photoIdsChunk) {
+            $photos = Asset::find()->id($photoIdsChunk)->site('*')->unique()->status(null)->trashed(null)->all();
+
+            foreach ($photos as $photo) {
+                Craft::$app->getElements()->deleteElement($photo, true);
+            }
+        }
+
         if ($normalElementTypes !== []) {
             Db::delete(Table::ELEMENTS, [
                 'and',
-                $this->_hardDeleteCondition(),
+                $condition,
                 ['type' => $normalElementTypes],
             ]);
         }
@@ -475,6 +497,16 @@ class Gc extends Component
     }
 
     /**
+     * Deletes expired uploads and their staged files.
+     */
+    private function _deleteExpiredUploads(): void
+    {
+        $this->_stdout('    > deleting expired uploads ... ');
+        Craft::$app->getUploads()->deleteExpiredUploads();
+        $this->_stdout("done\n", Console::FG_GREEN);
+    }
+
+    /**
      * Deletes expired and revoked OAuth credentials, and registered clients that can no longer be used.
      */
     private function _deleteStaleOAuthData(): void
@@ -559,8 +591,8 @@ class Gc extends Component
     }
 
     /**
-     * Deletes elements which have a `fieldId` value, but it’s set to an invalid field ID,
-     * or they're missing a row in the `elements_owners` table.
+     * Deletes elements which have a `fieldId` value, but it’s set to an invalid field ID or a field whose type
+     * can’t own nested elements, or they're missing a row in the `elements_owners` table.
      *
      * @param class-string<ElementInterface> $elementType The element type
      * @param string $table The extension table name
@@ -584,7 +616,14 @@ class Gc extends Component
             ])
             ->column();
 
-        // IDs of nested elements where the field no longer exists
+        // IDs of fields whose type can't own nested elements, such as a Matrix field changed to Plain Text.
+        // Fields whose type class is missing are left alone, as their plugin may be reinstalled.
+        $nonContainerFieldIds = array_keys(array_filter(
+            (new Query())->select(['id', 'type'])->from(Table::FIELDS)->pairs(),
+            fn (string $type): bool => class_exists($type) && !is_subclass_of($type, ElementContainerFieldInterface::class),
+        ));
+
+        // IDs of nested elements where the field no longer exists or can't own them
         $ids2 = (new Query())
             ->select('el.id')
             ->from(['el' => Table::ELEMENTS])
@@ -593,7 +632,7 @@ class Gc extends Component
             ->where([
                 'and',
                 ['not', ["t.$fieldFk" => null]],
-                ['f.id' => null],
+                ['or', ['f.id' => null], ['f.id' => $nonContainerFieldIds]],
             ])
             ->column();
 

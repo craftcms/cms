@@ -54,6 +54,7 @@ class PluginStoreController extends Controller
     {
         $view = $this->getView();
         $view->registerJsFile('https://js.stripe.com/v2/');
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
 
         $variables = [
             'craftIdEndpoint' => Craft::$app->getPluginStore()->craftIdEndpoint,
@@ -68,6 +69,13 @@ class PluginStoreController extends Controller
             'craftIdAccessToken' => $this->getCraftIdAccessToken(),
             'phpVersion' => App::phpVersion(),
             'composerPhpVersion' => Craft::$app->getComposer()->getConfig()['config']['platform']['php'] ?? null,
+            // Only when Composer is all that keeps the user from installing plugins
+            'composerUnavailableReason' => (
+                $generalConfig->allowUpdates &&
+                $generalConfig->allowAdminChanges &&
+                Craft::$app->getUser()->checkPermission('performUpdates')
+            ) ? Craft::$app->getComposer()->getUnavailableReason(true) : null,
+            'isDdev' => App::isDdev(),
         ];
 
         $view->registerJsWithVars(

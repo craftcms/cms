@@ -1719,7 +1719,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             }
         }
 
-        $this->_applyUniqueParam();
+        $this->_applyUniqueParam($builder->db);
 
         // Pass along the cache info
         if ($this->queryCacheDuration !== null) {
@@ -2110,6 +2110,10 @@ class ElementQuery extends Query implements ElementQueryInterface
                 $name = $property->getName();
                 if (
                     !in_array($name, ['canSetProperties', 'hasMethods', 'owner']) &&
+                    // Skip handles that collide with one of the query’s own properties (e.g. `where`).
+                    // The query property always wins when the value is read, so including the handle
+                    // here would expose internal query state as though it were field criteria.
+                    !property_exists($this, $name) &&
                     !method_exists($this, "get$name")
                 ) {
                     $names[] = $property->getName();
@@ -3629,7 +3633,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Applies the 'unique' param to the query being prepared
      */
-    private function _applyUniqueParam(): void
+    private function _applyUniqueParam(YiiConnection $db): void
     {
         if (
             !$this->unique ||
@@ -3667,6 +3671,27 @@ class ElementQuery extends Query implements ElementQueryInterface
             $caseParams[$param] = $siteId;
         }
         $caseSql .= ' else ' . count($preferSites) . ' end';
+
+        if (
+            $db->getDriverName() === Connection::DRIVER_PGSQL &&
+            !$this->subQuery->distinct &&
+            empty($this->subQuery->groupBy)
+        ) {
+            // Pick each element's preferred row with a single DISTINCT ON subquery, rather than
+            // a correlated subquery that PostgreSQL ends up evaluating against all elements_sites rows
+            $preferredSites = (clone $this->subQuery)
+                ->select([new Expression('distinct on ([[elements.id]]) [[elements_sites.id]]')])
+                ->orderBy([
+                    'elements.id' => SORT_ASC,
+                    new Expression($caseSql, $caseParams),
+                    'elements_sites.id' => SORT_ASC,
+                ])
+                ->offset(null)
+                ->limit(null);
+
+            $this->subQuery->andWhere(['in', 'elements_sites.id', $preferredSites]);
+            return;
+        }
 
         // Select the site rows through a derived table, so their `elements` alias doesn't clash with the outer
         // query's, and every value stays a bound parameter

@@ -25,6 +25,8 @@ class Image
 {
     // Bounds metadata scans for formats whose dimensions aren't in fixed header bytes.
     private const MAX_IMAGE_SIZE_STREAM_BYTES = 1024 * 1024;
+    // Bounds JPEG metadata reads. EXIF, XMP, ICC and Photoshop segments are each at most 64KB.
+    private const MAX_METADATA_STREAM_BYTES = 512 * 1024;
     private const JXL_CONTAINER_SIGNATURE = "\x00\x00\x00\x0CJXL \x0D\x0A\x87\x0A";
     // Bytes needed to parse a JPEG XL SizeHeader (68 bits max), plus the 2-byte codestream signature
     private const JXL_SIZE_HEADER_BYTES = 11;
@@ -375,6 +377,14 @@ class Image
                         return false;
                     }
                     break;
+                // Maybe TIFF, little-endian (II) or big-endian (MM)
+                case '4949':
+                case '4D4D':
+                    $dimensions = self::_tiffSizeByStream($stream, hex2bin($signature));
+                    if ($dimensions === null) {
+                        return false;
+                    }
+                    break;
                 // Maybe WebP
                 case '5249':
                     $buffer = hex2bin($signature);
@@ -415,6 +425,141 @@ class Image
         }
 
         return $dimensions;
+    }
+
+    /**
+     * Returns a JPEG’s alt text from its XMP or IPTC metadata, reading only the segments before the image data.
+     *
+     * XMP’s `Iptc4xmpCore:AltTextAccessibility` or `dc:description` is used first, then IPTC’s Caption/Abstract,
+     * the same as for uploaded images. Other formats return `null`, since their metadata can follow the image data.
+     *
+     * @param resource $stream
+     * @internal
+     */
+    public static function altTextByStream($stream): ?string
+    {
+        if (!is_resource($stream)) {
+            throw new TypeError('Argument passed should be a resource.');
+        }
+
+        if (stream_get_contents($stream, 2) !== "\xFF\xD8") {
+            return null;
+        }
+
+        $xmp = null;
+        $iptc = null;
+        $bytesRead = 2;
+
+        while ($xmp === null || $iptc === null) {
+            if (stream_get_contents($stream, 1) !== "\xFF") {
+                break;
+            }
+
+            // Markers can be preceded by any number of 0xFF fill bytes
+            $type = 0xFF;
+            while ($type === 0xFF && $bytesRead <= self::MAX_METADATA_STREAM_BYTES) {
+                $byte = fgetc($stream);
+                if ($byte === false) {
+                    break 2;
+                }
+                $type = ord($byte);
+                $bytesRead++;
+            }
+
+            $lengthBytes = stream_get_contents($stream, 2);
+
+            if ($lengthBytes === false || strlen($lengthBytes) < 2) {
+                break;
+            }
+
+            $length = unpack('n', $lengthBytes)[1] - 2;
+            $bytesRead += 3 + $length;
+
+            // Stop at the image data, at the end of the file, or once the read would pass the limit
+            if ($type === 0xDA || $type === 0xD9 || $length < 0 || $bytesRead > self::MAX_METADATA_STREAM_BYTES) {
+                break;
+            }
+
+            $segment = $length ? stream_get_contents($stream, $length) : '';
+
+            if ($segment === false || strlen($segment) < $length) {
+                break;
+            }
+
+            if ($type === 0xE1 && $xmp === null && str_starts_with($segment, "http://ns.adobe.com/xap/1.0/\0")) {
+                $xmp = substr($segment, 29);
+            } elseif ($type === 0xED && $iptc === null && str_starts_with($segment, "Photoshop 3.0\0")) {
+                $iptc = $segment;
+            }
+        }
+
+        return ($xmp !== null ? self::altTextFromXmp($xmp) : null)
+            ?? ($iptc !== null ? self::altTextFromIptc($iptc) : null);
+    }
+
+    /**
+     * Returns alt text from an XMP packet: `Iptc4xmpCore:AltTextAccessibility`, then `dc:description`.
+     *
+     * @internal
+     */
+    public static function altTextFromXmp(string $xmp): ?string
+    {
+        $xmp = trim($xmp, "\0 \t\n\r");
+        // loadXML() throws on an empty string
+        if ($xmp === '') {
+            return null;
+        }
+
+        $dom = new \DOMDocument();
+        if (!@$dom->loadXML($xmp)) {
+            return null;
+        }
+
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('rdf', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#');
+        $xpath->registerNamespace('dc', 'http://purl.org/dc/elements/1.1/');
+        $xpath->registerNamespace('Iptc4xmpCore', 'http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/');
+        $xpath->registerNamespace('Iptc4xmpExt', 'http://iptc.org/std/Iptc4xmpExt/2008-02-29/');
+
+        foreach ([
+            // Iptc4xmpCore:AltTextAccessibility (LangAlt rdf:Alt/rdf:li structure)
+            '//Iptc4xmpCore:AltTextAccessibility/rdf:Alt/rdf:li',
+            '//Iptc4xmpExt:AltTextAccessibility/rdf:Alt/rdf:li',
+            '//Iptc4xmpCore:AltTextAccessibility[not(rdf:Alt)]',
+            '//Iptc4xmpExt:AltTextAccessibility[not(rdf:Alt)]',
+            // dc:description as an rdf:Alt structure, then as a plain string value
+            '//dc:description/rdf:Alt/rdf:li',
+            '//dc:description[not(rdf:Alt)]',
+        ] as $query) {
+            $nodes = $xpath->query($query);
+            if ($nodes !== false) {
+                foreach ($nodes as $node) {
+                    $value = trim($node->textContent);
+                    if ($value !== '') {
+                        return $value;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the Caption/Abstract (field 2:120) from IPTC data, such as a JPEG’s APP13 segment.
+     *
+     * @internal
+     */
+    public static function altTextFromIptc(string $iptc): ?string
+    {
+        $values = iptcparse($iptc);
+
+        if (empty($values['2#120'])) {
+            return null;
+        }
+
+        $value = trim(implode(' ', $values['2#120']));
+        return $value !== '' ? $value : null;
     }
 
     /**
@@ -535,6 +680,100 @@ class Image
         }
 
         return null;
+    }
+
+    /**
+     * Returns a TIFF’s dimensions from the first image file directory (IFD).
+     *
+     * Writers often put the IFD after the image data, so it’s read by seeking when the stream allows it,
+     * or else by reading forward through the first [[MAX_IMAGE_SIZE_STREAM_BYTES]] bytes.
+     *
+     * @param resource $stream A stream positioned right after the 2-byte byte order mark
+     * @return array{int,int}|null
+     */
+    private static function _tiffSizeByStream($stream, string $byteOrder): ?array
+    {
+        $header = stream_get_contents($stream, 6);
+        if (strlen($header) < 6) {
+            return null;
+        }
+
+        [$short, $long] = $byteOrder === 'II' ? ['v', 'V'] : ['n', 'N'];
+
+        // BigTIFF (version 43) isn’t supported
+        if (unpack($short, substr($header, 0, 2))[1] !== 42) {
+            return null;
+        }
+
+        $ifdOffset = unpack($long, substr($header, 2, 4))[1];
+        if ($ifdOffset < 8) {
+            return null;
+        }
+
+        $seekable = stream_get_meta_data($stream)['seekable'];
+
+        if ($ifdOffset > 8) {
+            if ($seekable) {
+                // Offsets are relative to the start of the TIFF header, 8 bytes back
+                if (fseek($stream, $ifdOffset - 8, SEEK_CUR) !== 0) {
+                    return null;
+                }
+            } elseif ($ifdOffset > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
+                return null;
+            } else {
+                stream_get_contents($stream, $ifdOffset - 8);
+            }
+        }
+
+        $entryCount = stream_get_contents($stream, 2);
+        if (strlen($entryCount) < 2) {
+            return null;
+        }
+
+        $entriesLength = unpack($short, $entryCount)[1] * 12;
+        if (!$seekable && $ifdOffset + 2 + $entriesLength > self::MAX_IMAGE_SIZE_STREAM_BYTES) {
+            return null;
+        }
+
+        $entries = stream_get_contents($stream, $entriesLength);
+        $width = null;
+        $height = null;
+
+        foreach (str_split($entries, 12) as $entry) {
+            if (strlen($entry) < 12) {
+                break;
+            }
+
+            $tag = unpack($short, substr($entry, 0, 2))[1];
+            if ($tag !== 256 && $tag !== 257) {
+                continue;
+            }
+
+            // With more than one value, the value field would hold an offset to them rather than a dimension
+            if (unpack($long, substr($entry, 4, 4))[1] !== 1) {
+                return null;
+            }
+
+            // ImageWidth and ImageLength are SHORT (3) or LONG (4) values, stored at the start of the value field
+            $value = match (unpack($short, substr($entry, 2, 2))[1]) {
+                3 => unpack($short, substr($entry, 8, 2))[1],
+                4 => unpack($long, substr($entry, 8, 4))[1],
+                default => null,
+            };
+
+            if ($tag === 256) {
+                $width = $value;
+            } else {
+                $height = $value;
+            }
+        }
+
+        // Asset dimensions are stored as signed 32-bit integers
+        if (!$width || !$height || $width > 0x7FFFFFFF || $height > 0x7FFFFFFF) {
+            return null;
+        }
+
+        return [$width, $height];
     }
 
     /**
@@ -890,28 +1129,29 @@ class Image
      */
     public static function parseSvgSize(string $svg): array
     {
-        if (
-            preg_match(Svg::SVG_WIDTH_RE, $svg, $widthMatch) &&
-            preg_match(Svg::SVG_HEIGHT_RE, $svg, $heightMatch) &&
-            ($matchedWidth = (float)$widthMatch[2]) &&
-            ($matchedHeight = (float)$heightMatch[2])
-        ) {
-            $width = (int)floor(
-                $matchedWidth * self::_getSizeUnitMultiplier($widthMatch[3])
-            );
-            $height = (int)floor(
-                $matchedHeight * self::_getSizeUnitMultiplier($heightMatch[3])
-            );
-        } elseif (preg_match(Svg::SVG_VIEWBOX_RE, $svg, $viewboxMatch)) {
-            $width = (int)floor((float)$viewboxMatch[3]);
-            $height = (int)floor((float)$viewboxMatch[4]);
-        } else {
-            // Just pretend it's 100x100
-            $width = 100;
-            $height = 100;
+        $width = preg_match(Svg::SVG_WIDTH_RE, $svg, $widthMatch) && (float)$widthMatch[2]
+            ? (int)floor((float)$widthMatch[2] * self::_getSizeUnitMultiplier($widthMatch[3]))
+            : null;
+        $height = preg_match(Svg::SVG_HEIGHT_RE, $svg, $heightMatch) && (float)$heightMatch[2]
+            ? (int)floor((float)$heightMatch[2] * self::_getSizeUnitMultiplier($heightMatch[3]))
+            : null;
+
+        if ($width !== null && $height !== null) {
+            return [$width, $height];
         }
 
-        return [$width, $height];
+        if (preg_match(Svg::SVG_VIEWBOX_RE, $svg, $viewboxMatch)) {
+            return [(int)floor((float)$viewboxMatch[3]), (int)floor((float)$viewboxMatch[4])];
+        }
+
+        if ($width !== null || $height !== null) {
+            // Without a viewBox, use the known dimension for both, so the image is square
+            $size = max(1, $width ?? $height);
+            return [$size, $size];
+        }
+
+        // Just pretend it's 100x100
+        return [100, 100];
     }
 
     /**
