@@ -22,6 +22,8 @@
   const renewing = shallowRef(false);
   const alternativeLoginMethods =
     shallowRef<CraftCms.Cms.View.HtmlFragment | null>(null);
+  // The ways the user can sign back in, per the `users.loginMethods` setting
+  const loginMethods = shallowRef<string[] | null>(null);
   // Pages served outside the control panel, such as the two-step verification
   // setup screen, don't get the control panel URL, so users sign back in on
   // the front end.
@@ -73,9 +75,11 @@
         alternativeLoginMethods.value = null;
         actionClient
           .get<{
+            loginMethods: string[];
             alternativeLoginMethods: CraftCms.Cms.View.HtmlFragment | null;
           }>('users/login-methods', {params: {loginName}})
           .then(({data}) => {
+            loginMethods.value = data.loginMethods;
             alternativeLoginMethods.value = data.alternativeLoginMethods;
           })
           .catch(() => {});
@@ -162,6 +166,8 @@
           tabindex="0"
           :action="loginAction"
           :static-email="loginName"
+          .showPasswordForm="loginMethods?.includes('password') ?? true"
+          .showPasskeyBtn="loginMethods?.includes('passkey') ?? true"
           .useEmailAsUsername="config.get('useEmailAsUsername', false)"
           @craft:login:success="onSignedIn"
         >

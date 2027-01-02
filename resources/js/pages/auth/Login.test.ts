@@ -51,20 +51,34 @@ it('opens the reset password form when the server asks for it', async () => {
   ).not.toBeNull();
 });
 
-it('shows only the OAuth buttons and sign-in errors when sign-in is OAuth-only', async () => {
+it('leaves out the password form when passwords aren’t a login method', async () => {
   pageProps.messages = [
     {type: 'error', target: 'login', message: 'No account matches.'},
   ];
   mount({
-    oauthOnly: true,
+    loginMethods: ['oauth'],
     oauthLoginButtons: ['<a href="/oauth/google/redirect">Google</a>'],
   });
   await nextTick();
 
-  expect(root.querySelector('craft-login-form')).toBeNull();
+  const form = root.querySelector('craft-login-form') as any;
+  await form.updateComplete;
+
+  expect(form.shadowRoot.querySelector('form')).toBeNull();
   expect(root.querySelector('a[href="/oauth/google/redirect"]')).not.toBeNull();
-  expect(root.querySelector('craft-callout')?.textContent).toContain(
+  expect(form.shadowRoot.querySelector('craft-callout')?.textContent).toContain(
     'No account matches.'
   );
   expect(announce).toHaveBeenCalledWith('No account matches.');
+});
+
+it('shows the password form when passwords are a login method', async () => {
+  mount({loginMethods: ['password', 'oauth']});
+  await nextTick();
+
+  const form = root.querySelector('craft-login-form') as any;
+  await form.updateComplete;
+
+  expect(form.shadowRoot.querySelector('form')).not.toBeNull();
+  expect(announce).not.toHaveBeenCalled();
 });

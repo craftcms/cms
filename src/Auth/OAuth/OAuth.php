@@ -172,19 +172,6 @@ class OAuth
             ->all();
     }
 
-    /**
-     * Whether users can only sign in with OAuth providers, per the `oauthOnlySiteLogin` setting.
-     *
-     * The setting only applies to the front end, and only while a provider's sign-in button renders, so users
-     * always have some way to sign in.
-     */
-    public function isOAuthOnly(bool $isCpRequest): bool
-    {
-        return ! $isCpRequest
-            && $this->generalConfig->users->oauthOnlySiteLogin
-            && $this->getLoginButtons(false) !== [];
-    }
-
     public function buildProvider(ProviderDefinition $provider, ?bool $isCpRequest = null): SocialiteProvider
     {
         $isCpRequest ??= $this->isCpRequest();

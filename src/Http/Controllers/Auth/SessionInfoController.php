@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
+use CraftCms\Cms\Auth\Enums\LoginMethod;
 use CraftCms\Cms\Auth\Impersonation;
+use CraftCms\Cms\Auth\LoginMethods;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Auth\SessionTimeout;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -107,6 +109,7 @@ readonly class SessionInfoController
             'confirmed' => false,
             'timeout' => 0,
             'loginName' => $loginName,
+            'loginMethods' => $this->allowedLoginMethods(),
             'alternativeLoginMethods' => $this->alternativeLoginMethods(
                 $request->isCpRequest(),
                 $loginName,
@@ -136,6 +139,7 @@ readonly class SessionInfoController
         ])['loginName'];
 
         return new JsonResponse([
+            'loginMethods' => $this->allowedLoginMethods(),
             'alternativeLoginMethods' => $this->alternativeLoginMethods(
                 $request->isCpRequest(),
                 $loginName,
@@ -146,6 +150,16 @@ readonly class SessionInfoController
                 $templateHooks,
             ),
         ]);
+    }
+
+    /**
+     * The ways the user can sign back in, so sign-in prompts only offer those.
+     *
+     * @return list<string>
+     */
+    private function allowedLoginMethods(): array
+    {
+        return array_map(fn (LoginMethod $method): string => $method->value, app(LoginMethods::class)->get());
     }
 
     private function alternativeLoginMethods(
@@ -167,7 +181,7 @@ readonly class SessionInfoController
         ];
         $alternativeLoginMethods = $htmlStack->capture(
             fn (): string => implode('', [
-                ...$oauth->getLoginButtons($isCpRequest),
+                ...(app(LoginMethods::class)->allows(LoginMethod::OAuth, $isCpRequest) ? $oauth->getLoginButtons($isCpRequest) : []),
                 // Skip the control panel login hook on the front end, because its context includes the control panel login URL
                 $isCpRequest ? $templateHooks->invoke('cp.login.alternative-login-methods', $context) : '',
             ]),

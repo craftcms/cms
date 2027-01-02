@@ -47,7 +47,6 @@ Variable | Description
 [loginUrl](#loginurl) | The URL to the front-end Login page.
 [logoutUrl](#logouturl) | The URL to the front-end Logout page.
 [now](#now) | The current date/time.
-[passwordLoginEnabled](#passwordloginenabled) | Whether users can sign in with a password.
 [setPasswordUrl](#setpasswordurl) | The URL to the front-end [Reset Password](kb:front-end-user-accounts#reset-password-form) page.
 [siteName](#sitename) | The name of the current site.
 [siteUrl](#siteurl) | The base URL of the current site.
@@ -150,6 +149,14 @@ The URL to your site’s login page, based on the <config5:loginPath> config set
 
 If `loginPath` is set to `null` (as it is, in the starter project), this variable will also be `null`.
 
+A custom login page can call `craft.loginMethods()` to find out how users can sign in on the current request. It returns the methods the `users.loginMethods` config setting allows, out of `password`, `passkey`, and `oauth`:
+
+```twig
+{% if 'password' in craft.loginMethods() %}
+  {# username and password fields, and a “Forgot password?” link #}
+{% endif %}
+```
+
 ### `logoutUrl`
 
 The URL Craft uses to log users out, based on the <config5:logoutPath> config setting. Note that Craft will automatically redirect users to your homepage after going here; there’s no such thing as a “logout _page_”.
@@ -168,16 +175,6 @@ A [DateTime](http://php.net/manual/en/class.datetime.php) object set to the curr
 
 ```twig
 Today is {{ now|date('M j, Y') }}.
-```
-
-### `passwordLoginEnabled`
-
-Whether users can sign in with a password on the current page. It’s `false` on the front end when the `users.oauthOnlySiteLogin` config setting limits sign-in to OAuth providers, and Craft then refuses front-end password sign-ins and password reset requests.
-
-```twig
-{% if passwordLoginEnabled %}
-  {# username and password fields, and a “Forgot password?” link #}
-{% endif %}
 ```
 
 ### `setPasswordUrl`

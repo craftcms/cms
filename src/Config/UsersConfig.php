@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Config;
 
+use CraftCms\Cms\Auth\Enums\LoginMethod;
+
 /**
  * Settings for user accounts.
  *
@@ -39,6 +41,36 @@ class UsersConfig extends BaseConfig
     public array $extraNameSuffixes = [];
 
     /**
+     * @var list<string|LoginMethod>|array{cp?: list<string|LoginMethod>|null, site?: list<string|LoginMethod>|null}|null The ways users can sign in.
+     *
+     * Each method is one of:
+     *
+     * - `password`: a username or email and password, including “Forgot password?”.
+     * - `passkey`: a passkey.
+     * - `oauth`: the providers in {@see $oauthProviders}. Disable a provider there to leave it out.
+     *
+     * A list applies to both the control panel and the front end. To set them separately, key the lists by `cp` and
+     * `site`. A `null` value, or a missing key, allows every method.
+     *
+     * ```php
+     * ->loginMethods([
+     *     'cp' => ['oauth'],
+     *     'site' => ['password', 'oauth'],
+     * ])
+     * ```
+     *
+     * Craft’s own login pages and sign-in prompts only offer the allowed methods, and Craft refuses sign-ins,
+     * password reset requests, and automatic sign-ins after account activation that use other methods. Templates can
+     * call `craft.loginMethods()` for the methods allowed on the current request.
+     *
+     * When none of the allowed methods is available, such as `oauth` without a provider that has its client ID and
+     * secret, Craft allows `password` instead and logs a warning, so users can still sign in.
+     *
+     * Users can only add passkeys in the control panel, so front-end users can’t sign in with `passkey` alone.
+     */
+    public ?array $loginMethods = null;
+
+    /**
      * @var array<int|string, array<string, mixed>|string> The OAuth providers that should be available for login.
      *
      * Each provider should be keyed by its handle, and may be configured as either a driver string shorthand
@@ -65,22 +97,6 @@ class UsersConfig extends BaseConfig
      * - `buttonRenderer`: A custom login-button renderer class implementing `\CraftCms\Cms\Auth\OAuth\Contracts\RendersOAuthButton`.
      */
     public array $oauthProviders = [];
-
-    /**
-     * Whether users can only sign in on the front end with the OAuth providers in {@see $oauthProviders}.
-     *
-     * When enabled, Craft’s own front-end login page shows just the providers’ sign-in buttons, without the
-     * username and password form, “Forgot password?”, “Stay signed in”, or passkey sign-in. Front-end requests to
-     * sign in with a password or passkey, and to send a password reset email to a username or email, are refused.
-     * Custom login templates can check the `passwordLoginEnabled` global variable to leave out their own password form.
-     *
-     * The control panel isn’t affected, so users with control panel access, such as administrators, can still sign
-     * in there with their password and two-step verification.
-     *
-     * Has no effect while no OAuth providers are available, such as on Craft Solo, or when a provider is missing
-     * its client ID or secret.
-     */
-    public bool $oauthOnlySiteLogin = false;
 
     /**
      * Whether “First Name” and “Last Name” fields should be shown in place of “Full Name” fields.
@@ -136,17 +152,18 @@ class UsersConfig extends BaseConfig
         return $this;
     }
 
-    /** @param  array<int|string, array<string, mixed>|string>  $value */
-    public function oauthProviders(array $value): self
+    /** @param  list<string|LoginMethod>|array{cp?: list<string|LoginMethod>|null, site?: list<string|LoginMethod>|null}|null  $value */
+    public function loginMethods(?array $value): self
     {
-        $this->oauthProviders = $value;
+        $this->loginMethods = $value;
 
         return $this;
     }
 
-    public function oauthOnlySiteLogin(bool $value = true): self
+    /** @param  array<int|string, array<string, mixed>|string>  $value */
+    public function oauthProviders(array $value): self
     {
-        $this->oauthOnlySiteLogin = $value;
+        $this->oauthProviders = $value;
 
         return $this;
     }

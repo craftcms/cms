@@ -7,6 +7,7 @@ use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
 use CraftCms\Cms\Auth\Events\UserAuthenticating;
+use CraftCms\Cms\Auth\LoginMethods;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Cms;
@@ -16,6 +17,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\Controllers\Auth\SessionInfoController;
 use CraftCms\Cms\Http\Controllers\Users\PasswordController;
+use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
@@ -764,72 +766,79 @@ test('showLogin opens the Forgot Password form when asked to', function (array $
     'no param' => [[], false],
 ]);
 
-test('oauthOnlySiteLogin leaves only OAuth sign-in on the front-end login page', function (bool $cp, bool $providers, bool $expected) {
+function configureLoginMethodsProvider(array $config = []): void
+{
     Edition::set(Edition::Pro);
-    Cms::config()->routing->loginPath = 'login';
-    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
-
-    Cms::config()->users->oauthOnlySiteLogin();
-    Cms::config()->users->oauthProviders($providers ? [
+    Cms::config()->users->oauthProviders([
         'test' => [
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
             'clientSecret' => 'client-secret',
+            ...$config,
         ],
-    ] : []);
+    ]);
+}
+
+test('login pages offer only the allowed login methods', function (?array $setting, bool $cp, array $expected, array $providerConfig = []) {
+    configureLoginMethodsProvider($providerConfig);
+    Cms::config()->routing->loginPath = 'login';
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+    Cms::config()->users->loginMethods($setting);
 
     get($cp ? cp_url(CpAuthPath::Login->value, ['resetPassword' => 1]) : '/login?resetPassword=1')
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('auth/Login')
-            ->where('oauthOnly', $expected)
-            ->where('showResetPasswordForm', ! $expected));
+            ->where('loginMethods', $expected)
+            ->where('showResetPasswordForm', in_array('password', $expected, true))
+            ->where('oauthLoginButtons', fn ($buttons) => count($buttons) === (in_array('oauth', $expected, true) ? 1 : 0)));
 })->with([
-    'site' => [false, true, true],
-    'control panel' => [true, true, false],
-    'site without providers' => [false, false, false],
+    'default' => [null, false, ['password', 'passkey', 'oauth']],
+    'one list, site' => [['oauth'], false, ['oauth']],
+    'one list, control panel' => [['oauth'], true, ['oauth']],
+    'keyed, site' => [['cp' => ['oauth'], 'site' => ['password', 'oauth']], false, ['password', 'oauth']],
+    'keyed, control panel' => [['cp' => ['oauth'], 'site' => ['password', 'oauth']], true, ['oauth']],
+    'other context left out' => [['site' => ['oauth']], true, ['password', 'passkey', 'oauth']],
+    'passkeys only' => [['passkey'], false, ['passkey']],
+    'no provider button renders' => [['oauth'], false, ['password'], ['buttonRenderer' => FailingButtonRenderer::class]],
 ]);
 
-test('oauthOnlySiteLogin refuses front-end password and passkey sign-ins and password resets', function () {
-    Edition::set(Edition::Pro);
-    Cms::config()->users->oauthOnlySiteLogin()->oauthProviders([
-        'test' => [
-            'driver' => FakeOAuthProvider::class,
-            'clientId' => 'client-id',
-            'clientSecret' => 'client-secret',
-        ],
-    ]);
+test('disallowed login methods are refused', function (bool $cp) {
+    configureLoginMethodsProvider();
+    Cms::config()->users->loginMethods([$cp ? 'cp' : 'site' => ['oauth']]);
     $user = User::findOne();
+    $siteLoginUrl = action_url('users/login');
+    $actionUrl = fn (string $action): string => $cp
+        ? '/'.app(Routes::class)->cpActionTriggerUriPrefix()."/$action"
+        : action_url($action);
 
-    postJson(action_url('users/login'), ['loginName' => $user->email, 'password' => 'craftcms2018!!'])->assertForbidden();
-    postJson(action_url('users/login-with-passkey'), ['requestOptions' => '{}', 'authResponse' => '{"id":"x"}'])->assertForbidden();
-    postJson(action_url('users/send-password-reset-email'), ['loginName' => $user->email])->assertForbidden();
+    postJson($actionUrl('users/login'), ['loginName' => $user->email, 'password' => 'craftcms2018!!'])->assertForbidden();
+    postJson($actionUrl('users/login-with-passkey'), ['requestOptions' => '{}', 'authResponse' => '{"id":"x"}'])->assertForbidden();
+    postJson($actionUrl('users/send-password-reset-email'), ['loginName' => $user->email])->assertForbidden();
     expect(Auth::check())->toBeFalse();
 
-    post(cp_url(CpAuthPath::Login->value), ['loginName' => $user->email, 'password' => 'craftcms2018!!'])->assertRedirect();
+    // The other context still allows passwords
+    post($cp ? $siteLoginUrl : cp_url(CpAuthPath::Login->value), ['loginName' => $user->email, 'password' => 'craftcms2018!!'])->assertRedirect();
     expect(Auth::check())->toBeTrue();
-});
+})->with([
+    'site' => false,
+    'control panel' => true,
+]);
 
-test('custom login templates can tell whether password sign-in is enabled', function (bool $oauthOnly, string $expected) {
+test('custom login templates can list the allowed login methods', function (?array $setting, string $expected) {
     $templates = sys_get_temp_dir().'/craft-login-template-'.uniqid();
     File::ensureDirectoryExists($templates);
-    File::put($templates.'/login.twig', 'password: {{ passwordLoginEnabled ? "on" : "off" }}');
+    File::put($templates.'/login.twig', 'methods: {{ craft.loginMethods()|join(",") }}');
     $originalTemplatesPath = Aliases::getAll()['@templates'] ?? null;
     Aliases::set('@templates', $templates);
     TemplateMode::set(TemplateMode::Site);
-    Edition::set(Edition::Pro);
+    configureLoginMethodsProvider();
     Cms::config()->routing->loginPath = 'login';
     Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
-    Cms::config()->users->oauthOnlySiteLogin($oauthOnly)->oauthProviders([
-        'test' => [
-            'driver' => FakeOAuthProvider::class,
-            'clientId' => 'client-id',
-            'clientSecret' => 'client-secret',
-        ],
-    ]);
+    Cms::config()->users->loginMethods($setting);
 
     try {
-        get('/login')->assertOk()->assertSeeText("password: $expected");
+        get('/login')->assertOk()->assertSeeText("methods: $expected");
     } finally {
         File::deleteDirectory($templates);
         $originalTemplatesPath === null
@@ -837,24 +846,15 @@ test('custom login templates can tell whether password sign-in is enabled', func
             : Aliases::set('@templates', $originalTemplatesPath);
     }
 })->with([
-    'oauthOnlySiteLogin' => [true, 'off'],
-    'password sign-in' => [false, 'on'],
+    'default' => [null, 'password,passkey,oauth'],
+    'site methods' => [['cp' => ['password'], 'site' => ['oauth']], 'oauth'],
 ]);
 
-test('oauthOnlySiteLogin keeps password sign-in when no provider’s button renders', function () {
-    Edition::set(Edition::Pro);
-    Cms::config()->routing->loginPath = 'login';
-    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
-    Cms::config()->users->oauthOnlySiteLogin()->oauthProviders([
-        'test' => [
-            'driver' => FakeOAuthProvider::class,
-            'clientId' => 'client-id',
-            'clientSecret' => 'client-secret',
-            'buttonRenderer' => FailingButtonRenderer::class,
-        ],
-    ]);
+test('loginMethods rejects unknown methods and contexts', function (array $setting) {
+    Cms::config()->users->loginMethods($setting);
 
-    get('/login')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('oauthOnly', false));
-
-    postJson(action_url('users/login'), ['loginName' => User::findOne()->email, 'password' => 'craftcms2018!!'])->assertOk();
-});
+    expect(fn () => app(LoginMethods::class)->get(false))->toThrow(InvalidArgumentException::class);
+})->with([
+    'unknown method' => [['password', 'magic-link']],
+    'unknown context' => [['frontend' => ['password']]],
+]);

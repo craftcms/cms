@@ -13,7 +13,7 @@
     errors?: Record<string, string[]>;
     authFormData?: Omit<TwoFactorData, 'headHtml' | 'bodyHtml'>;
     oauthLoginButtons?: string[];
-    oauthOnly?: boolean;
+    loginMethods?: string[];
     action: string;
     showResetPasswordForm?: boolean;
   }>();
@@ -23,6 +23,10 @@
     props.authFormData
       ? {...props.authFormData, headHtml: '', bodyHtml: ''}
       : null
+  );
+
+  const passwordAllowed = computed(
+    () => props.loginMethods?.includes('password') ?? true
   );
 
   const oauthLoginButtonsHtml = computed(
@@ -47,11 +51,11 @@
     loginError.value = message.message;
   });
 
-  // The sign-in form announces its own errors, but the OAuth-only pane has
-  // nothing that would, so screen reader users wouldn't hear the failure.
+  // Without a password form, a failed sign-in comes back from the provider
+  // as a page load, and nothing else would announce its error.
   const {announce} = useAnnouncer();
   const announceLoginError = () => {
-    if (props.oauthOnly && loginError.value) {
+    if (!passwordAllowed.value && loginError.value) {
       announce(loginError.value);
     }
   };
@@ -61,16 +65,11 @@
 
 <template>
   <AuthBase>
-    <craft-pane v-if="oauthOnly">
-      <div class="grid gap-1" v-html="oauthLoginButtonsHtml"></div>
-      <craft-callout v-if="loginError" class="mt-3" variant="danger">
-        {{ loginError }}
-      </craft-callout>
-    </craft-pane>
     <craft-login-form
-      v-else
       :action="action"
       :challenge.prop="challenge"
+      .showPasswordForm="passwordAllowed"
+      .showPasskeyBtn="loginMethods?.includes('passkey') ?? true"
       show-reset-password
       :showResetPasswordForm.prop="showResetPasswordForm ?? false"
       show-remember-me
@@ -79,7 +78,8 @@
       :use-email-as-username="general.useEmailAsUsername ? '' : null"
     >
       <div
-        class="grid gap-1 pt-1"
+        class="grid gap-1"
+        :class="{'pt-1': passwordAllowed || loginMethods?.includes('passkey')}"
         v-if="oauthLoginButtonsHtml"
         slot="alternative-methods"
         v-html="oauthLoginButtonsHtml"

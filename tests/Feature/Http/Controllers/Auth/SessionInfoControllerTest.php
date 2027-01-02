@@ -211,6 +211,25 @@ test('login methods are available to a signed-out user', function () {
         ->assertJsonPath('alternativeLoginMethods.html', fn (string $html): bool => str_contains($html, 'Continue with Test OAuth'));
 });
 
+test('sign-in prompts only offer the allowed login methods', function () {
+    Edition::set(Edition::Pro);
+    actingAs(User::findOne());
+    app(GeneralConfig::class)->users
+        ->loginMethods(['cp' => ['password', 'passkey']])
+        ->oauthProviders([
+            'test' => [
+                'driver' => FakeOAuthProvider::class,
+                'clientId' => 'client-id',
+                'clientSecret' => 'client-secret',
+            ],
+        ]);
+
+    postJson('/'.app(Routes::class)->cpActionTriggerUriPrefix().'/users/confirm-password')
+        ->assertOk()
+        ->assertJsonPath('loginMethods', ['password', 'passkey'])
+        ->assertJsonPath('alternativeLoginMethods', null);
+});
+
 test('login methods require a login name', function () {
     getJson(action([SessionInfoController::class, 'loginMethods']))
         ->assertJsonValidationErrors(['loginName']);

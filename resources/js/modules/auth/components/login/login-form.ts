@@ -42,6 +42,13 @@ export default class CraftLoginForm extends LitElement {
   @property({type: Boolean, attribute: 'show-passkey-btn'})
   showPasskeyBtn = true;
 
+  /**
+   * Show the username and password form. Without it, the passkey button and
+   * alternative methods are the only ways to sign in.
+   */
+  @property({attribute: false})
+  showPasswordForm = true;
+
   /** Show the "Forgot password?" link and reset-password view */
   @property({type: Boolean, attribute: 'show-reset-password'})
   showResetPassword = false;
@@ -80,7 +87,8 @@ export default class CraftLoginForm extends LitElement {
   @state() private _error = '';
   @state() private _loginBusy = false;
   @state() private _passkeyBusy = false;
-  @state() private _canUsePasskey = false;
+  @state() private _supportsWebAuthn = false;
+  @state() private _hasPlatformAuthenticator = false;
   @state() private _twoFactorData: TwoFactorData | null = null;
   @state() private _resetUsername = '';
 
@@ -97,12 +105,17 @@ export default class CraftLoginForm extends LitElement {
     if (this.challenge) {
       this._twoFactorData = this.challenge;
       this._view = 'challenge';
-    } else if (this.showResetPassword && this.showResetPasswordForm) {
+    } else if (
+      this.showPasswordForm &&
+      this.showResetPassword &&
+      this.showResetPasswordForm
+    ) {
       this._view = 'reset-password';
     }
 
     if (this.showPasskeyBtn && browserSupportsWebAuthn()) {
-      this._canUsePasskey = await platformAuthenticatorIsAvailable();
+      this._supportsWebAuthn = true;
+      this._hasPlatformAuthenticator = await platformAuthenticatorIsAvailable();
     }
   }
 
@@ -112,7 +125,15 @@ export default class CraftLoginForm extends LitElement {
         ? this._passwordInput
         : (this._usernameInput ?? this._passwordInput);
 
-      input?.focus(options);
+      (
+        input ??
+        this.renderRoot.querySelector<HTMLElement>(
+          '.alternative-login-methods craft-button'
+        ) ??
+        this.querySelector<HTMLElement>(
+          '[slot="alternative-methods"] :is(a, button, craft-button)'
+        )
+      )?.focus(options);
     });
   }
 
@@ -288,9 +309,61 @@ export default class CraftLoginForm extends LitElement {
     `;
   }
 
+  /**
+   * Without a password form, the passkey button is the only way in for people
+   * whose passkey is on another device, so it doesn't wait for a platform
+   * authenticator.
+   */
+  get #canUsePasskey() {
+    return (
+      this.showPasskeyBtn &&
+      this._supportsWebAuthn &&
+      (this._hasPlatformAuthenticator || !this.showPasswordForm)
+    );
+  }
+
+  #renderError() {
+    return this._error
+      ? html`<craft-callout class="auth-form__error" variant="danger"
+          >${this._error}</craft-callout
+        >`
+      : nothing;
+  }
+
+  #renderAlternativeMethods() {
+    return html`
+      <div class="alternative-login-methods">
+        ${
+          this.#canUsePasskey
+            ? html`
+                <craft-button
+                  type="button"
+                  variant="outline"
+                  ?loading="${this._passkeyBusy}"
+                  @click="${this.#loginWithPasskey}"
+                  style="width: 100%"
+                >
+                  ${t('Sign in with a passkey')}
+                </craft-button>
+              `
+            : nothing
+        }
+        <slot name="alternative-methods"></slot>
+      </div>
+    `;
+  }
+
   #renderLoginView() {
+    if (!this.showPasswordForm) {
+      return html`
+        <craft-pane>
+          ${this.#renderAlternativeMethods()} ${this.#renderError()}
+        </craft-pane>
+      `;
+    }
+
     const hasAltMethods =
-      this._canUsePasskey || this.querySelector('[slot="alternative-methods"]');
+      this.#canUsePasskey || this.querySelector('[slot="alternative-methods"]');
 
     return html`
       <craft-pane>
@@ -381,39 +454,10 @@ export default class CraftLoginForm extends LitElement {
           </div>
         </form>
 
-        ${
-          this._error
-            ? html`<craft-callout class="auth-form__error" variant="danger"
-                >${this._error}</craft-callout
-              >`
-            : nothing
-        }
+        ${this.#renderError()}
       </craft-pane>
 
-      ${
-        hasAltMethods
-          ? html`
-              <div class="alternative-login-methods">
-                ${
-                  this._canUsePasskey
-                    ? html`
-                        <craft-button
-                          type="button"
-                          variant="outline"
-                          ?loading="${this._passkeyBusy}"
-                          @click="${this.#loginWithPasskey}"
-                          style="width: 100%"
-                        >
-                          ${t('Sign in with a passkey')}
-                        </craft-button>
-                      `
-                    : nothing
-                }
-                <slot name="alternative-methods"></slot>
-              </div>
-            `
-          : nothing
-      }
+      ${hasAltMethods ? this.#renderAlternativeMethods() : nothing}
     `;
   }
 }

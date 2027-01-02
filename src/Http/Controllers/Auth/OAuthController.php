@@ -6,6 +6,8 @@ namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use CraftCms\Cms\Auth\Enums\AuthError;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
+use CraftCms\Cms\Auth\Enums\LoginMethod;
+use CraftCms\Cms\Auth\LoginMethods;
 use CraftCms\Cms\Auth\OAuth\Data\ProviderDefinition;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Element\Elements;
@@ -34,11 +36,19 @@ readonly class OAuthController extends AuthenticationController
 
     private const string CP_CONTEXT_SESSION_KEY = 'craft.oauth.cpContext';
 
-    public function redirect(Request $request, Redirector $redirector, string $provider, OAuth $oauthManager): Response
+    public function redirect(Request $request, Redirector $redirector, string $provider, OAuth $oauthManager, LoginMethods $loginMethods): Response
     {
         abort_if(! $definition = $oauthManager->getProviderDefinition($provider), 404);
 
         $isCpRequest = $request->isCpRequest();
+
+        // Users can still connect a provider to their account when they can't sign in with it
+        abort_if(
+            ! $loginMethods->allows(LoginMethod::OAuth, $isCpRequest)
+            && $request->session()->get(OAuth::CONNECT_SESSION_KEY.'.provider') !== $definition->handle,
+            403,
+            'OAuth sign-in isn’t available.',
+        );
 
         $cpContexts = $this->cpContexts($request);
 
@@ -61,7 +71,7 @@ readonly class OAuthController extends AuthenticationController
         return Inertia::location($oauthManager->buildProvider($definition, $isCpRequest)->redirect());
     }
 
-    public function callback(Request $request, string $provider, OAuth $oauthManager, Users $users, Elements $elements): Response
+    public function callback(Request $request, string $provider, OAuth $oauthManager, Users $users, Elements $elements, LoginMethods $loginMethods): Response
     {
         abort_if(! $definition = $oauthManager->getProviderDefinition($provider), 404);
 
@@ -85,6 +95,10 @@ readonly class OAuthController extends AuthenticationController
                 } catch (Throwable $e) {
                     return $this->connectFailedResponse(t('Authentication failed.'), $e);
                 }
+            }
+
+            if (! $loginMethods->allows(LoginMethod::OAuth, $isCpRequest)) {
+                return $this->failedResponse($isCpRequest, t('Authentication failed.'));
             }
 
             $user = $oauthManager->resolveUser($definition, $socialiteUser, $identity);

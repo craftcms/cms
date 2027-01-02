@@ -56,8 +56,10 @@
 - PNG image transforms now get the highest compression level when the `images.optimizeFilesize` config setting is enabled. ([#22315](https://github.com/craftcms/cms/pull/22315))
 - GraphQL queries are no longer validated more strictly when `devMode` is enabled, so fields defined by an interface’s implementing types can be selected without inline fragments in both modes. ([#7165](https://github.com/craftcms/cms/issues/7165))
 - Added the `security.statefulDomains` config setting, which lets first-party front ends authenticate GraphQL API requests with Craft’s session. ([#21627](https://github.com/craftcms/cms/pull/21627), [#22311](https://github.com/craftcms/cms/pull/22311))
-- Added the `users.oauthOnlySiteLogin` config setting, which limits front-end sign-in to OAuth providers.
-- Added the `passwordLoginEnabled` global template variable.
+- Added the `users.loginMethods` config setting, which limits how users can sign in to the control panel and the front end.
+- Added `craft.loginMethods()`.
+- Added `CraftCms\Cms\Auth\LoginMethods`.
+- Added `CraftCms\Cms\Auth\Enums\LoginMethod`.
 - Updated web-auth/webauthn-lib to 5.4. ([#22044](https://github.com/craftcms/cms/pull/22044))
 - Option labels and Range field suffixes are no longer output as HTML in element index columns and cards.
 - GraphQL mutations authenticated as a user can now only change an entry’s authors if the user is allowed to change them.

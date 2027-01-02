@@ -812,11 +812,11 @@ it('activates, notifies, and logs in public registrants based on user settings',
     'deactivated, no verification, deferred password' => [true, false, true, User::STATUS_INACTIVE, null, false],
 ]);
 
-it('doesn’t log users in after registration when sign-in is limited to OAuth providers', function () {
+it('doesn’t log users in after registration when passwords aren’t a login method', function () {
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.requireEmailVerification', false);
     Cms::config()->users->autoLoginAfterAccountActivation = true;
-    Cms::config()->users->oauthOnlySiteLogin()->oauthProviders([
+    Cms::config()->users->loginMethods(['site' => ['oauth']])->oauthProviders([
         'test' => [
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
