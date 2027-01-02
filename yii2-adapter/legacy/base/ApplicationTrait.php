@@ -287,9 +287,7 @@ trait ApplicationTrait
 
         $this->_gettingLanguage = true;
 
-        if ($useUserLanguage === null) {
-            $useUserLanguage = $this->getRequest()->getIsCpRequest();
-        }
+        $useUserLanguage ??= $this->getRequest()->getIsCpRequest();
 
         app()->setLocale($this->getTargetLanguage($useUserLanguage));
 
@@ -682,9 +680,7 @@ trait ApplicationTrait
      */
     public function saveInfo(Info $info, ?array $attributeNames = null): bool
     {
-        if ($attributeNames === null) {
-            $attributeNames = ['version', 'maintenance', 'configVersion'];
-        }
+        $attributeNames ??= ['version', 'maintenance', 'configVersion'];
 
         if (! $info->validate($attributeNames)) {
             return false;
