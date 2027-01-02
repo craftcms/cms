@@ -12,7 +12,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json as JsonHelper;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Ui\Contracts\Control;
-use CraftCms\Cms\Ui\Controls\Textarea;
+use CraftCms\Cms\Ui\Controls\CodeEditor;
 use InvalidArgumentException;
 use Override;
 
@@ -98,9 +98,8 @@ class Json extends Field implements MergeableFieldInterface
             ? $context->value->getJson(true)
             : $context->value;
 
-        return Textarea::make($context->path)
-            ->rows(12)
-            ->monospace()
+        return CodeEditor::make($context->path)
+            ->language('json')
             // Only JSON is pasted in, as copied from another JSON field.
             ->valueScope('json')
             ->value($value);

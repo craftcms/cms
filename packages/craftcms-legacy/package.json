@@ -38,7 +38,6 @@
     "@types/jquery": "^3.5.34",
     "axios": "catalog:",
     "blueimp-file-upload": "^10.32.0",
-    "codemirror": "^5.65.21",
     "d3": "catalog:",
     "inputmask": "catalog:",
     "jquery": "catalog:",

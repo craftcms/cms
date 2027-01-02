@@ -230,6 +230,9 @@ const markdown: UiValueAcceptor = (control, {value}) =>
   isBlank(value) ||
   (typeof value === 'string' && fitsLength(value, propsOf(control).maxLength));
 
+const codeEditor: UiValueAcceptor = (_control, {value}) =>
+  isBlank(value) || typeof value === 'string';
+
 const choice: UiValueAcceptor = (control, {value}) => {
   const {options, multiple, allValue, allowCustom} = propsOf(control);
 
@@ -576,6 +579,7 @@ export const builtInValueAcceptors: Record<string, UiValueAcceptor> = {
   'craft:slug': text,
   'craft:textarea': textarea,
   'craft:markdown': markdown,
+  'craft:code-editor': codeEditor,
   'craft:choice': choice,
   'craft:combobox': combobox,
   'craft:color-select': colorSelect,

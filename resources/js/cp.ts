@@ -43,6 +43,7 @@ import './modules/interval-manager';
 import './modules/entry-mover';
 import './modules/prompt-handler';
 import './modules/link-field';
+import './modules/code-editor';
 import './modules/cp-modal';
 import './modules/grid';
 import './modules/element-thumb-loader';

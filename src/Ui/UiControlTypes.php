@@ -11,6 +11,7 @@ use CraftCms\Cms\Ui\Controls\AssetSelect;
 use CraftCms\Cms\Ui\Controls\BooleanMenu;
 use CraftCms\Cms\Ui\Controls\Checkbox;
 use CraftCms\Cms\Ui\Controls\Choice;
+use CraftCms\Cms\Ui\Controls\CodeEditor;
 use CraftCms\Cms\Ui\Controls\Color;
 use CraftCms\Cms\Ui\Controls\ColorSelect;
 use CraftCms\Cms\Ui\Controls\Combobox;
@@ -65,6 +66,7 @@ class UiControlTypes extends TypeRegistry
         BooleanMenu::class,
         Checkbox::class,
         Choice::class,
+        CodeEditor::class,
         ConditionBuilder::class,
         Color::class,
         ColorSelect::class,

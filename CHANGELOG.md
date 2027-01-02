@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- JSON fields now have a code editor with syntax highlighting and validation. ([#22476](https://github.com/craftcms/cms/issues/22476))
+- Added the `craft-code-editor` component, `CraftCms\Cms\Ui\Controls\CodeEditor`, and `Craft.CodeEditor`. ([#22476](https://github.com/craftcms/cms/issues/22476))
+- `craft\web\assets\codemirror\CodeMirrorAsset` no longer registers CodeMirror 5. `Craft.CodeEditor` should be used instead. ([#22476](https://github.com/craftcms/cms/issues/22476))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Icons::isSystemIcon()`. ([#22458](https://github.com/craftcms/cms/issues/22458))
