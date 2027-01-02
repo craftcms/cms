@@ -29,4 +29,44 @@
     {%- set inputAttributes = inputAttributes|merge(('<div ' ~ block('attr') ~ '>')|parseAttr, recursive=true) %}
 {%- endif %}
 
+{#- A `codeEditor` textarea waits for `Craft.CodeEditor` behind a skeleton sized like the editor -#}
+{%- set codeEditor = codeEditor ?? false %}
+{%- if codeEditor %}
+    {%- set inputAttributes = inputAttributes|merge({
+        hidden: true,
+        style: {display: 'none'},
+    }) %}
+{%- endif %}
+
 {{- tag('textarea', inputAttributes) }}
+
+{%- if codeEditor %}
+    {%- set lines = (inputAttributes.text ?? '')|split("\n") %}
+    {%- set codeEditor = codeEditor is iterable ? codeEditor : {} %}
+    {%- set maxHeight = codeEditor.maxHeight ?? null %}
+    {% tag 'div' with {
+        class: [
+            'code-editor-skeleton',
+            (codeEditor.language ?? null) == 'json' ? 'with-lint-gutter',
+            (inputAttributes.readonly or inputAttributes.disabled) ? 'readonly',
+        ]|filter,
+        style: {
+            '--lines': lines|length,
+            '--digits': lines|length|length,
+            '--max-height': maxHeight,
+        }|filter,
+    } %}
+        <span class="visually-hidden">{{ 'Loading'|t('app') }}</span>
+        <div class="code-editor-skeleton-gutter" aria-hidden="true"></div>
+        <div class="code-editor-skeleton-content" aria-hidden="true">
+            {%- for line in lines|slice(0, 100) %}
+                {%- set code = line|trim(side='left') %}
+                {%- if code %}
+                    <span class="code-editor-skeleton-line" style="--indent: {{ line|length - code|length }}; --length: {{ min(code|trim|length, 100) }};"></span>
+                {%- else %}
+                    <span class="code-editor-skeleton-line empty"></span>
+                {%- endif %}
+            {%- endfor %}
+        </div>
+    {% endtag %}
+{%- endif %}

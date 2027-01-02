@@ -304,6 +304,12 @@ Craft.CodeEditor = Garnish.Base.extend(
         container.value = doc;
         parent = document.createElement('div');
         container.after(parent);
+        // Replace the loading skeleton that `codeEditor` textareas render
+        if (
+          parent.nextElementSibling?.classList.contains('code-editor-skeleton')
+        ) {
+          parent.nextElementSibling.remove();
+        }
         // Classes such as .fullwidth can override the hidden attribute
         container.hidden = true;
         container.style.display = 'none';
