@@ -6,6 +6,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
 use CraftCms\Cms\Field\Country;
 use CraftCms\Cms\Field\Markdown;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Time;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -124,3 +125,55 @@ it('says a Markdown field takes Markdown, with the field’s instructions', func
         ->toContain('Not HTML.')
         ->toEndWith("\n\nThe article.");
 });
+
+it('takes Money amounts as integers in the minor unit, and rejects decimals', function () {
+    $field = new Money(['name' => 'Price', 'handle' => 'price', 'currency' => 'USD', 'uid' => '7e2c4b1a-3d5f-4a6b-9c8d-0e1f2a3b4c5d']);
+    $layout = FieldLayout::make(Entry::class)
+        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
+    $entry = new class($layout) extends Entry
+    {
+        public function __construct(private readonly FieldLayout $layout)
+        {
+            parent::__construct();
+        }
+
+        public function getFieldLayout(): FieldLayout
+        {
+            return $this->layout;
+        }
+    };
+    $schema = app(CustomFieldSchema::class);
+
+    foreach ([1250, -1250, 0, null] as $value) {
+        expect($schema->prepareValues($entry, ['price' => $value]))->toBe(['price' => $value]);
+    }
+
+    expect(fn () => $schema->prepareValues($entry, ['price' => 12.5]))
+        ->toThrow(ToolCallException::class, 'Invalid fields: /price: ');
+});
+
+it('describes Money amounts in the field’s currency', function (string $currency, string $description) {
+    $field = new Money(['name' => 'Price', 'handle' => 'price', 'currency' => $currency, 'uid' => '7e2c4b1a-3d5f-4a6b-9c8d-0e1f2a3b4c5d']);
+    $layout = FieldLayout::make(Entry::class)
+        ->tab('Content', fn (FieldLayoutTab $tab) => $tab->add(CustomField::make($field)));
+    $entry = new class($layout) extends Entry
+    {
+        public function __construct(private readonly FieldLayout $layout)
+        {
+            parent::__construct();
+        }
+
+        public function getFieldLayout(): FieldLayout
+        {
+            return $this->layout;
+        }
+    };
+
+    expect(app(CustomFieldSchema::class)->forElement($entry)['properties']['price'])
+        ->toBe(['type' => ['integer', 'null'], 'description' => $description, 'title' => 'Price']);
+})->with([
+    'USD' => ['USD', 'An integer amount in the minor unit of USD. For example, 1234 is 12.34 USD.'],
+    'JPY' => ['JPY', 'An integer amount in the minor unit of JPY. For example, 1234 is 1234 JPY.'],
+    // Currencies can be withdrawn from ISO 4217 after a field is set to them
+    'unknown' => ['XXQ', 'An integer amount in the minor unit of XXQ.'],
+]);
