@@ -16,7 +16,7 @@ import {
   Prec,
   type Extension,
 } from '@codemirror/state';
-import {EditorView, hoverTooltip} from '@codemirror/view';
+import {EditorView, hoverTooltip, type ViewUpdate} from '@codemirror/view';
 import {
   getLanguageService,
   TextDocument,
@@ -91,6 +91,30 @@ const readOnlyTheme = EditorView.theme({
     background: 'var(--c-surface-sunken)',
   },
 });
+
+/**
+ * Returns the range that a paste inserted, in the updated document. With
+ * several cursors, it’s the insertion at the main cursor.
+ */
+function pastedRange(
+  update: ViewUpdate
+): {from: number; to: number; text: string} | null {
+  if (!update.transactions.some((tr) => tr.isUserEvent('input.paste'))) {
+    return null;
+  }
+  const head = update.state.selection.main.head;
+  let range = null as {from: number; to: number} | null;
+  update.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
+    if (!range || toB === head) {
+      range = {from: fromB, to: toB};
+    }
+  });
+  if (!range) {
+    return null;
+  }
+  const {from, to} = range;
+  return {from, to, text: update.state.sliceDoc(from, to)};
+}
 
 /**
  * Renders the Markdown that the JSON language service returns for docs,
@@ -367,23 +391,11 @@ export function createCodeEditorView(
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           options.onChange(update.state.doc.toString());
+          const paste = pastedRange(update);
+          if (paste) {
+            options.onPaste(paste);
+          }
         }
-      }),
-      EditorView.domEventHandlers({
-        paste: (_event, view) => {
-          // Let the paste happen, then report the inserted range
-          const {from, to} = view.state.selection.main;
-          const before = view.state.doc.length;
-          setTimeout(() => {
-            const end = to + (view.state.doc.length - before);
-            options.onPaste({
-              from,
-              to: end,
-              text: view.state.sliceDoc(from, end),
-            });
-          });
-          return false;
-        },
       }),
     ],
   });
