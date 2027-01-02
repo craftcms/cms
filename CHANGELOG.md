@@ -11,7 +11,7 @@
 - Fixed an error that occurred when moving an asset to replace one selected in an Assets field restricted to the destination folder. ([#22391](https://github.com/craftcms/cms/pull/22391))
 - Fixed an error that occurred when reverting an entry to a revision whose entry type was no longer available in its section. ([#22376](https://github.com/craftcms/cms/pull/22376))
 - Fixed a bug where entries could be placed under the wrong parent, and structures could become corrupted, when entries in the same structure were saved at the same time. ([#22368](https://github.com/craftcms/cms/issues/22368))
-- Fixed database deadlocks that could occur when saving entries with nested entries at the same time. ([#22455](https://github.com/craftcms/cms/issues/22455))
+- Fixed database deadlocks that could occur when saving entries with nested entries at the same time. ([#22455](https://github.com/craftcms/cms/issues/22455), [#22487](https://github.com/craftcms/cms/pull/22487))
 - Fixed a bug where entries could lose new fields’ values when saved in the same process that changed their entry type’s field layout. ([#22403](https://github.com/craftcms/cms/issues/22403))
 - Fixed a bug where copying and pasting a draft created a published entry instead of a draft. ([#22423](https://github.com/craftcms/cms/issues/22423))
 - Fixed a bug where replacing a file to resolve a filename conflict could delete an unindexed file with a similar name. ([#22436](https://github.com/craftcms/cms/pull/22436))
