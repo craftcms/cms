@@ -104,7 +104,7 @@
     "spatie/laravel-typescript-transformer": "^3.2"
   },
   "conflict": {
-    "spomky-labs/cbor-php": "<3.4.3",
+    "spomky-labs/cbor-php": "<3.4.5 || >=3.5.0,<3.5.2",
     "spomky-labs/pki-framework": "<1.6.5",
     "web-auth/cose-lib": "<4.9.0"
   },

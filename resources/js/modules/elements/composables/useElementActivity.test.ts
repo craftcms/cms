@@ -205,6 +205,113 @@ describe('useElementActivity', () => {
   });
 
   /**
+   * A failed save can write the draft without the screen loading anything, so
+   * the stamps it left are adopted rather than reported. A notice already
+   * showing stays.
+   */
+  it('adopts stamps without reporting them, keeping a notice already shown', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({draftId: () => 99, isProvisionalDraft: () => true});
+    activity.rebase({element: draftStamp, canonical: canonicalStamp});
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 10,
+        canonicalUpdatedTimestamp: canonicalStamp,
+      },
+    });
+    await activity.poll({adopt: true});
+    await activity.poll();
+    expect(activity.isStale.value).toBe(false);
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 10,
+        canonicalUpdatedTimestamp: canonicalStamp + 120,
+      },
+    });
+    await activity.poll();
+    expect(activity.staleType.value).toBe('canonical');
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 20,
+        canonicalUpdatedTimestamp: canonicalStamp + 120,
+      },
+    });
+    await activity.poll({adopt: true});
+    expect(activity.staleType.value).toBe('canonical');
+  });
+
+  it('reports a change to the canonical first seen while adopting', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({draftId: () => 99, isProvisionalDraft: () => true});
+    activity.rebase({element: draftStamp, canonical: canonicalStamp});
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 10,
+        canonicalUpdatedTimestamp: canonicalStamp + 120,
+      },
+    });
+    await activity.poll({adopt: true});
+
+    expect(activity.staleType.value).toBe('canonical');
+  });
+
+  it('adopts both stamps of an unpublished draft, which is its own canonical', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({draftId: () => 99});
+    activity.rebase({element: draftStamp, canonical: draftStamp});
+
+    postSpy.mockResolvedValue({
+      data: {
+        activity: [],
+        updatedTimestamp: draftStamp + 10,
+        canonicalUpdatedTimestamp: draftStamp + 10,
+        canonicalIsElement: true,
+      },
+    });
+    await activity.poll({adopt: true});
+    await activity.poll();
+
+    expect(activity.isStale.value).toBe(false);
+  });
+
+  it('has polls made while adopting wait for it', async () => {
+    const draftStamp = canonicalStamp + 30;
+    const activity = mount({draftId: () => 99, isProvisionalDraft: () => true});
+    activity.rebase({element: draftStamp, canonical: canonicalStamp});
+
+    let release!: () => void;
+    postSpy.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = () =>
+          resolve({
+            data: {
+              activity: [],
+              updatedTimestamp: draftStamp + 10,
+              canonicalUpdatedTimestamp: canonicalStamp,
+            },
+          });
+      })
+    );
+
+    const calls = postSpy.mock.calls.length;
+    const adopting = activity.poll({adopt: true});
+    const interval = activity.poll();
+    release();
+    await Promise.all([adopting, interval]);
+
+    expect(postSpy).toHaveBeenCalledTimes(calls + 1);
+    expect(activity.isStale.value).toBe(false);
+  });
+
+  /**
    * A poll that was already in flight when the screen saved describes the
    * state before that save, so its stamps would read as someone else's change.
    */

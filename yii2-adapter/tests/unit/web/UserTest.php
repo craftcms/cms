@@ -15,7 +15,6 @@ use craft\web\User as WebUser;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Yii2Adapter\IdentityWrapper;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
 use UnitTester;
 
 /**
@@ -54,19 +53,6 @@ class UserTest extends TestCase
         $this->userElement = $this->_getUser();
         $this->config = Craft::$app->getConfig();
         $this->user = Craft::$app->getUser();
-    }
-
-    /**
-     * Sets the Craft::$app->getSession(); to a stub where the get() method returns what you want.
-     */
-    private function _sessionGetStub(?int $returnValue): void
-    {
-        Session::invalidate();
-
-        $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn (): true => true,
-            'get' => fn ($tokenParam): ?int => $returnValue,
-        ]);
     }
 
     private function _getUser(): ?UserElement

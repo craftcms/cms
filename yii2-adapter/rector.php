@@ -6,9 +6,17 @@ use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector;
 use Rector\CodingStyle\Rector\Assign\SplitDoubleAssignRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\Class_\RemoveParentDelegatingClassMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
+use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
+use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
+use Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
+use Rector\DeadCode\Rector\PropertyProperty\RemoveNullPropertyInitializationRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\Php74\Rector\If_\IfToNullCoalescingAssignRector;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
@@ -41,6 +49,10 @@ return RectorConfig::configure()
         __DIR__ . '/tests/_output',
         __DIR__ . '/tests/_support/_generated',
 
+        RemoveDefaultValueFromAssignedPropertyRector::class,
+        RemoveNullPropertyInitializationRector::class,
+        RemoveUnusedPrivateMethodParameterRector::class,
+
         // console docblocks are read for the CLI help
         RemoveUselessParamTagRector::class => [
             __DIR__ . '/legacy/console',
@@ -48,8 +60,31 @@ return RectorConfig::configure()
         RemoveUselessReturnTagRector::class => [
             __DIR__ . '/legacy/console',
         ],
+        RemoveUselessUnionReturnDocblockRector::class => [
+            __DIR__ . '/legacy/console',
+        ],
         RemoveUselessVarTagRector::class => [
             __DIR__ . '/legacy/console',
+        ],
+
+        // the $active flag is changed by reference, after the listener is registered
+        ReduceAlwaysFalseIfOrRector::class => [
+            __DIR__ . '/legacy/test/ElementFixtureTrait.php',
+        ],
+
+        // PHPStan needs the tag to narrow the returned logger
+        RemoveNonExistingVarAnnotationRector::class => [
+            __DIR__ . '/legacy/log/MonologTarget.php',
+        ],
+
+        // the method only carries the docs
+        RemoveParentDelegatingClassMethodRector::class => [
+            __DIR__ . '/legacy/web/Session.php',
+        ],
+
+        // the queue calls handle() by name, even when it's empty
+        RemoveEmptyClassMethodRector::class => [
+            __DIR__ . '/tests-laravel',
         ],
 
         // the action items are only typed in a docblock, a native type would reject the others
@@ -69,6 +104,7 @@ return RectorConfig::configure()
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
+    ->withPreparedSets(deadCode: true)
     ->withRules([
         AddArrowFunctionReturnTypeRector::class,
         AddClosureNeverReturnTypeRector::class,
@@ -84,8 +120,5 @@ return RectorConfig::configure()
         ExplicitNullableParamTypeRector::class,
         IfToNullCoalescingAssignRector::class,
         PreferPHPUnitThisCallRector::class,
-        RemoveUselessParamTagRector::class,
-        RemoveUselessReturnTagRector::class,
-        RemoveUselessVarTagRector::class,
         SplitDoubleAssignRector::class,
     ]);

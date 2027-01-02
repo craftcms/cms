@@ -53,7 +53,7 @@ trait QueriesCategoryGroups
 
             // Should we set the structureId param?
             if (
-                $categoryQuery->withStructure !== false &&
+                $categoryQuery->withStructure &&
                 !isset($categoryQuery->structureId) &&
                 is_array($categoryQuery->groupId) &&
                 count($categoryQuery->groupId) === 1

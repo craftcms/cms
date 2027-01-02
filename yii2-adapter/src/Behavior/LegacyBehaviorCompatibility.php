@@ -347,13 +347,8 @@ class LegacyBehaviorCompatibility
     private static function attachDefinedBehaviors(object $object, array $behaviors): void
     {
         foreach ($behaviors as $name => $behavior) {
-            self::attachBehavior($object, self::normalizedBehaviorName($name), $behavior, false);
+            self::attachBehavior($object, $name, $behavior, false);
         }
-    }
-
-    private static function normalizedBehaviorName(int|string $name): int|string
-    {
-        return is_int($name) ? $name : (string) $name;
     }
 
     private static function makeBehavior(string|array|Behavior $behavior): Behavior

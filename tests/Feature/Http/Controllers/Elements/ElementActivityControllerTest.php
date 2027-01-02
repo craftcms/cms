@@ -88,6 +88,7 @@ it('returns recent activity and tracks the current user viewing the element', fu
             ->where('canonicalUpdatedTimestamp', $entry->getCanonical()->dateUpdated->getTimestamp())
             ->where('updatedBySelf', false)
             ->where('canonicalUpdatedBySelf', false)
+            ->where('canonicalIsElement', true)
             ->has('activity', 1)
             ->where('activity.0.userId', $otherUser->id)
             ->where('activity.0.userName', $otherUser->getName())

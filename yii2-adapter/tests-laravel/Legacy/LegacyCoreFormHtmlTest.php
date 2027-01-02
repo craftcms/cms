@@ -123,7 +123,7 @@ it('captures plugin title overrides once in every form mode', function(ControlMo
     $field = new class(['uid' => 'title', 'name' => 'headline']) extends LegacyEntryTitleField {
         public int $calls = 0;
 
-        public function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
+        public function inputHtml(?ElementInterface $element = null, bool $static = false): string
         {
             $this->calls++;
             HtmlStack::css('.plugin-title { color: red; }');
@@ -161,7 +161,7 @@ it('serializes the adapter title class and omits titles disabled by the entry ty
 
 it('renders the complete legacy Table settings UI with its namespace and effective mode', function(ControlMode $mode): void {
     $field = new class(['columns' => ['col1' => ['heading' => 'Status', 'handle' => 'status', 'type' => 'singleline']], 'defaults' => [['col1' => 'Draft']]]) extends Table {
-        public function getSettingsHtml(): ?string
+        public function getSettingsHtml(): string
         {
             return parent::getSettingsHtml() . '<input name="pluginOption" value="Custom">';
         }
@@ -202,12 +202,12 @@ it('renders native fields that only implement inputHtml within core field chrome
     $field = new class(['uid' => 'notes-element']) extends LegacyBaseNativeField {
         public string $attribute = 'notes';
 
-        protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
+        protected function defaultLabel(?ElementInterface $element = null, bool $static = false): string
         {
             return 'Plugin notes';
         }
 
-        protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
+        protected function inputHtml(?ElementInterface $element = null, bool $static = false): string
         {
             HtmlStack::js('window.pluginNotes = true;');
 
@@ -243,7 +243,7 @@ it('renders fields that implement formHtml as they are', function(): void {
     $field = new class(['uid' => 'summary-element']) extends LegacyBaseNativeField {
         public string $attribute = 'summary';
 
-        public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
+        public function formHtml(?ElementInterface $element = null, bool $static = false): string
         {
             return '<div data-plugin-summary><input name="summary" value="Plugin"></div>';
         }
