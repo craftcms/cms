@@ -1341,10 +1341,11 @@ JS, [
 
         // A delete that matches nothing, such as for a new revision, can take a gap lock and deadlock against
         // other transactions inserting ownership rows for their own new elements
-        Db::deleteIfExists(Table::ELEMENTS_OWNERS, [
+        // Check on the primary database, which receives the delete, in case a replica hasn't caught up
+        Craft::$app->getDb()->usePrimary(fn (): int => Db::deleteIfExists(Table::ELEMENTS_OWNERS, [
             'ownerId' => $revision->id,
             'elementId' => $elementRevisionIds,
-        ]);
+        ]));
         Db::batchInsert(Table::ELEMENTS_OWNERS, ['elementId', 'ownerId', 'sortOrder'], $ownershipData);
 
         // Fire a 'afterDuplicateNestedElements' event

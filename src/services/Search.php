@@ -198,7 +198,8 @@ class Search extends Component
         }
         // A delete that matches nothing, such as for a new element, can take a gap lock and deadlock against
         // other transactions inserting keywords for their own new elements
-        Db::deleteIfExists(Table::SEARCHINDEX, $deleteCondition);
+        // Check on the primary database, which receives the delete, in case a replica hasn't caught up
+        Craft::$app->getDb()->usePrimary(fn (): int => Db::deleteIfExists(Table::SEARCHINDEX, $deleteCondition));
 
         $rows = [];
 
