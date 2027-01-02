@@ -236,6 +236,7 @@
 - Assets can now be filtered by what kind of image they are, as found by the “Classify images” AI task, with the “Image Type” asset condition rule. ([#20103](https://github.com/craftcms/cms/pull/20103))
 
 #### MCP
+- Users with the “Access the authenticated MCP server” permission can now create personal access tokens with the `mcp:read` and `mcp:write` scopes on the **My Account** → **Tokens** screen.
 - Dynamic OAuth client registration is now rate limited by the `oauth-registration` rate limiter, rather than the `registrationRateLimit` and `registrationRateLimitDuration` OAuth config settings. ([#20303](https://github.com/craftcms/cms/pull/20303))
 - Added the `guidance_get`, `skills_list`, and `skills_get` MCP tools, which return the AI guidance and skills. ([#20109](https://github.com/craftcms/cms/pull/20109))
 - Added the `guidance_update`, `skills_create`, `skills_update`, and `skills_delete` MCP tools, which save the AI guidance for the sites the user can edit and manage skills, for users who can use the AI Guidance & Skills utility. ([#20109](https://github.com/craftcms/cms/pull/20109))

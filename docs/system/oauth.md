@@ -160,7 +160,7 @@ Revoking a personal token revokes it for every API; revoking an app revokes its 
 
 The **Tokens** screen is only shown when at least one API offers scopes the user can grant.
 
-Craft offers GraphQL scopes when the GraphQL API is enabled; MCP clients authorize themselves, so MCP doesn’t offer any.
+Craft offers GraphQL scopes when the GraphQL API and its authenticated access are enabled, and MCP’s **Read only** (`mcp:read`) and **Read and write** (`mcp:write`) scopes when the [authenticated MCP server](mcp.md#personal-access-tokens) is enabled. **Full access** (`mcp:admin`) is only granted to MCP clients through OAuth.
 Plugins can [register their own OAuth resources](../extend/oauth.md).
 
 ## GraphQL

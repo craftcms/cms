@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Passport;
+
+use function CraftCms\Cms\cp_url;
 
 it('shows connection instructions when a browser opens the admin endpoint', function (): void {
     $this->get(route('craft.mcp.server'), ['Accept' => 'text/html,application/xhtml+xml'])
@@ -15,6 +18,21 @@ it('shows connection instructions when a browser opens the admin endpoint', func
             ->component('auth/McpEndpoint')
             ->where('url', route('craft.mcp.authorization'))
             ->where('isPublic', false));
+});
+
+it('links to the Tokens screen only when the admin endpoint is in the control panel', function (): void {
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+    app()->instance(Settings::class, new Settings(['enabled' => true, 'route' => "/$cpTrigger/mcp", 'authorizationRoute' => "/$cpTrigger/mcp/auth"]));
+    app(RouteRegistrar::class)->register();
+
+    $this->get("/$cpTrigger/mcp", ['Accept' => 'text/html'])
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('tokensUrl', cp_url('myaccount/tokens')));
+
+    app()->instance(Settings::class, new Settings(['enabled' => true, 'route' => '/_test/mcp', 'authorizationRoute' => '/_test/mcp/auth']));
+    app(RouteRegistrar::class)->register();
+
+    $this->get('/_test/mcp', ['Accept' => 'text/html'])
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('tokensUrl', null));
 });
 
 it('tells people who open the admin endpoint when OAuth signing keys are missing', function (): void {

@@ -95,8 +95,43 @@ it('offers the screen in the user menu only when the user may grant a scope', fu
     'a grantable scope' => [['test-api:read'], true],
 ]);
 
+it('lets users with MCP access grant MCP read and write scopes, but not admin', function (bool $admin, array $permissions, array $grantable): void {
+    app()->instance(Settings::class, new Settings(['enabled' => true]));
+    $this->user->update(['admin' => $admin]);
+    app(UserPermissions::class)->saveUserPermissions($this->user->id, $permissions);
+    actingAs($this->user->fresh());
+
+    if ($grantable === []) {
+        get(action([PersonalAccessTokensController::class, 'index']))->assertForbidden();
+    } else {
+        get(action([PersonalAccessTokensController::class, 'index']))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('groups.0.handle', 'mcp')
+                ->where('groups.0.scopes', fn ($scopes) => collect($scopes)->pluck('value')->all() === $grantable));
+
+        $token = createTestToken(['scopes' => $grantable]);
+        $this->withToken($token)->get('personal-access-token-test')->assertOk()->assertContent((string) $this->user->id);
+    }
+
+    foreach (array_diff(['mcp:read', 'mcp:write', 'mcp:admin'], $grantable) as $scope) {
+        postJson(action([PersonalAccessTokensController::class, 'store']), [
+            'name' => 'MCP script',
+            'scopes' => [$scope],
+            'expiresIn' => 7,
+        ])->assertUnprocessable()->assertJsonValidationErrors('scopes');
+    }
+})->with([
+    'user with accessMcp' => [false, ['accessCp', 'accessMcp'], ['mcp:read', 'mcp:write']],
+    'admin' => [true, [], ['mcp:read', 'mcp:write']],
+    'user without accessMcp' => [false, ['accessCp'], []],
+]);
+
 it('lists authorized MCP clients for users who can’t create tokens', function (): void {
     app()->instance(Settings::class, new Settings(['enabled' => true]));
+    $this->user->update(['admin' => false]);
+    app(UserPermissions::class)->saveUserPermissions($this->user->id, ['accessCp']);
+    actingAs($this->user->fresh());
     $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('MCP client', ['https://client.example/callback']);
 
     get(action([PersonalAccessTokensController::class, 'index']))->assertForbidden();
