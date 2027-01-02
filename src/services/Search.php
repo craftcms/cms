@@ -226,7 +226,9 @@ class Search extends Component
         try {
             $this->_insertKeywordsRows(array_filter($rows));
         } catch (IntegrityException $e) {
-            if ($deletedRows !== 0) {
+            // Postgres reads committed rows, so the check can't have missed any, and the failed insert aborted
+            // any active transaction
+            if ($deletedRows !== 0 || Craft::$app->getDb()->getIsPgsql()) {
                 throw $e;
             }
 

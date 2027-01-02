@@ -138,6 +138,10 @@ class SearchTest extends TestCase
 
     public function testIndexElementAttributesReplacesKeywordsIndexedAfterTheExistenceCheck(): void
     {
+        if (Craft::$app->getDb()->getIsPgsql()) {
+            $this->markTestSkipped('Postgres reads committed rows, and aborts the transaction on a failed statement.');
+        }
+
         $user = $this->_makeUser(4);
         $db = Craft::$app->getDb();
         $oldCommandClass = $db->commandClass;
