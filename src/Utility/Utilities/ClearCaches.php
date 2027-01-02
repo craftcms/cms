@@ -13,6 +13,7 @@ use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Http\Controllers\Utilities\ClearCachesController;
 use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Image\PreloadedTransformIndexes;
+use CraftCms\Cms\MarkdownResponses\MarkdownResponses;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -351,6 +352,10 @@ class ClearCaches extends Utility
 
         if (app(GqlSettings::class)->enabled) {
             $options['graphql'] = t('GraphQL queries');
+        }
+
+        if (Cms::config()->markdownResponses->enabled) {
+            $options[MarkdownResponses::CACHE_TAG] = t('Markdown responses');
         }
 
         foreach (self::$additionalTagOptions as $tag => $label) {

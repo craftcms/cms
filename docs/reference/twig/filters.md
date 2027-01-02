@@ -1017,6 +1017,7 @@ Filter | Description
 [explodeStyle](#explodestyle) | Converts a `style` attribute value into an array of property name/value pairs.
 [id](#id) | Normalizes an element ID into only alphanumeric characters, underscores, and dashes.
 [markdown](#markdown-or-md) or [md](#markdown-or-md) | Processes a string as Markdown.
+[markdownUrl](#markdownurl) | Returns the Markdown version of a page’s URL.
 [namespace](#namespace-or-ns) or [ns](#namespace-or-ns) | Namespaces input names and other HTML attributes, as well as CSS selectors.
 [namespaceAttributes](#namespaceattributes) | Namespaces `id` and other HTML attributes, as well as CSS selectors.
 [namespaceInputId](#namespaceinputid) | Namespaces an element ID.
@@ -1191,6 +1192,17 @@ This filter supports two arguments:
 
 To protect your site or app, first pass the text through the [`escape` or `e` filter](https://twig.symfony.com/doc/3.x/filters/escape.html), or set the `escape` argument to `true`.
 :::
+
+### `markdownUrl`
+
+Returns the URL that serves a page as [Markdown](../../development/markdown-responses.md), with `.md` appended to its path. A site’s base URL gets `index.md` instead.
+
+```twig
+{{ entry.url|markdownUrl }}
+{# Output: https://example.com/blog/my-post.md #}
+```
+
+The filter returns `null` when Markdown responses or their `.md` URLs are turned off.
 
 ### `namespace` or `ns`
 

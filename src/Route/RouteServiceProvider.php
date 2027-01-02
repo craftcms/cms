@@ -22,6 +22,7 @@ use CraftCms\Cms\Http\Middleware\ExtractNamespace;
 use CraftCms\Cms\Http\Middleware\ForgetTriggerParameters;
 use CraftCms\Cms\Http\Middleware\HandleActionRequest;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
+use CraftCms\Cms\Http\Middleware\HandleMarkdownRequest;
 use CraftCms\Cms\Http\Middleware\HandleStatefulCors;
 use CraftCms\Cms\Http\Middleware\HandleTemplateRequest;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
@@ -29,6 +30,7 @@ use CraftCms\Cms\Http\Middleware\PreventRequestForgery as CraftPreventRequestFor
 use CraftCms\Cms\Http\Middleware\PreventRequestsDuringMaintenance as CraftMaintenanceMiddleware;
 use CraftCms\Cms\Http\Middleware\PreventResponseCachingByDefault;
 use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
+use CraftCms\Cms\Http\Middleware\ProvideMarkdownResponse;
 use CraftCms\Cms\Http\Middleware\RedirectPreviewParams;
 use CraftCms\Cms\Http\Middleware\RenderBridgedScreen;
 use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
@@ -130,6 +132,7 @@ class RouteServiceProvider extends ServiceProvider
             HandleTokenRequest::class,
             StripSiteBasePath::class,
             HandleActionRequest::class,
+            HandleMarkdownRequest::class,
             // Outside Laravel’s `HandleCors`, so its headers don’t replace these for stateful domains
             HandleStatefulCors::class,
             ...array_filter($globalMiddleware, fn (string $middleware): bool => ! $trustsProxies($middleware)),
@@ -264,6 +267,7 @@ class RouteServiceProvider extends ServiceProvider
         collect([
             'web',
             AuthenticateCraftSession::class,
+            ProvideMarkdownResponse::class,
             HandleTemplateRequest::class,
         ])->each(fn (string $middleware) => $router->pushMiddlewareToGroup('craft.web', $middleware));
     }
