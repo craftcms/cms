@@ -608,6 +608,33 @@ it('creates live entries only for users who can save entries in the section', fu
     expect($find('Peer'))->toBeNull();
 });
 
+it('filters listed entries by view or save permission', function (): void {
+    Edition::set(Edition::Pro);
+    $uid = $this->section->uid;
+    $elements = app(ElementCapabilities::class);
+    $writer = User::factory()->withPermissions([])->create(['admin' => false]);
+    app(UserPermissions::class)->saveUserPermissions($writer->id, ['accessCp', 'accessMcp', "viewEntries:$uid", "viewPeerEntries:$uid", "saveEntries:$uid"]);
+    $own = $elements->create('entries', ['sectionId' => $this->section->id, 'title' => 'Own', 'authorId' => $writer->id], ['summary' => 'Own'])['element']['id'];
+    $peer = $elements->create('entries', ['sectionId' => $this->section->id, 'title' => 'Peer'], ['summary' => 'Peer'])['element']['id'];
+
+    Passport::actingAs($writer, ['mcp:write'], 'craft-mcp');
+    $call = fn (string $tool, array $arguments) => McpRequest::send($this, 'tools/call', ['name' => $tool, 'arguments' => $arguments])
+        ->assertOk()
+        ->assertJsonPath('result.isError', false);
+    $list = fn (array $criteria): array => collect($call('elements_list', [
+        'type' => 'entries',
+        'criteria' => ['sectionId' => $this->section->id, ...$criteria],
+    ])->json('result.structuredContent.elements'))->pluck('id')->sort()->values()->all();
+
+    $call('elements_schema', ['type' => 'entries'])
+        ->assertJsonPath('result.structuredContent.criteria.properties.editable.description', 'Whether to only return entries that the user has permission to view.')
+        ->assertJsonPath('result.structuredContent.criteria.properties.savable.description', 'Whether to only return entries that the user has permission to save.');
+
+    expect($list(['editable' => true]))->toBe([$own, $peer])
+        ->and($list(['savable' => true]))->toBe([$own])
+        ->and($list(['savable' => false]))->toBe([$peer]);
+});
+
 it('saves new entries as drafts for users who can only create entries in a section that requires approval', function (): void {
     Edition::set(Edition::Pro);
     $workflow = Workflow::query()->create([
