@@ -145,9 +145,10 @@ class OAuth
         /**
          * Log deprecations once the frames that hold provider configs have returned,
          * since deprecation stack traces record their arguments, including client secrets.
+         * A fixed origin keeps each warning to one entry, whichever caller loaded the providers first.
          */
         foreach ($deprecations as $key => $message) {
-            Deprecator::log($key, $message);
+            Deprecator::log($key, $message, __FILE__, __LINE__);
         }
 
         return $this->providerDefinitions;
@@ -464,6 +465,7 @@ class OAuth
             clientId: $clientId,
             clientSecret: $clientSecret,
             icon: $icon,
+            stateless: (bool) ($config['stateless'] ?? false),
             createsUsers: array_key_exists('createsUsers', $config)
                 ? ($config['createsUsers'] === null ? null : (bool) $config['createsUsers'])
                 : null,
