@@ -38,10 +38,11 @@ readonly class OAuthController extends AuthenticationController
 
         /**
          * Starting a sign-in abandons any unfinished connection, so its callback can't become one.
+         * Its OAuth 2 `state` goes too, since an OAuth 1 provider wouldn't overwrite it, and a late callback could then pass as a sign-in.
          * Stateless sign-ins leave the connection's OAuth state alone, and their callbacks ignore it.
          */
         if (! $definition->stateless) {
-            $request->session()->forget(OAuth::CONNECT_SESSION_KEY);
+            $request->session()->forget([OAuth::CONNECT_SESSION_KEY, 'state', 'code_verifier']);
         }
 
         $redirector->setIntendedUrl(URL::returnUrl(

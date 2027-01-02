@@ -191,7 +191,7 @@ describe('callback flow', function () {
             ->and(Auth::id())->toBe($user->id);
     });
 
-    test('site callbacks ignore an abandoned identity connection', function (string $provider) {
+    test('starting a site sign-in abandons the signed-in user’s unfinished connection', function (string $provider) {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         actingAs($user);
         configureOAuthControllerProvider(['trustsEmail' => true], ['test', 'other']);
@@ -258,6 +258,8 @@ describe('callback flow', function () {
             'provider' => 'test',
             'userId' => $otherUser->id,
         ]);
+        // An OAuth 1 sign-in wouldn't overwrite the connection's OAuth 2 state.
+        session()->put(['state' => 'connection-state', 'code_verifier' => 'connection-verifier']);
 
         if ($providerFails) {
             FakeOAuthProvider::$exception = new InvalidStateException;
@@ -273,7 +275,9 @@ describe('callback flow', function () {
         });
 
         expect(Auth::id())->toBe($providerFails ? null : $user->id)
-            ->and(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse();
+            ->and(session()->has(OAuth::CONNECT_SESSION_KEY))->toBeFalse()
+            ->and(session()->has('state'))->toBeFalse()
+            ->and(session()->has('code_verifier'))->toBeFalse();
     })->with(['site' => false, 'CP' => true])->with(['provider succeeds' => false, 'provider fails' => true]);
 
     test('starting a stateless sign-in keeps an unfinished connection', function () {
@@ -284,10 +288,13 @@ describe('callback flow', function () {
             'userId' => $user->id,
         ];
         session()->put(OAuth::CONNECT_SESSION_KEY, $connectRequest);
+        session()->put('state', 'connection-state');
 
         get(oauthControllerRedirectUrl(true))->assertRedirect();
 
-        expect(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
+        expect(FakeOAuthProvider::$usedStateless)->toBeTrue()
+            ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest)
+            ->and(session('state'))->toBe('connection-state');
     });
 
     test('callback finishes a pending connection', function () {
