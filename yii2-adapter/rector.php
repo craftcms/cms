@@ -7,7 +7,9 @@ use Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
+use Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
+use Rector\DeadCode\Rector\PropertyProperty\RemoveNullPropertyInitializationRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
 use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
@@ -39,6 +41,9 @@ return RectorConfig::configure()
         __DIR__ . '/tests/_output',
         __DIR__ . '/tests/_support/_generated',
 
+        RemoveDefaultValueFromAssignedPropertyRector::class,
+        RemoveNullPropertyInitializationRector::class,
+
         // console docblocks are read for the CLI help
         RemoveUselessParamTagRector::class => [
             __DIR__ . '/legacy/console',
@@ -67,6 +72,7 @@ return RectorConfig::configure()
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
+    ->withPreparedSets(deadCode: true)
     ->withRules([
         AddArrowFunctionReturnTypeRector::class,
         AddClosureNeverReturnTypeRector::class,
@@ -81,7 +87,4 @@ return RectorConfig::configure()
         CompactToVariablesRector::class,
         ExplicitNullableParamTypeRector::class,
         PreferPHPUnitThisCallRector::class,
-        RemoveUselessParamTagRector::class,
-        RemoveUselessReturnTagRector::class,
-        RemoveUselessVarTagRector::class,
     ]);
