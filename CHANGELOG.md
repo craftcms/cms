@@ -72,6 +72,8 @@
 - Fixed a bug where the `oauthLoginButtons` login template variable had to be output with the `raw` filter. ([#22466](https://github.com/craftcms/cms/pull/22466))
 - Fixed a bug where OAuth login buttons on front-end pages could link to the control panel. ([#22466](https://github.com/craftcms/cms/pull/22466))
 - Fixed a JavaScript error that occurred when clicking a link on the front-end login page. ([#22466](https://github.com/craftcms/cms/pull/22466))
+- Fixed a bug where asset conflict prompts showed an unlabeled checkbox when there were no remaining conflicts. ([#21891](https://github.com/craftcms/cms/issues/21891))
+- Fixed a bug where icon-only `craft-button`s, and `craft-radio`s drawn as buttons or cards, were still shown when they had the `hidden` attribute. ([#21891](https://github.com/craftcms/cms/issues/21891))
 
 ## 6.0.0-beta.7 - 2026-12-30
 

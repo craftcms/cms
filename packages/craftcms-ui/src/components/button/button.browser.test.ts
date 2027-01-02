@@ -1609,3 +1609,18 @@ it('draws plain buttons’ focus rings just inside their edges, and others’ ou
 
   expect(offsets).toEqual(['-2px', '-2px', '2px', '2px']);
 });
+
+it.each([
+  ['an icon-only', '<craft-button icon="xmark" aria-label="Close" hidden>'],
+  ['a labeled', '<craft-button hidden>Close'],
+])('takes up no space while %s button is hidden', async (_, markup) => {
+  document.body.innerHTML = `${markup}</craft-button>`;
+  const button = document.querySelector<CraftButton>('craft-button')!;
+  await button.updateComplete;
+
+  expect(getComputedStyle(button).display).toBe('none');
+
+  button.hidden = false;
+
+  expect(getComputedStyle(button).display).toBe('inline-flex');
+});

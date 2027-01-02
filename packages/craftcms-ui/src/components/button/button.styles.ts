@@ -344,7 +344,6 @@ export default css`
     --_flush-block: max(0px, calc((var(--_height) - var(--_icon-size)) / 2));
     aspect-ratio: 1;
     padding-block: 0;
-    display: inline-flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
