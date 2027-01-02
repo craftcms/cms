@@ -113,7 +113,8 @@ class MatrixPlaygroundSeeder extends Seeder
             ]);
 
             foreach ($matrixFields as $field) {
-                $entries = $sortOrder = [];
+                $entries = [];
+                $sortOrder = [];
                 for ($index = 1; $index <= $count; $index++) {
                     $uid = 'uid:'.Str::uuid();
                     $isCallout = $index % 3 === 0;

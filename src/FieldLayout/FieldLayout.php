@@ -1522,6 +1522,7 @@ class FieldLayout extends Component
      */
     public function reset(): void
     {
-        $this->_customFields = $this->_indexedCustomFields = null;
+        $this->_customFields = null;
+        $this->_indexedCustomFields = null;
     }
 }

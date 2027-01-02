@@ -86,7 +86,8 @@ class TimeRule implements DataAwareRule, ValidationRule, ValidatorAwareRule
             return;
         }
 
-        $min = $max = null;
+        $min = null;
+        $max = null;
 
         if (isset($this->min)) {
             $min = $this->data[$this->min] ?? $this->min;

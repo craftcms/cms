@@ -236,7 +236,8 @@ class EntryTypesController
             if ($saveAsNew) {
                 $originalEntryType = $entryType;
                 $entryType = clone $entryType;
-                $entryType->id = $entryType->uid = null;
+                $entryType->id = null;
+                $entryType->uid = null;
             }
         } else {
             $entryType = new EntryType;

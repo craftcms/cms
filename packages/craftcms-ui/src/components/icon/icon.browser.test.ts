@@ -46,3 +46,25 @@ it('leaves arrows and chevrons alone, since they’re named for the way they poi
     'none',
   ]);
 });
+
+it('gives slotted SVGs without a fill the text color, and keeps fills they set', async () => {
+  document.body.innerHTML = `
+    <div style="color: rgb(0, 128, 0)">
+      <craft-icon id="plain"><svg viewBox="0 0 16 16"><circle r="7"/></svg></craft-icon>
+      <craft-icon id="own-root"><svg fill="rgb(255, 0, 0)" viewBox="0 0 16 16"><circle r="7"/></svg></craft-icon>
+      <craft-icon id="own-child"><svg viewBox="0 0 16 16"><circle fill="rgb(0, 0, 255)" r="7"/></svg></craft-icon>
+    </div>`;
+  await Promise.all(
+    [...document.querySelectorAll('craft-icon')].map(
+      (icon) =>
+        (icon as HTMLElement & {updateComplete: Promise<unknown>})
+          .updateComplete
+    )
+  );
+
+  const fill = (id: string) =>
+    getComputedStyle(document.querySelector(`#${id} circle`)!).fill;
+  expect(fill('plain')).toBe('rgb(0, 128, 0)');
+  expect(fill('own-root')).toBe('rgb(255, 0, 0)');
+  expect(fill('own-child')).toBe('rgb(0, 0, 255)');
+});

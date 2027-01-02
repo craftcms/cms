@@ -56,7 +56,9 @@ class SyncEloquentElementsCommand extends Command
         $failed = 0;
 
         foreach ($elementTypes as $elementType) {
-            $created = $trashed = $restored = 0;
+            $created = 0;
+            $trashed = 0;
+            $restored = 0;
 
             // Read from the write connection, since these reads drive trash and restore writes that a lagging replica would get wrong
             $elementType::newModel()->newQueryWithoutScopes()->useWritePdo()->chunkById(100, function (Collection $models) use ($elementType, $links, $elements, &$created, &$trashed, &$restored, &$failed): void {

@@ -144,7 +144,8 @@ class FieldsMergeCommand extends Command
 
         foreach ($fields as $fieldA) {
             foreach ($fields as $fieldB) {
-                $reason1 = $reason2 = null;
+                $reason1 = null;
+                $reason2 = null;
                 /**
                  * @var MergeableFieldInterface $fieldA
                  * @var MergeableFieldInterface $fieldB

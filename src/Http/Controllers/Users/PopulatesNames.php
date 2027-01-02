@@ -14,7 +14,8 @@ trait PopulatesNames
             $model->fullName = $request->input('fullName');
 
             // Unset firstName and lastName so NameTrait::prepareNamesForSave() can set them
-            $model->firstName = $model->lastName = null;
+            $model->firstName = null;
+            $model->lastName = null;
         } elseif ($request->hasAny(['firstName', 'lastName'])) {
             // Still check for firstName/lastName in case a front-end form is still posting them
             if ($request->has('firstName')) {

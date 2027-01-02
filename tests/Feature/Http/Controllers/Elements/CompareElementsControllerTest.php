@@ -56,9 +56,12 @@ beforeEach(function (): void {
         'type' => PlainText::class,
         'translationMethod' => $translationMethod,
     ]);
-    $summaryField = $this->summaryField = $makeField('Summary', 'summary', 'site');
-    $taglineField = $this->taglineField = $makeField('Tagline', 'tagline', 'site');
-    $venueField = $this->venueField = $makeField('Venue', 'venue', 'none');
+    $summaryField = $makeField('Summary', 'summary', 'site');
+    $this->summaryField = $summaryField;
+    $taglineField = $makeField('Tagline', 'tagline', 'site');
+    $this->taglineField = $taglineField;
+    $venueField = $makeField('Venue', 'venue', 'none');
+    $this->venueField = $venueField;
     $programmeField = Field::factory()->create([
         'name' => 'Programme',
         'handle' => 'programme',

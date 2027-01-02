@@ -177,7 +177,8 @@ function assetPropagationAltSites(int $primarySiteId, int $secondSiteId): array
 }
 
 it('copies the alt text to sites an asset is added to', function (TranslationMethod $translationMethod, ?string $translationKeyFormat, array $changedSites): void {
-    [$site1, $site2, $site3] = $siteIds = assetPropagationAltSites($this->primarySite->id, $this->secondSite->id);
+    $siteIds = assetPropagationAltSites($this->primarySite->id, $this->secondSite->id);
+    [$site1, $site2, $site3] = $siteIds;
     $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::Custom, $translationMethod, $translationKeyFormat));
     assetPropagationSave($asset->id, $site1, ['alt' => 'Alt text']);
 

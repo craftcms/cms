@@ -236,7 +236,8 @@ describe('getBooleanEnvOptions', function (): void {
         $_SERVER['TEST_BOOL_FALSE'] = 'false';
 
         $groups = SelectOptions::getBooleanEnvOptions();
-        $foundTrue = $foundFalse = false;
+        $foundTrue = false;
+        $foundFalse = false;
 
         foreach ($groups as $options) {
             foreach ($options['options'] as $option) {

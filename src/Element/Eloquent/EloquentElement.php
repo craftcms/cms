@@ -611,7 +611,8 @@ abstract class EloquentElement extends Element
 
         // A duplicated element gets a row of its own
         if ($linkedElementId !== null && $linkedElementId !== $this->id) {
-            $model = $this->model = $model->replicate();
+            $model = $model->replicate();
+            $this->model = $model;
             $linkedElementId = null;
         }
 

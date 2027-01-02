@@ -54,11 +54,9 @@ class CategoryQuery extends ElementQuery
     public function __construct(array $config = [])
     {
         // Default status
-        if (!isset($config['status'])) {
-            $config['status'] = [
-                Element::STATUS_ENABLED,
-            ];
-        }
+        $config['status'] ??= [
+            Element::STATUS_ENABLED,
+        ];
 
         parent::__construct(Category::class, $config);
 

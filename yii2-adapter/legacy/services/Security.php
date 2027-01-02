@@ -126,9 +126,7 @@ class Security extends \yii\base\Security
      */
     public function encryptByKey(#[SensitiveParameter] $data, #[SensitiveParameter] $inputKey = null, $info = null): string
     {
-        if ($inputKey === null) {
-            $inputKey = \craft\config\GeneralConfig::current()->securityKey;
-        }
+        $inputKey ??= \craft\config\GeneralConfig::current()->securityKey;
 
         return parent::encryptByKey($data, $inputKey, $info);
     }
@@ -146,9 +144,7 @@ class Security extends \yii\base\Security
         try {
             return Crypt::decrypt($data);
         } catch (DecryptException) {
-            if ($inputKey === null) {
-                $inputKey = \craft\config\GeneralConfig::current()->securityKey;
-            }
+            $inputKey ??= \craft\config\GeneralConfig::current()->securityKey;
 
             return parent::decryptByKey($data, $inputKey, $info);
         }
