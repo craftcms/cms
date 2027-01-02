@@ -95,7 +95,7 @@ it('discovers and completes dynamic client registration and authorization', func
 
     $resource = $this->getJson($match[1])
         ->assertOk()
-        ->assertJsonPath('resource', route('craft.mcp.authorization'))
+        ->assertJsonPath('resource', $endpoint)
         ->assertJsonPath('scopes_supported', ['mcp:read', 'mcp:write', 'mcp:admin'])
         ->json();
     $issuer = $resource['authorization_servers'][0];
@@ -159,6 +159,41 @@ it('discovers and completes dynamic client registration and authorization', func
     'JSON preferred' => [['HTTP_ACCEPT' => 'application/json']],
     'event stream preferred' => [['HTTP_ACCEPT' => 'text/event-stream, application/json']],
     'unspecified acceptance' => [['HTTP_ACCEPT' => null]],
+]);
+
+it('names the requested endpoint as the resource in its challenge’s metadata', function (string $routeName, array $settings, array $headers): void {
+    enableMcp($settings);
+    $endpoint = route($routeName);
+    $challenge = $this->postJson($endpoint, McpRequest::payload('initialize'), [...McpRequest::headers('initialize'), ...$headers])
+        ->assertUnauthorized()
+        ->headers->get('WWW-Authenticate');
+    preg_match('/resource_metadata="([^"]+)"/', (string) $challenge, $match);
+
+    // RFC 9728 requires clients to reject metadata whose resource isn’t the URL they requested
+    $this->getJson($match[1])
+        ->assertOk()
+        ->assertJsonPath('resource', $endpoint)
+        ->assertJsonPath('authorization_servers.0', route('craft.mcp.authorization'));
+})->with([
+    'endpoint shared with the public server, with an invalid token' => ['craft.mcp.server', ['publicEnabled' => true, 'publicRoute' => '/mcp'], ['Authorization' => 'Bearer invalid.access.token']],
+    'endpoint with a colon in its path' => ['craft.mcp.server', ['route' => '/tools/mcp:1'], []],
+    'authorization endpoint' => ['craft.mcp.authorization', [], []],
+]);
+
+it('doesn’t publish the endpoint’s metadata when only one of the endpoints is in the control panel', function (string $route, string $authorizationRoute): void {
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+    $route = str_replace('{cpTrigger}', $cpTrigger, $route);
+    enableMcp(['route' => $route, 'authorizationRoute' => str_replace('{cpTrigger}', $cpTrigger, $authorizationRoute)]);
+
+    $challenge = $this->postJson(route('craft.mcp.server'), McpRequest::payload('initialize'), McpRequest::headers('initialize'))
+        ->assertUnauthorized()
+        ->headers->get('WWW-Authenticate');
+
+    $this->getJson("/.well-known/oauth-protected-resource$route")->assertNotFound();
+    expect($challenge)->not->toContain("oauth-protected-resource$route\"");
+})->with([
+    'site endpoint' => ['/mcp', '/{cpTrigger}/mcp/auth'],
+    'control panel endpoint' => ['/{cpTrigger}/mcp', '/mcp/auth'],
 ]);
 
 it('keeps the Passport consent page out of frames', function (): void {
@@ -288,9 +323,14 @@ it('serves the endpoint and OAuth metadata from current settings when routes are
     app()->forgetInstance(PersonalAccessTokens::class);
     app()->call([app()->getProvider(McpServiceProvider::class), 'boot']);
 
-    $this->postJson(route('craft.mcp.server'), McpRequest::payload('initialize'), McpRequest::headers('initialize'))
+    $challenge = $this->postJson(route('craft.mcp.server'), McpRequest::payload('initialize'), McpRequest::headers('initialize'))
         ->assertUnauthorized()
-        ->assertHeader('WWW-Authenticate');
+        ->headers->get('WWW-Authenticate');
+    preg_match('/resource_metadata="([^"]+)"/', (string) $challenge, $match);
+
+    $this->getJson($match[1])
+        ->assertOk()
+        ->assertJsonPath('resource', url('mcp'));
     $this->getJson(route('craft.mcp.oauth.resource'))
         ->assertOk()
         ->assertJsonPath('resource', url('mcp/auth'));

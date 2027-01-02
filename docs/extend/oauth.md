@@ -53,7 +53,7 @@ public function boot(OAuthResources $oauthResources): void
 | --- | --- |
 | `handle` | Your resource’s unique identifier. |
 | `levels` | Scopes, from narrowest to broadest. Users choose a single level on the consent screen, and narrower scopes are granted implicitly. |
-| `resourceUrl` | The canonical absolute URL of the API, or a closure that returns it. Each resource needs a distinct URL path. |
+| `resourceUrl` | The canonical absolute URL of the API. Each resource needs a distinct URL path. |
 | `authorizationRoute` | The base path for authorization routes. Craft appends `/oauth/register` and `/oauth/authorize` to this. |
 | `baseUrl` | Where your resource lives; determines how the discovery URLs are generated. |
 | `userLevels` | A closure (`function(User $user, array $scopes): array`) that returns which of the given scopes a user may grant. You can still check an authorized user’s permissions in middleware or a controller; this just narrows what a user is shown on the consent screen, and helps prevent pre-granting unnecessary scopes. |

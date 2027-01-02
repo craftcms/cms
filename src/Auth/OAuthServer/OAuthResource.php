@@ -35,6 +35,7 @@ readonly class OAuthResource
      * @param  (Closure(CraftUser): list<string>)|null  $userLevels  Returns the scopes a user may grant. All of them by default.
      * @param  string  $routeName  The prefix for the OAuth route names.
      * @param  list<string>  $permissions  The permissions users need to use the resource. Admins have them all.
+     * @param  list<string>  $additionalResourceUrls  Other URLs that serve the same API. Each gets its own protected resource metadata, which clients that connect to it can discover. Internal for now, so it may change.
      */
     public function __construct(
         public string $handle,
@@ -45,6 +46,8 @@ readonly class OAuthResource
         public ?Closure $userLevels = null,
         public string $routeName = '',
         public array $permissions = [],
+        /** @internal */
+        public array $additionalResourceUrls = [],
     ) {}
 
     /** Whether the user has the permissions the resource requires. */
@@ -165,9 +168,56 @@ readonly class OAuthResource
         return rtrim($this->baseUrl, '/').'/'.ltrim($path, '/');
     }
 
+    /**
+     * The URLs of the protected API: `$resourceUrl` and the additional ones, one per path.
+     *
+     * Metadata routes are matched by path alone, so an additional URL with the same path as an earlier one is left out.
+     *
+     * @return list<string>
+     *
+     * @internal
+     */
+    public function resourceUrls(): array
+    {
+        $urls = [];
+
+        foreach ([$this->resourceUrl, ...$this->additionalResourceUrls] as $url) {
+            $urls[self::path($url)] ??= $url;
+        }
+
+        return array_values($urls);
+    }
+
+    /**
+     * The resource URL with the same path as `$url`, such as the URL of a request, or `$resourceUrl` if none has it.
+     *
+     * Clients require the resource in the metadata a challenge names to be the URL they requested.
+     *
+     * @internal
+     */
+    public function resourceUrlFor(string $url): string
+    {
+        $path = self::path($url);
+
+        return array_find($this->resourceUrls(), fn (string $resourceUrl): bool => self::path($resourceUrl) === $path)
+            ?? $this->resourceUrl;
+    }
+
     public function resourceMetadataUrl(): string
     {
         return $this->wellKnownUrl('oauth-protected-resource', $this->resourceUrl);
+    }
+
+    /**
+     * The URL of the protected resource metadata for one of the resource URLs.
+     *
+     * @internal
+     */
+    public function resourceMetadataUrlFor(string $resourceUrl): string
+    {
+        return $resourceUrl === $this->resourceUrl
+            ? $this->resourceMetadataUrl()
+            : $this->wellKnownUrl('oauth-protected-resource', $resourceUrl);
     }
 
     public function authorizationServerMetadataUrl(): string
@@ -178,12 +228,19 @@ readonly class OAuthResource
     /** The `WWW-Authenticate` header for requests without a valid access token. */
     public function challenge(?string $error = null): string
     {
-        return sprintf(
-            'Bearer %sresource_metadata="%s", scope="%s"',
-            $error !== null ? "error=\"$error\", " : '',
-            $this->resourceMetadataUrl(),
-            implode(' ', $this->scopes()),
-        );
+        return $this->bearerChallenge($this->resourceMetadataUrl(), $error);
+    }
+
+    /**
+     * The `WWW-Authenticate` header for requests to one of the resource URLs without a valid access token.
+     *
+     * @internal
+     */
+    public function challengeFor(string $resourceUrl, ?string $error = null): string
+    {
+        return $resourceUrl === $this->resourceUrl
+            ? $this->challenge($error)
+            : $this->bearerChallenge($this->resourceMetadataUrlFor($resourceUrl), $error);
     }
 
     /** @return array<string, mixed> */
@@ -195,6 +252,20 @@ readonly class OAuthResource
             'scopes_supported' => $this->scopes(),
             'bearer_methods_supported' => ['header'],
         ];
+    }
+
+    /**
+     * The protected resource metadata for one of the resource URLs, which names it as the resource.
+     *
+     * @return array<string, mixed>
+     *
+     * @internal
+     */
+    public function protectedResourceMetadataFor(string $resourceUrl): array
+    {
+        return $resourceUrl === $this->resourceUrl
+            ? $this->protectedResourceMetadata()
+            : array_replace($this->protectedResourceMetadata(), ['resource' => $resourceUrl]);
     }
 
     /** @return array<string, mixed> */
@@ -217,6 +288,21 @@ readonly class OAuthResource
     public function routeUrl(string $name): string
     {
         return $this->url(route("$this->routeName.$name", absolute: false));
+    }
+
+    private function bearerChallenge(string $resourceMetadataUrl, ?string $error): string
+    {
+        return sprintf(
+            'Bearer %sresource_metadata="%s", scope="%s"',
+            $error !== null ? "error=\"$error\", " : '',
+            $resourceMetadataUrl,
+            implode(' ', $this->scopes()),
+        );
+    }
+
+    private static function path(string $url): string
+    {
+        return trim((string) parse_url($url, PHP_URL_PATH), '/');
     }
 
     private function wellKnownUrl(string $suffix, string $url): string

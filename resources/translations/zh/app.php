@@ -800,7 +800,7 @@ return [
     'The app-relative path GraphQL clients send queries to, such as `/graphql`.' => 'GraphQL 客户端发送查询的应用相对路径，例如 `/graphql`。',
     'The app-relative path MCP clients connect to, such as `/mcp`.' => 'MCP 客户端连接的应用相对路径，例如 `/mcp`。',
     'The app-relative path public MCP clients connect to, such as `/mcp`.' => '公开 MCP 客户端连接的应用相对路径，例如 `/mcp`。',
-    'The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in.' => '提供给通过 OAuth 登录的 MCP 客户端的应用相对路径。它始终需要访问令牌，以便客户端能够发现如何登录。',
+    'The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in. Clients can also use the Endpoint, unless the public server uses it too, or only one of the two endpoints is in the control panel.' => '提供给通过 OAuth 登录的 MCP 客户端的应用相对路径。它始终需要访问令牌，以便客户端能够发现如何登录。除非公共服务器也使用该端点，或者两个端点中只有一个位于控制面板中，否则客户端也可以使用端点。',
     'The authenticated server uses this endpoint too. Requests without an access token go to the public server, so MCP clients can’t discover how to sign in at this endpoint.' => '需身份验证的服务器也使用此端点。没有访问令牌的请求会发送到公开服务器，因此 MCP 客户端无法在此端点发现如何登录。',
     'The condition isn’t valid.' => '条件无效。',
     'The dashboard has no widgets.' => '概览中没有小部件。',

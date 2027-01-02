@@ -21,6 +21,7 @@ use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Validation\Validator;
 
 /**
@@ -148,6 +149,12 @@ class Settings extends Component
             userLevels: fn (CraftUser $user): array => $user->isAdmin() ? McpScope::values() : [McpScope::Read->value, McpScope::Write->value],
             routeName: 'craft.mcp.oauth',
             permissions: ['accessMcp'],
+            // Clients that connect to the endpoint itself can discover how to sign in there, too, unless only one of the
+            // endpoints is in the control panel, whose front-end metadata would reveal the control panel trigger, or
+            // RouteRegistrar skipped the endpoint because another route serves it. It registers the endpoint before the
+            // OAuth routes, so a named route lookup suffices.
+            additionalResourceUrls: $this->isCpRoute($this->authorizationRoute) !== $this->isCpRoute($this->route)
+                || ! app(Router::class)->getRoutes()->hasNamedRoute('craft.mcp.server') ? [] : [$this->url($this->route)],
         );
     }
 

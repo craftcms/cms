@@ -101,9 +101,21 @@ class OAuthResources
         // Without a control panel trigger, every request is a control panel request
         $cp = $this->isCpPath($resource->authorizationRoute) || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
-        $this->router->name("$resource->routeName.resource")->get($this->wellKnownPath($resource->resourceMetadataUrl()), [MetadataController::class, 'resource'])
-            ->middleware(EnsureInstalled::class)
-            ->defaults('oauthResource', $handle);
+        // Each resource URL gets its own metadata, which names it as the resource. An additional URL's metadata path
+        // isn't checked by conflict(), so an existing route there is left alone, rather than disabling the resource.
+        foreach ($resource->resourceUrls() as $index => $resourceUrl) {
+            $path = $this->wellKnownPath($resource->resourceMetadataUrlFor($resourceUrl));
+
+            if ($index > 0 && $this->conflictIn($resource, [$path => ['GET', 'HEAD']]) !== null) {
+                continue;
+            }
+
+            $this->router->name($index === 0 ? "$resource->routeName.resource" : "$resource->routeName.resource.$index")
+                ->get($path, [MetadataController::class, 'resource'])
+                ->middleware(EnsureInstalled::class)
+                ->defaults('oauthResource', $handle);
+        }
+
         $this->router->name("$resource->routeName.authorization-server")->get($this->wellKnownPath($resource->authorizationServerMetadataUrl()), [MetadataController::class, 'authorizationServer'])
             ->middleware(EnsureInstalled::class)
             ->defaults('oauthResource', $handle);
@@ -145,6 +157,17 @@ class OAuthResources
             "$prefix/register" => ['POST'],
             "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
         ];
+
+        return $this->conflictIn($resource, $paths, $marker);
+    }
+
+    /**
+     * Returns a message if an existing route has one of the paths and one of its methods, or null if there are none.
+     *
+     * @param  array<string, list<string>>  $paths  The methods for each path.
+     */
+    private function conflictIn(OAuthResource $resource, array $paths, ?string $marker = null): ?string
+    {
         $uris = array_keys($paths);
         $triggers = EndpointConflicts::triggers();
 

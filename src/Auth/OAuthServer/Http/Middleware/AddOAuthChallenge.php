@@ -25,7 +25,7 @@ readonly class AddOAuthChallenge
         $response = $next($request);
 
         if ($response->getStatusCode() === 401 && ($definition = $this->resources->get($resource))) {
-            $response->headers->set('WWW-Authenticate', $definition->challenge());
+            $response->headers->set('WWW-Authenticate', $definition->challengeFor($definition->resourceUrlFor($request->url())));
         }
 
         return $response;

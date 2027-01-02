@@ -800,7 +800,7 @@ return [
     'The app-relative path GraphQL clients send queries to, such as `/graphql`.' => 'GraphQL 클라이언트가 쿼리를 보내는 앱 기준 상대 경로입니다(예: `/graphql`).',
     'The app-relative path MCP clients connect to, such as `/mcp`.' => 'MCP 클라이언트가 연결하는 앱 기준 상대 경로입니다(예: `/mcp`).',
     'The app-relative path public MCP clients connect to, such as `/mcp`.' => '공개 MCP 클라이언트가 연결하는 앱 기준 상대 경로입니다(예: `/mcp`).',
-    'The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in.' => 'OAuth로 로그인하는 MCP 클라이언트에 제공할 앱 기준 상대 경로입니다. 항상 액세스 토큰이 필요하므로 클라이언트가 로그인 방법을 검색할 수 있습니다.',
+    'The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in. Clients can also use the Endpoint, unless the public server uses it too, or only one of the two endpoints is in the control panel.' => 'OAuth로 로그인하는 MCP 클라이언트에 제공할 앱 기준 상대 경로입니다. 항상 액세스 토큰이 필요하므로 클라이언트가 로그인 방법을 검색할 수 있습니다. 공개 서버가 같은 엔드포인트를 사용하거나 두 엔드포인트 중 하나만 제어판 안에 있는 경우를 제외하고, 클라이언트는 엔드포인트도 사용할 수 있습니다.',
     'The authenticated server uses this endpoint too. Requests without an access token go to the public server, so MCP clients can’t discover how to sign in at this endpoint.' => '인증된 서버도 이 엔드포인트를 사용합니다. 액세스 토큰이 없는 요청은 공개 서버로 전달되므로, MCP 클라이언트는 이 엔드포인트에서 로그인 방법을 검색할 수 없습니다.',
     'The condition isn’t valid.' => '조건이 올바르지 않습니다.',
     'The dashboard has no widgets.' => '계기판에 위젯이 없습니다.',

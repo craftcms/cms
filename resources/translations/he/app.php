@@ -800,7 +800,7 @@ return [
     'The app-relative path GraphQL clients send queries to, such as `/graphql`.' => 'הנתיב היחסי לאפליקציה שאליו לקוחות GraphQL שולחים שאילתות, כגון `/graphql`.',
     'The app-relative path MCP clients connect to, such as `/mcp`.' => 'הנתיב היחסי לאפליקציה שאליו מתחברים לקוחות MCP, כגון `/mcp`.',
     'The app-relative path public MCP clients connect to, such as `/mcp`.' => 'הנתיב היחסי לאפליקציה שאליו מתחברים לקוחות MCP ציבוריים, כגון `/mcp`.',
-    'The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in.' => 'הנתיב היחסי לאפליקציה שיש לתת ללקוחות MCP שמתחברים עם OAuth. הוא תמיד דורש אסימון גישה, כדי שלקוחות יוכלו לגלות איך להתחבר.',
+    'The app-relative path to give MCP clients that sign in with OAuth. It always requires an access token, so clients can discover how to sign in. Clients can also use the Endpoint, unless the public server uses it too, or only one of the two endpoints is in the control panel.' => 'הנתיב היחסי לאפליקציה שיש לתת ללקוחות MCP שמתחברים עם OAuth. הוא תמיד דורש אסימון גישה, כדי שלקוחות יוכלו לגלות איך להתחבר. לקוחות יכולים גם להשתמש בנקודת הקצה, אלא אם השרת הציבורי משתמש בה גם כן, או שרק אחת משתי נקודות הקצה נמצאת בלוח הבקרה.',
     'The authenticated server uses this endpoint too. Requests without an access token go to the public server, so MCP clients can’t discover how to sign in at this endpoint.' => 'השרת המאומת משתמש גם בנקודת הקצה הזו. בקשות ללא אסימון גישה עוברות לשרת הציבורי, כך שלקוחות MCP לא יכולים לגלות איך להתחבר בנקודת הקצה הזו.',
     'The condition isn’t valid.' => 'התנאי אינו תקין.',
     'The dashboard has no widgets.' => 'אין ווידג׳טים בלוח הבקרה.',
