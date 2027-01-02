@@ -16,6 +16,7 @@ use craft\elements\Asset;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\User;
 use craft\errors\InvalidElementException;
+use craft\helpers\Json;
 use craft\helpers\Session;
 use craft\helpers\StringHelper;
 use craft\services\Users;
@@ -492,6 +493,26 @@ class UserElementTest extends TestCase
             $userSession->setIdentity(null);
             $editor->admin = false;
         }
+    }
+
+    public function testJsonEncodeLeavesOutSecrets(): void
+    {
+        $user = User::findIdentity($this->activeUser->id);
+        $user->password = $this->activeUser->password;
+        $user->newPassword = 'new-secret';
+        $user->currentPassword = 'current-secret';
+        $user->verificationCode = 'code-secret';
+
+        $json = json_encode($user, JSON_THROW_ON_ERROR);
+        $arr = Json::decode($json);
+
+        self::assertSame($this->activeUser->id, $arr['id']);
+        self::assertSame($this->activeUser->username, $arr['username']);
+        foreach (['password', 'newPassword', 'currentPassword', 'verificationCode'] as $key) {
+            self::assertArrayNotHasKey($key, $arr);
+        }
+        self::assertStringNotContainsString($user->password, $json);
+        self::assertStringNotContainsString('-secret', $json);
     }
 
     protected function _before(): void
