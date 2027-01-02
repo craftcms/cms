@@ -84,7 +84,7 @@ class AssetManager extends \yii\web\AssetManager
             return $this->_addBuildIdParam(craftAsset($assetPath));
         }
 
-        if ($publish === true) {
+        if ($publish) {
             [, $url] = $this->publish($path);
         } else {
             $url = parent::getPublishedUrl($path);
