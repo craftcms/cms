@@ -502,13 +502,18 @@ class UserElementTest extends TestCase
         $user->newPassword = 'new-secret';
         $user->currentPassword = 'current-secret';
         $user->verificationCode = 'code-secret';
+        $user->inheritorOnDelete = new User([
+            'id' => 9999,
+            'password' => 'inheritor-secret',
+            'newPassword' => 'inheritor-new-secret',
+        ]);
 
         $json = json_encode($user, JSON_THROW_ON_ERROR);
         $arr = Json::decode($json);
 
         self::assertSame($this->activeUser->id, $arr['id']);
         self::assertSame($this->activeUser->username, $arr['username']);
-        foreach (['password', 'newPassword', 'currentPassword', 'verificationCode'] as $key) {
+        foreach (['password', 'newPassword', 'currentPassword', 'verificationCode', 'inheritorOnDelete'] as $key) {
             self::assertArrayNotHasKey($key, $arr);
         }
         self::assertStringNotContainsString($user->password, $json);

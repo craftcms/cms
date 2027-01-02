@@ -862,14 +862,15 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * Leaves the user’s password hash and other secrets out of its `json_encode()` output.
+     * Leaves the user’s password hash and other secrets out of its `json_encode()` output,
+     * along with [[inheritorOnDelete]], which `toArray()` would convert without this method.
      *
      * @return array<string,mixed>
      */
     public function jsonSerialize(): array
     {
         $arr = parent::jsonSerialize();
-        unset($arr['password'], $arr['newPassword'], $arr['currentPassword'], $arr['verificationCode']);
+        unset($arr['password'], $arr['newPassword'], $arr['currentPassword'], $arr['verificationCode'], $arr['inheritorOnDelete']);
         return $arr;
     }
 
