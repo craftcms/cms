@@ -136,6 +136,27 @@ class CustomFieldSchemaMatrixTest extends TestCase
         ]]);
     }
 
+    public function testNestedMoneyFieldsTakeIntegersInTheMinorUnit(): void
+    {
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemPrice' => 1250]]],
+        ]);
+
+        $entry = Entry::find()->ownerId($owner->id)->status(null)->one();
+        self::assertSame('1250', $entry->getFieldValue('nemPrice')?->getAmount());
+
+        $schema = (new CustomFieldSchema())->forElement($owner);
+        $price = $schema['properties']['nemMatrix']['properties']['entries']['items']['properties']['nemBlock']['properties']['nemPrice'];
+        self::assertSame(['type' => ['integer', 'null'], 'description' => 'An integer amount in the minor unit of USD. For example, 1234 is 12.34 USD.'], $price);
+
+        $this->expectException(ToolCallException::class);
+        $this->expectExceptionMessage('Invalid fields: /nemMatrix/entries/0/nemBlock/nemPrice: ');
+
+        (new CustomFieldSchema())->prepareValues($this->owner(), ['nemMatrix' => [
+            'entries' => [['nemBlock' => ['nemPrice' => 12.5]]],
+        ]]);
+    }
+
     public function testSortOrderMustListNewEntries(): void
     {
         $this->expectException(ToolCallException::class);

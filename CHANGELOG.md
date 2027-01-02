@@ -16,6 +16,7 @@
 - Fixed a bug where replacing a file to resolve a filename conflict could delete an unindexed file with a similar name. ([#22436](https://github.com/craftcms/cms/pull/22436))
 - Fixed a bug where assets’ alternative text wasn’t copied when they were added to another site, and could be lost for all sites the next time they were saved. ([#22427](https://github.com/craftcms/cms/issues/22427))
 - Fixed a bug where the image editor stopped responding when its Crop tab was opened a second time, and stopped showing the crop when the image was rotated. ([#22443](https://github.com/craftcms/cms/issues/22443))
+- Fixed a bug where MCP clients weren’t told that Money field values are integers in the currency’s minor unit, so an amount such as `12.5` could be saved as `0.12`.
 
 ## 5.12.10 - 2026-12-30
 
