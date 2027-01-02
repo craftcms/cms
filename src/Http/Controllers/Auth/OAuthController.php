@@ -60,6 +60,13 @@ readonly class OAuthController extends AuthenticationController
 
         $request->session()->put(self::CP_CONTEXT_SESSION_KEY, $cpContexts);
 
+        /**
+         * Cancel any unfinished connection, along with its OAuth 1 and 2 state, so a late callback can't finish it.
+         */
+        if (! $definition->stateless && $request->session()->has(OAuth::CONNECT_SESSION_KEY)) {
+            $request->session()->forget([OAuth::CONNECT_SESSION_KEY, 'state', 'code_verifier', 'oauth.temp']);
+        }
+
         $redirector->setIntendedUrl(URL::returnUrl(
             $this->defaultReturnUrl($isCpRequest),
         ));
@@ -77,11 +84,16 @@ readonly class OAuthController extends AuthenticationController
 
         $isCpRequest = $this->isCpRequest($request, $definition);
 
+        /**
+         * Connections start in the control panel, and stateless providers can't be connected.
+         */
+        $canConnect = $isCpRequest && ! $definition->stateless;
+
         try {
             $socialiteUser = $oauthManager->buildProvider($definition, $isCpRequest)->user();
             $identity = $oauthManager->resolveIdentity($definition, $socialiteUser);
 
-            if ($isCpRequest && $connectRequest = $this->pullConnectRequest($request)) {
+            if ($canConnect && $connectRequest = $this->pullConnectRequest($request)) {
                 try {
                     $user = $request->craftUser()?->asElement();
 
@@ -191,7 +203,7 @@ readonly class OAuthController extends AuthenticationController
                 previous: $e,
             );
         } catch (Throwable $e) {
-            if ($isCpRequest && $this->pullConnectRequest($request) !== null) {
+            if ($canConnect && $this->pullConnectRequest($request) !== null) {
                 return $this->connectFailedResponse(t('Authentication failed.'), $e);
             }
 
@@ -211,10 +223,6 @@ readonly class OAuthController extends AuthenticationController
     ): Response {
         if (($connectRequest['provider'] ?? null) !== $definition->handle) {
             return $this->connectFailedResponse(t('Authentication failed.'));
-        }
-
-        if ($definition->stateless) {
-            return $this->connectFailedResponse(t('This OAuth provider cannot be connected to an account.'));
         }
 
         $user = $request->craftUser()?->asElement();

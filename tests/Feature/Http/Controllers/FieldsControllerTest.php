@@ -13,6 +13,7 @@ use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Events\FieldSaving;
+use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Field\Markdown;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
@@ -169,6 +170,34 @@ it('lists field descriptions, handles, types, usages, and permitted actions', fu
     'single site' => [false, true],
     'multiple sites' => [true, true],
     'read-only' => [false, false],
+]);
+
+it('inlines field type icons that can’t be fetched by name', function (string $icon) {
+    $fieldType = SvgIconFieldsControllerTestField::class;
+    $fieldType::$icon = $icon;
+    app(FieldTypes::class)->register($fieldType);
+    Fields::saveField($field = Fields::createField([
+        'type' => $fieldType,
+        'name' => 'Custom Icon',
+        'handle' => 'customIcon',
+    ]));
+
+    $indexResponse = $this->get(action([FieldsController::class, 'index']))->assertOk();
+    $table = collect(flattenUiNodes($indexResponse->inertiaProps('ui.nodes')))->firstWhere('component', 'craft:admin-table')['props'];
+    $indexIcon = new Crawler($table['rows'][0]['type']['html'])->filter('craft-icon');
+
+    $editResponse = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))->assertOk();
+    $typeField = collect(flattenUiNodes($editResponse->inertiaProps('ui.nodes')))
+        ->first(fn (array $node): bool => data_get($node, 'control.path') === ['type']);
+    $option = collect(data_get($typeField, 'control.props.options'))->firstWhere('value', $fieldType);
+
+    expect($indexIcon->attr('name'))->toBeNull()
+        ->and($indexIcon->filter('svg rect')->count())->toBe(1)
+        ->and($option['data'])->not->toHaveKey('icon')
+        ->and(new Crawler($option['data']['iconSvg'])->filter('svg rect')->count())->toBe(1);
+})->with([
+    'SVG file path' => [dirname(__DIR__, 3).'/TestClasses/TestPlugin/src/icon.svg'],
+    'SVG markup' => ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24"/></svg>'],
 ]);
 
 it('leaves disabled field indicators empty and identifies unavailable field types', function () {
@@ -1272,3 +1301,14 @@ it('tells the designer when a layout element’s field was deleted', function ()
         ->assertNotFound()
         ->assertJsonPath('message', 'The field no longer exists.');
 });
+
+class SvgIconFieldsControllerTestField extends PlainText
+{
+    public static string $icon;
+
+    #[Override]
+    public static function icon(): string
+    {
+        return self::$icon;
+    }
+}
