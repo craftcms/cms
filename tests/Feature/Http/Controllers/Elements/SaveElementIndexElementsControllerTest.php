@@ -259,6 +259,49 @@ it('saves inline edits of a row with provisional changes to the provisional draf
         ->and($live->getFieldValue('bodyText'))->toBe('Newest text');
 })->issue(22442);
 
+it('tracks only the Content Block subfields that changed in a provisional draft', function () {
+    $fields = collect(['headline', 'subhead'])->map(fn (string $handle) => Field::factory()->create(['handle' => $handle, 'type' => PlainText::class]));
+    FieldsFacade::refreshFields();
+    $entry = EntryModel::factory()->withField('hero', ContentBlock::class, [
+        'fieldLayouts' => [
+            Str::uuid()->toString() => [
+                'tabs' => [[
+                    'name' => 'Content',
+                    'elements' => $fields->map(fn ($field) => [
+                        'uid' => Str::uuid()->toString(),
+                        'type' => CustomField::class,
+                        'fieldUid' => $field->uid,
+                    ])->all(),
+                ]],
+            ],
+        ],
+    ], value: ['fields' => ['headline' => 'Live headline', 'subhead' => 'Live subhead']])->createElementWithFields()->element;
+    $draft = app(Drafts::class)->createDraft($entry, auth()->id(), provisional: true);
+    $draft->title = 'Draft title';
+    expect(app(Elements::class)->saveElement($draft))->toBeTrue();
+
+    // Only the headline is edited, but both subfields are posted
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'inline',
+        'inline' => [
+            "element-$draft->id" => ['fields' => ['hero' => ['fields' => ['headline' => 'New headline', 'subhead' => 'Live subhead']]]],
+        ],
+    ])->assertOk()->assertJsonMissingPath('errors');
+
+    // The live entry changes the other subfield before the draft is applied
+    $live = Entry::find()->id($entry->id)->one();
+    $live->setFieldValue('hero', ['fields' => ['subhead' => 'Newer subhead']]);
+    expect(app(Elements::class)->saveElement($live))->toBeTrue();
+
+    $draft = Entry::find()->draftOf($entry)->draftCreator(auth()->id())->provisionalDrafts()->status(null)->one();
+    app(Drafts::class)->applyDraft($draft);
+    $hero = Entry::find()->id($entry->id)->one()->getFieldValue('hero');
+
+    expect($hero->getFieldValue('headline'))->toBe('New headline')
+        ->and($hero->getFieldValue('subhead'))->toBe('Newer subhead');
+})->issue(22442);
+
 it('returns save-time validation errors and rolls back the batch', function () {
     $entry = EntryModel::factory()->createElement(['slug' => 'entry-before']);
     $canonical = EntryModel::factory()->createElement();

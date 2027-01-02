@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Elements\ElementIndex;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\NestedElementManager;
@@ -80,15 +81,21 @@ class SaveElementIndexElementsController
                     ]);
                 $elements = collect($originalIds)->map(fn (int $id): NestedElementInterface => $preparedByOriginalId[$id]);
             } elseif ($embeddedScope !== null) {
+                // A row with the current user's provisional draft posts the draft's ID, so its canonical element is scoped instead
+                $draftIds = $this->provisionalDraftIds($elementType, $originalIds);
+
                 // Clearing the status and drafts params only drops the listing's filters; the index's own criteria still apply
                 $elements = EmbeddedIndexViewModel::editableQuery($request)
-                    ->whereIn('elements.id', $originalIds)
+                    ->whereIn('elements.id', array_map(fn (int $id): int => array_search($id, $draftIds, true) ?: $id, $originalIds))
                     ->status(null)
                     ->drafts(null)
                     ->provisionalDrafts(null)
                     ->offset(0)
                     ->limit(null)
-                    ->get();
+                    ->get()
+                    ->map(fn (ElementInterface $element): ElementInterface => isset($draftIds[$element->id])
+                        ? app(Drafts::class)->withProvisionalDrafts([$element])[0]
+                        : $element);
             } else {
                 $elements = $this->getElements(
                     elementType: $elementType,
@@ -172,6 +179,27 @@ class SaveElementIndexElementsController
     }
 
     /**
+     * Returns the IDs of the current user's provisional drafts among the given element IDs, indexed by their canonical IDs.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  list<int>  $elementIds
+     * @return array<int, int>
+     */
+    private function provisionalDraftIds(string $elementType, array $elementIds): array
+    {
+        return $elementType::find()
+            ->id($elementIds)
+            ->provisionalDrafts()
+            ->draftCreator(auth()->id())
+            ->siteId('*')
+            ->unique()
+            ->status(null)
+            ->get()
+            ->mapWithKeys(fn (ElementInterface $draft): array => [$draft->getCanonicalId() => $draft->id])
+            ->all();
+    }
+
+    /**
      * @param  class-string<ElementInterface>  $elementType
      * @param  array<string, array<string, mixed>>  $data
      * @return Collection<int, ElementInterface>
@@ -223,20 +251,7 @@ class SaveElementIndexElementsController
                 );
             }
 
-            $fieldHandles = array_keys($data[$postedElementKey]['fields'] ?? []);
-            $oldFieldValues = $element->getIsDraft() ? $element->getSerializedFieldValues($fieldHandles) : [];
-
             $element->setFieldValuesFromRequest("$namespace.$postedElementKey.fields");
-
-            if ($element->getIsDraft()) {
-                // The whole row gets posted, but only the fields that really changed should be tracked as modified.
-                // Otherwise the draft would overwrite later changes to the other fields when it's applied.
-                $newFieldValues = $element->getSerializedFieldValues($fieldHandles);
-                $element->setDirtyFields(array_filter(
-                    $element->getDirtyFields(),
-                    fn (string $handle): bool => ($newFieldValues[$handle] ?? null) !== ($oldFieldValues[$handle] ?? null),
-                ), false);
-            }
 
             // Check again in case the request changed something authorization depends on, such as the owner
             Gate::authorize('saveWithOwners', $element);
@@ -249,7 +264,10 @@ class SaveElementIndexElementsController
 
             $names = array_merge(
                 array_keys($attributes),
-                array_map(fn (string $handle): string => "field:$handle", $fieldHandles),
+                array_map(
+                    fn (string $handle): string => "field:$handle",
+                    array_keys($data[$postedElementKey]['fields'] ?? []),
+                ),
             );
 
             if (! $element->validate($names)) {
@@ -268,6 +286,6 @@ class SaveElementIndexElementsController
      */
     private function errorKey(ElementInterface $element, int $index, ?array $originalIds): int
     {
-        return $originalIds[$index] ?? ($element->isProvisionalDraft ? $element->getCanonicalId() : $element->id);
+        return $element->isProvisionalDraft ? $element->getCanonicalId() : ($originalIds[$index] ?? $element->id);
     }
 }
