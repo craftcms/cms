@@ -223,9 +223,10 @@ it('connects stateless providers only when the callback has the connection’s s
         'stateless' => true,
     ]);
 
-    postJson(cp_url('myaccount/sign-in-providers/test/connect'))
+    $url = postJson(cp_url('myaccount/sign-in-providers/test/connect'))
         ->assertOk()
-        ->assertJsonPath('url', fn (string $url) => str_contains($url, 'state='));
+        ->json('url');
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
     FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
         'id' => 'provider-user-1',
@@ -235,7 +236,7 @@ it('connects stateless providers only when the callback has the connection’s s
     get('oauth/test/callback?'.http_build_query([
         'context' => 'cp',
         'code' => 'provider-code',
-        'state' => $validState ? session('state') : 'forged-state',
+        'state' => $validState ? $query['state'] : 'forged-state',
     ]))
         ->assertRedirect(cp_url('myaccount/sign-in-providers'))
         ->assertCpMessage($validState ? 'success' : 'error');

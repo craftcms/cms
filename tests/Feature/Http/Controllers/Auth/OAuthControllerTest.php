@@ -143,13 +143,16 @@ describe('callback flow', function () {
             'email' => 'oauth-state@example.com',
         ]);
 
+        $state = 'forged-state';
+
         if ($startedSignIn) {
-            get(oauthControllerRedirectUrl())->assertRedirectContains('state=');
+            parse_str((string) parse_url(get(oauthControllerRedirectUrl())->headers->get('Location'), PHP_URL_QUERY), $query);
+            $state = $validState ? $query['state'] : $state;
         }
 
         get(oauthControllerCallbackUrl().'?'.http_build_query([
             'code' => 'provider-code',
-            'state' => $validState ? session('state') : 'forged-state',
+            'state' => $state,
         ]));
 
         expect(Auth::check())->toBe($validState)
@@ -252,10 +255,10 @@ describe('callback flow', function () {
             ->and(session(OAuth::CONNECT_SESSION_KEY))->toBe($connectRequest);
     })->with(['same provider' => 'test', 'other provider' => 'other']);
 
-    test('starting a control panel sign-in abandons an unfinished connection', function (bool $providerFails) {
+    test('starting a control panel sign-in abandons an unfinished connection', function (bool $providerFails, bool $stateless) {
         $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
         $otherUser = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
-        configureOAuthControllerProvider(['trustsEmail' => true]);
+        configureOAuthControllerProvider(['trustsEmail' => true, 'stateless' => $stateless]);
         session()->put(OAuth::CONNECT_SESSION_KEY, [
             'provider' => 'test',
             'userId' => $otherUser->id,
@@ -283,7 +286,7 @@ describe('callback flow', function () {
             ->and(session()->has('state'))->toBeFalse()
             ->and(session()->has('code_verifier'))->toBeFalse()
             ->and(session()->has('oauth.temp'))->toBeFalse();
-    })->with(['provider succeeds' => false, 'provider fails' => true]);
+    })->with(['provider succeeds' => false, 'provider fails' => true])->with(['default' => false, 'stateless' => true]);
 
     test('callback creates a new user, links the identity, and assigns groups', function () {
         UserGroups::saveGroup($group = new UserGroup([
