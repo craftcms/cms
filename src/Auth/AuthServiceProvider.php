@@ -190,7 +190,24 @@ class AuthServiceProvider extends ServiceProvider
         // an S256 challenge. Checking matched routes covers Passport’s own authorization route as well as Craft’s, which
         // extend its controller. League trims the challenge and treats a blank one as missing.
         Event::listen(function (RouteMatched $event): void {
-            if (! is_a((string) $event->route->getControllerClass(), PassportAuthorizationController::class, true)) {
+            $controller = (string) $event->route->getControllerClass();
+            $authorizes = is_a($controller, PassportAuthorizationController::class, true);
+
+            if (! $authorizes && ! is_a($controller, PassportApproveAuthorizationController::class, true)) {
+                return;
+            }
+
+            $resources = $this->app->make(OAuthResources::class);
+            $handle = $event->route->defaults['oauthResource'] ?? null;
+
+            // A resource’s routes can outlive it, such as in a long-lived worker after it’s turned off. Passport could
+            // still reuse an earlier approval there, or approve a consent screen shown before, without the resource’s
+            // checks.
+            if (is_string($handle) && ! $resources->get($handle)) {
+                abort(404);
+            }
+
+            if (! $authorizes) {
                 return;
             }
 
@@ -198,15 +215,6 @@ class AuthServiceProvider extends ServiceProvider
 
             if ($event->request->query('code_challenge_method') !== 'S256' || ! is_string($challenge) || trim($challenge) === '') {
                 throw new OAuthServerException(LeagueException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.'));
-            }
-
-            $resources = $this->app->make(OAuthResources::class);
-            $handle = $event->route->defaults['oauthResource'] ?? null;
-
-            // A resource’s routes can outlive it, such as in a long-lived worker after it’s turned off. Passport could
-            // still reuse an earlier approval there, without the resource’s checks.
-            if (is_string($handle) && ! $resources->get($handle)) {
-                abort(404);
             }
 
             // Passport’s own authorization route can’t grant an OAuth resource’s scopes. Only the resource’s route

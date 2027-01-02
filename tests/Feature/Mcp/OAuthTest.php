@@ -669,13 +669,17 @@ it('keeps resource scopes out of Passport’s own authorization route', function
 it('refuses authorization requests on the routes of a resource that’s been turned off', function (): void {
     enableGql();
     $clientId = $this->postJson(route('craft.graphql.oauth.register'), mcpRegistration())->json('client_id');
+    $parameters = mcpAuthorizationParameters($clientId, ['scope' => 'graphql:read']);
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $this->get(route('craft.graphql.oauth.authorize', $parameters))->assertOk();
     // The routes stay registered, as they would in a long-lived worker
     app(ProjectConfig::class)->set(ProjectConfig::PATH_GRAPHQL.'.authenticatedEnabled', false);
     app()->forgetInstance(GqlSettings::class);
 
-    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
-    $this->get(route('craft.graphql.oauth.authorize', mcpAuthorizationParameters($clientId, ['scope' => 'graphql:read'])))
-        ->assertNotFound();
+    $this->post(route('craft.graphql.oauth.approve'), ['auth_token' => session('authToken')])->assertNotFound();
+    $this->get(route('craft.graphql.oauth.authorize', $parameters))->assertNotFound();
+    expect(Passport::authCode()->newQuery()->exists())->toBeFalse();
 });
 
 it('only approves authorization requests through the route that started them', function (string $approveRoute): void {
