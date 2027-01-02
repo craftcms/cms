@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Users with the “Access the authenticated MCP server” permission can now create personal access tokens with the `mcp:read` and `mcp:write` scopes on the **My Account** → **Tokens** screen.
+- Users with the “Access the authenticated MCP server” permission can now create personal access tokens with the `mcp:read` and `mcp:write` scopes on the **My Account** → **Tokens** screen. ([#22494](https://github.com/craftcms/cms/pull/22494))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))
