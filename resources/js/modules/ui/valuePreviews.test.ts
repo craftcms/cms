@@ -228,7 +228,7 @@ describe('renderValuePreview', () => {
   it('color-codes JSON and Markdown, keeping their indentation', async () => {
     const text = '{\n  "name": "Craft"\n}';
     const json = (await renderValuePreview(
-      copied({component: 'craft:textarea', valueScope: 'json', text})
+      copied({component: 'craft:code-editor', valueScope: 'json', text})
     )) as HTMLElement;
     const markdown = (await renderValuePreview(
       copied({component: 'craft:markdown', text: '# Hi\n\n`code`'})
@@ -244,9 +244,12 @@ describe('renderValuePreview', () => {
     expect(
       markdown.classList.contains('copied-notification-pane--nowrap')
     ).toBe(false);
-    // Other textareas show their text
+    // Textareas and other code editors show their text
     expect(
       await renderValuePreview(copied({component: 'craft:textarea', text}))
+    ).toBeNull();
+    expect(
+      await renderValuePreview(copied({component: 'craft:code-editor', text}))
     ).toBeNull();
   });
 

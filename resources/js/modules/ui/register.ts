@@ -52,6 +52,7 @@ const lazyControls = {
   PermissionTreeControl: () => import('./PermissionTreeControl.vue'),
   UserGroupSelectControl: () => import('./UserGroupSelectControl.vue'),
   MarkdownControl: () => import('./MarkdownControl.vue'),
+  CodeEditorControl: () => import('./CodeEditorControl.vue'),
   TableControl: () => import('./TableControl.vue'),
   AdminTableNode: () => import('./AdminTableNode.vue'),
   TableColumnsControl: () => import('./TableColumnsControl.vue'),
@@ -124,6 +125,7 @@ export function registerUiComponents(
     lazyControls.UserGroupSelectControl
   );
   components.register('craft:markdown', lazyControls.MarkdownControl);
+  components.register('craft:code-editor', lazyControls.CodeEditorControl);
   components.register('craft:table', lazyControls.TableControl);
   components.register('craft:admin-table', lazyControls.AdminTableNode);
   components.register('craft:table-columns', lazyControls.TableColumnsControl);

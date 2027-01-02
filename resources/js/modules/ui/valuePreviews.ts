@@ -270,9 +270,9 @@ const previews = new Map<string, UiValuePreview>([
   ['craft:icon-picker', icon],
   ['craft:link', link],
   ['craft:markdown', code('markdown', {wrap: true})],
-  // JSON fields' textareas, which only take values copied from JSON fields
+  // JSON fields, which only take values copied from JSON fields
   [
-    'craft:textarea',
+    'craft:code-editor',
     (copied) => (copied.valueScope === 'json' ? json(copied) : null),
   ],
 ]);

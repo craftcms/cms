@@ -6,9 +6,9 @@ namespace CraftCms\Cms\View\LegacyAssets;
 
 use CraftCms\Cms\View\HtmlStack;
 
-use function CraftCms\Cms\craftAsset;
-
 /**
+ * Loads nothing. The control panel always includes `Craft.CodeEditor`, a CodeMirror 6 editor.
+ *
  * @deprecated
  *
  * @internal
@@ -19,10 +19,5 @@ class CodeMirrorAsset implements LegacyAssetInterface
 {
     public array $depends = [];
 
-    public function register(HtmlStack $htmlStack): void
-    {
-        $htmlStack->jsFile(craftAsset('legacy/codemirror/dist/codemirror.js'));
-        $htmlStack->jsFile(craftAsset('legacy/codemirror/dist/javascript.js'));
-        $htmlStack->cssFile(craftAsset('legacy/codemirror/dist/codemirror.css'));
-    }
+    public function register(HtmlStack $htmlStack): void {}
 }
