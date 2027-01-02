@@ -16,7 +16,6 @@ use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
@@ -124,21 +123,23 @@ it('lets users with MCP access grant MCP read and write scopes, but not admin', 
 
         $tokens = ['mcp:read' => createTestToken(['scopes' => ['mcp:read']]), 'mcp:write' => createTestToken(['scopes' => ['mcp:write']])];
         app(RouteRegistrar::class)->register();
-        $listTools = function (string $token): TestResponse {
+        $listTools = function (string $token): array {
             Auth::forgetGuards();
 
-            return $this->withToken($token)->postJson(route('craft.mcp.server'), McpRequest::payload('tools/list'), McpRequest::headers('tools/list'));
+            return array_column(McpRequest::tools($this, ['Authorization' => "Bearer $token"]), 'name');
         };
 
-        $readTools = $listTools($tokens['mcp:read'])->assertOk()->json('result.tools.*.name');
-        $writeTools = $listTools($tokens['mcp:write'])->assertOk()->json('result.tools.*.name');
+        $readTools = $listTools($tokens['mcp:read']);
+        $writeTools = $listTools($tokens['mcp:write']);
         expect($readTools)->not->toBeEmpty()->not->toContain('preferences_update')
+            ->and(array_diff($readTools, $writeTools))->toBe([])
             ->and($writeTools)->toContain('preferences_update');
 
         // Tokens stop working as soon as the user loses access
         $this->user->update(['admin' => false]);
         app(UserPermissions::class)->saveUserPermissions($this->user->id, ['accessCp']);
-        $listTools($tokens['mcp:read'])->assertUnauthorized();
+        Auth::forgetGuards();
+        McpRequest::send($this, 'tools/list', headers: ['Authorization' => "Bearer {$tokens['mcp:read']}"])->assertUnauthorized();
     }
 })->with([
     'user with accessMcp' => [false, ['accessCp', 'accessMcp'], ['mcp:read', 'mcp:write']],
