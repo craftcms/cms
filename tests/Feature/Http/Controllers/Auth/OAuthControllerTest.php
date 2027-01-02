@@ -131,7 +131,7 @@ describe('redirect flow', function () {
 });
 
 describe('callback flow', function () {
-    test('callback only signs in when this session started the sign-in, even for stateless providers', function (bool $startedSignIn) {
+    test('callback only signs in with the state from the sign-in this session started, even for stateless providers', function (bool $startedSignIn, bool $validState) {
         configureOAuthControllerProvider([
             'driver' => StatefulOAuthProvider::class,
             'stateless' => true,
@@ -149,12 +149,16 @@ describe('callback flow', function () {
 
         get(oauthControllerCallbackUrl().'?'.http_build_query([
             'code' => 'provider-code',
-            'state' => session('state') ?? 'forged-state',
+            'state' => $validState ? session('state') : 'forged-state',
         ]));
 
-        expect(Auth::check())->toBe($startedSignIn)
-            ->and(User::find()->email('oauth-state@example.com')->status(null)->exists())->toBe($startedSignIn);
-    })->with(['started sign-in' => true, 'no sign-in' => false]);
+        expect(Auth::check())->toBe($validState)
+            ->and(User::find()->email('oauth-state@example.com')->status(null)->exists())->toBe($validState);
+    })->with([
+        'started sign-in' => [true, true],
+        'forged state after starting a sign-in' => [true, false],
+        'no sign-in' => [false, false],
+    ]);
 
     test('callback rejects user creation without maintenance access', function (bool $isCpRequest) {
         configureOAuthControllerProvider([

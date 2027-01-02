@@ -10,6 +10,7 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
+use CraftCms\Cms\Tests\TestClasses\OAuth\StatefulOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
@@ -215,6 +216,32 @@ it('does not connect a provider while impersonating', function (bool $impersonat
     'impersonator with permission' => [true],
     'impersonator who lost permission' => [false],
 ]);
+
+it('connects stateless providers only when the callback has the connection’s state', function (bool $validState) {
+    configureSignInProvider([
+        'driver' => StatefulOAuthProvider::class,
+        'stateless' => true,
+    ]);
+
+    postJson(cp_url('myaccount/sign-in-providers/test/connect'))
+        ->assertOk()
+        ->assertJsonPath('url', fn (string $url) => str_contains($url, 'state='));
+
+    FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+        'id' => 'provider-user-1',
+        'email' => 'provider-user-1@example.com',
+    ]);
+
+    get('oauth/test/callback?'.http_build_query([
+        'context' => 'cp',
+        'code' => 'provider-code',
+        'state' => $validState ? session('state') : 'forged-state',
+    ]))
+        ->assertRedirect(cp_url('myaccount/sign-in-providers'))
+        ->assertCpMessage($validState ? 'success' : 'error');
+
+    expect(signInProviderHasIdentity('provider-user-1'))->toBe($validState);
+})->with(['matching state' => true, 'forged state' => false]);
 
 it('connects a provider to the current user', function () {
     configureSignInProvider();
