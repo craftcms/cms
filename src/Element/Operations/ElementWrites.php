@@ -1073,7 +1073,13 @@ readonly class ElementWrites
             $element->slug !== null &&
             (
                 $siteElement->getSlugTranslationKey() === $element->getSlugTranslationKey() ||
-                ($element->propagateRequired && empty($siteElement->slug))
+                (
+                    $element->propagateRequired &&
+                    (
+                        empty($siteElement->slug) ||
+                        (ElementHelper::isTempSlug($siteElement->slug) && $siteElement->title === $element->title)
+                    )
+                )
             )
         ) {
             $siteElement->slug = $element->slug;
@@ -1082,6 +1088,14 @@ readonly class ElementWrites
             ($source = $translationSource(fn (ElementInterface $e): string => $e->getSlugTranslationKey()))
         ) {
             $siteElement->slug = $source->slug;
+        }
+
+        // If the slug is still temporary, base it on the site’s own title
+        if ($element->propagateRequired && ElementHelper::isTempSlug($siteElement->slug)) {
+            $slug = ElementHelper::generateSlug((string) $siteElement->title, language: $siteElement->getSite()->getLanguage());
+            if ($slug !== '') {
+                $siteElement->slug = $slug;
+            }
         }
 
         $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
