@@ -5,8 +5,12 @@ declare(strict_types=1);
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\Class_\RemoveParentDelegatingClassMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
+use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
 use Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\DeadCode\Rector\PropertyProperty\RemoveNullPropertyInitializationRector;
@@ -51,8 +55,26 @@ return RectorConfig::configure()
         RemoveUselessReturnTagRector::class => [
             __DIR__ . '/legacy/console',
         ],
+        RemoveUselessUnionReturnDocblockRector::class => [
+            __DIR__ . '/legacy/console',
+        ],
         RemoveUselessVarTagRector::class => [
             __DIR__ . '/legacy/console',
+        ],
+
+        // the $active flag is changed by reference, after the listener is registered
+        ReduceAlwaysFalseIfOrRector::class => [
+            __DIR__ . '/legacy/test/ElementFixtureTrait.php',
+        ],
+
+        // the method only carries the docs
+        RemoveParentDelegatingClassMethodRector::class => [
+            __DIR__ . '/legacy/web/Session.php',
+        ],
+
+        // the queue calls handle() by name, even when it's empty
+        RemoveEmptyClassMethodRector::class => [
+            __DIR__ . '/tests-laravel',
         ],
 
         // the action items are only typed in a docblock, a native type would reject the others

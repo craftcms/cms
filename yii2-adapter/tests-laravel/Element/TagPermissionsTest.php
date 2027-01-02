@@ -12,7 +12,7 @@ use CraftCms\Yii2Adapter\Tests\TestCase;
 uses(TestCase::class);
 
 afterEach(function(): void {
-    app(Gql::class)->setActiveSchema(null);
+    app(Gql::class)->setActiveSchema();
 });
 
 it('only lets tags be saved outside of authenticated GraphQL requests', function(): void {

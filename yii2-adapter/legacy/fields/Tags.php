@@ -137,7 +137,7 @@ class Tags extends BaseRelationField
                     'sourceElementId' => $element?->id,
                     'selectionLabel' => $this->selectionLabel ? t($this->selectionLabel,
                         category: 'site') : self::defaultSelectionLabel(),
-                    'allowSelfRelations' => (bool) $this->allowSelfRelations,
+                    'allowSelfRelations' => $this->allowSelfRelations,
                     'defaultPlacement' => $this->defaultPlacement,
                 ]);
         }

@@ -97,7 +97,7 @@ class PrepareQueryTest extends TestCase
 
     protected function _after(): void
     {
-        app(Gql::class)->setActiveSchema(null);
+        app(Gql::class)->setActiveSchema();
 
         $this->_volume->delete();
         $this->_structure->delete();
