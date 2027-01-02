@@ -823,9 +823,14 @@ readonly class ElementWrites
                             ->where('elementId', $element->id)
                             ->whereNotIn('siteId', array_keys($supportedSites));
 
-                        DB::table(Table::ELEMENTS_SITES)->where($deleteCondition)->delete();
-                        DB::table(Table::SEARCHINDEX)->where($deleteCondition)->delete();
-                        DB::table(Table::SEARCHINDEXQUEUE)->where($deleteCondition)->delete();
+                        // Only issue each delete if there’s something to delete: a delete that matches nothing can
+                        // take a gap lock and deadlock against other transactions inserting rows for new elements.
+                        foreach ([Table::ELEMENTS_SITES, Table::SEARCHINDEX, Table::SEARCHINDEXQUEUE] as $table) {
+                            $unsupportedSiteRows = DB::table($table)->useWritePdo()->where($deleteCondition);
+                            if ($unsupportedSiteRows->exists()) {
+                                $unsupportedSiteRows->delete();
+                            }
+                        }
                     }
 
                     $this->elementCaches->invalidateForElement($element);
