@@ -90,6 +90,7 @@ use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
 use CraftCms\Cms\Queue\Listeners\InjectQueueRunner;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
+use CraftCms\Cms\Sitemap\Http\Controllers\SettingsController as SitemapSettingsController;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Redirector;
@@ -361,6 +362,15 @@ Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
         Route::post('settings/ai/render-ui', [AiSettingsController::class, 'renderUi'])
             ->middleware(RequireAdminChanges::class)
             ->name('settings.ai.render-ui');
+
+        Route::get('settings/sitemaps', [SitemapSettingsController::class, 'index'])
+            ->name('settings.sitemaps.index');
+        Route::post('settings/sitemaps', [SitemapSettingsController::class, 'store'])
+            ->middleware(RequireAdminChanges::class)
+            ->name('settings.sitemaps.store');
+        Route::post('settings/sitemaps/render-ui', [SitemapSettingsController::class, 'renderUi'])
+            ->middleware(RequireAdminChanges::class)
+            ->name('settings.sitemaps.render-ui');
 
         Route::get('settings/mcp', [McpSettingsController::class, 'index'])
             ->name('settings.mcp.index');

@@ -62,6 +62,13 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     public bool $forQuery = false;
 
     /**
+     * @var list<class-string<ConditionRuleInterface>> Rule types the condition builder doesn’t offer.
+     *
+     * The builder passes this along when it reloads the condition, but it isn’t part of the condition’s stored config.
+     */
+    public array $excludedRuleTypes = [];
+
+    /**
      * @var ElementInterface|null The element that this condition is being executed in reference to, if any.
      */
     public ?ElementInterface $referenceElement = null;
@@ -210,6 +217,10 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
             return false;
         }
 
+        if (in_array($rule::class, $this->excludedRuleTypes, true)) {
+            return false;
+        }
+
         return parent::isConditionRuleSelectable($rule);
     }
 
@@ -347,6 +358,7 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
             'fieldLayouts' => ['array'],
             'fieldContext' => ['string'],
             'forQuery' => ['boolean'],
+            'excludedRuleTypes' => ['array'],
             'sourceKey' => ['nullable', 'string'],
         ]);
     }
@@ -356,6 +368,10 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
     {
         $config = parent::getBuilderConfig();
         $config['sourceKey'] = $this->sourceKey;
+
+        if ($this->excludedRuleTypes !== []) {
+            $config['excludedRuleTypes'] = $this->excludedRuleTypes;
+        }
 
         if (isset($this->_fieldLayouts)) {
             $config['fieldLayouts'] = array_map(fn (FieldLayout $layout): ?array => $layout->getConfig(), $this->_fieldLayouts);

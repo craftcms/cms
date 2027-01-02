@@ -14,6 +14,7 @@ use CraftCms\Cms\Gql\Queries\Query;
 use CraftCms\Cms\Gql\Queries\Release;
 use CraftCms\Cms\Gql\Queries\Settings;
 use CraftCms\Cms\Gql\Queries\User;
+use CraftCms\Cms\Sitemap\Gql\SitemapQuery;
 use Illuminate\Container\Attributes\Singleton;
 
 /**
@@ -43,6 +44,7 @@ class GqlQueries extends TypeRegistry
         User::class,
         Settings::class,
         Release::class,
+        SitemapQuery::class,
         EloquentElement::class,
     ];
 }
