@@ -158,13 +158,17 @@ readonly class OAuthResource
     }
 
     /**
-     * Whether a client’s `resource` parameter ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)) names this resource.
+     * Whether a client’s `resource` parameter ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)) names this resource:
+     * `$resourceUrl` or one of the additional URLs.
      *
-     * @since 6.0.0
+     * @internal
      */
     public function isResourceUrl(string $url): bool
     {
-        return rtrim($url, '/') === rtrim($this->resourceUrl, '/');
+        return array_any(
+            [$this->resourceUrl, ...$this->additionalResourceUrls],
+            fn (string $resourceUrl): bool => rtrim($url, '/') === rtrim($resourceUrl, '/'),
+        );
     }
 
     public function issuer(): string

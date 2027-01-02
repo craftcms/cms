@@ -591,6 +591,7 @@ it('rejects authorization requests for another resource', function (array $resou
     // A string key names the parameter, such as `resource[0]`
     $query = implode('', array_map(fn (string $resource, int|string $name): string => '&'.(is_string($name) ? $name : 'resource').'='.rawurlencode(match ($resource) {
         'MCP' => route('craft.mcp.authorization').'/',
+        'Endpoint' => route('craft.mcp.server'),
         'GraphQL' => route('craft.graphql.api'),
         default => $resource,
     }), $resources, array_keys($resources)));
@@ -608,6 +609,7 @@ it('rejects authorization requests for another resource', function (array $resou
     expect($callback)->toMatchArray(['error' => 'invalid_target', 'state' => 'client-state']);
 })->with([
     'its own URL' => [['MCP'], true],
+    'the Endpoint’s URL' => [['Endpoint'], true],
     'no resource' => [[], true],
     'another resource’s URL' => [['GraphQL'], false],
     'another site' => [['https://attacker.example/mcp/auth'], false],
