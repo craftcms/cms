@@ -508,7 +508,11 @@ it('denies authorization to users without the MCP permission', function (): void
     };
 
     $this->actingAs($user, Cms::config()->security->getAuthGuard());
-    expect($callback($this->get($authorizeUrl)))->toMatchArray(['error' => 'access_denied', 'state' => 'client-state']);
+    expect($callback($this->get($authorizeUrl)))->toMatchArray([
+        'error' => 'access_denied',
+        'error_description' => 'This user is not permitted to access this resource.',
+        'state' => 'client-state',
+    ]);
 
     // Losing it after seeing the consent screen denies the approval too
     app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);

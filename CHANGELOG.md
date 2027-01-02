@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Improved the OAuth `access_denied` error description for users without the required permissions. ([#22400](https://github.com/craftcms/cms/pull/22400))
 - Added the `end-actions` slot to the `craft-field` component. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - Added `CraftCms\Cms\Cp\Components\Field::endActions()`. ([#22397](https://github.com/craftcms/cms/pull/22397))
 - GraphQL requests authenticated as a user now return nested entries within entries the user can view, even if they can’t view every section. ([#22415](https://github.com/craftcms/cms/pull/22415))
